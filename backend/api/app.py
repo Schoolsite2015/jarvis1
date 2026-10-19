@@ -714,6 +714,86 @@ def create_app() -> FastAPI:
         with tempfile.TemporaryDirectory() as tmp_dir:
             return await eval_harness.run_all_scenarios(Path(tmp_dir))
 
+    # Phase 9: Computer-Use Endpoints
+    class ComputerUseScreenshotRequest(BaseModel):
+        window_title: str | None = None
+
+    class ComputerUseNavigateRequest(BaseModel):
+        url: str
+
+    class ComputerUseActionRequest(BaseModel):
+        intent: str
+        target: str | None = None
+        action_type: str = "click"
+        parameters: dict[str, Any] = Field(default_factory=dict)
+
+    @app.get("/computer-use/status")
+    async def get_computer_use_status() -> dict[str, Any]:
+        """Return status of computer control overlay and drivers."""
+        from backend.computer_use.direct_input import direct_input_controller
+        from backend.computer_use.overlay import overlay_manager
+
+        return {
+            "overlay": overlay_manager.get_status(),
+            "direct_input": direct_input_controller.get_status(),
+        }
+
+    @app.post("/computer-use/screenshot")
+    async def capture_screen_endpoint(req: ComputerUseScreenshotRequest) -> dict[str, Any]:
+        """Capture full screen or specific window screenshot."""
+        from backend.computer_use.screen import screen_capturer
+
+        if req.window_title:
+            path, info = screen_capturer.capture_window(req.window_title)
+            return {
+                "success": path is not None,
+                "path": str(path) if path else None,
+                "window": info,
+            }
+        path, w, h = screen_capturer.capture_full_screen()
+        return {"success": True, "path": str(path), "width": w, "height": h}
+
+    @app.get("/computer-use/windows")
+    async def list_desktop_windows() -> list[dict[str, Any]]:
+        """List active visible desktop windows."""
+        from backend.computer_use.uia import uia_controller
+
+        return uia_controller.list_windows()
+
+    @app.post("/computer-use/browser/navigate")
+    async def browser_navigate_endpoint(req: ComputerUseNavigateRequest) -> dict[str, Any]:
+        """Navigate isolated Playwright browser to an allowlisted URL."""
+        from backend.computer_use.browser import browser_controller
+
+        return await browser_controller.navigate(req.url)
+
+    @app.post("/computer-use/execute")
+    async def execute_computer_action_endpoint(req: ComputerUseActionRequest) -> dict[str, Any]:
+        """Execute action through strategy router with before/after audit screenshots."""
+        from backend.computer_use.strategy import computer_use_strategy
+
+        return await computer_use_strategy.execute_action(
+            intent=req.intent,
+            target=req.target,
+            action_type=req.action_type,
+            parameters=req.parameters,
+        )
+
+    @app.post("/computer-use/emergency-stop")
+    async def computer_use_emergency_stop() -> dict[str, Any]:
+        """Trigger immediate emergency stop of all computer-use automations."""
+        from backend.computer_use.overlay import overlay_manager
+
+        await overlay_manager.emergency_stop("Triggered via REST API")
+        return {"success": True, "status": "emergency_stop_engaged"}
+
+    @app.post("/computer-use/scenarios/run")
+    async def run_computer_use_scenarios() -> dict[str, Any]:
+        """Run computer-use benchmark evaluation harness."""
+        from backend.computer_use.eval_harness import computer_use_eval_harness
+
+        return await computer_use_eval_harness.run_all_scenarios()
+
     return app
 
 

@@ -11,7 +11,7 @@ class KillSwitchManager:
         """Return True if the emergency kill switch is currently engaged."""
         return bool(get_settings().security.kill_switch_active)
 
-    def halt(self) -> None:
+    def halt(self, reason: str = "") -> None:
         """Engage the global kill switch immediately."""
         get_settings().security.kill_switch_active = True
 
@@ -21,3 +21,4 @@ class KillSwitchManager:
 
 
 kill_switch = KillSwitchManager()
+kill_switch_manager = kill_switch

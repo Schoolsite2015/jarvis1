@@ -2,6 +2,17 @@ from typing import Any
 
 from backend.knowledge.indexer import SearchKnowledgeTool
 from backend.tools.base import BaseTool
+from backend.tools.builtin.computer_use import (
+    BrowserExtractDataTool,
+    BrowserInteractTool,
+    BrowserNavigateTool,
+    CaptureScreenTool,
+    ClickElementTool,
+    CloseWindowTool,
+    FocusWindowTool,
+    InspectUIElementsTool,
+    TypeTextTool,
+)
 from backend.tools.builtin.files import (
     BulkRenameTool,
     CopyFileTool,
@@ -70,6 +81,8 @@ class ToolRegistry:
         self.register(SummarizePageTool())
         self.register(YouTubeTranscriptTool())
         self.register(DeepResearchTool())
+        self.register(CaptureScreenTool())
+        self.register(InspectUIElementsTool())
 
         # T1 Tools
         self.register(OpenApplicationTool())
@@ -82,6 +95,9 @@ class ToolRegistry:
         self.register(CreateTaskTool())
         self.register(ScreenshotTool())
         self.register(PerformOCRTool())
+        self.register(FocusWindowTool())
+        self.register(BrowserNavigateTool())
+        self.register(BrowserExtractDataTool())
 
         # T2 Tools
         self.register(CreateFolderTool())
@@ -90,9 +106,13 @@ class ToolRegistry:
         self.register(BulkRenameTool())
         self.register(GenerateDocumentTool())
         self.register(PageMonitorTool())
+        self.register(BrowserInteractTool())
+        self.register(ClickElementTool())
+        self.register(TypeTextTool())
 
         # T4 Tools
         self.register(SafeDeleteTool())
+        self.register(CloseWindowTool())
 
     def register(self, tool: BaseTool) -> None:
         """Register a tool in the registry."""
