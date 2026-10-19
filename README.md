@@ -1,0 +1,89 @@
+# JARVIS — Personal AI Operating Assistant for Windows
+
+JARVIS is a local-first, privacy-respecting, modular personal AI operating assistant for Windows PC, designed for real daily productivity, safe system control, and speech interaction.
+
+---
+
+## 1. Prerequisites & Hardware Reality
+
+### Verified System Requirements
+- **OS**: Windows 10/11 64-bit (Windows 11 Pro tested)
+- **CPU**: Modern multi-core CPU (Intel Core i5-12400F 6C/12T tested)
+- **RAM**: 16 GB minimum
+- **Inference Profile**: CPU-only execution. All local LLMs run quantized (3B–8B parameter class) on CPU.
+- **Software Dependencies**:
+  - Python 3.11+ (`py -3.11` recommended)
+  - Node.js LTS (v20+ or v24+) & npm
+  - Git
+  - Ollama (installed locally at `127.0.0.1:11434`)
+
+If any dependency is missing, install using Windows Package Manager (`winget`):
+```powershell
+winget install Python.Python.3.11
+winget install OpenJS.NodeJS.LTS
+winget install Git.Git
+winget install Ollama.Ollama
+```
+
+---
+
+## 2. Quickstart (One-Command Setup)
+
+Run the automated setup script from PowerShell:
+```powershell
+.\scripts\setup.ps1
+```
+This script automatically:
+1. Verifies all software prerequisites (Python, Node, Git, Ollama).
+2. Creates the Python 3.11 virtual environment (`.venv`).
+3. Installs backend dependencies (FastAPI, Pydantic v2, Uvicorn, Pytest, Ruff, Mypy).
+4. Installs frontend dependencies (React 18, Vite 6, TypeScript, Vitest).
+5. Creates a default `.env` configuration file from `.env.example`.
+
+---
+
+## 3. Running JARVIS
+
+Start both the backend Core API and frontend HUD with a single command:
+```powershell
+.\scripts\dev.ps1
+```
+- **Backend API**: [http://127.0.0.1:8000](http://127.0.0.1:8000) (Interactive Swagger Docs at [/docs](http://127.0.0.1:8000/docs))
+- **Health Check**: [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
+- **System Status**: [http://127.0.0.1:8000/status](http://127.0.0.1:8000/status)
+- **Frontend HUD**: [http://127.0.0.1:5173](http://127.0.0.1:5173)
+
+---
+
+## 4. Running Tests & Diagnostics
+
+### Run All Tests & Linters
+```powershell
+.\scripts\test.ps1
+```
+This runs:
+1. Python linting (`ruff check backend`)
+2. Python type checking (`mypy backend`)
+3. Backend unit and integration test suite (`pytest`)
+4. Frontend TypeScript build validation (`npm run build`)
+5. Frontend unit test suite (`vitest run`)
+
+### Run Hardware & Environment Diagnostics
+```powershell
+.\scripts\diagnose.ps1
+```
+
+---
+
+## 5. Security & Permission Model
+
+JARVIS follows a zero-compromise security model:
+- **T0 (Read-Only)**: Harmless reads (time, system stats) auto-allowed.
+- **T1 (Low-Risk Local)**: Local actions on allowlists (volume, open app) auto-allowed if enabled.
+- **T2 (Modifies State)**: File creation/editing requires UI preview and confirmation.
+- **T3 (External Side Effects)**: Outbound communication (email, calls) **always** requires explicit confirmation.
+- **T4 (Destructive)**: File deletion / process termination requires confirmation with rollback snapshots.
+- **FORBIDDEN**: Credential extraction, stealth recording, or auth bypass is permanently blocked.
+- **Global Kill Switch**: Halts all automation immediately.
+
+See [docs/PERMISSIONS.md](docs/PERMISSIONS.md) and [AGENTS.md](AGENTS.md) for full specifications.

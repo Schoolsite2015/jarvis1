@@ -1,0 +1,34 @@
+"""Tests for API health and status endpoints."""
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+from backend.api.app import app
+
+
+@pytest.mark.asyncio
+async def test_health_endpoint():
+    """Verify that /health returns 200 OK and expected structure."""
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get("/health")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "ok"
+        assert data["app"] == "jarvis-core"
+        assert "version" in data
+
+
+@pytest.mark.asyncio
+async def test_status_endpoint():
+    """Verify that /status returns subsystem readiness information."""
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get("/status")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "ready"
+        assert "subsystems" in data
+        assert "server" in data["subsystems"]
+        assert "brain" in data["subsystems"]
+        assert "security" in data["subsystems"]

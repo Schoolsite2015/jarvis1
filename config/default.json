@@ -1,0 +1,24 @@
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8000,
+    "frontend_port": 5173,
+    "log_level": "INFO"
+  },
+  "security": {
+    "autonomy_level": "Balanced",
+    "session_token": "",
+    "rate_limit_per_minute": 60,
+    "kill_switch_active": false
+  },
+  "brain": {
+    "provider": "ollama",
+    "ollama_url": "http://127.0.0.1:11434",
+    "default_model": "qwen2.5:3b"
+  },
+  "paths": {
+    "data_dir": "data",
+    "config_dir": "config",
+    "logs_dir": "logs"
+  }
+}

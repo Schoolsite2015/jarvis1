@@ -1,0 +1,31 @@
+# JARVIS Permission & Security Matrix
+
+## 1. Permission Tier Hierarchy
+
+| Tier | Name | Classification | Default Action | Confirmation Requirement |
+|---|---|---|---|---|
+| **T0** | Read-Only Safe | Non-sensitive system queries, current time, JARVIS status, task list | Auto-allowed | None |
+| **T1** | Low-Risk Local | Open allowlisted app/folder, set volume, create local reminder | Auto-allowed | Allowed if tool is enabled in config |
+| **T2** | State Modification | Create/move/rename local files, edit non-critical documents, update settings | Guarded | Interactive UI preview + Confirmation prompt (Bypassed only in scoped Turbo Mode) |
+| **T3** | External Side Effects | Send emails/messages, post online, make API requests with side effects, telephony calls | Restricted | **Strict**: Full preview of recipient, payload, and actions. Always confirmed. Never auto-approved |
+| **T4** | Destructive / High Impact | Delete files, terminate processes, modify system settings, uninstall software | Critical | Explicit confirmation showing consequences. Only reversible operations (Recycle Bin / snapshots) |
+| **FORBIDDEN**| Illegal / Malicious | Credential scraping, keylogging, stealth recording, bypassing auth/security | Prohibited | **Hardcoded block. No configuration or mode can enable these.** |
+
+## 2. Autonomy Levels
+
+1. **Ask-Everything**:
+   - T0 is auto-allowed.
+   - All T1, T2, T3, and T4 actions trigger an explicit confirmation prompt.
+2. **Balanced (Default)**:
+   - T0 and enabled T1 actions execute automatically.
+   - T2 actions require preview and approval.
+   - T3 and T4 actions strictly require approval.
+3. **Turbo**:
+   - Temporarily relaxes confirmations for T1 and T2 actions *only* inside explicitly pre-approved directory paths and application allowlists.
+   - Active only for a bounded duration with a visible countdown timer in the UI.
+   - **T3, T4, and FORBIDDEN actions remain strictly protected and cannot be bypassed.**
+
+## 3. Path & Executable Allowlists
+- File paths are resolved to their canonical paths before access.
+- Symlinks, directory traversal (`..`), UNC network paths, and 8.3 short names are explicitly rejected.
+- Only executables matching the exact absolute path specified in `config/allowlists.json` can be launched.
