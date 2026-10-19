@@ -29,10 +29,12 @@ def test_settings_layered_loading(tmp_path: Path):
     """Verify that settings layer correctly from file to model."""
     custom_cfg = tmp_path / "custom_config.json"
     custom_cfg.write_text(
-        json.dumps({
-            "server": {"port": 9090},
-            "security": {"autonomy_level": "Ask-Everything"},
-        }),
+        json.dumps(
+            {
+                "server": {"port": 9090},
+                "security": {"autonomy_level": "Ask-Everything"},
+            }
+        ),
         encoding="utf-8",
     )
 

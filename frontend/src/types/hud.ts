@@ -40,3 +40,15 @@ export interface SubsystemStatus {
   security: { autonomy_level: AutonomyLevel; kill_switch_active: boolean };
   system: SystemMetrics;
 }
+
+export interface BenchmarkData {
+  model_name: string;
+  load_time_sec: number;
+  ttft_sec: number;
+  tokens_per_sec: number;
+  total_tokens: number;
+  ram_peak_gb: number;
+  quality_score: string;
+  recommendation: string;
+  timestamp?: string;
+}

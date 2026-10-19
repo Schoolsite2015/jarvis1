@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
-import { Send, Mic, Bot, User, Terminal } from "lucide-react";
+import { Send, Mic, Bot, User, Terminal, Square } from "lucide-react";
 import { ChatMessage } from "../types/hud";
 
 interface ChatPanelProps {
@@ -9,6 +9,9 @@ interface ChatPanelProps {
   onMicToggle: () => void;
   isListening: boolean;
   isKillSwitchActive: boolean;
+  isStreaming?: boolean;
+  onStopGeneration?: () => void;
+  activeModel?: string;
 }
 
 export const ChatPanel: React.FC<ChatPanelProps> = ({
@@ -17,6 +20,9 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   onMicToggle,
   isListening,
   isKillSwitchActive,
+  isStreaming = false,
+  onStopGeneration,
+  activeModel,
 }) => {
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -61,6 +67,21 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           <span style={{ fontSize: "0.85rem", fontWeight: 700, letterSpacing: "1px", color: "#e2e8f0" }}>
             COMMAND CONSOLE & STREAM
           </span>
+          {activeModel && (
+            <span
+              style={{
+                fontSize: "0.7rem",
+                padding: "0.15rem 0.45rem",
+                borderRadius: "4px",
+                backgroundColor: "rgba(0, 240, 255, 0.12)",
+                border: "1px solid rgba(0, 240, 255, 0.35)",
+                color: "#00f0ff",
+                fontFamily: "var(--font-mono, monospace)",
+              }}
+            >
+              {activeModel}
+            </span>
+          )}
         </div>
         <span style={{ fontSize: "0.7rem", color: "#64748b" }}>
           {messages.length} ENTRIES
@@ -232,6 +253,31 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             outline: "none",
           }}
         />
+
+        {isStreaming && (
+          <button
+            type="button"
+            onClick={onStopGeneration}
+            title="Stop generation"
+            aria-label="Stop generation"
+            style={{
+              background: "rgba(239, 68, 68, 0.2)",
+              border: "1px solid #ef4444",
+              borderRadius: "6px",
+              padding: "0.6rem 0.9rem",
+              color: "#f87171",
+              fontWeight: 700,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.4rem",
+              fontSize: "0.85rem",
+            }}
+          >
+            <Square size={13} fill="#ef4444" />
+            <span>STOP</span>
+          </button>
+        )}
 
         <button
           type="submit"

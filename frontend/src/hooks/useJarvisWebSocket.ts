@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import {
   AuditEntry,
   AutonomyLevel,
+  BenchmarkData,
   ChatMessage,
   HudNotification,
   OrbState,
@@ -16,6 +17,12 @@ export function useJarvisWebSocket() {
   const [orbState, setOrbState] = useState<OrbState>("idle");
   const [autonomyLevel, setAutonomyLevel] = useState<AutonomyLevel>("Balanced");
   const [killSwitchActive, setKillSwitchActive] = useState<boolean>(false);
+  const [installedModels, setInstalledModels] = useState<string[]>([]);
+  const [activeModel, setActiveModel] = useState<string>("qwen3:0.6b");
+  const [isStreaming, setIsStreaming] = useState<boolean>(false);
+  const [isBenchmarking, setIsBenchmarking] = useState<boolean>(false);
+  const [benchmarkResults, setBenchmarkResults] = useState<BenchmarkData[]>([]);
+
   const [metrics, setMetrics] = useState<SystemMetrics>({
     cpu_percent: 0,
     ram_used_gb: 0,
@@ -25,7 +32,7 @@ export function useJarvisWebSocket() {
     {
       id: "welcome-0",
       sender: "system",
-      text: "**JARVIS System Initialized.** All Phase 0 foundations verified. Operating in **Phase 1 Application Shell**.",
+      text: "**JARVIS System Initialized.** Core application shell and **Phase 2 Local AI Brain (Ollama)** active.",
       timestamp: new Date().toISOString(),
     },
   ]);
@@ -66,7 +73,6 @@ export function useJarvisWebSocket() {
       backoffRef.current = 1000;
       addNotification("success", "Core Connected", "WebSocket stream established with 127.0.0.1:8000");
 
-      // Periodic ping
       if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
       pingIntervalRef.current = setInterval(() => {
         if (ws.readyState === WebSocket.OPEN) {
@@ -85,10 +91,19 @@ export function useJarvisWebSocket() {
             if (data.autonomy_level) setAutonomyLevel(data.autonomy_level);
             if (typeof data.kill_switch_active === "boolean") setKillSwitchActive(data.kill_switch_active);
             if (data.system_metrics) setMetrics(data.system_metrics);
+            if (Array.isArray(data.installed_models)) setInstalledModels(data.installed_models);
+            if (data.active_model) setActiveModel(data.active_model);
             break;
 
           case "state_change":
-            if (data.state) setOrbState(data.state);
+            if (data.state) {
+              setOrbState(data.state);
+              if (data.state === "speaking" || data.state === "thinking") {
+                setIsStreaming(true);
+              } else if (data.state === "idle" || data.state === "error") {
+                setIsStreaming(false);
+              }
+            }
             break;
 
           case "system_metrics":
@@ -98,6 +113,7 @@ export function useJarvisWebSocket() {
           case "kill_switch_state":
             setKillSwitchActive(data.active);
             if (data.active) {
+              setIsStreaming(false);
               addNotification("error", "Kill Switch ACTIVE", "Emergency stop triggered. Automation paused.");
             } else {
               addNotification("info", "Kill Switch Disarmed", "System resumed normal operation.");
@@ -111,6 +127,31 @@ export function useJarvisWebSocket() {
             }
             break;
 
+          case "model_selected":
+            if (data.model) {
+              setActiveModel(data.model);
+              addNotification("info", "Model Changed", `Active fast chat model: ${data.model}`);
+            }
+            break;
+
+          case "benchmark_started":
+            setIsBenchmarking(true);
+            addNotification("info", "Benchmark Running", `Testing ${data.model} on CPU...`);
+            break;
+
+          case "benchmark_completed":
+            setIsBenchmarking(false);
+            if (data.results) {
+              setBenchmarkResults((prev) => [data.results, ...prev]);
+              addNotification("success", "Benchmark Complete", `Measured ${data.results.tokens_per_sec} tok/s`);
+            }
+            break;
+
+          case "benchmark_error":
+            setIsBenchmarking(false);
+            addNotification("error", "Benchmark Failed", data.error || "Unknown benchmark failure");
+            break;
+
           case "chat_message":
             setMessages((prev) => [...prev, {
               id: data.id,
@@ -121,6 +162,9 @@ export function useJarvisWebSocket() {
             break;
 
           case "chat_stream":
+            if (data.done) {
+              setIsStreaming(false);
+            }
             setMessages((prev) => {
               const existingIdx = prev.findIndex((m) => m.id === data.id);
               if (existingIdx !== -1) {
@@ -165,9 +209,9 @@ export function useJarvisWebSocket() {
 
     ws.onclose = () => {
       setConnectionStatus("disconnected");
+      setIsStreaming(false);
       if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
 
-      // Reconnect with exponential backoff
       const delay = Math.min(backoffRef.current, 10000);
       backoffRef.current = delay * 1.5;
       reconnectTimeoutRef.current = setTimeout(() => {
@@ -176,7 +220,7 @@ export function useJarvisWebSocket() {
     };
 
     ws.onerror = (err) => {
-      console.warn("WebSocket encounter error:", err);
+      console.warn("WebSocket error:", err);
       ws.close();
     };
   }, [addNotification]);
@@ -198,12 +242,31 @@ export function useJarvisWebSocket() {
     }
   }, [addNotification]);
 
+  const stopGeneration = useCallback(() => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: "stop_generation" }));
+      setIsStreaming(false);
+    }
+  }, []);
+
+  const selectModel = useCallback((model: string) => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: "select_model", model }));
+    }
+  }, []);
+
+  const runBenchmark = useCallback((model?: string) => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      setIsBenchmarking(true);
+      wsRef.current.send(JSON.stringify({ type: "run_benchmark", model }));
+    }
+  }, []);
+
   const toggleKillSwitch = useCallback((forceActive?: boolean) => {
     const nextState = forceActive !== undefined ? forceActive : !killSwitchActive;
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ type: "kill_switch", active: nextState }));
     } else {
-      // Local fallback
       setKillSwitchActive(nextState);
     }
   }, [killSwitchActive]);
@@ -227,11 +290,19 @@ export function useJarvisWebSocket() {
     orbState,
     autonomyLevel,
     killSwitchActive,
+    installedModels,
+    activeModel,
+    isStreaming,
+    isBenchmarking,
+    benchmarkResults,
     metrics,
     messages,
     auditLogs,
     notifications,
     sendUserMessage,
+    stopGeneration,
+    selectModel,
+    runBenchmark,
     toggleKillSwitch,
     updateAutonomy,
     triggerTestState,

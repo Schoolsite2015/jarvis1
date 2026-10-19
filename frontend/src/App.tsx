@@ -17,11 +17,19 @@ export const App: React.FC = () => {
     orbState,
     autonomyLevel,
     killSwitchActive,
+    installedModels,
+    activeModel,
+    isStreaming,
+    isBenchmarking,
+    benchmarkResults,
     metrics,
     messages,
     auditLogs,
     notifications,
     sendUserMessage,
+    stopGeneration,
+    selectModel,
+    runBenchmark,
     toggleKillSwitch,
     updateAutonomy,
     triggerTestState,
@@ -82,7 +90,7 @@ export const App: React.FC = () => {
               JARVIS HUD
             </h1>
             <p style={{ margin: 0, fontSize: "0.75rem", color: "#64748b" }}>
-              Operating Interface • Phase 1 Application Shell
+              Operating Interface • Phase 2 Core AI Stream
             </p>
           </div>
         </div>
@@ -163,6 +171,9 @@ export const App: React.FC = () => {
             onMicToggle={handleMicToggle}
             isListening={orbState === "listening"}
             isKillSwitchActive={killSwitchActive}
+            isStreaming={isStreaming}
+            onStopGeneration={stopGeneration}
+            activeModel={activeModel}
           />
         </div>
       </div>
@@ -179,6 +190,12 @@ export const App: React.FC = () => {
         onClose={() => setIsSettingsOpen(false)}
         autonomyLevel={autonomyLevel}
         onAutonomyChange={updateAutonomy}
+        installedModels={installedModels}
+        activeModel={activeModel}
+        onSelectModel={selectModel}
+        isBenchmarking={isBenchmarking}
+        benchmarkResults={benchmarkResults}
+        onRunBenchmark={runBenchmark}
       />
     </div>
   );

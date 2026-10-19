@@ -7,6 +7,7 @@ import httpx
 import psutil
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from backend.api.websocket import router as ws_router
 from backend.api.websocket import ws_manager
@@ -27,10 +28,12 @@ async def lifespan(app: FastAPI):
     yield
     logger.info("Shutting down JARVIS Core...")
     # Gracefully notify all WebSocket clients
-    await ws_manager.broadcast({
-        "type": "server_shutdown",
-        "message": "JARVIS Core is shutting down gracefully.",
-    })
+    await ws_manager.broadcast(
+        {
+            "type": "server_shutdown",
+            "message": "JARVIS Core is shutting down gracefully.",
+        }
+    )
 
 
 def create_app() -> FastAPI:
@@ -101,6 +104,48 @@ def create_app() -> FastAPI:
                 },
             },
         }
+
+    @app.get("/brain/models")
+    async def list_brain_models() -> dict[str, Any]:
+        """Query installed models from local Ollama instance."""
+        from backend.brain.ollama import OllamaProvider
+
+        provider = OllamaProvider()
+        reachable = await provider.is_reachable()
+        models: list[dict[str, Any]] = []
+        if reachable:
+            try:
+                models = await provider.list_models()
+            except Exception as e:
+                logger.warning("Error listing models: %s", e)
+        return {"reachable": reachable, "models": models}
+
+    class BenchmarkRequest(BaseModel):
+        model_name: str
+
+    @app.post("/brain/benchmark")
+    async def run_model_benchmark(req: BenchmarkRequest) -> dict[str, Any]:
+        """Run latency, TTFT, and throughput benchmark on a candidate model."""
+        from backend.brain.benchmark import HardwareBenchmark
+
+        benchmark = HardwareBenchmark()
+        result = await benchmark.run_benchmark(req.model_name)
+        return result.to_dict()
+
+    @app.get("/brain/benchmark/latest")
+    async def get_latest_benchmark() -> list[dict[str, Any]]:
+        """Retrieve latest saved benchmark results from disk."""
+        import json
+        from pathlib import Path
+
+        latest_path = Path("data/benchmarks/latest_benchmark.json")
+        if latest_path.exists():
+            try:
+                with open(latest_path, encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception as e:
+                logger.warning("Error reading latest benchmark: %s", e)
+        return []
 
     return app
 

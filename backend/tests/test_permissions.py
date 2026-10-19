@@ -41,15 +41,11 @@ def test_t2_confirmation_and_turbo_bypass(engine: PermissionEngine):
     assert dec_balanced.requires_confirmation is True
 
     # Turbo without scope
-    dec_unscoped = engine.evaluate(
-        PermissionTier.T2, AutonomyLevel.TURBO, is_turbo_scoped=False
-    )
+    dec_unscoped = engine.evaluate(PermissionTier.T2, AutonomyLevel.TURBO, is_turbo_scoped=False)
     assert dec_unscoped.requires_confirmation is True
 
     # Turbo with valid scope
-    dec_scoped = engine.evaluate(
-        PermissionTier.T2, AutonomyLevel.TURBO, is_turbo_scoped=True
-    )
+    dec_scoped = engine.evaluate(PermissionTier.T2, AutonomyLevel.TURBO, is_turbo_scoped=True)
     assert dec_scoped.allowed is True
     assert dec_scoped.requires_confirmation is False
 
@@ -74,8 +70,6 @@ def test_forbidden_never_allowed(engine: PermissionEngine):
 def test_kill_switch_halts_all(engine: PermissionEngine):
     """When kill switch is active, all operations are rejected immediately."""
     for tier in PermissionTier:
-        dec = engine.evaluate(
-            tier, AutonomyLevel.BALANCED, is_kill_switch_active=True
-        )
+        dec = engine.evaluate(tier, AutonomyLevel.BALANCED, is_kill_switch_active=True)
         assert dec.allowed is False
         assert "Kill Switch" in dec.reason

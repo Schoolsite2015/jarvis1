@@ -8,6 +8,10 @@ from typing import Any
 import psutil
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
+from backend.brain.benchmark import HardwareBenchmark
+from backend.brain.context import ContextBuilder
+from backend.brain.ollama import OllamaProvider, OllamaProviderError
+from backend.brain.router import ModelRole, ModelRouter
 from backend.core.config import get_settings
 from backend.core.logging import current_trace_id, get_logger
 from backend.security.permissions import AutonomyLevel
@@ -27,7 +31,10 @@ class ConnectionManager:
         await websocket.accept()
         async with self._lock:
             self.active_connections.append(websocket)
-        logger.info("WebSocket client connected. Total clients: %d", len(self.active_connections))
+        logger.info(
+            "WebSocket client connected. Total clients: %d",
+            len(self.active_connections),
+        )
 
     async def disconnect(self, websocket: WebSocket) -> None:
         async with self._lock:
@@ -61,8 +68,16 @@ class ConnectionManager:
                     self.active_connections.remove(dead)
 
 
-# Global connection manager instance
+# Global instances for WebSocket operations
 ws_manager = ConnectionManager()
+ollama_provider = OllamaProvider()
+model_router = ModelRouter()
+context_builder = ContextBuilder()
+benchmark_runner = HardwareBenchmark(ollama_provider)
+
+# In-memory session state
+conversation_history: list[dict[str, str]] = []
+active_streaming_tasks: dict[WebSocket, asyncio.Task[None]] = {}
 
 
 def get_system_metrics() -> dict[str, Any]:
@@ -76,15 +91,155 @@ def get_system_metrics() -> dict[str, Any]:
     }
 
 
+async def stream_chat_generation(
+    websocket: WebSocket,
+    user_text: str,
+    reply_id: str,
+) -> None:
+    # 1. Check if Ollama daemon is reachable
+    is_online = await ollama_provider.is_reachable()
+    if not is_online:
+        await ws_manager.broadcast({"type": "state_change", "state": "error"})
+        error_msg = (
+            "**Ollama Offline**: Cannot generate response.\n\n"
+            "The local Ollama daemon is not responding on `127.0.0.1:11434`.\n\n"
+            "To start the local brain service, run:\n"
+            "```powershell\nollama serve\n```\n"
+            "Then try your request again."
+        )
+        await ws_manager.broadcast(
+            {
+                "type": "chat_message",
+                "id": reply_id,
+                "sender": "assistant",
+                "text": error_msg,
+                "timestamp": datetime.now(UTC).isoformat(),
+            }
+        )
+        await ws_manager.broadcast({"type": "state_change", "state": "idle"})
+        return
+
+    # 2. Resolve installed models and active model
+    try:
+        installed_models = await ollama_provider.list_models()
+        model_names = [m.get("name", "") for m in installed_models if m.get("name")]
+        if model_names:
+            model_router.auto_assign_from_installed(model_names)
+    except Exception as err:
+        logger.warning("Could not auto-assign models: %s", err)
+        model_names = []
+
+    active_model = model_router.get_model_for_role(ModelRole.FAST_CHAT)
+    if not model_names:
+        await ws_manager.broadcast({"type": "state_change", "state": "error"})
+        no_model_msg = (
+            "**No Models Found in Ollama**: Please pull a model to enable conversation.\n\n"
+            "Recommended lightweight candidates for your Intel i5 CPU:\n"
+            "```powershell\n"
+            "ollama pull qwen3:0.6b\n"
+            "# or\n"
+            "ollama pull qwen2.5:3b\n"
+            "```"
+        )
+        await ws_manager.broadcast(
+            {
+                "type": "chat_message",
+                "id": reply_id,
+                "sender": "assistant",
+                "text": no_model_msg,
+                "timestamp": datetime.now(UTC).isoformat(),
+            }
+        )
+        await ws_manager.broadcast({"type": "state_change", "state": "idle"})
+        return
+
+    # 3. Build messages with context builder
+    messages = context_builder.build_chat_messages(
+        history=conversation_history,
+        new_prompt=user_text,
+    )
+
+    await ws_manager.broadcast({"type": "state_change", "state": "speaking"})
+
+    accumulated_text = ""
+    try:
+        async for chunk in ollama_provider.chat_stream(
+            model=active_model,
+            messages=messages,
+            temperature=0.7,
+            num_ctx=2048,
+        ):
+            accumulated_text += chunk
+            await ws_manager.broadcast(
+                {
+                    "type": "chat_stream",
+                    "id": reply_id,
+                    "chunk": chunk,
+                    "done": False,
+                }
+            )
+            # Yield control briefly to ensure WebSocket buffers flush
+            await asyncio.sleep(0.005)
+
+        # Signal completion
+        await ws_manager.broadcast(
+            {
+                "type": "chat_stream",
+                "id": reply_id,
+                "chunk": "",
+                "done": True,
+            }
+        )
+
+        # Append turn to conversation history
+        conversation_history.append({"role": "user", "content": user_text})
+        conversation_history.append({"role": "assistant", "content": accumulated_text})
+
+        # Record audit log entry
+        await ws_manager.broadcast(
+            {
+                "type": "audit_entry",
+                "id": f"audit-{int(datetime.now(UTC).timestamp() * 1000)}",
+                "tier": "T0",
+                "action": f"llm_inference ({active_model})",
+                "status": "completed",
+                "details": f"Generated {len(accumulated_text)} characters on CPU",
+                "timestamp": datetime.now(UTC).isoformat(),
+            }
+        )
+
+    except asyncio.CancelledError:
+        logger.info("Generation cancelled by user for reply_id: %s", reply_id)
+        await ws_manager.broadcast(
+            {
+                "type": "chat_stream",
+                "id": reply_id,
+                "chunk": "\n\n*(Generation stopped by user)*",
+                "done": True,
+            }
+        )
+    except OllamaProviderError as err:
+        logger.error("Ollama streaming error: %s", err)
+        await ws_manager.broadcast(
+            {
+                "type": "chat_message",
+                "id": reply_id,
+                "sender": "assistant",
+                "text": f"**Inference Error**: {err}",
+                "timestamp": datetime.now(UTC).isoformat(),
+            }
+        )
+    finally:
+        await ws_manager.broadcast({"type": "state_change", "state": "idle"})
+        active_streaming_tasks.pop(websocket, None)
+
+
 @router.websocket("/ws")
 async def websocket_endpoint(
     websocket: WebSocket,
     token: str | None = Query(default=None),
 ) -> None:
-    """WebSocket telemetry, control, and streaming endpoint.
-
-    Requires session token matching the configured session token.
-    """
+    """WebSocket telemetry, control, and streaming endpoint."""
     settings = get_settings()
     configured_token = settings.security.session_token
 
@@ -101,6 +256,20 @@ async def websocket_endpoint(
 
     await ws_manager.connect(websocket)
 
+    # Detect Ollama models on connect
+    ollama_online = await ollama_provider.is_reachable()
+    installed_models: list[str] = []
+    if ollama_online:
+        try:
+            models_info = await ollama_provider.list_models()
+            installed_models = [m.get("name", "") for m in models_info if m.get("name")]
+            if installed_models:
+                model_router.auto_assign_from_installed(installed_models)
+        except Exception as err:
+            logger.debug("Failed listing models on connect: %s", err)
+
+    active_model = model_router.get_model_for_role(ModelRole.FAST_CHAT)
+
     # Send initial connection acknowledgment & system state
     await ws_manager.send_json(
         websocket,
@@ -111,6 +280,9 @@ async def websocket_endpoint(
             "version": "0.1.0",
             "autonomy_level": settings.security.autonomy_level,
             "kill_switch_active": settings.security.kill_switch_active,
+            "ollama_online": ollama_online,
+            "installed_models": installed_models,
+            "active_model": active_model,
             "system_metrics": get_system_metrics(),
             "timestamp": datetime.now(UTC).isoformat(),
         },
@@ -148,29 +320,86 @@ async def websocket_endpoint(
                 active = bool(message.get("active", False))
                 settings.security.kill_switch_active = active
                 logger.warning("Kill switch state updated: ACTIVE=%s", active)
-                await ws_manager.broadcast({
-                    "type": "kill_switch_state",
-                    "active": active,
-                    "updated_by": "client_ui",
-                    "timestamp": datetime.now(UTC).isoformat(),
-                })
-                # If kill switch activated, immediately switch orb state to error
+
+                # If active, cancel any currently streaming generation immediately
+                if active and websocket in active_streaming_tasks:
+                    active_streaming_tasks[websocket].cancel()
+
+                await ws_manager.broadcast(
+                    {
+                        "type": "kill_switch_state",
+                        "active": active,
+                        "updated_by": "client_ui",
+                        "timestamp": datetime.now(UTC).isoformat(),
+                    }
+                )
                 new_state = "error" if active else "idle"
-                await ws_manager.broadcast({
-                    "type": "state_change",
-                    "state": new_state,
-                })
+                await ws_manager.broadcast(
+                    {
+                        "type": "state_change",
+                        "state": new_state,
+                    }
+                )
+
+            elif msg_type == "stop_generation":
+                if websocket in active_streaming_tasks:
+                    logger.info("Received stop_generation request.")
+                    active_streaming_tasks[websocket].cancel()
+                await ws_manager.broadcast({"type": "state_change", "state": "idle"})
+
+            elif msg_type == "select_model":
+                new_model = message.get("model")
+                if new_model:
+                    model_router.update_role_model(ModelRole.FAST_CHAT, new_model)
+                    logger.info("Fast chat model set to: %s", new_model)
+                    await ws_manager.broadcast(
+                        {
+                            "type": "model_selected",
+                            "model": new_model,
+                            "timestamp": datetime.now(UTC).isoformat(),
+                        }
+                    )
+
+            elif msg_type == "run_benchmark":
+                bench_model = message.get("model") or model_router.get_model_for_role(
+                    ModelRole.FAST_CHAT
+                )
+                logger.info("Initiating hardware benchmark for: %s", bench_model)
+                await ws_manager.broadcast(
+                    {
+                        "type": "benchmark_started",
+                        "model": bench_model,
+                    }
+                )
+                try:
+                    bench_res = await benchmark_runner.run_benchmark(bench_model)
+                    await ws_manager.broadcast(
+                        {
+                            "type": "benchmark_completed",
+                            "results": bench_res.to_dict(),
+                        }
+                    )
+                except Exception as err:
+                    logger.error("Benchmark failed: %s", err)
+                    await ws_manager.broadcast(
+                        {
+                            "type": "benchmark_error",
+                            "error": str(err),
+                        }
+                    )
 
             elif msg_type == "set_autonomy":
                 new_autonomy = message.get("level")
                 if new_autonomy in [e.value for e in AutonomyLevel]:
                     settings.security.autonomy_level = AutonomyLevel(new_autonomy).value
                     logger.info("Autonomy level changed to %s", new_autonomy)
-                    await ws_manager.broadcast({
-                        "type": "autonomy_state",
-                        "level": new_autonomy,
-                        "timestamp": datetime.now(UTC).isoformat(),
-                    })
+                    await ws_manager.broadcast(
+                        {
+                            "type": "autonomy_state",
+                            "level": new_autonomy,
+                            "timestamp": datetime.now(UTC).isoformat(),
+                        }
+                    )
                 else:
                     await ws_manager.send_json(
                         websocket,
@@ -178,13 +407,14 @@ async def websocket_endpoint(
                     )
 
             elif msg_type == "set_state":
-                # State testing helper for HUD (idle, listening, thinking, speaking, error)
                 state = message.get("state", "idle")
                 if state in ("idle", "listening", "thinking", "speaking", "error"):
-                    await ws_manager.broadcast({
-                        "type": "state_change",
-                        "state": state,
-                    })
+                    await ws_manager.broadcast(
+                        {
+                            "type": "state_change",
+                            "state": state,
+                        }
+                    )
 
             elif msg_type == "user_message":
                 user_text = message.get("text", "").strip()
@@ -196,7 +426,7 @@ async def websocket_endpoint(
                         websocket,
                         {
                             "type": "chat_message",
-                            "id": f"msg-{int(datetime.now(UTC).timestamp()*1000)}",
+                            "id": f"msg-{int(datetime.now(UTC).timestamp() * 1000)}",
                             "sender": "system",
                             "text": "Cannot process command: Global Kill Switch is ACTIVE.",
                             "timestamp": datetime.now(UTC).isoformat(),
@@ -205,64 +435,35 @@ async def websocket_endpoint(
                     continue
 
                 # Echo user message into chat stream
-                user_msg_id = f"user-{int(datetime.now(UTC).timestamp()*1000)}"
-                await ws_manager.broadcast({
-                    "type": "chat_message",
-                    "id": user_msg_id,
-                    "sender": "user",
-                    "text": user_text,
-                    "timestamp": datetime.now(UTC).isoformat(),
-                })
-
-                # Simulate HUD response pipeline: thinking -> speaking -> idle
-                reply_id = f"jarvis-{int(datetime.now(UTC).timestamp()*1000)}"
-                await ws_manager.broadcast({"type": "state_change", "state": "thinking"})
-                await asyncio.sleep(0.4)
-
-                await ws_manager.broadcast({"type": "state_change", "state": "speaking"})
-
-                # Honest Phase 1 reply explaining that Brain is scheduled for Phase 2
-                reply_text = (
-                    f"**JARVIS Core v0.1.0 (Phase 1 Application Shell)**\n\n"
-                    f"Command received: `{user_text}`\n\n"
-                    f"- **Status**: Shell & HUD Online\n"
-                    f"- **Autonomy Level**: `{settings.security.autonomy_level}`\n"
-                    f"- **AI Brain**: Not connected yet (Ollama scheduled for **Phase 2**)\n"
-                    f"- **Voice Engine**: Not connected yet (Speech scheduled for **Phase 4**)"
+                user_msg_id = f"user-{int(datetime.now(UTC).timestamp() * 1000)}"
+                await ws_manager.broadcast(
+                    {
+                        "type": "chat_message",
+                        "id": user_msg_id,
+                        "sender": "user",
+                        "text": user_text,
+                        "timestamp": datetime.now(UTC).isoformat(),
+                    }
                 )
 
-                # Stream response tokens
-                words = reply_text.split(" ")
-                accumulated = ""
-                for i, word in enumerate(words):
-                    chunk = word + (" " if i < len(words) - 1 else "")
-                    accumulated += chunk
-                    await ws_manager.broadcast({
-                        "type": "chat_stream",
-                        "id": reply_id,
-                        "chunk": chunk,
-                        "done": i == len(words) - 1,
-                    })
-                    await asyncio.sleep(0.02)
+                reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
+                await ws_manager.broadcast({"type": "state_change", "state": "thinking"})
 
-                await ws_manager.broadcast({"type": "state_change", "state": "idle"})
-
-                # Record T0 audit log entry
-                await ws_manager.broadcast({
-                    "type": "audit_entry",
-                    "id": f"audit-{int(datetime.now(UTC).timestamp()*1000)}",
-                    "tier": "T0",
-                    "action": "chat_interaction",
-                    "status": "completed",
-                    "details": f"Processed user input ({len(user_text)} chars)",
-                    "timestamp": datetime.now(UTC).isoformat(),
-                })
+                # Launch async streaming task
+                task = asyncio.create_task(stream_chat_generation(websocket, user_text, reply_id))
+                active_streaming_tasks[websocket] = task
 
             else:
                 logger.debug("Unhandled WebSocket message type: %s", msg_type)
 
     except WebSocketDisconnect:
+        if websocket in active_streaming_tasks:
+            active_streaming_tasks[websocket].cancel()
+            active_streaming_tasks.pop(websocket, None)
         await ws_manager.disconnect(websocket)
     except Exception as exc:
         logger.error("WebSocket unhandled exception: %s", exc)
+        if websocket in active_streaming_tasks:
+            active_streaming_tasks[websocket].cancel()
+            active_streaming_tasks.pop(websocket, None)
         await ws_manager.disconnect(websocket)

@@ -27,11 +27,11 @@ beforeEach(() => {
   global.WebSocket = MockWebSocket;
 });
 
-describe("JARVIS HUD Shell (Phase 1)", () => {
-  it("renders top branding and Phase 1 information", () => {
+describe("JARVIS HUD Shell & Brain (Phase 1 & Phase 2)", () => {
+  it("renders top branding and Phase 2 information", () => {
     render(<App />);
     expect(screen.getByText("JARVIS HUD")).toBeInTheDocument();
-    expect(screen.getAllByText(/Phase 1 Application Shell/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Phase 2 Core AI Stream/i).length).toBeGreaterThanOrEqual(1);
   });
 
   it("renders the Core Orb widget with idle state", () => {
@@ -52,11 +52,12 @@ describe("JARVIS HUD Shell (Phase 1)", () => {
     expect(screen.getByText("CPU-ONLY")).toBeInTheDocument();
   });
 
-  it("renders the Command Console and input controls", () => {
+  it("renders the Command Console and input controls with active model badge", () => {
     render(<App />);
     expect(screen.getByText("COMMAND CONSOLE & STREAM")).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/Enter command or message/i)).toBeInTheDocument();
     expect(screen.getByText("SEND")).toBeInTheDocument();
+    expect(screen.getByText("qwen3:0.6b")).toBeInTheDocument();
   });
 
   it("renders Audit and Tasks panels with honest status", () => {
@@ -66,14 +67,15 @@ describe("JARVIS HUD Shell (Phase 1)", () => {
     expect(screen.getByText("NOT CONNECTED YET")).toBeInTheDocument();
   });
 
-  it("opens settings drawer on settings icon click", () => {
+  it("opens settings drawer and displays local AI brain & benchmark controls", () => {
     render(<App />);
     const settingsBtn = screen.getByLabelText("Settings");
     fireEvent.click(settingsBtn);
 
     expect(screen.getByText("SYSTEM CONFIGURATION")).toBeInTheDocument();
     expect(screen.getByText("AUTONOMY MODE")).toBeInTheDocument();
-    expect(screen.getByText("LOCAL AI BRAIN")).toBeInTheDocument();
+    expect(screen.getByText("LOCAL AI BRAIN (OLLAMA)")).toBeInTheDocument();
+    expect(screen.getByText(/RUN BENCHMARK/i)).toBeInTheDocument();
     expect(screen.getByText("VOICE & SPEECH STACK")).toBeInTheDocument();
   });
 
