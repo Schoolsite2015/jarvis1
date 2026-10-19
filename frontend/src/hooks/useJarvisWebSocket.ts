@@ -8,7 +8,7 @@ import {
   SystemMetrics,
 } from "../types/hud";
 
-const DEFAULT_TOKEN = "local-dev-session-token";
+const DEFAULT_TOKEN = "local-dev-session-token-change-in-production";
 const WS_URL = `ws://127.0.0.1:8000/ws?token=${DEFAULT_TOKEN}`;
 
 export function useJarvisWebSocket() {

@@ -8,11 +8,14 @@ from contextvars import ContextVar
 # ContextVar for tracing user interactions end-to-end
 current_trace_id: ContextVar[str] = ContextVar("current_trace_id", default="system")
 
-# Sensitive patterns to redact automatically from logs
-SENSITIVE_PATTERNS = [
-    re.compile(r"(?i)(api[_-]?key|secret|token|password|bearer\s+)[:=]\s*([^\s,;]+)"),
-    re.compile(r"sk-[a-zA-Z0-9_-]{20,}"),
-    re.compile(r"\b\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}\b"),  # Card numbers
+# Sensitive patterns to redact automatically from logs: (regex, replacement)
+SENSITIVE_PATTERNS: list[tuple[re.Pattern[str], str]] = [
+    (
+        re.compile(r"(?i)(api[_-]?key|secret|token|password|bearer\s+)[:=]\s*([^\s,;]+)"),
+        r"\1: [REDACTED]",
+    ),
+    (re.compile(r"sk-[a-zA-Z0-9_-]{20,}"), "[REDACTED_KEY]"),
+    (re.compile(r"\b\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}\b"), "[REDACTED_CARD]"),
 ]
 
 
@@ -25,8 +28,8 @@ class RedactingFormatter(logging.Formatter):
             record.trace_id = current_trace_id.get()
 
         message = super().format(record)
-        for pattern in SENSITIVE_PATTERNS:
-            message = pattern.sub(r"\1: [REDACTED]", message)
+        for pattern, replacement in SENSITIVE_PATTERNS:
+            message = pattern.sub(replacement, message)
         return message
 
 
