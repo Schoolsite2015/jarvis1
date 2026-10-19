@@ -489,6 +489,110 @@ def create_app() -> FastAPI:
         except Exception as e:
             raise HTTPException(status_code=400, detail=str(e)) from e
 
+    # Phase 7: Web Research, Citations, and Monitors Endpoints
+    class WebSearchRequest(BaseModel):
+        query: str
+        max_results: int = Field(default=5, ge=1, le=10)
+
+    class FetchPageRequest(BaseModel):
+        url: str
+        max_chars: int = Field(default=5000, ge=100, le=20000)
+
+    class SummarizePageRequest(BaseModel):
+        url: str
+
+    class DeepResearchRequest(BaseModel):
+        topic: str
+        max_pages: int = Field(default=3, ge=1, le=6)
+        save_to_folder: str | None = None
+
+    class YouTubeRequest(BaseModel):
+        video_url: str
+
+    class AddMonitorRequest(BaseModel):
+        url: str
+        title: str = ""
+        interval_minutes: int = Field(default=60, ge=5)
+
+    class CheckMonitorRequest(BaseModel):
+        monitor_id: str | None = None
+
+    @app.post("/research/search")
+    async def web_search_endpoint(req: WebSearchRequest) -> dict[str, Any]:
+        """Search the public web with numbered citations."""
+        from backend.research.pipeline import research_pipeline
+
+        return await research_pipeline.quick_answer(req.query, max_results=req.max_results)
+
+    @app.post("/research/fetch")
+    async def fetch_web_page_endpoint(req: FetchPageRequest) -> dict[str, Any]:
+        """Safely fetch and extract clean text from a public web page."""
+        from backend.research.fetcher import web_fetcher
+
+        try:
+            return await web_fetcher.fetch_page(req.url, max_chars=req.max_chars)
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
+    @app.post("/research/summarize")
+    async def summarize_page_endpoint(req: SummarizePageRequest) -> dict[str, Any]:
+        """Extract and summarize public web page."""
+        from backend.research.pipeline import research_pipeline
+
+        return await research_pipeline.summarize_page(req.url)
+
+    @app.post("/research/deep")
+    async def deep_research_endpoint(req: DeepResearchRequest) -> dict[str, Any]:
+        """Execute multi-step iterative web research and generate a report."""
+        from backend.research.pipeline import research_pipeline
+
+        try:
+            return await research_pipeline.deep_research(
+                topic=req.topic,
+                max_pages=req.max_pages,
+                save_to_folder=req.save_to_folder,
+            )
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
+    @app.post("/research/youtube")
+    async def youtube_transcript_endpoint(req: YouTubeRequest) -> dict[str, Any]:
+        """Summarize public YouTube video transcripts."""
+        from backend.research.pipeline import research_pipeline
+
+        return await research_pipeline.summarize_youtube_transcript(req.video_url)
+
+    @app.get("/monitors/list")
+    async def list_monitors_endpoint() -> list[dict[str, Any]]:
+        """List active 'watch this page for changes' monitors."""
+        from backend.research.monitors import page_monitor_manager
+
+        return await page_monitor_manager.list_monitors()
+
+    @app.post("/monitors/create")
+    async def create_monitor_endpoint(req: AddMonitorRequest) -> dict[str, Any]:
+        """Create a new page change monitor."""
+        from backend.research.monitors import page_monitor_manager
+
+        try:
+            return await page_monitor_manager.add_monitor(
+                url=req.url,
+                title=req.title,
+                interval_minutes=req.interval_minutes,
+            )
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
+    @app.post("/monitors/check")
+    async def check_monitors_endpoint(req: CheckMonitorRequest) -> dict[str, Any]:
+        """Check a specific monitor or all monitors for page changes."""
+        from backend.research.monitors import page_monitor_manager
+
+        if req.monitor_id:
+            return await page_monitor_manager.check_monitor(req.monitor_id)
+        results = await page_monitor_manager.check_all_monitors()
+        return {"checked_count": len(results), "results": results}
+
     return app
 
 

@@ -15,6 +15,14 @@ from backend.tools.builtin.files import (
     ScreenshotTool,
     SearchFilesTool,
 )
+from backend.tools.builtin.research import (
+    DeepResearchTool,
+    FetchWebPageTool,
+    PageMonitorTool,
+    SummarizePageTool,
+    WebSearchTool,
+    YouTubeTranscriptTool,
+)
 from backend.tools.builtin.system import (
     CurrentTimeTool,
     GetCapabilitiesTool,
@@ -57,6 +65,11 @@ class ToolRegistry:
         self.register(ReadDocumentTool())
         self.register(DuplicateFinderTool())
         self.register(SearchKnowledgeTool())
+        self.register(WebSearchTool())
+        self.register(FetchWebPageTool())
+        self.register(SummarizePageTool())
+        self.register(YouTubeTranscriptTool())
+        self.register(DeepResearchTool())
 
         # T1 Tools
         self.register(OpenApplicationTool())
@@ -76,6 +89,7 @@ class ToolRegistry:
         self.register(CopyFileTool())
         self.register(BulkRenameTool())
         self.register(GenerateDocumentTool())
+        self.register(PageMonitorTool())
 
         # T4 Tools
         self.register(SafeDeleteTool())

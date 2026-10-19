@@ -167,6 +167,39 @@ MIGRATIONS: list[tuple[int, str, list[str]]] = [
             "CREATE INDEX IF NOT EXISTS idx_snapshot_src ON safety_snapshots(source_path);",
         ],
     ),
+    (
+        3,
+        "0003_web_research_and_monitors",
+        [
+            # Web Page Monitors Table ("Watch this page for changes")
+            """
+            CREATE TABLE IF NOT EXISTS page_monitors (
+                id TEXT PRIMARY KEY,
+                url TEXT NOT NULL UNIQUE,
+                title TEXT NOT NULL DEFAULT '',
+                last_hash TEXT NOT NULL DEFAULT '',
+                last_content_snippet TEXT NOT NULL DEFAULT '',
+                check_interval_minutes INTEGER NOT NULL DEFAULT 60,
+                last_checked_at TEXT,
+                created_at TEXT NOT NULL
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_monitors_url ON page_monitors(url);",
+            # Research Sessions Table
+            """
+            CREATE TABLE IF NOT EXISTS research_sessions (
+                id TEXT PRIMARY KEY,
+                topic TEXT NOT NULL,
+                queries TEXT NOT NULL DEFAULT '[]',
+                sources TEXT NOT NULL DEFAULT '[]',
+                report_markdown TEXT NOT NULL DEFAULT '',
+                report_path TEXT,
+                created_at TEXT NOT NULL
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_research_time ON research_sessions(created_at);",
+        ],
+    ),
 ]
 
 
@@ -222,25 +255,27 @@ class MigrationRunner:
 def ensure_schema_sync(con: Any) -> None:
     """Synchronously verify and initialize schema tables on first connection."""
     cur = con.cursor()
-    cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='schema_migrations';")
-    if not cur.fetchone():
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS schema_migrations (
+            version INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            applied_at TEXT NOT NULL
+        );
+        """
+    )
+    cur.execute("SELECT version FROM schema_migrations;")
+    applied = {int(row[0]) for row in cur.fetchall()}
+    for version, name, statements in MIGRATIONS:
+        if version in applied:
+            continue
+        for stmt in statements:
+            cleaned = stmt.strip()
+            if cleaned:
+                cur.execute(cleaned)
+        now_iso = datetime.now(UTC).isoformat()
         cur.execute(
-            """
-            CREATE TABLE IF NOT EXISTS schema_migrations (
-                version INTEGER PRIMARY KEY,
-                name TEXT NOT NULL,
-                applied_at TEXT NOT NULL
-            );
-            """
+            "INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?);",
+            (version, name, now_iso),
         )
-        for version, name, statements in MIGRATIONS:
-            for stmt in statements:
-                cleaned = stmt.strip()
-                if cleaned:
-                    cur.execute(cleaned)
-            now_iso = datetime.now(UTC).isoformat()
-            cur.execute(
-                "INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?);",
-                (version, name, now_iso),
-            )
-        con.commit()
+    con.commit()
