@@ -1,18 +1,25 @@
 """FastAPI application for JARVIS Core."""
 
+import json
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 import httpx
 import psutil
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.api.websocket import router as ws_router
 from backend.api.websocket import ws_manager
 from backend.core.config import get_settings
 from backend.core.logging import get_logger, setup_logging
+from backend.storage.audit import audit_manager
+from backend.storage.database import db
+from backend.storage.memories import SensitiveDataRefusalError, memory_manager
+from backend.storage.migrations import MigrationRunner
+from backend.storage.tasks import task_manager
 
 logger = get_logger("api")
 
@@ -25,9 +32,17 @@ async def lifespan(app: FastAPI):
     logger.info("Initializing JARVIS Core v0.1.0...")
     logger.info("Host: %s, Port: %d", settings.server.host, settings.server.port)
     logger.info("Autonomy Level: %s", settings.security.autonomy_level)
+
+    # Initialize SQLite database and run schema migrations
+    runner = MigrationRunner(db)
+    applied = await runner.run_migrations()
+    if applied:
+        logger.info("Applied database migrations: %s", applied)
+    else:
+        logger.info("Database schema up to date.")
+
     yield
     logger.info("Shutting down JARVIS Core...")
-    # Gracefully notify all WebSocket clients
     await ws_manager.broadcast(
         {
             "type": "server_shutdown",
@@ -55,12 +70,13 @@ def create_app() -> FastAPI:
             f"http://localhost:{settings.server.frontend_port}",
         ],
         allow_credentials=True,
-        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["*"],
     )
 
     app.include_router(ws_router)
 
+    # Health & System Status Probes
     @app.get("/health")
     async def health_check() -> dict[str, str]:
         """Liveness check for JARVIS Core."""
@@ -105,6 +121,7 @@ def create_app() -> FastAPI:
             },
         }
 
+    # Brain & Benchmark Endpoints
     @app.get("/brain/models")
     async def list_brain_models() -> dict[str, Any]:
         """Query installed models from local Ollama instance."""
@@ -135,9 +152,6 @@ def create_app() -> FastAPI:
     @app.get("/brain/benchmark/latest")
     async def get_latest_benchmark() -> list[dict[str, Any]]:
         """Retrieve latest saved benchmark results from disk."""
-        import json
-        from pathlib import Path
-
         latest_path = Path("data/benchmarks/latest_benchmark.json")
         if latest_path.exists():
             try:
@@ -146,6 +160,131 @@ def create_app() -> FastAPI:
             except Exception as e:
                 logger.warning("Error reading latest benchmark: %s", e)
         return []
+
+    # Phase 3: Task & Routine Persistence Endpoints
+    class CreateTaskRequest(BaseModel):
+        title: str = Field(min_length=1, max_length=200)
+        description: str = Field(default="", max_length=1000)
+        priority: str = Field(default="medium", pattern="^(low|medium|high)$")
+        tier: str = Field(default="T1")
+        due_at: str | None = None
+        reminder_at: str | None = None
+
+    class UpdateTaskRequest(BaseModel):
+        title: str | None = None
+        description: str | None = None
+        status: str | None = Field(default=None, pattern="^(pending|completed|cancelled)$")
+        priority: str | None = Field(default=None, pattern="^(low|medium|high)$")
+        due_at: str | None = None
+        reminder_at: str | None = None
+
+    @app.get("/tasks")
+    async def list_tasks(status: str | None = None) -> list[dict[str, Any]]:
+        """Retrieve stored tasks."""
+        return await task_manager.list_tasks(status=status)
+
+    @app.post("/tasks")
+    async def create_task(req: CreateTaskRequest) -> dict[str, Any]:
+        """Create a new task in SQLite."""
+        task = await task_manager.create_task(
+            title=req.title,
+            description=req.description,
+            priority=req.priority,
+            tier=req.tier,
+            due_at=req.due_at,
+            reminder_at=req.reminder_at,
+        )
+        await ws_manager.broadcast({"type": "task_created", "task": task})
+        return task
+
+    @app.patch("/tasks/{task_id}")
+    async def update_task(task_id: str, req: UpdateTaskRequest) -> dict[str, Any]:
+        """Update fields of an existing task."""
+        updated = await task_manager.update_task(
+            task_id=task_id,
+            title=req.title,
+            description=req.description,
+            status=req.status,
+            priority=req.priority,
+            due_at=req.due_at,
+            reminder_at=req.reminder_at,
+        )
+        if not updated:
+            raise HTTPException(status_code=404, detail="Task not found")
+        await ws_manager.broadcast({"type": "task_updated", "task": updated})
+        return updated
+
+    @app.post("/tasks/{task_id}/toggle")
+    async def toggle_task_status(task_id: str) -> dict[str, Any]:
+        """Toggle a task between pending and completed."""
+        toggled = await task_manager.toggle_task_status(task_id)
+        if not toggled:
+            raise HTTPException(status_code=404, detail="Task not found")
+        await ws_manager.broadcast({"type": "task_updated", "task": toggled})
+        return toggled
+
+    @app.delete("/tasks/{task_id}")
+    async def delete_task(task_id: str) -> dict[str, bool]:
+        """Delete a task."""
+        deleted = await task_manager.delete_task(task_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Task not found")
+        await ws_manager.broadcast({"type": "task_deleted", "task_id": task_id})
+        return {"success": True}
+
+    # Phase 3: Memory Store Endpoints
+    class CreateMemoryRequest(BaseModel):
+        content: str = Field(min_length=3, max_length=1000)
+        category: str = Field(default="general", max_length=50)
+
+    @app.get("/memories")
+    async def list_memories(category: str | None = None) -> list[dict[str, Any]]:
+        """Retrieve stored memories."""
+        return await memory_manager.list_memories(category=category)
+
+    @app.post("/memories")
+    async def create_memory(req: CreateMemoryRequest) -> dict[str, Any]:
+        """Create a user-approved memory with sensitive data check."""
+        try:
+            return await memory_manager.create_memory(
+                content=req.content,
+                category=req.category,
+                user_approved=True,
+            )
+        except SensitiveDataRefusalError as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
+    @app.delete("/memories/{memory_id}")
+    async def delete_memory(memory_id: str) -> dict[str, bool]:
+        """Delete an individual memory."""
+        deleted = await memory_manager.delete_memory(memory_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Memory not found")
+        return {"success": True}
+
+    @app.post("/memories/forget-all")
+    async def forget_all_memories() -> dict[str, Any]:
+        """Emergency wipe of all long-term memories and search indexes."""
+        count = await memory_manager.forget_all_memories()
+        await audit_manager.log_audit(
+            tier="T4",
+            action="forget_everything",
+            status="completed",
+            details=f"Permanently wiped {count} memories",
+        )
+        return {"success": True, "memories_deleted": count}
+
+    # Phase 3: Audit Trail & Database Backup
+    @app.get("/audit/logs")
+    async def get_audit_logs(limit: int = 100) -> list[dict[str, Any]]:
+        """Retrieve persistent audit log entries."""
+        return await audit_manager.get_audit_logs(limit=limit)
+
+    @app.post("/system/backup")
+    async def create_system_backup() -> dict[str, str]:
+        """Create an online SQLite snapshot backup."""
+        backup_path = await db.create_backup()
+        return {"backup_path": str(backup_path)}
 
     return app
 

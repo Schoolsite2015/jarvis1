@@ -27,11 +27,11 @@ beforeEach(() => {
   global.WebSocket = MockWebSocket;
 });
 
-describe("JARVIS HUD Shell & Brain (Phase 1 & Phase 2)", () => {
-  it("renders top branding and Phase 2 information", () => {
+describe("JARVIS HUD Shell, Brain & Persistence (Phase 1, 2, 3)", () => {
+  it("renders top branding and Phase 3 information", () => {
     render(<App />);
     expect(screen.getByText("JARVIS HUD")).toBeInTheDocument();
-    expect(screen.getAllByText(/Phase 2 Core AI Stream/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Phase 3 Persistence & Directives/i).length).toBeGreaterThanOrEqual(1);
   });
 
   it("renders the Core Orb widget with idle state", () => {
@@ -60,14 +60,15 @@ describe("JARVIS HUD Shell & Brain (Phase 1 & Phase 2)", () => {
     expect(screen.getByText("qwen3:0.6b")).toBeInTheDocument();
   });
 
-  it("renders Audit and Tasks panels with honest status", () => {
+  it("renders Audit and Tasks panels with live directive counter", () => {
     render(<App />);
     expect(screen.getByText("SECURITY AUDIT STREAM")).toBeInTheDocument();
-    expect(screen.getByText("TASKS & ROUTINES")).toBeInTheDocument();
-    expect(screen.getByText("NOT CONNECTED YET")).toBeInTheDocument();
+    expect(screen.getByText("DIRECTIVES & TASKS")).toBeInTheDocument();
+    expect(screen.getByText("0 PENDING / 0 TOTAL")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Add new directive or task/i)).toBeInTheDocument();
   });
 
-  it("opens settings drawer and displays local AI brain & benchmark controls", () => {
+  it("opens settings drawer and displays local AI brain, persistence & benchmark controls", () => {
     render(<App />);
     const settingsBtn = screen.getByLabelText("Settings");
     fireEvent.click(settingsBtn);
@@ -75,6 +76,8 @@ describe("JARVIS HUD Shell & Brain (Phase 1 & Phase 2)", () => {
     expect(screen.getByText("SYSTEM CONFIGURATION")).toBeInTheDocument();
     expect(screen.getByText("AUTONOMY MODE")).toBeInTheDocument();
     expect(screen.getByText("LOCAL AI BRAIN (OLLAMA)")).toBeInTheDocument();
+    expect(screen.getByText("PERSISTENT MEMORY & PRIVACY")).toBeInTheDocument();
+    expect(screen.getByText("SQLITE WAL + FTS5")).toBeInTheDocument();
     expect(screen.getByText(/RUN BENCHMARK/i)).toBeInTheDocument();
     expect(screen.getByText("VOICE & SPEECH STACK")).toBeInTheDocument();
   });

@@ -26,6 +26,7 @@ export const App: React.FC = () => {
     messages,
     auditLogs,
     notifications,
+    tasks,
     sendUserMessage,
     stopGeneration,
     selectModel,
@@ -34,6 +35,9 @@ export const App: React.FC = () => {
     updateAutonomy,
     triggerTestState,
     dismissNotification,
+    createTask,
+    toggleTask,
+    deleteTask,
   } = useJarvisWebSocket();
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -90,7 +94,7 @@ export const App: React.FC = () => {
               JARVIS HUD
             </h1>
             <p style={{ margin: 0, fontSize: "0.75rem", color: "#64748b" }}>
-              Operating Interface • Phase 2 Core AI Stream
+              Operating Interface • Phase 3 Persistence & Directives
             </p>
           </div>
         </div>
@@ -158,8 +162,13 @@ export const App: React.FC = () => {
           </div>
 
           {/* Tasks & Routines */}
-          <div style={{ flex: 1, minHeight: "180px" }}>
-            <TasksPanel />
+          <div style={{ flex: 1, minHeight: "220px" }}>
+            <TasksPanel
+              tasks={tasks}
+              onCreateTask={createTask}
+              onToggleTask={toggleTask}
+              onDeleteTask={deleteTask}
+            />
           </div>
         </div>
 

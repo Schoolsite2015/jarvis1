@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AuditEntry,
   AutonomyLevel,
@@ -7,6 +7,7 @@ import {
   HudNotification,
   OrbState,
   SystemMetrics,
+  TaskItem,
 } from "../types/hud";
 
 const DEFAULT_TOKEN = "local-dev-session-token-change-in-production";
@@ -22,6 +23,7 @@ export function useJarvisWebSocket() {
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
   const [isBenchmarking, setIsBenchmarking] = useState<boolean>(false);
   const [benchmarkResults, setBenchmarkResults] = useState<BenchmarkData[]>([]);
+  const [tasks, setTasks] = useState<TaskItem[]>([]);
 
   const [metrics, setMetrics] = useState<SystemMetrics>({
     cpu_percent: 0,
@@ -93,6 +95,8 @@ export function useJarvisWebSocket() {
             if (data.system_metrics) setMetrics(data.system_metrics);
             if (Array.isArray(data.installed_models)) setInstalledModels(data.installed_models);
             if (data.active_model) setActiveModel(data.active_model);
+            if (Array.isArray(data.tasks)) setTasks(data.tasks);
+            if (Array.isArray(data.audit_logs)) setAuditLogs(data.audit_logs);
             break;
 
           case "state_change":
@@ -191,6 +195,36 @@ export function useJarvisWebSocket() {
             setAuditLogs((prev) => [data, ...prev.slice(0, 49)]);
             break;
 
+          case "tasks_list":
+            if (Array.isArray(data.tasks)) setTasks(data.tasks);
+            break;
+
+          case "task_created":
+            if (data.task) {
+              setTasks((prev) => [data.task, ...prev.filter((t) => t.id !== data.task.id)]);
+              addNotification("info", "Task Created", `"${data.task.title}"`);
+            }
+            break;
+
+          case "task_updated":
+            if (data.task) {
+              setTasks((prev) => prev.map((t) => (t.id === data.task.id ? data.task : t)));
+            }
+            break;
+
+          case "task_deleted":
+            if (data.task_id) {
+              setTasks((prev) => prev.filter((t) => t.id !== data.task_id));
+              addNotification("info", "Task Removed", "Task deleted from persistent storage.");
+            }
+            break;
+
+          case "memory_used":
+            if (Array.isArray(data.memories) && data.memories.length > 0) {
+              addNotification("info", "Context Recalled", `Retrieved ${data.memories.length} relevant memory item(s)`);
+            }
+            break;
+
           case "notification":
             addNotification(data.level || "info", data.title || "Alert", data.message || "");
             break;
@@ -285,6 +319,41 @@ export function useJarvisWebSocket() {
     }
   }, []);
 
+  const createTask = useCallback((title: string, description: string = "", priority: "low" | "medium" | "high" = "medium") => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({
+        type: "create_task",
+        title,
+        description,
+        priority,
+      }));
+    }
+  }, []);
+
+  const toggleTask = useCallback((taskId: string) => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({
+        type: "toggle_task",
+        task_id: taskId,
+      }));
+    }
+  }, []);
+
+  const deleteTask = useCallback((taskId: string) => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({
+        type: "delete_task",
+        task_id: taskId,
+      }));
+    }
+  }, []);
+
+  const refreshTasks = useCallback(() => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: "get_tasks" }));
+    }
+  }, []);
+
   return {
     connectionStatus,
     orbState,
@@ -299,6 +368,7 @@ export function useJarvisWebSocket() {
     messages,
     auditLogs,
     notifications,
+    tasks,
     sendUserMessage,
     stopGeneration,
     selectModel,
@@ -308,5 +378,9 @@ export function useJarvisWebSocket() {
     triggerTestState,
     dismissNotification,
     addNotification,
+    createTask,
+    toggleTask,
+    deleteTask,
+    refreshTasks,
   };
 }

@@ -52,3 +52,26 @@ export interface BenchmarkData {
   recommendation: string;
   timestamp?: string;
 }
+
+export interface TaskItem {
+  id: string;
+  title: string;
+  description: string;
+  status: "pending" | "completed" | "cancelled";
+  priority: "low" | "medium" | "high";
+  tier: string;
+  due_at?: string | null;
+  reminder_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MemoryItem {
+  id: string;
+  category: string;
+  content: string;
+  sensitivity: string;
+  user_approved: boolean;
+  created_at: string;
+  updated_at: string;
+}

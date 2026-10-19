@@ -15,6 +15,10 @@ from backend.brain.router import ModelRole, ModelRouter
 from backend.core.config import get_settings
 from backend.core.logging import current_trace_id, get_logger
 from backend.security.permissions import AutonomyLevel
+from backend.storage.audit import audit_manager
+from backend.storage.conversations import conversation_manager
+from backend.storage.memories import memory_manager
+from backend.storage.tasks import task_manager
 
 logger = get_logger("websocket")
 router = APIRouter()
@@ -153,11 +157,24 @@ async def stream_chat_generation(
         await ws_manager.broadcast({"type": "state_change", "state": "idle"})
         return
 
-    # 3. Build messages with context builder
+    # 3. Retrieve relevant long-term memories for explainable context injection
+    relevant_memories = await memory_manager.search_memories(user_text, limit=3)
+    memory_snippets = [m["content"] for m in relevant_memories] if relevant_memories else None
+
+    # 4. Build messages with context builder
     messages = context_builder.build_chat_messages(
         history=conversation_history,
         new_prompt=user_text,
+        memory_snippets=memory_snippets,
     )
+
+    if relevant_memories:
+        await ws_manager.broadcast(
+            {
+                "type": "memory_used",
+                "memories": relevant_memories,
+            }
+        )
 
     await ws_manager.broadcast({"type": "state_change", "state": "speaking"})
 
@@ -191,20 +208,29 @@ async def stream_chat_generation(
             }
         )
 
-        # Append turn to conversation history
+        # Append turn to conversation history (in-memory and SQLite)
         conversation_history.append({"role": "user", "content": user_text})
         conversation_history.append({"role": "assistant", "content": accumulated_text})
 
-        # Record audit log entry
+        try:
+            conv = await conversation_manager.get_or_create_default_conversation()
+            await conversation_manager.add_message(conv["id"], "user", user_text)
+            await conversation_manager.add_message(conv["id"], "assistant", accumulated_text)
+        except Exception as err:
+            logger.warning("Failed to persist conversation turn: %s", err)
+
+        # Record persistent audit log entry
+        audit_record = await audit_manager.log_audit(
+            tier="T0",
+            action=f"llm_inference ({active_model})",
+            status="completed",
+            details=f"Generated {len(accumulated_text)} characters on CPU"
+            + (f" (Used {len(relevant_memories)} memories)" if relevant_memories else ""),
+        )
         await ws_manager.broadcast(
             {
                 "type": "audit_entry",
-                "id": f"audit-{int(datetime.now(UTC).timestamp() * 1000)}",
-                "tier": "T0",
-                "action": f"llm_inference ({active_model})",
-                "status": "completed",
-                "details": f"Generated {len(accumulated_text)} characters on CPU",
-                "timestamp": datetime.now(UTC).isoformat(),
+                **audit_record,
             }
         )
 
@@ -270,6 +296,10 @@ async def websocket_endpoint(
 
     active_model = model_router.get_model_for_role(ModelRole.FAST_CHAT)
 
+    # Fetch initial tasks and audit logs from persistent store
+    initial_tasks = await task_manager.list_tasks(limit=30)
+    initial_audit = await audit_manager.get_audit_logs(limit=30)
+
     # Send initial connection acknowledgment & system state
     await ws_manager.send_json(
         websocket,
@@ -283,6 +313,8 @@ async def websocket_endpoint(
             "ollama_online": ollama_online,
             "installed_models": installed_models,
             "active_model": active_model,
+            "tasks": initial_tasks,
+            "audit_logs": initial_audit,
             "system_metrics": get_system_metrics(),
             "timestamp": datetime.now(UTC).isoformat(),
         },
@@ -452,6 +484,34 @@ async def websocket_endpoint(
                 # Launch async streaming task
                 task = asyncio.create_task(stream_chat_generation(websocket, user_text, reply_id))
                 active_streaming_tasks[websocket] = task
+
+            elif msg_type == "get_tasks":
+                tasks = await task_manager.list_tasks(limit=50)
+                await ws_manager.send_json(websocket, {"type": "tasks_list", "tasks": tasks})
+
+            elif msg_type == "create_task":
+                title = message.get("title", "").strip()
+                if title:
+                    new_task = await task_manager.create_task(
+                        title=title,
+                        description=message.get("description", ""),
+                        priority=message.get("priority", "medium"),
+                        due_at=message.get("due_at"),
+                    )
+                    await ws_manager.broadcast({"type": "task_created", "task": new_task})
+
+            elif msg_type == "toggle_task":
+                task_id = message.get("task_id", "")
+                if task_id:
+                    updated_task = await task_manager.toggle_task_status(task_id)
+                    if updated_task:
+                        await ws_manager.broadcast({"type": "task_updated", "task": updated_task})
+
+            elif msg_type == "delete_task":
+                task_id = message.get("task_id", "")
+                if task_id:
+                    await task_manager.delete_task(task_id)
+                    await ws_manager.broadcast({"type": "task_deleted", "task_id": task_id})
 
             else:
                 logger.debug("Unhandled WebSocket message type: %s", msg_type)

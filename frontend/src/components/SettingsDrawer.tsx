@@ -1,6 +1,20 @@
-import React from "react";
-import { X, Shield, Cpu, Mic, Key, Monitor, Activity, Play, RotateCw } from "lucide-react";
-import { AutonomyLevel, BenchmarkData } from "../types/hud";
+import React, { useState } from "react";
+import {
+  X,
+  Shield,
+  Cpu,
+  Mic,
+  Key,
+  Monitor,
+  Activity,
+  Play,
+  RotateCw,
+  Database,
+  Trash2,
+  Archive,
+  AlertTriangle,
+} from "lucide-react";
+import { AutonomyLevel, BenchmarkData, MemoryItem } from "../types/hud";
 
 interface SettingsDrawerProps {
   isOpen: boolean;
@@ -27,9 +41,94 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   benchmarkResults = [],
   onRunBenchmark,
 }) => {
+  const [memories, setMemories] = useState<MemoryItem[]>([]);
+  const [memoriesLoaded, setMemoriesLoaded] = useState(false);
+  const [isLoadingMemories, setIsLoadingMemories] = useState(false);
+  const [newMemoryContent, setNewMemoryContent] = useState("");
+  const [memoryError, setMemoryError] = useState<string | null>(null);
+  const [backupMsg, setBackupMsg] = useState<string | null>(null);
+  const [showWipeConfirm, setShowWipeConfirm] = useState(false);
+
   if (!isOpen) return null;
 
   const modelsToDisplay = installedModels.length > 0 ? installedModels : ["qwen3:0.6b", "dolphin3:8b"];
+
+  const fetchMemories = async () => {
+    setIsLoadingMemories(true);
+    setMemoryError(null);
+    try {
+      const res = await fetch("http://127.0.0.1:8000/memories");
+      if (res.ok) {
+        const data = await res.json();
+        setMemories(data);
+        setMemoriesLoaded(true);
+      }
+    } catch (err) {
+      console.error("Failed to fetch memories:", err);
+      setMemoryError("Could not reach backend memory store");
+    } finally {
+      setIsLoadingMemories(false);
+    }
+  };
+
+  const handleAddMemory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMemoryContent.trim()) return;
+    setMemoryError(null);
+    try {
+      const res = await fetch("http://127.0.0.1:8000/memories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: newMemoryContent.trim(), category: "general" }),
+      });
+      if (res.ok) {
+        const created = await res.json();
+        setMemories((prev) => [created, ...prev]);
+        setNewMemoryContent("");
+      } else {
+        const errData = await res.json();
+        setMemoryError(errData.detail || "Failed to create memory");
+      }
+    } catch (err) {
+      setMemoryError("Connection failed");
+    }
+  };
+
+  const handleDeleteMemory = async (memoryId: string) => {
+    try {
+      const res = await fetch(`http://127.0.0.1:8000/memories/${memoryId}`, { method: "DELETE" });
+      if (res.ok) {
+        setMemories((prev) => prev.filter((m) => m.id !== memoryId));
+      }
+    } catch (err) {
+      console.error("Failed to delete memory:", err);
+    }
+  };
+
+  const handleForgetEverything = async () => {
+    try {
+      const res = await fetch("http://127.0.0.1:8000/memories/forget-all", { method: "POST" });
+      if (res.ok) {
+        setMemories([]);
+        setShowWipeConfirm(false);
+      }
+    } catch (err) {
+      console.error("Failed to wipe memories:", err);
+    }
+  };
+
+  const handleCreateBackup = async () => {
+    try {
+      const res = await fetch("http://127.0.0.1:8000/system/backup", { method: "POST" });
+      if (res.ok) {
+        const data = await res.json();
+        setBackupMsg(`Backup snapshot created: ${data.backup_path || "saved"}`);
+        setTimeout(() => setBackupMsg(null), 5000);
+      }
+    } catch (err) {
+      setBackupMsg("Backup snapshot failed");
+    }
+  };
 
   return (
     <div
@@ -50,7 +149,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
       <div
         className="hud-panel"
         style={{
-          width: "440px",
+          width: "460px",
           maxWidth: "92vw",
           height: "100%",
           backgroundColor: "#0d131f",
@@ -70,7 +169,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               SYSTEM CONFIGURATION
             </h2>
             <p style={{ margin: "0.2rem 0 0 0", fontSize: "0.75rem", color: "#64748b" }}>
-              JARVIS Core Runtime Preferences
+              JARVIS Core Runtime & Memory Preferences
             </p>
           </div>
           <button
@@ -103,25 +202,30 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                   key={level}
                   onClick={() => onAutonomyChange(level)}
                   style={{
+                    display: "flex",
+                    flexDirection: "column",
                     padding: "0.75rem",
                     borderRadius: "6px",
+                    backgroundColor: isSelected ? "rgba(0, 240, 255, 0.12)" : "rgba(15, 23, 42, 0.4)",
+                    border: `1px solid ${isSelected ? "#00f0ff" : "rgba(255, 255, 255, 0.08)"}`,
                     cursor: "pointer",
-                    backgroundColor: isSelected ? "rgba(0, 240, 255, 0.12)" : "rgba(15, 23, 42, 0.5)",
-                    border: isSelected ? "1px solid #00f0ff" : "1px solid rgba(255, 255, 255, 0.08)",
+                    transition: "all 0.15s ease",
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <strong style={{ color: isSelected ? "#00f0ff" : "#e2e8f0", fontSize: "0.85rem" }}>
-                      {level} {level === "Balanced" && "(Default)"}
-                    </strong>
-                    {isSelected && <span style={{ fontSize: "0.7rem", color: "#00f0ff", fontWeight: 700 }}>ACTIVE</span>}
+                    <span style={{ fontWeight: 600, fontSize: "0.85rem", color: isSelected ? "#00f0ff" : "#e2e8f0" }}>
+                      {level}
+                    </span>
+                    {isSelected && (
+                      <span style={{ fontSize: "0.65rem", backgroundColor: "#00f0ff", color: "#000", fontWeight: 700, padding: "0.1rem 0.4rem", borderRadius: "3px" }}>
+                        ACTIVE
+                      </span>
+                    )}
                   </div>
                   <p style={{ margin: "0.3rem 0 0 0", fontSize: "0.75rem", color: "#94a3b8" }}>
-                    {level === "Ask-Everything"
-                      ? "Requires user confirmation for all actions beyond T0 read-only."
-                      : level === "Balanced"
-                      ? "Auto-executes safe T1 local tools; prompts for T2 data edits, T3 side effects, and T4 destructive operations."
-                      : "Temporarily reduces confirmation for scoped T1-T2 operations. T3 and T4 always remain strictly confirmed."}
+                    {level === "Ask-Everything" && "Requires explicit confirmation for every tool execution beyond T0 (read-only)."}
+                    {level === "Balanced" && "Default mode. Auto-allows T1 low-risk tools; requires approval for T2, T3, and T4."}
+                    {level === "Turbo" && "Reduces prompts for allowlisted T1/T2 tools for a timed session. Never bypasses T3/T4."}
                   </p>
                 </div>
               );
@@ -129,57 +233,62 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
           </div>
         </div>
 
-        {/* 2. Brain / LLM Integration (Phase 2 Real Local Ollama) */}
+        {/* 2. Brain & Model Routing (Phase 2) */}
         <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#e2e8f0", fontSize: "0.85rem", fontWeight: 600 }}>
               <Cpu size={16} color="#00f0ff" />
               <span>LOCAL AI BRAIN (OLLAMA)</span>
             </div>
-            <span style={{ fontSize: "0.65rem", color: "#00f0ff", backgroundColor: "rgba(0, 240, 255, 0.12)", border: "1px solid rgba(0, 240, 255, 0.3)", padding: "0.15rem 0.4rem", borderRadius: "3px" }}>
-              LIVE (127.0.0.1:11434)
+            <span style={{ fontSize: "0.65rem", color: "#10b981", backgroundColor: "rgba(16, 185, 129, 0.1)", border: "1px solid rgba(16, 185, 129, 0.3)", padding: "0.15rem 0.4rem", borderRadius: "3px", fontWeight: 600 }}>
+              ONLINE (CPU ONLY)
             </span>
           </div>
 
-          <div style={{ backgroundColor: "rgba(15, 23, 42, 0.6)", padding: "0.85rem", borderRadius: "6px", border: "1px solid rgba(0, 240, 255, 0.15)", fontSize: "0.8rem", color: "#94a3b8", display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+          <div style={{ backgroundColor: "rgba(15, 23, 42, 0.5)", padding: "0.75rem", borderRadius: "6px", border: "1px solid rgba(255, 255, 255, 0.08)", display: "flex", flexDirection: "column", gap: "0.75rem" }}>
             <div>
-              <span style={{ color: "#e2e8f0", fontWeight: 600 }}>Active Fast-Chat Model:</span>
-              <div style={{ display: "flex", gap: "0.4rem", marginTop: "0.35rem", flexWrap: "wrap" }}>
-                {modelsToDisplay.map((m) => {
-                  const isCurrent = activeModel === m;
-                  return (
-                    <button
-                      key={m}
-                      onClick={() => onSelectModel && onSelectModel(m)}
-                      style={{
-                        background: isCurrent ? "rgba(0, 240, 255, 0.2)" : "rgba(30, 41, 59, 0.5)",
-                        border: isCurrent ? "1px solid #00f0ff" : "1px solid rgba(255, 255, 255, 0.1)",
-                        borderRadius: "4px",
-                        padding: "0.35rem 0.65rem",
-                        color: isCurrent ? "#00f0ff" : "#94a3b8",
-                        fontSize: "0.75rem",
-                        fontFamily: "var(--font-mono, monospace)",
-                        cursor: "pointer",
-                      }}
-                    >
-                      {m} {isCurrent && "✓"}
-                    </button>
-                  );
-                })}
+              <label style={{ fontSize: "0.75rem", color: "#94a3b8", display: "block", marginBottom: "0.3rem" }}>
+                Active Fast Chat Model:
+              </label>
+              <div style={{ display: "flex", gap: "0.5rem" }}>
+                <select
+                  value={activeModel}
+                  onChange={(e) => onSelectModel && onSelectModel(e.target.value)}
+                  style={{
+                    flex: 1,
+                    backgroundColor: "rgba(10, 14, 23, 0.8)",
+                    border: "1px solid rgba(0, 240, 255, 0.3)",
+                    borderRadius: "4px",
+                    padding: "0.4rem 0.6rem",
+                    color: "#00f0ff",
+                    fontSize: "0.8rem",
+                    outline: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {modelsToDisplay.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: "0.4rem", borderTop: "1px solid rgba(255, 255, 255, 0.06)" }}>
-              <span style={{ fontSize: "0.75rem", color: "#cbd5e1" }}>Hardware Benchmark:</span>
+            {/* Benchmark Action */}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "0.25rem", borderTop: "1px solid rgba(255, 255, 255, 0.05)" }}>
+              <div style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
+                CPU Benchmark Harness
+              </div>
               <button
                 onClick={() => onRunBenchmark && onRunBenchmark(activeModel)}
                 disabled={isBenchmarking}
                 style={{
-                  background: isBenchmarking ? "rgba(245, 158, 11, 0.2)" : "rgba(0, 240, 255, 0.15)",
-                  border: isBenchmarking ? "1px solid #f59e0b" : "1px solid #00f0ff",
+                  backgroundColor: isBenchmarking ? "rgba(100, 116, 139, 0.2)" : "rgba(0, 240, 255, 0.15)",
+                  border: `1px solid ${isBenchmarking ? "rgba(100, 116, 139, 0.4)" : "#00f0ff"}`,
                   borderRadius: "4px",
-                  padding: "0.35rem 0.75rem",
-                  color: isBenchmarking ? "#f59e0b" : "#00f0ff",
+                  padding: "0.35rem 0.65rem",
+                  color: isBenchmarking ? "#64748b" : "#00f0ff",
                   fontSize: "0.75rem",
                   fontWeight: 600,
                   cursor: isBenchmarking ? "not-allowed" : "pointer",
@@ -226,7 +335,233 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
           </div>
         </div>
 
-        {/* 3. Voice & Speech Stack (Phase 4) */}
+        {/* 3. Persistence, Long-Term Memory & Privacy (Phase 3) */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#e2e8f0", fontSize: "0.85rem", fontWeight: 600 }}>
+              <Database size={16} color="#00f0ff" />
+              <span>PERSISTENT MEMORY & PRIVACY</span>
+            </div>
+            <span style={{ fontSize: "0.65rem", color: "#10b981", backgroundColor: "rgba(16, 185, 129, 0.1)", border: "1px solid rgba(16, 185, 129, 0.3)", padding: "0.15rem 0.4rem", borderRadius: "3px", fontWeight: 600 }}>
+              SQLITE WAL + FTS5
+            </span>
+          </div>
+
+          <div style={{ backgroundColor: "rgba(15, 23, 42, 0.5)", padding: "0.75rem", borderRadius: "6px", border: "1px solid rgba(255, 255, 255, 0.08)", display: "flex", flexDirection: "column", gap: "0.6rem", fontSize: "0.8rem", color: "#94a3b8" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span>Database Engine:</span>
+              <strong style={{ color: "#e2e8f0" }}>SQLite 3 (WAL Mode, busy_timeout=5000)</strong>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span>Sensitive Filter:</span>
+              <span style={{ color: "#10b981", fontWeight: 600 }}>Auto-refuses keys & credentials</span>
+            </div>
+
+            {/* Actions: View Memories & Snapshot Backup */}
+            <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.2rem" }}>
+              <button
+                onClick={fetchMemories}
+                disabled={isLoadingMemories}
+                style={{
+                  flex: 1,
+                  backgroundColor: "rgba(0, 240, 255, 0.1)",
+                  border: "1px solid rgba(0, 240, 255, 0.3)",
+                  borderRadius: "4px",
+                  padding: "0.35rem 0.5rem",
+                  color: "#00f0ff",
+                  fontSize: "0.72rem",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "0.3rem",
+                }}
+              >
+                <Database size={12} />
+                <span>{isLoadingMemories ? "LOADING..." : "VIEW STORED MEMORIES"}</span>
+              </button>
+
+              <button
+                onClick={handleCreateBackup}
+                style={{
+                  backgroundColor: "rgba(56, 189, 248, 0.1)",
+                  border: "1px solid rgba(56, 189, 248, 0.3)",
+                  borderRadius: "4px",
+                  padding: "0.35rem 0.5rem",
+                  color: "#38bdf8",
+                  fontSize: "0.72rem",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.3rem",
+                }}
+              >
+                <Archive size={12} />
+                <span>BACKUP</span>
+              </button>
+            </div>
+
+            {backupMsg && (
+              <div style={{ fontSize: "0.72rem", color: "#10b981", backgroundColor: "rgba(16, 185, 129, 0.1)", padding: "0.3rem 0.5rem", borderRadius: "3px" }}>
+                {backupMsg}
+              </div>
+            )}
+
+            {/* Memories List Display */}
+            {memoriesLoaded && (
+              <div style={{ marginTop: "0.4rem", display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+                <span style={{ fontSize: "0.72rem", color: "#e2e8f0", fontWeight: 600 }}>
+                  Stored Long-Term Memories ({memories.length}):
+                </span>
+                {memories.length === 0 ? (
+                  <div style={{ fontSize: "0.7rem", color: "#64748b", fontStyle: "italic" }}>
+                    No memories currently stored.
+                  </div>
+                ) : (
+                  <div style={{ maxHeight: "140px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "0.3rem" }}>
+                    {memories.map((m) => (
+                      <div
+                        key={m.id}
+                        style={{
+                          backgroundColor: "rgba(10, 14, 23, 0.6)",
+                          padding: "0.35rem 0.5rem",
+                          borderRadius: "3px",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          fontSize: "0.72rem",
+                          border: "1px solid rgba(255, 255, 255, 0.05)",
+                        }}
+                      >
+                        <span style={{ color: "#e2e8f0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, marginRight: "0.5rem" }}>
+                          {m.content}
+                        </span>
+                        <button
+                          onClick={() => handleDeleteMemory(m.id)}
+                          style={{ background: "transparent", border: "none", color: "#64748b", cursor: "pointer", padding: "0.1rem" }}
+                          title="Delete memory"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Add Memory Input */}
+            <form onSubmit={handleAddMemory} style={{ display: "flex", gap: "0.4rem", marginTop: "0.2rem" }}>
+              <input
+                type="text"
+                value={newMemoryContent}
+                onChange={(e) => setNewMemoryContent(e.target.value)}
+                placeholder="Store user preference / fact..."
+                style={{
+                  flex: 1,
+                  backgroundColor: "rgba(10, 14, 23, 0.8)",
+                  border: "1px solid rgba(0, 240, 255, 0.2)",
+                  borderRadius: "3px",
+                  padding: "0.3rem 0.5rem",
+                  color: "#e2e8f0",
+                  fontSize: "0.72rem",
+                  outline: "none",
+                }}
+              />
+              <button
+                type="submit"
+                disabled={!newMemoryContent.trim()}
+                style={{
+                  backgroundColor: newMemoryContent.trim() ? "rgba(0, 240, 255, 0.2)" : "rgba(100, 116, 139, 0.1)",
+                  border: `1px solid ${newMemoryContent.trim() ? "#00f0ff" : "rgba(100, 116, 139, 0.3)"}`,
+                  color: newMemoryContent.trim() ? "#00f0ff" : "#64748b",
+                  borderRadius: "3px",
+                  padding: "0.3rem 0.5rem",
+                  fontSize: "0.7rem",
+                  fontWeight: 600,
+                  cursor: newMemoryContent.trim() ? "pointer" : "not-allowed",
+                }}
+              >
+                STORE
+              </button>
+            </form>
+
+            {memoryError && (
+              <div style={{ fontSize: "0.7rem", color: "#f87171", backgroundColor: "rgba(239, 68, 68, 0.1)", padding: "0.3rem 0.5rem", borderRadius: "3px", display: "flex", alignItems: "center", gap: "0.3rem" }}>
+                <AlertTriangle size={12} />
+                <span>{memoryError}</span>
+              </div>
+            )}
+
+            {/* Emergency Forget Everything */}
+            <div style={{ marginTop: "0.4rem", paddingTop: "0.5rem", borderTop: "1px solid rgba(239, 68, 68, 0.2)" }}>
+              {!showWipeConfirm ? (
+                <button
+                  onClick={() => setShowWipeConfirm(true)}
+                  style={{
+                    width: "100%",
+                    backgroundColor: "rgba(239, 68, 68, 0.1)",
+                    border: "1px solid rgba(239, 68, 68, 0.4)",
+                    borderRadius: "4px",
+                    padding: "0.35rem 0.5rem",
+                    color: "#f87171",
+                    fontSize: "0.72rem",
+                    fontWeight: 700,
+                    letterSpacing: "0.5px",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "0.4rem",
+                  }}
+                >
+                  <Trash2 size={13} />
+                  <span>FORGET EVERYTHING (EMERGENCY MEMORY PURGE)</span>
+                </button>
+              ) : (
+                <div style={{ backgroundColor: "rgba(239, 68, 68, 0.15)", border: "1px solid #ef4444", borderRadius: "4px", padding: "0.5rem", display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+                  <span style={{ fontSize: "0.72rem", color: "#fecaca", fontWeight: 600 }}>
+                    Confirm emergency purge? All memories will be permanently deleted and search indexes rebuilt.
+                  </span>
+                  <div style={{ display: "flex", gap: "0.4rem" }}>
+                    <button
+                      onClick={handleForgetEverything}
+                      style={{
+                        flex: 1,
+                        backgroundColor: "#ef4444",
+                        border: "none",
+                        color: "#fff",
+                        padding: "0.3rem",
+                        borderRadius: "3px",
+                        fontWeight: 700,
+                        fontSize: "0.72rem",
+                        cursor: "pointer",
+                      }}
+                    >
+                      CONFIRM WIPE
+                    </button>
+                    <button
+                      onClick={() => setShowWipeConfirm(false)}
+                      style={{
+                        backgroundColor: "rgba(100, 116, 139, 0.3)",
+                        border: "none",
+                        color: "#cbd5e1",
+                        padding: "0.3rem 0.6rem",
+                        borderRadius: "3px",
+                        fontSize: "0.72rem",
+                        cursor: "pointer",
+                      }}
+                    >
+                      CANCEL
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* 4. Voice & Speech Stack (Phase 4) */}
         <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#e2e8f0", fontSize: "0.85rem", fontWeight: 600 }}>
@@ -245,7 +580,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
           </div>
         </div>
 
-        {/* 4. Security & Isolation */}
+        {/* 5. Security & Isolation */}
         <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#e2e8f0", fontSize: "0.85rem", fontWeight: 600 }}>
             <Monitor size={16} color="#00f0ff" />
@@ -263,10 +598,11 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
         </div>
 
         <div style={{ marginTop: "auto", paddingTop: "1rem", borderTop: "1px solid rgba(255, 255, 255, 0.1)", textAlign: "center", color: "#64748b", fontSize: "0.75rem" }}>
-          JARVIS Core v0.1.0 • Phase 2 Verified
+          JARVIS Core v0.1.0 • Phase 3 Persistence Active
         </div>
       </div>
     </div>
   );
 };
+
 export default SettingsDrawer;
