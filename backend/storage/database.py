@@ -104,6 +104,17 @@ class DatabaseManager:
 
         return await asyncio.to_thread(_run)
 
+    async def fetch_val(self, sql: str, params: tuple[Any, ...] = ()) -> Any:
+        """Execute a read query and return the first column value of the first row, or None."""
+
+        def _run() -> Any:
+            with self.get_connection() as con:
+                cursor = con.execute(sql, params)
+                row = cursor.fetchone()
+                return row[0] if row is not None else None
+
+        return await asyncio.to_thread(_run)
+
     async def create_backup(self) -> Path:
         """Perform an online, atomic SQLite snapshot backup to data/backups/."""
 
@@ -122,3 +133,4 @@ class DatabaseManager:
 
 
 db = DatabaseManager()
+db_manager = db

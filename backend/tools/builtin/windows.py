@@ -54,9 +54,7 @@ class OpenFolderTool(BaseTool):
     """Opens an authorized local folder in Windows File Explorer."""
 
     name = "open_folder"
-    description = (
-        "Open allowlisted folder (e.g. 'Desktop', 'Documents', 'Downloads') in Explorer."
-    )
+    description = "Open allowlisted folder (e.g. 'Desktop', 'Documents', 'Downloads') in Explorer."
     tier = PermissionTier.T1
     parameters_schema = {
         "type": "object",
@@ -277,9 +275,7 @@ class ShowNotificationTool(BaseTool):
         "required": ["title", "message"],
     }
 
-    async def execute(
-        self, title: str = "", message: str = "", **kwargs: Any
-    ) -> dict[str, Any]:
+    async def execute(self, title: str = "", message: str = "", **kwargs: Any) -> dict[str, Any]:
         ps_script = (
             "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, "
             "ContentType = WindowsRuntime] > $null; "
@@ -311,9 +307,7 @@ class LockScreenTool(BaseTool):
     """Locks the Windows workstation upon explicit user request."""
 
     name = "system_lock"
-    description = (
-        "Lock the Windows workstation immediately (only on explicit user instruction)."
-    )
+    description = "Lock the Windows workstation immediately (only on explicit user instruction)."
     tier = PermissionTier.T1
     parameters_schema = {
         "type": "object",

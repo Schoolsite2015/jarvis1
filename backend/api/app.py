@@ -418,6 +418,77 @@ def create_app() -> FastAPI:
         )
         return result.model_dump()
 
+    # Phase 6: Files, Knowledge Base, and Snapshot REST Endpoints
+    class IndexFolderRequest(BaseModel):
+        folder_path: str
+
+    class KnowledgeSearchRequest(BaseModel):
+        query: str
+        limit: int = Field(default=5, ge=1, le=20)
+
+    class RestoreSnapshotRequest(BaseModel):
+        snapshot_id: str
+
+    @app.post("/knowledge/index")
+    async def index_knowledge_folder(req: IndexFolderRequest) -> dict[str, Any]:
+        """Index an allowlisted folder into SQLite FTS5 for knowledge search."""
+        from backend.knowledge.indexer import knowledge_indexer
+
+        try:
+            return await knowledge_indexer.index_folder(req.folder_path)
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
+    @app.get("/knowledge/status")
+    async def get_knowledge_status() -> dict[str, Any]:
+        """Get knowledge indexer telemetry and chunk counts."""
+        from backend.knowledge.indexer import knowledge_indexer
+
+        return await knowledge_indexer.get_status()
+
+    @app.post("/knowledge/pause")
+    async def pause_knowledge_indexing() -> dict[str, str]:
+        """Pause ongoing knowledge indexing."""
+        from backend.knowledge.indexer import knowledge_indexer
+
+        knowledge_indexer.pause()
+        return {"status": "paused"}
+
+    @app.post("/knowledge/resume")
+    async def resume_knowledge_indexing() -> dict[str, str]:
+        """Resume paused knowledge indexing."""
+        from backend.knowledge.indexer import knowledge_indexer
+
+        knowledge_indexer.resume()
+        return {"status": "resumed"}
+
+    @app.post("/knowledge/search")
+    async def search_knowledge_endpoint(
+        req: KnowledgeSearchRequest,
+    ) -> list[dict[str, Any]]:
+        """Semantic/FTS5 search across indexed local documents."""
+        from backend.knowledge.indexer import SearchKnowledgeTool
+
+        tool = SearchKnowledgeTool()
+        return await tool.execute(query=req.query, limit=req.limit)
+
+    @app.get("/snapshots/list")
+    async def list_snapshots_endpoint(limit: int = 50) -> list[dict[str, Any]]:
+        """List historical pre-operation file snapshots."""
+        from backend.tools.snapshots import snapshot_manager
+
+        return await snapshot_manager.list_snapshots(limit=limit)
+
+    @app.post("/snapshots/restore")
+    async def restore_snapshot_endpoint(req: RestoreSnapshotRequest) -> dict[str, Any]:
+        """Restore a pre-operation file snapshot back to its original location."""
+        from backend.tools.snapshots import snapshot_manager
+
+        try:
+            return await snapshot_manager.restore_snapshot(req.snapshot_id)
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
     return app
 
 

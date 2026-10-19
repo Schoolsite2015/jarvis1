@@ -1,6 +1,20 @@
 from typing import Any
 
+from backend.knowledge.indexer import SearchKnowledgeTool
 from backend.tools.base import BaseTool
+from backend.tools.builtin.files import (
+    BulkRenameTool,
+    CopyFileTool,
+    CreateFolderTool,
+    DuplicateFinderTool,
+    GenerateDocumentTool,
+    MoveFileTool,
+    PerformOCRTool,
+    ReadDocumentTool,
+    SafeDeleteTool,
+    ScreenshotTool,
+    SearchFilesTool,
+)
 from backend.tools.builtin.system import (
     CurrentTimeTool,
     GetCapabilitiesTool,
@@ -31,7 +45,7 @@ class ToolRegistry:
         self._register_default_tools()
 
     def _register_default_tools(self) -> None:
-        """Register the baseline T0 and T1 tool suite."""
+        """Register the baseline tool suite across T0, T1, T2, and T4 tiers."""
         # T0 Tools
         self.register(CurrentTimeTool())
         self.register(SystemInfoTool())
@@ -39,6 +53,10 @@ class ToolRegistry:
         self.register(GetCapabilitiesTool(registry_getter=lambda: self))
         self.register(GetWeatherTool())
         self.register(ListTasksTool())
+        self.register(SearchFilesTool())
+        self.register(ReadDocumentTool())
+        self.register(DuplicateFinderTool())
+        self.register(SearchKnowledgeTool())
 
         # T1 Tools
         self.register(OpenApplicationTool())
@@ -49,6 +67,18 @@ class ToolRegistry:
         self.register(ShowNotificationTool())
         self.register(LockScreenTool())
         self.register(CreateTaskTool())
+        self.register(ScreenshotTool())
+        self.register(PerformOCRTool())
+
+        # T2 Tools
+        self.register(CreateFolderTool())
+        self.register(MoveFileTool())
+        self.register(CopyFileTool())
+        self.register(BulkRenameTool())
+        self.register(GenerateDocumentTool())
+
+        # T4 Tools
+        self.register(SafeDeleteTool())
 
     def register(self, tool: BaseTool) -> None:
         """Register a tool in the registry."""

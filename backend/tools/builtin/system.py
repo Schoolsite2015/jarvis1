@@ -24,9 +24,7 @@ class CurrentTimeTool(BaseTool):
         "required": [],
     }
 
-    async def execute(
-        self, timezone: str | None = None, **kwargs: Any
-    ) -> dict[str, Any]:
+    async def execute(self, timezone: str | None = None, **kwargs: Any) -> dict[str, Any]:
         now = datetime.datetime.now()
         tz_name = "Local"
 

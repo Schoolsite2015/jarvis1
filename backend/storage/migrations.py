@@ -109,7 +109,64 @@ MIGRATIONS: list[tuple[int, str, list[str]]] = [
             );
             """,
         ],
-    )
+    ),
+    (
+        2,
+        "0002_knowledge_and_snapshots",
+        [
+            # Knowledge Base Documents & Chunks
+            """
+            CREATE TABLE IF NOT EXISTS knowledge_items (
+                id TEXT PRIMARY KEY,
+                file_path TEXT NOT NULL,
+                file_name TEXT NOT NULL,
+                file_type TEXT NOT NULL,
+                file_hash TEXT NOT NULL,
+                chunk_index INTEGER NOT NULL DEFAULT 0,
+                content TEXT NOT NULL,
+                metadata TEXT,
+                indexed_at TEXT NOT NULL
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_knowledge_path ON knowledge_items(file_path);",
+            "CREATE INDEX IF NOT EXISTS idx_knowledge_hash ON knowledge_items(file_hash);",
+            # Knowledge FTS5 Virtual Table
+            """
+            CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_fts USING fts5(
+                id UNINDEXED,
+                file_path UNINDEXED,
+                file_name,
+                content,
+                file_type
+            );
+            """,
+            """
+            CREATE TRIGGER IF NOT EXISTS trg_knowledge_ai AFTER INSERT ON knowledge_items BEGIN
+                INSERT INTO knowledge_fts (id, file_path, file_name, content, file_type)
+                VALUES (new.id, new.file_path, new.file_name, new.content, new.file_type);
+            END;
+            """,
+            """
+            CREATE TRIGGER IF NOT EXISTS trg_knowledge_ad AFTER DELETE ON knowledge_items BEGIN
+                DELETE FROM knowledge_fts WHERE id = old.id;
+            END;
+            """,
+            # Safety Snapshots Table
+            """
+            CREATE TABLE IF NOT EXISTS safety_snapshots (
+                id TEXT PRIMARY KEY,
+                source_path TEXT NOT NULL,
+                snapshot_path TEXT NOT NULL,
+                action_type TEXT NOT NULL,
+                file_hash TEXT NOT NULL,
+                file_size INTEGER NOT NULL,
+                created_at TEXT NOT NULL,
+                restored_at TEXT
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_snapshot_src ON safety_snapshots(source_path);",
+        ],
+    ),
 ]
 
 

@@ -47,8 +47,9 @@ class AllowlistManager:
         # Return primary binary name
         return self.allowlisted_apps[normalized][0]
 
-    def validate_folder_path(self, path_str: str) -> Path:
+    def validate_folder_path(self, folder: str | Path) -> Path:
         """Validate folder path is canonical, non-traversing, and within roots."""
+        path_str = str(folder)
         # 1. Reject path traversal sequences explicitly
         if ".." in path_str:
             raise SecurityValidationError(
