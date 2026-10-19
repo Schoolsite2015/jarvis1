@@ -8,6 +8,7 @@ import {
   OrbState,
   SystemMetrics,
   TaskItem,
+  VoiceStackStatus,
 } from "../types/hud";
 
 const DEFAULT_TOKEN = "local-dev-session-token-change-in-production";
@@ -24,6 +25,15 @@ export function useJarvisWebSocket() {
   const [isBenchmarking, setIsBenchmarking] = useState<boolean>(false);
   const [benchmarkResults, setBenchmarkResults] = useState<BenchmarkData[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [isRecording, setIsRecording] = useState<boolean>(false);
+  const [micLevel, setMicLevel] = useState<number>(0);
+  const [voiceStackStatus, setVoiceStackStatus] = useState<VoiceStackStatus>({
+    active_voice: "Microsoft David Desktop",
+    speech_rate: 1.0,
+    is_muted: false,
+    wake_word_enabled: false,
+    wake_word_sensitivity: 0.5,
+  });
 
   const [metrics, setMetrics] = useState<SystemMetrics>({
     cpu_percent: 0,
@@ -46,6 +56,15 @@ export function useJarvisWebSocket() {
   const pingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const backoffRef = useRef<number>(1000);
 
+  // Audio Playback & Recording Refs
+  const audioQueueRef = useRef<{ id: string; audio: HTMLAudioElement }[]>([]);
+  const isPlayingAudioRef = useRef<boolean>(false);
+  const currentAudioRef = useRef<HTMLAudioElement | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const animFrameRef = useRef<number | null>(null);
+
   const addNotification = useCallback((level: HudNotification["level"], title: string, message: string) => {
     const newNotif: HudNotification = {
       id: `notif-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
@@ -60,6 +79,52 @@ export function useJarvisWebSocket() {
   const dismissNotification = useCallback((id: string) => {
     setNotifications((prev) => prev.filter((n) => n.id !== id));
   }, []);
+
+  const playNextAudio = useCallback(() => {
+    if (audioQueueRef.current.length === 0) {
+      isPlayingAudioRef.current = false;
+      currentAudioRef.current = null;
+      setOrbState((prev) => (prev === "speaking" ? "idle" : prev));
+      return;
+    }
+
+    isPlayingAudioRef.current = true;
+    const nextItem = audioQueueRef.current.shift();
+    if (!nextItem) return;
+
+    currentAudioRef.current = nextItem.audio;
+    setOrbState("speaking");
+
+    nextItem.audio.onended = () => {
+      playNextAudio();
+    };
+    nextItem.audio.onerror = () => {
+      playNextAudio();
+    };
+
+    nextItem.audio.play().catch((e) => {
+      console.warn("Audio playback prevented or error:", e);
+      playNextAudio();
+    });
+  }, []);
+
+  const stopAudio = useCallback(() => {
+    audioQueueRef.current = [];
+    if (currentAudioRef.current) {
+      currentAudioRef.current.pause();
+      currentAudioRef.current = null;
+    }
+    isPlayingAudioRef.current = false;
+    setOrbState((prev) => (prev === "speaking" ? "idle" : prev));
+  }, []);
+
+  const bargeIn = useCallback(() => {
+    stopAudio();
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: "barge_in" }));
+    }
+    setOrbState("listening");
+  }, [stopAudio]);
 
   const connect = useCallback(() => {
     if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
@@ -97,6 +162,7 @@ export function useJarvisWebSocket() {
             if (data.active_model) setActiveModel(data.active_model);
             if (Array.isArray(data.tasks)) setTasks(data.tasks);
             if (Array.isArray(data.audit_logs)) setAuditLogs(data.audit_logs);
+            if (data.voice_stack) setVoiceStackStatus((prev) => ({ ...prev, ...data.voice_stack }));
             break;
 
           case "state_change":
@@ -222,6 +288,59 @@ export function useJarvisWebSocket() {
           case "memory_used":
             if (Array.isArray(data.memories) && data.memories.length > 0) {
               addNotification("info", "Context Recalled", `Retrieved ${data.memories.length} relevant memory item(s)`);
+            }
+            break;
+
+          case "tts_audio_chunk":
+            if (data.audio_base64) {
+              const audioSrc = `data:audio/wav;base64,${data.audio_base64}`;
+              const audio = new Audio(audioSrc);
+              audioQueueRef.current.push({ id: data.session_id, audio });
+              if (!isPlayingAudioRef.current) {
+                playNextAudio();
+              }
+            }
+            break;
+
+          case "tts_audio_cancelled":
+            stopAudio();
+            break;
+
+          case "barge_in_active":
+            stopAudio();
+            break;
+
+          case "voice_transcript":
+            if (data.transcript) {
+              addNotification("info", "Voice Captured", `"${data.transcript}"`);
+            }
+            break;
+
+          case "voice_selected":
+            if (data.voice) {
+              setVoiceStackStatus((prev) => ({ ...prev, active_voice: data.voice }));
+            }
+            break;
+
+          case "speech_rate_changed":
+            if (typeof data.rate === "number") {
+              setVoiceStackStatus((prev) => ({ ...prev, speech_rate: data.rate }));
+            }
+            break;
+
+          case "tts_mute_state":
+            if (typeof data.is_muted === "boolean") {
+              setVoiceStackStatus((prev) => ({ ...prev, is_muted: data.is_muted }));
+            }
+            break;
+
+          case "wake_word_state":
+            if (typeof data.enabled === "boolean") {
+              setVoiceStackStatus((prev) => ({
+                ...prev,
+                wake_word_enabled: data.enabled,
+                wake_word_sensitivity: typeof data.sensitivity === "number" ? data.sensitivity : prev.wake_word_sensitivity,
+              }));
             }
             break;
 
@@ -354,6 +473,142 @@ export function useJarvisWebSocket() {
     }
   }, []);
 
+  const startRecording = useCallback(async () => {
+    try {
+      if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+        addNotification("warning", "Mic Unavailable", "Audio recording not supported in this environment.");
+        return;
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+      });
+
+      // Stop audio playback if speaking
+      stopAudio();
+
+      // AudioContext meter
+      try {
+        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtx) {
+          const audioCtx = new AudioCtx();
+          audioContextRef.current = audioCtx;
+          const source = audioCtx.createMediaStreamSource(stream);
+          const analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 256;
+          source.connect(analyser);
+
+          const bufferLength = analyser.frequencyBinCount;
+          const dataArray = new Uint8Array(bufferLength);
+
+          const updateMeter = () => {
+            analyser.getByteFrequencyData(dataArray);
+            let sum = 0;
+            for (let i = 0; i < bufferLength; i++) {
+              sum += dataArray[i];
+            }
+            const avg = sum / bufferLength;
+            const normalized = Math.min(100, Math.round((avg / 128) * 100));
+            setMicLevel(normalized);
+            animFrameRef.current = requestAnimationFrame(updateMeter);
+          };
+          updateMeter();
+        }
+      } catch (e) {
+        console.warn("AudioContext level meter init note:", e);
+      }
+
+      // MediaRecorder
+      if (typeof MediaRecorder !== "undefined") {
+        const mediaRecorder = new MediaRecorder(stream);
+        mediaRecorderRef.current = mediaRecorder;
+        audioChunksRef.current = [];
+
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            audioChunksRef.current.push(event.data);
+          }
+        };
+
+        mediaRecorder.start(100);
+      }
+
+      setIsRecording(true);
+      setOrbState("listening");
+    } catch (err) {
+      console.warn("Microphone access error:", err);
+      addNotification("error", "Mic Access Required", "Explicit mic permission is required to record audio.");
+    }
+  }, [addNotification, stopAudio]);
+
+  const stopRecording = useCallback(async (language: string = "auto") => {
+    if (animFrameRef.current) {
+      cancelAnimationFrame(animFrameRef.current);
+      animFrameRef.current = null;
+    }
+    if (audioContextRef.current) {
+      audioContextRef.current.close().catch(() => {});
+      audioContextRef.current = null;
+    }
+
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      mediaRecorderRef.current.onstop = () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: "audio/wav" });
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const resultStr = reader.result as string;
+          const base64String = resultStr.includes(",") ? resultStr.split(",")[1] : resultStr;
+          if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+            wsRef.current.send(
+              JSON.stringify({
+                type: "voice_audio_complete",
+                audio_base64: base64String,
+                language,
+              })
+            );
+          }
+        };
+        reader.readAsDataURL(audioBlob);
+
+        mediaRecorderRef.current?.stream.getTracks().forEach((track) => track.stop());
+      };
+
+      mediaRecorderRef.current.stop();
+    }
+
+    setIsRecording(false);
+    setMicLevel(0);
+    setOrbState("thinking");
+  }, []);
+
+  const selectVoice = useCallback((voice: string) => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: "select_voice", voice }));
+      setVoiceStackStatus((prev) => ({ ...prev, active_voice: voice }));
+    }
+  }, []);
+
+  const setSpeechRate = useCallback((rate: number) => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: "set_speech_rate", rate }));
+      setVoiceStackStatus((prev) => ({ ...prev, speech_rate: rate }));
+    }
+  }, []);
+
+  const setMuted = useCallback((muted: boolean) => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: "set_tts_muted", muted }));
+      setVoiceStackStatus((prev) => ({ ...prev, is_muted: muted }));
+    }
+  }, []);
+
+  const toggleWakeWord = useCallback((enabled: boolean) => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: "toggle_wake_word", enabled }));
+      setVoiceStackStatus((prev) => ({ ...prev, wake_word_enabled: enabled }));
+    }
+  }, []);
+
   return {
     connectionStatus,
     orbState,
@@ -369,6 +624,9 @@ export function useJarvisWebSocket() {
     auditLogs,
     notifications,
     tasks,
+    isRecording,
+    micLevel,
+    voiceStackStatus,
     sendUserMessage,
     stopGeneration,
     selectModel,
@@ -382,5 +640,13 @@ export function useJarvisWebSocket() {
     toggleTask,
     deleteTask,
     refreshTasks,
+    startRecording,
+    stopRecording,
+    bargeIn,
+    stopAudio,
+    selectVoice,
+    setSpeechRate,
+    setMuted,
+    toggleWakeWord,
   };
 }

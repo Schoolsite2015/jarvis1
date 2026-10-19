@@ -13,8 +13,10 @@ import {
   Trash2,
   Archive,
   AlertTriangle,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
-import { AutonomyLevel, BenchmarkData, MemoryItem } from "../types/hud";
+import { AutonomyLevel, BenchmarkData, MemoryItem, VoiceStackStatus, WakeWordBenchmark } from "../types/hud";
 
 interface SettingsDrawerProps {
   isOpen: boolean;
@@ -27,6 +29,11 @@ interface SettingsDrawerProps {
   isBenchmarking?: boolean;
   benchmarkResults?: BenchmarkData[];
   onRunBenchmark?: (model?: string) => void;
+  voiceStackStatus?: VoiceStackStatus;
+  onSelectVoice?: (voice: string) => void;
+  onSetSpeechRate?: (rate: number) => void;
+  onSetMuted?: (muted: boolean) => void;
+  onToggleWakeWord?: (enabled: boolean) => void;
 }
 
 export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
@@ -40,9 +47,23 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   isBenchmarking = false,
   benchmarkResults = [],
   onRunBenchmark,
+  voiceStackStatus = {
+    active_voice: "Microsoft David Desktop",
+    speech_rate: 1.0,
+    is_muted: false,
+    wake_word_enabled: false,
+    wake_word_sensitivity: 0.5,
+  },
+  onSelectVoice,
+  onSetSpeechRate,
+  onSetMuted,
+  onToggleWakeWord,
 }) => {
   const [memories, setMemories] = useState<MemoryItem[]>([]);
   const [memoriesLoaded, setMemoriesLoaded] = useState(false);
+  const [wakeBenchmark, setWakeBenchmark] = useState<WakeWordBenchmark | null>(null);
+  const [isWakeBenchmarking, setIsWakeBenchmarking] = useState(false);
+  const [isTestingVoice, setIsTestingVoice] = useState(false);
   const [isLoadingMemories, setIsLoadingMemories] = useState(false);
   const [newMemoryContent, setNewMemoryContent] = useState("");
   const [memoryError, setMemoryError] = useState<string | null>(null);
@@ -127,6 +148,46 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
       }
     } catch (err) {
       setBackupMsg("Backup snapshot failed");
+    }
+  };
+
+  const handleTestVoice = async () => {
+    setIsTestingVoice(true);
+    try {
+      const res = await fetch("http://127.0.0.1:8000/voice/tts/synthesize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: `Voice synthesis active. Active voice: ${voiceStackStatus.active_voice}.`,
+          voice: voiceStackStatus.active_voice,
+          rate: voiceStackStatus.speech_rate,
+        }),
+      });
+      if (res.ok) {
+        const blob = await res.blob();
+        const audioUrl = URL.createObjectURL(blob);
+        const audio = new Audio(audioUrl);
+        audio.play().catch((e) => console.warn("Voice test play error:", e));
+      }
+    } catch (e) {
+      console.error("Test voice synthesis failed:", e);
+    } finally {
+      setIsTestingVoice(false);
+    }
+  };
+
+  const handleBenchmarkWakeWord = async () => {
+    setIsWakeBenchmarking(true);
+    try {
+      const res = await fetch("http://127.0.0.1:8000/voice/wake-word/benchmark", { method: "POST" });
+      if (res.ok) {
+        const data = await res.json();
+        setWakeBenchmark(data);
+      }
+    } catch (e) {
+      console.error("Wake word benchmark error:", e);
+    } finally {
+      setIsWakeBenchmarking(false);
     }
   };
 
@@ -568,15 +629,153 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               <Mic size={16} color="#00d2b4" />
               <span>VOICE & SPEECH STACK</span>
             </div>
-            <span style={{ fontSize: "0.65rem", color: "#fbbf24", backgroundColor: "rgba(245, 158, 11, 0.1)", padding: "0.15rem 0.4rem", borderRadius: "3px" }}>
-              NOT CONNECTED YET
+            <span style={{ fontSize: "0.65rem", color: "#10b981", backgroundColor: "rgba(16, 185, 129, 0.15)", border: "1px solid rgba(16, 185, 129, 0.3)", padding: "0.15rem 0.4rem", borderRadius: "3px", fontWeight: 600 }}>
+              ONLINE (CPU / SAPI + STT)
             </span>
           </div>
 
-          <div style={{ backgroundColor: "rgba(15, 23, 42, 0.5)", padding: "0.75rem", borderRadius: "6px", border: "1px solid rgba(255, 255, 255, 0.08)", fontSize: "0.8rem", color: "#94a3b8" }}>
-            <p>STT: Faster-Whisper (CPU) • Push-to-Talk</p>
-            <p style={{ marginTop: "0.25rem" }}>TTS: Piper / Windows Speech • Streaming Audio</p>
-            <p style={{ marginTop: "0.25rem" }}>Wake Word: OpenWakeWord "Hey JARVIS" (Opt-in)</p>
+          <div style={{ backgroundColor: "rgba(15, 23, 42, 0.6)", padding: "0.85rem", borderRadius: "6px", border: "1px solid rgba(255, 255, 255, 0.08)", fontSize: "0.8rem", color: "#94a3b8", display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.3rem" }}>
+                <span style={{ color: "#cbd5e1", fontSize: "0.75rem", fontWeight: 500 }}>Active TTS Voice (Windows SAPI):</span>
+                <span style={{ color: "#38bdf8", fontSize: "0.72rem" }}>Sentence-Streamed</span>
+              </div>
+              <select
+                aria-label="Active TTS Voice"
+                value={voiceStackStatus.active_voice}
+                onChange={(e) => onSelectVoice && onSelectVoice(e.target.value)}
+                style={{
+                  width: "100%",
+                  backgroundColor: "rgba(30, 41, 59, 0.9)",
+                  border: "1px solid rgba(255, 255, 255, 0.15)",
+                  color: "#f8fafc",
+                  borderRadius: "4px",
+                  padding: "0.4rem 0.5rem",
+                  fontSize: "0.78rem",
+                  outline: "none",
+                }}
+              >
+                <option value="Microsoft David Desktop">Microsoft David Desktop (English US, Male)</option>
+                <option value="Microsoft Zira Desktop">Microsoft Zira Desktop (English US, Female)</option>
+              </select>
+            </div>
+
+            {/* Speech Rate & Mute Controls */}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                <span style={{ color: "#cbd5e1", fontSize: "0.75rem" }}>Rate:</span>
+                {[0.75, 1.0, 1.25, 1.5].map((rate) => (
+                  <button
+                    key={rate}
+                    onClick={() => onSetSpeechRate && onSetSpeechRate(rate)}
+                    style={{
+                      padding: "0.2rem 0.45rem",
+                      fontSize: "0.7rem",
+                      borderRadius: "3px",
+                      border: "none",
+                      backgroundColor: voiceStackStatus.speech_rate === rate ? "#0284c7" : "rgba(51, 65, 85, 0.6)",
+                      color: voiceStackStatus.speech_rate === rate ? "#ffffff" : "#cbd5e1",
+                      cursor: "pointer",
+                      fontWeight: voiceStackStatus.speech_rate === rate ? 700 : 400,
+                    }}
+                  >
+                    {rate}x
+                  </button>
+                ))}
+              </div>
+
+              <button
+                onClick={() => onSetMuted && onSetMuted(!voiceStackStatus.is_muted)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.3rem",
+                  padding: "0.25rem 0.5rem",
+                  borderRadius: "4px",
+                  border: voiceStackStatus.is_muted ? "1px solid rgba(239, 68, 68, 0.5)" : "1px solid rgba(100, 116, 139, 0.4)",
+                  backgroundColor: voiceStackStatus.is_muted ? "rgba(239, 68, 68, 0.15)" : "rgba(30, 41, 59, 0.6)",
+                  color: voiceStackStatus.is_muted ? "#f87171" : "#94a3b8",
+                  cursor: "pointer",
+                  fontSize: "0.72rem",
+                }}
+              >
+                {voiceStackStatus.is_muted ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                <span>{voiceStackStatus.is_muted ? "MUTED" : "VOICE ON"}</span>
+              </button>
+            </div>
+
+            {/* Test Voice Button */}
+            <div style={{ display: "flex", gap: "0.5rem" }}>
+              <button
+                onClick={handleTestVoice}
+                disabled={isTestingVoice}
+                style={{
+                  flex: 1,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "0.4rem",
+                  padding: "0.4rem",
+                  borderRadius: "4px",
+                  border: "1px solid rgba(56, 189, 248, 0.4)",
+                  backgroundColor: "rgba(56, 189, 248, 0.1)",
+                  color: "#38bdf8",
+                  fontSize: "0.75rem",
+                  cursor: isTestingVoice ? "not-allowed" : "pointer",
+                }}
+              >
+                <Play size={13} />
+                <span>{isTestingVoice ? "SYNTHESIZING..." : "TEST VOICE AUDIO"}</span>
+              </button>
+            </div>
+
+            {/* Wake Word Opt-In & Benchmark */}
+            <div style={{ borderTop: "1px solid rgba(255, 255, 255, 0.08)", paddingTop: "0.6rem", display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer", color: "#e2e8f0", fontSize: "0.75rem" }}>
+                <input
+                  type="checkbox"
+                  checked={voiceStackStatus.wake_word_enabled}
+                  onChange={(e) => onToggleWakeWord && onToggleWakeWord(e.target.checked)}
+                  style={{ cursor: "pointer", accentColor: "#00d2b4" }}
+                />
+                <span style={{ fontWeight: 600 }}>Enable Wake Word: "Hey JARVIS"</span>
+              </label>
+              <div style={{ fontSize: "0.7rem", color: "#64748b" }}>
+                OpenWakeWord CPU inference. Opt-in only. Zero network audio transmission.
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "0.2rem" }}>
+                <button
+                  onClick={handleBenchmarkWakeWord}
+                  disabled={isWakeBenchmarking}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.3rem",
+                    padding: "0.3rem 0.6rem",
+                    borderRadius: "4px",
+                    border: "1px solid rgba(16, 185, 129, 0.3)",
+                    backgroundColor: "rgba(16, 185, 129, 0.1)",
+                    color: "#34d399",
+                    fontSize: "0.72rem",
+                    cursor: isWakeBenchmarking ? "not-allowed" : "pointer",
+                  }}
+                >
+                  <Activity size={12} />
+                  <span>{isWakeBenchmarking ? "BENCHMARKING CPU..." : "BENCHMARK WAKE CPU"}</span>
+                </button>
+              </div>
+
+              {wakeBenchmark && (
+                <div style={{ backgroundColor: "rgba(15, 23, 42, 0.8)", padding: "0.5rem", borderRadius: "4px", border: "1px solid rgba(16, 185, 129, 0.2)", fontSize: "0.7rem", color: "#94a3b8" }}>
+                  <div style={{ color: "#34d399", fontWeight: 600 }}>
+                    ✔ Wake Word Benchmark Complete ({wakeBenchmark.status})
+                  </div>
+                  <div>Idle CPU Avg: <strong>{wakeBenchmark.avg_cpu_percent}%</strong> | Processed: {wakeBenchmark.processed_chunks} chunks</div>
+                  <div>RAM Delta: <strong>{wakeBenchmark.ram_delta_mb} MB</strong> | Duration: {wakeBenchmark.test_duration_sec}s</div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -598,7 +797,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
         </div>
 
         <div style={{ marginTop: "auto", paddingTop: "1rem", borderTop: "1px solid rgba(255, 255, 255, 0.1)", textAlign: "center", color: "#64748b", fontSize: "0.75rem" }}>
-          JARVIS Core v0.1.0 • Phase 3 Persistence Active
+          JARVIS Core v0.1.0 • Phase 4 Voice Stack Active
         </div>
       </div>
     </div>

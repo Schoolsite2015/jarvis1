@@ -1,12 +1,24 @@
 import React from "react";
+import { Mic, Volume2 } from "lucide-react";
 import { OrbState } from "../types/hud";
 
 interface CoreOrbProps {
   state: OrbState;
   onStateCycle?: () => void;
+  isRecording?: boolean;
+  micLevel?: number;
+  onStartRecording?: () => void;
+  onStopRecording?: () => void;
 }
 
-export const CoreOrb: React.FC<CoreOrbProps> = ({ state, onStateCycle }) => {
+export const CoreOrb: React.FC<CoreOrbProps> = ({
+  state,
+  onStateCycle,
+  isRecording = false,
+  micLevel = 0,
+  onStartRecording,
+  onStopRecording,
+}) => {
   const stateColorMap: Record<OrbState, { primary: string; secondary: string; label: string; glow: string }> = {
     idle: {
       primary: "#00f0ff",
@@ -15,10 +27,10 @@ export const CoreOrb: React.FC<CoreOrbProps> = ({ state, onStateCycle }) => {
       glow: "rgba(0, 240, 255, 0.4)",
     },
     listening: {
-      primary: "#00d2b4",
-      secondary: "#008877",
+      primary: "#10b981",
+      secondary: "#047857",
       label: "AUDIO CAPTURE ACTIVE",
-      glow: "rgba(0, 210, 180, 0.6)",
+      glow: "rgba(16, 185, 129, 0.6)",
     },
     thinking: {
       primary: "#8b5cf6",
@@ -50,12 +62,10 @@ export const CoreOrb: React.FC<CoreOrbProps> = ({ state, onStateCycle }) => {
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        padding: "1.5rem",
-        cursor: onStateCycle ? "pointer" : "default",
+        padding: "1.25rem",
         userSelect: "none",
+        position: "relative",
       }}
-      onClick={onStateCycle}
-      title="Click to cycle orb state demo"
       role="region"
       aria-label={`Core Orb Status: ${current.label}`}
     >
@@ -67,7 +77,10 @@ export const CoreOrb: React.FC<CoreOrbProps> = ({ state, onStateCycle }) => {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          cursor: onStateCycle ? "pointer" : "default",
         }}
+        onClick={onStateCycle}
+        title="Click to cycle orb state demo"
       >
         {/* Outer Pulsing Glow */}
         <div
@@ -140,12 +153,21 @@ export const CoreOrb: React.FC<CoreOrbProps> = ({ state, onStateCycle }) => {
             boxShadow: `0 0 24px ${current.glow}, inset 0 0 12px rgba(255, 255, 255, 0.8)`,
             zIndex: 2,
             transition: "all 0.4s ease",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
           }}
-        />
+        >
+          {isRecording ? (
+            <Mic size={22} color="#ffffff" />
+          ) : state === "speaking" ? (
+            <Volume2 size={22} color="#ffffff" />
+          ) : null}
+        </div>
       </div>
 
       {/* State Label */}
-      <div style={{ marginTop: "1rem", textAlign: "center" }}>
+      <div style={{ marginTop: "0.75rem", textAlign: "center" }}>
         <span
           style={{
             fontSize: "0.75rem",
@@ -162,7 +184,63 @@ export const CoreOrb: React.FC<CoreOrbProps> = ({ state, onStateCycle }) => {
           CORE TELEMETRY: ACTIVE
         </div>
       </div>
+
+      {/* Live Audio VU Level Meter (When Mic is Active) */}
+      {isRecording && (
+        <div
+          style={{
+            marginTop: "0.5rem",
+            width: "120px",
+            height: "6px",
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            border: "1px solid rgba(16, 185, 129, 0.4)",
+            borderRadius: "3px",
+            overflow: "hidden",
+          }}
+          title={`Audio input level: ${micLevel}%`}
+        >
+          <div
+            style={{
+              height: "100%",
+              width: `${Math.max(5, micLevel)}%`,
+              backgroundColor: micLevel > 75 ? "#ef4444" : "#10b981",
+              transition: "width 0.08s ease",
+            }}
+          />
+        </div>
+      )}
+
+      {/* Push-to-Talk Quick Control Pill */}
+      {onStartRecording && onStopRecording && (
+        <div style={{ marginTop: "0.6rem" }}>
+          <button
+            onMouseDown={onStartRecording}
+            onMouseUp={() => onStopRecording()}
+            onTouchStart={onStartRecording}
+            onTouchEnd={() => onStopRecording()}
+            style={{
+              backgroundColor: isRecording ? "rgba(16, 185, 129, 0.25)" : "rgba(0, 240, 255, 0.1)",
+              border: `1px solid ${isRecording ? "#10b981" : "rgba(0, 240, 255, 0.3)"}`,
+              borderRadius: "20px",
+              padding: "0.3rem 0.8rem",
+              color: isRecording ? "#10b981" : "#00f0ff",
+              fontSize: "0.7rem",
+              fontWeight: 600,
+              letterSpacing: "0.5px",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.4rem",
+              transition: "all 0.15s ease",
+            }}
+          >
+            <Mic size={12} />
+            <span>{isRecording ? "LISTENING (RELEASE TO SEND)" : "HOLD TO TALK"}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 };
+
 export default CoreOrb;

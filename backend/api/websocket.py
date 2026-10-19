@@ -1,7 +1,9 @@
 """WebSocket connection manager and protocol router for JARVIS Core."""
 
 import asyncio
+import base64
 import json
+import re
 from datetime import UTC, datetime
 from typing import Any
 
@@ -19,6 +21,10 @@ from backend.storage.audit import audit_manager
 from backend.storage.conversations import conversation_manager
 from backend.storage.memories import memory_manager
 from backend.storage.tasks import task_manager
+from backend.voice.dialogue import voice_coordinator
+from backend.voice.stt import stt_engine
+from backend.voice.tts import tts_manager
+from backend.voice.wake_word import wake_word_detector
 
 logger = get_logger("websocket")
 router = APIRouter()
@@ -93,6 +99,35 @@ def get_system_metrics() -> dict[str, Any]:
         "ram_total_gb": round(mem.total / (1024**3), 2),
         "timestamp": datetime.now(UTC).isoformat(),
     }
+
+
+async def synthesize_and_broadcast_sentence(
+    sentence: str, session_id: str, sentence_idx: int, reply_id: str
+) -> None:
+    """Synthesize a single sentence chunk and stream its audio over WebSocket."""
+    if not tts_manager.is_session_active(session_id) or tts_manager.is_muted:
+        return
+
+    clean_text = re.sub(r"[*_#`]", "", sentence).strip()
+    if not clean_text or clean_text.startswith("```"):
+        return
+
+    try:
+        wav_bytes, _ = await tts_manager.synthesize_sentence(clean_text, session_id=session_id)
+        if wav_bytes and tts_manager.is_session_active(session_id):
+            audio_b64 = base64.b64encode(wav_bytes).decode("ascii")
+            await ws_manager.broadcast(
+                {
+                    "type": "tts_audio_chunk",
+                    "session_id": session_id,
+                    "reply_id": reply_id,
+                    "sentence_idx": sentence_idx,
+                    "text": clean_text,
+                    "audio_base64": audio_b64,
+                }
+            )
+    except Exception as exc:
+        logger.warning("TTS sentence synthesis failed: %s", exc)
 
 
 async def stream_chat_generation(
@@ -178,6 +213,12 @@ async def stream_chat_generation(
 
     await ws_manager.broadcast({"type": "state_change", "state": "speaking"})
 
+    # Prepare speech session
+    speech_session_id = tts_manager.new_session()
+    voice_coordinator.on_tts_start(speech_session_id)
+    sentence_buffer = ""
+    sentence_idx = 0
+
     accumulated_text = ""
     try:
         async for chunk in ollama_provider.chat_stream(
@@ -187,6 +228,8 @@ async def stream_chat_generation(
             num_ctx=2048,
         ):
             accumulated_text += chunk
+            sentence_buffer += chunk
+
             await ws_manager.broadcast(
                 {
                     "type": "chat_stream",
@@ -195,8 +238,32 @@ async def stream_chat_generation(
                     "done": False,
                 }
             )
+
+            # Check for sentence boundary to synthesize and stream audio early
+            if re.search(r"[.!?\n]\s*$", sentence_buffer) and len(sentence_buffer.strip()) >= 15:
+                curr_sentence = sentence_buffer.strip()
+                sentence_buffer = ""
+                idx_to_send = sentence_idx
+                sentence_idx += 1
+
+                asyncio.create_task(
+                    synthesize_and_broadcast_sentence(
+                        curr_sentence, speech_session_id, idx_to_send, reply_id
+                    )
+                )
+
             # Yield control briefly to ensure WebSocket buffers flush
             await asyncio.sleep(0.005)
+
+        # Synthesize any remaining sentence buffer
+        if sentence_buffer.strip() and tts_manager.is_session_active(speech_session_id):
+            asyncio.create_task(
+                synthesize_and_broadcast_sentence(
+                    sentence_buffer.strip(), speech_session_id, sentence_idx, reply_id
+                )
+            )
+
+        voice_coordinator.on_tts_finish(speech_session_id)
 
         # Signal completion
         await ws_manager.broadcast(
@@ -236,6 +303,11 @@ async def stream_chat_generation(
 
     except asyncio.CancelledError:
         logger.info("Generation cancelled by user for reply_id: %s", reply_id)
+        tts_manager.cancel_speech()
+        voice_coordinator.on_tts_finish(speech_session_id)
+        await ws_manager.broadcast(
+            {"type": "tts_audio_cancelled", "session_id": speech_session_id}
+        )
         await ws_manager.broadcast(
             {
                 "type": "chat_stream",
@@ -315,6 +387,13 @@ async def websocket_endpoint(
             "active_model": active_model,
             "tasks": initial_tasks,
             "audit_logs": initial_audit,
+            "voice_stack": {
+                "active_voice": tts_manager.active_voice,
+                "speech_rate": tts_manager.speech_rate,
+                "is_muted": tts_manager.is_muted,
+                "wake_word_enabled": wake_word_detector.enabled,
+                "wake_word_sensitivity": wake_word_detector.sensitivity,
+            },
             "system_metrics": get_system_metrics(),
             "timestamp": datetime.now(UTC).isoformat(),
         },
@@ -512,6 +591,116 @@ async def websocket_endpoint(
                 if task_id:
                     await task_manager.delete_task(task_id)
                     await ws_manager.broadcast({"type": "task_deleted", "task_id": task_id})
+
+            # Phase 4: Voice Stack Event Handlers
+            elif msg_type == "voice_audio_complete":
+                audio_b64 = message.get("audio_base64", "")
+                language = message.get("language", "auto")
+                if audio_b64:
+                    try:
+                        audio_bytes = base64.b64decode(audio_b64)
+                        stt_res = await stt_engine.transcribe_bytes(audio_bytes, language=language)
+                        transcript_text = stt_res.get("text", "").strip()
+
+                        await ws_manager.broadcast(
+                            {
+                                "type": "voice_transcript",
+                                "transcript": transcript_text,
+                                "metrics": stt_res,
+                            }
+                        )
+
+                        if transcript_text:
+                            # Echo into conversation stream as user turn
+                            user_msg_id = f"user-{int(datetime.now(UTC).timestamp() * 1000)}"
+                            await ws_manager.broadcast(
+                                {
+                                    "type": "chat_message",
+                                    "id": user_msg_id,
+                                    "sender": "user",
+                                    "text": transcript_text,
+                                    "timestamp": datetime.now(UTC).isoformat(),
+                                }
+                            )
+
+                            reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
+                            await ws_manager.broadcast(
+                                {"type": "state_change", "state": "thinking"}
+                            )
+
+                            # Launch streaming chat generation
+                            task = asyncio.create_task(
+                                stream_chat_generation(websocket, transcript_text, reply_id)
+                            )
+                            active_streaming_tasks[websocket] = task
+
+                    except Exception as err:
+                        logger.error("Error processing voice audio: %s", err)
+                        await ws_manager.send_json(
+                            websocket,
+                            {"type": "voice_error", "message": f"Transcription error: {err}"},
+                        )
+
+            elif msg_type == "barge_in":
+                # User interrupted active audio
+                logger.info("Received barge_in signal.")
+                if websocket in active_streaming_tasks:
+                    active_streaming_tasks[websocket].cancel()
+                interrupted_info = voice_coordinator.handle_barge_in()
+                await ws_manager.broadcast(
+                    {
+                        "type": "barge_in_active",
+                        **interrupted_info,
+                    }
+                )
+                await ws_manager.broadcast({"type": "state_change", "state": "listening"})
+
+            elif msg_type == "select_voice":
+                voice = message.get("voice")
+                if voice:
+                    tts_manager.set_voice(voice)
+                    await ws_manager.broadcast({"type": "voice_selected", "voice": voice})
+
+            elif msg_type == "set_speech_rate":
+                rate = float(message.get("rate", 1.0))
+                tts_manager.set_rate(rate)
+                await ws_manager.broadcast(
+                    {"type": "speech_rate_changed", "rate": tts_manager.speech_rate}
+                )
+
+            elif msg_type == "set_tts_muted":
+                muted = bool(message.get("muted", False))
+                tts_manager.set_muted(muted)
+                await ws_manager.broadcast({"type": "tts_mute_state", "is_muted": muted})
+
+            elif msg_type == "toggle_wake_word":
+                enabled = bool(message.get("enabled", False))
+                if enabled:
+                    wake_word_detector.enable()
+                else:
+                    wake_word_detector.disable()
+                await ws_manager.broadcast(
+                    {
+                        "type": "wake_word_state",
+                        "enabled": wake_word_detector.enabled,
+                        "sensitivity": wake_word_detector.sensitivity,
+                    }
+                )
+
+            elif msg_type == "fast_ack":
+                ack_text = voice_coordinator.format_acknowledgment()
+                speech_session = tts_manager.new_session()
+                wav_bytes, _ = await tts_manager.synthesize_sentence(
+                    ack_text, session_id=speech_session
+                )
+                if wav_bytes:
+                    await ws_manager.broadcast(
+                        {
+                            "type": "fast_ack_audio",
+                            "session_id": speech_session,
+                            "audio_base64": base64.b64encode(wav_bytes).decode("ascii"),
+                        }
+                    )
 
             else:
                 logger.debug("Unhandled WebSocket message type: %s", msg_type)

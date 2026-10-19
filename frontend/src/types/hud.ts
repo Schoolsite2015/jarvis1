@@ -75,3 +75,36 @@ export interface MemoryItem {
   created_at: string;
   updated_at: string;
 }
+
+export interface AudioDevice {
+  id: string;
+  name: string;
+  type: "input" | "output";
+  channels: number;
+  sample_rate: number;
+  is_default: boolean;
+}
+
+export interface VoiceInfo {
+  id: string;
+  name: string;
+  gender: string;
+  culture: string;
+  engine: string;
+}
+
+export interface VoiceStackStatus {
+  active_voice: string;
+  speech_rate: number;
+  is_muted: boolean;
+  wake_word_enabled: boolean;
+  wake_word_sensitivity: number;
+}
+
+export interface WakeWordBenchmark {
+  test_duration_sec: number;
+  processed_chunks: number;
+  avg_cpu_percent: number;
+  ram_delta_mb: number;
+  status: string;
+}

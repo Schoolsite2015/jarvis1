@@ -27,16 +27,17 @@ beforeEach(() => {
   global.WebSocket = MockWebSocket;
 });
 
-describe("JARVIS HUD Shell, Brain & Persistence (Phase 1, 2, 3)", () => {
-  it("renders top branding and Phase 3 information", () => {
+describe("JARVIS HUD Shell, Brain, Persistence & Voice Stack (Phase 1, 2, 3, 4)", () => {
+  it("renders top branding and Phase 4 information", () => {
     render(<App />);
     expect(screen.getByText("JARVIS HUD")).toBeInTheDocument();
-    expect(screen.getAllByText(/Phase 3 Persistence & Directives/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Phase 4 Voice In \/ Voice Out/i).length).toBeGreaterThanOrEqual(1);
   });
 
-  it("renders the Core Orb widget with idle state", () => {
+  it("renders the Core Orb widget with idle state and hold to talk button", () => {
     render(<App />);
     expect(screen.getByText("SYSTEM IDLE")).toBeInTheDocument();
+    expect(screen.getByText("HOLD TO TALK")).toBeInTheDocument();
   });
 
   it("renders the Global Kill Switch with hotkey cue", () => {
@@ -68,7 +69,7 @@ describe("JARVIS HUD Shell, Brain & Persistence (Phase 1, 2, 3)", () => {
     expect(screen.getByPlaceholderText(/Add new directive or task/i)).toBeInTheDocument();
   });
 
-  it("opens settings drawer and displays local AI brain, persistence & benchmark controls", () => {
+  it("opens settings drawer and displays local AI brain, persistence, benchmark & voice controls", () => {
     render(<App />);
     const settingsBtn = screen.getByLabelText("Settings");
     fireEvent.click(settingsBtn);
@@ -79,7 +80,14 @@ describe("JARVIS HUD Shell, Brain & Persistence (Phase 1, 2, 3)", () => {
     expect(screen.getByText("PERSISTENT MEMORY & PRIVACY")).toBeInTheDocument();
     expect(screen.getByText("SQLITE WAL + FTS5")).toBeInTheDocument();
     expect(screen.getByText(/RUN BENCHMARK/i)).toBeInTheDocument();
+    
+    // Voice Stack Section
     expect(screen.getByText("VOICE & SPEECH STACK")).toBeInTheDocument();
+    expect(screen.getByText("ONLINE (CPU / SAPI + STT)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Active TTS Voice")).toBeInTheDocument();
+    expect(screen.getByText("TEST VOICE AUDIO")).toBeInTheDocument();
+    expect(screen.getByText(/Enable Wake Word: "Hey JARVIS"/i)).toBeInTheDocument();
+    expect(screen.getByText("BENCHMARK WAKE CPU")).toBeInTheDocument();
   });
 
   it("cycles core orb states on click for HUD testing", () => {

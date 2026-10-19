@@ -27,6 +27,9 @@ export const App: React.FC = () => {
     auditLogs,
     notifications,
     tasks,
+    isRecording,
+    micLevel,
+    voiceStackStatus,
     sendUserMessage,
     stopGeneration,
     selectModel,
@@ -38,6 +41,12 @@ export const App: React.FC = () => {
     createTask,
     toggleTask,
     deleteTask,
+    startRecording,
+    stopRecording,
+    selectVoice,
+    setSpeechRate,
+    setMuted,
+    toggleWakeWord,
   } = useJarvisWebSocket();
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -94,7 +103,7 @@ export const App: React.FC = () => {
               JARVIS HUD
             </h1>
             <p style={{ margin: 0, fontSize: "0.75rem", color: "#64748b" }}>
-              Operating Interface • Phase 3 Persistence & Directives
+              Operating Interface • Phase 4 Voice In / Voice Out
             </p>
           </div>
         </div>
@@ -153,7 +162,14 @@ export const App: React.FC = () => {
         >
           {/* Central Orb Widget */}
           <div className="hud-panel">
-            <CoreOrb state={orbState} onStateCycle={handleOrbCycle} />
+            <CoreOrb
+              state={orbState}
+              onStateCycle={handleOrbCycle}
+              isRecording={isRecording}
+              micLevel={micLevel}
+              onStartRecording={startRecording}
+              onStopRecording={stopRecording}
+            />
           </div>
 
           {/* Audit Trail */}
@@ -205,6 +221,11 @@ export const App: React.FC = () => {
         isBenchmarking={isBenchmarking}
         benchmarkResults={benchmarkResults}
         onRunBenchmark={runBenchmark}
+        voiceStackStatus={voiceStackStatus}
+        onSelectVoice={selectVoice}
+        onSetSpeechRate={setSpeechRate}
+        onSetMuted={setMuted}
+        onToggleWakeWord={toggleWakeWord}
       />
     </div>
   );

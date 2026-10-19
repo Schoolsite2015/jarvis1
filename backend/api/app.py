@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 import psutil
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -285,6 +285,90 @@ def create_app() -> FastAPI:
         """Create an online SQLite snapshot backup."""
         backup_path = await db.create_backup()
         return {"backup_path": str(backup_path)}
+
+    # Phase 4: Local Voice Stack Endpoints
+    @app.get("/voice/devices")
+    async def get_audio_devices() -> dict[str, Any]:
+        """Query host audio input and output endpoints."""
+        from backend.voice.devices import audio_device_manager
+
+        return audio_device_manager.list_devices()
+
+    @app.get("/voice/voices")
+    async def list_tts_voices() -> list[dict[str, Any]]:
+        """List available local TTS voices."""
+        from backend.voice.tts import tts_manager
+
+        return tts_manager.list_voices()
+
+    class SynthesizeRequest(BaseModel):
+        text: str = Field(min_length=1, max_length=5000)
+        voice: str | None = None
+        rate: float = Field(default=1.0, ge=0.5, le=2.0)
+
+    @app.post("/voice/tts/synthesize")
+    async def synthesize_speech(req: SynthesizeRequest) -> Response:
+        """Synthesize text into WAV audio using local TTS engine."""
+        from backend.voice.tts import tts_manager
+
+        wav_bytes = await tts_manager.active_engine.synthesize(
+            text=req.text,
+            voice=req.voice or tts_manager.active_voice,
+            rate=req.rate,
+        )
+        if not wav_bytes:
+            raise HTTPException(status_code=500, detail="Synthesis failed")
+        return Response(content=wav_bytes, media_type="audio/wav")
+
+    @app.post("/voice/stt/transcribe")
+    async def transcribe_audio_file(
+        file: UploadFile,
+        language: str | None = None,
+    ) -> dict[str, Any]:
+        """Transcribe uploaded audio file using local faster-whisper on CPU."""
+        from backend.voice.stt import stt_engine
+
+        content = await file.read()
+        return await stt_engine.transcribe_bytes(content, language=language)
+
+    @app.get("/voice/wake-word/status")
+    async def get_wake_word_status() -> dict[str, Any]:
+        """Query opt-in wake word detection status."""
+        from backend.voice.wake_word import wake_word_detector
+
+        return {
+            "enabled": wake_word_detector.enabled,
+            "sensitivity": wake_word_detector.sensitivity,
+            "is_listening": wake_word_detector.is_listening,
+        }
+
+    class WakeWordToggleRequest(BaseModel):
+        enabled: bool
+        sensitivity: float | None = None
+
+    @app.post("/voice/wake-word/toggle")
+    async def toggle_wake_word(req: WakeWordToggleRequest) -> dict[str, Any]:
+        """Enable or disable wake word detection."""
+        from backend.voice.wake_word import wake_word_detector
+
+        if req.enabled:
+            wake_word_detector.enable()
+        else:
+            wake_word_detector.disable()
+        if req.sensitivity is not None:
+            wake_word_detector.set_sensitivity(req.sensitivity)
+        return {
+            "enabled": wake_word_detector.enabled,
+            "sensitivity": wake_word_detector.sensitivity,
+            "is_listening": wake_word_detector.is_listening,
+        }
+
+    @app.post("/voice/wake-word/benchmark")
+    async def benchmark_wake_word() -> dict[str, Any]:
+        """Run idle CPU/RAM benchmark for wake word processing."""
+        from backend.voice.wake_word import wake_word_detector
+
+        return await wake_word_detector.benchmark_idle_cpu(test_duration_sec=2.0)
 
     return app
 
