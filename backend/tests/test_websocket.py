@@ -111,12 +111,21 @@ def test_websocket_state_transition_and_chat(client: TestClient):
             if msg["type"] == "chat_stream" and msg.get("done") is True:
                 break
 
-        # Next two messages are state_change (idle) and audit_entry (order independent)
-        remaining = [ws.receive_json(), ws.receive_json()]
+        # Collect subsequent messages until state_change (idle) and audit_entry arrive
+        remaining = []
+        for _ in range(10):
+            m = ws.receive_json()
+            remaining.append(m)
+            msg_types = {item["type"] for item in remaining}
+            if "state_change" in msg_types and "audit_entry" in msg_types:
+                break
+
         msg_types = {m["type"] for m in remaining}
         assert "state_change" in msg_types
         assert "audit_entry" in msg_types
-        idle_msg = next(m for m in remaining if m["type"] == "state_change")
+        idle_msg = next(
+            m for m in remaining if m["type"] == "state_change" and m.get("state") == "idle"
+        )
         assert idle_msg["state"] == "idle"
         audit_msg = next(m for m in remaining if m["type"] == "audit_entry")
         assert audit_msg["tier"] == "T0"

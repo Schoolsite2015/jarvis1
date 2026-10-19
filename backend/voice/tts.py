@@ -70,13 +70,15 @@ class WindowsSpeechTTS(BaseTTSEngine):
                 if isinstance(parsed, dict):
                     parsed = [parsed]
                 for v in parsed:
-                    voices.append({
-                        "id": v.get("name"),
-                        "name": v.get("name"),
-                        "gender": v.get("gender", "Neutral"),
-                        "culture": v.get("culture", "en-US"),
-                        "engine": "windows_sapi",
-                    })
+                    voices.append(
+                        {
+                            "id": v.get("name"),
+                            "name": v.get("name"),
+                            "gender": v.get("gender", "Neutral"),
+                            "culture": v.get("culture", "en-US"),
+                            "engine": "windows_sapi",
+                        }
+                    )
         except Exception as err:
             logger.warning("Error querying Windows voices: %s", err)
 

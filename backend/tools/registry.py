@@ -1,0 +1,97 @@
+from typing import Any
+
+from backend.tools.base import BaseTool
+from backend.tools.builtin.system import (
+    CurrentTimeTool,
+    GetCapabilitiesTool,
+    GetWeatherTool,
+    ListProcessesTool,
+    SystemInfoTool,
+)
+from backend.tools.builtin.tasks import (
+    CreateTaskTool,
+    ListTasksTool,
+)
+from backend.tools.builtin.windows import (
+    ClipboardTool,
+    LockScreenTool,
+    OpenApplicationTool,
+    OpenFolderTool,
+    OpenUrlTool,
+    ShowNotificationTool,
+    SystemVolumeTool,
+)
+
+
+class ToolRegistry:
+    """Central registry for discovering, inspecting, and managing tools."""
+
+    def __init__(self) -> None:
+        self._tools: dict[str, BaseTool] = {}
+        self._register_default_tools()
+
+    def _register_default_tools(self) -> None:
+        """Register the baseline T0 and T1 tool suite."""
+        # T0 Tools
+        self.register(CurrentTimeTool())
+        self.register(SystemInfoTool())
+        self.register(ListProcessesTool())
+        self.register(GetCapabilitiesTool(registry_getter=lambda: self))
+        self.register(GetWeatherTool())
+        self.register(ListTasksTool())
+
+        # T1 Tools
+        self.register(OpenApplicationTool())
+        self.register(OpenFolderTool())
+        self.register(OpenUrlTool())
+        self.register(SystemVolumeTool())
+        self.register(ClipboardTool())
+        self.register(ShowNotificationTool())
+        self.register(LockScreenTool())
+        self.register(CreateTaskTool())
+
+    def register(self, tool: BaseTool) -> None:
+        """Register a tool in the registry."""
+        self._tools[tool.name] = tool
+
+    def get(self, name: str) -> BaseTool | None:
+        """Retrieve a tool by name."""
+        return self._tools.get(name)
+
+    def list_tools(self) -> list[BaseTool]:
+        """Return all registered tools."""
+        return list(self._tools.values())
+
+    def get_tools_schema(self) -> list[dict[str, Any]]:
+        """Return JSON-schema tools array for Ollama/OpenAI model function calling."""
+        schema_list: list[dict[str, Any]] = []
+        for tool in self._tools.values():
+            if not tool.is_enabled:
+                continue
+            schema_list.append(
+                {
+                    "type": "function",
+                    "function": {
+                        "name": tool.name,
+                        "description": f"[{tool.tier.value}] {tool.description}",
+                        "parameters": tool.parameters_schema,
+                    },
+                }
+            )
+        return schema_list
+
+    def get_capabilities(self) -> list[dict[str, Any]]:
+        """Return capabilities table answering 'What can you do?'."""
+        return [
+            {
+                "name": tool.name,
+                "tier": tool.tier.value,
+                "description": tool.description,
+                "enabled": tool.is_enabled,
+                "parameters": list(tool.parameters_schema.get("properties", {}).keys()),
+            }
+            for tool in sorted(self._tools.values(), key=lambda t: (t.tier.value, t.name))
+        ]
+
+
+tool_registry = ToolRegistry()

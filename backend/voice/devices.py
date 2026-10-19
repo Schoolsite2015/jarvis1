@@ -35,30 +35,34 @@ class AudioDeviceManager:
                 sr = float(dev.get("default_samplerate", 44100))
 
                 if max_in > 0:
-                    is_def = (default_idxs[0] == idx)
+                    is_def = default_idxs[0] == idx
                     if is_def:
                         default_in = dev_name
-                    inputs.append({
-                        "id": str(idx),
-                        "name": dev_name,
-                        "type": "input",
-                        "channels": max_in,
-                        "sample_rate": sr,
-                        "is_default": is_def,
-                    })
+                    inputs.append(
+                        {
+                            "id": str(idx),
+                            "name": dev_name,
+                            "type": "input",
+                            "channels": max_in,
+                            "sample_rate": sr,
+                            "is_default": is_def,
+                        }
+                    )
 
                 if max_out > 0:
-                    is_def = (default_idxs[1] == idx)
+                    is_def = default_idxs[1] == idx
                     if is_def:
                         default_out = dev_name
-                    outputs.append({
-                        "id": str(idx),
-                        "name": dev_name,
-                        "type": "output",
-                        "channels": max_out,
-                        "sample_rate": sr,
-                        "is_default": is_def,
-                    })
+                    outputs.append(
+                        {
+                            "id": str(idx),
+                            "name": dev_name,
+                            "type": "output",
+                            "channels": max_out,
+                            "sample_rate": sr,
+                            "is_default": is_def,
+                        }
+                    )
 
             if inputs or outputs:
                 return {
@@ -102,45 +106,53 @@ class AudioDeviceManager:
                     dev_id = item.get("InstanceId", name)
                     lower_name = name.lower()
                     if "mic" in lower_name or "input" in lower_name or "line in" in lower_name:
-                        inputs.append({
-                            "id": dev_id,
-                            "name": name,
-                            "type": "input",
-                            "channels": 1,
-                            "sample_rate": 44100,
-                            "is_default": len(inputs) == 0,
-                        })
+                        inputs.append(
+                            {
+                                "id": dev_id,
+                                "name": name,
+                                "type": "input",
+                                "channels": 1,
+                                "sample_rate": 44100,
+                                "is_default": len(inputs) == 0,
+                            }
+                        )
                     else:
-                        outputs.append({
-                            "id": dev_id,
-                            "name": name,
-                            "type": "output",
-                            "channels": 2,
-                            "sample_rate": 44100,
-                            "is_default": len(outputs) == 0,
-                        })
+                        outputs.append(
+                            {
+                                "id": dev_id,
+                                "name": name,
+                                "type": "output",
+                                "channels": 2,
+                                "sample_rate": 44100,
+                                "is_default": len(outputs) == 0,
+                            }
+                        )
         except Exception as e:
             logger.error("Windows PnP audio device query failed: %s", e)
 
         # Always return valid structure
         if not inputs:
-            inputs.append({
-                "id": "default-mic",
-                "name": "Default System Microphone",
-                "type": "input",
-                "channels": 1,
-                "sample_rate": 16000,
-                "is_default": True,
-            })
+            inputs.append(
+                {
+                    "id": "default-mic",
+                    "name": "Default System Microphone",
+                    "type": "input",
+                    "channels": 1,
+                    "sample_rate": 16000,
+                    "is_default": True,
+                }
+            )
         if not outputs:
-            outputs.append({
-                "id": "default-speaker",
-                "name": "Default System Speakers",
-                "type": "output",
-                "channels": 2,
-                "sample_rate": 44100,
-                "is_default": True,
-            })
+            outputs.append(
+                {
+                    "id": "default-speaker",
+                    "name": "Default System Speakers",
+                    "type": "output",
+                    "channels": 2,
+                    "sample_rate": 44100,
+                    "is_default": True,
+                }
+            )
 
         return {
             "provider": "windows_pnp",

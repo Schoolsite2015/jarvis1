@@ -1,6 +1,7 @@
 """Context builder with prompt budgeting and prompt injection defenses."""
 
 from pathlib import Path
+from typing import Any
 
 from backend.core.logging import get_logger
 
@@ -49,6 +50,7 @@ class ContextBuilder:
         history: list[dict[str, str]],
         new_prompt: str,
         memory_snippets: list[str] | None = None,
+        tool_definitions: list[dict[str, Any]] | None = None,
         max_history_turns: int = 10,
     ) -> list[dict[str, str]]:
         """Construct a bounded list of messages suitable for Ollama /api/chat."""
@@ -59,6 +61,17 @@ class ContextBuilder:
         if memory_snippets:
             mem_block = "\n".join(f"- {s}" for s in memory_snippets)
             sys_content += f"\n\nKNOWN USER CONTEXT & MEMORY:\n{mem_block}"
+
+        if tool_definitions:
+            tool_lines = [
+                f"- {t['name']} [{t.get('tier', 'T0')}]: {t.get('description', '')}"
+                for t in tool_definitions
+            ]
+            sys_content += (
+                "\n\nAVAILABLE LOCAL TOOLS:\n"
+                'To invoke a tool, output: [TOOL_CALL: tool_name {"param": "value"}]\n'
+                + "\n".join(tool_lines)
+            )
 
         messages.append({"role": "system", "content": sys_content})
 

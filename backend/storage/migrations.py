@@ -165,9 +165,7 @@ class MigrationRunner:
 def ensure_schema_sync(con: Any) -> None:
     """Synchronously verify and initialize schema tables on first connection."""
     cur = con.cursor()
-    cur.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='schema_migrations';"
-    )
+    cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='schema_migrations';")
     if not cur.fetchone():
         cur.execute(
             """

@@ -64,12 +64,27 @@ class VoiceDialogueCoordinator:
 
         lower = transcript.lower().strip()
         affirmatives = [
-            "yes", "yeah", "yep", "confirm", "proceed",
-            "go ahead", "do it", "approved", "sure", "okay",
+            "yes",
+            "yeah",
+            "yep",
+            "confirm",
+            "proceed",
+            "go ahead",
+            "do it",
+            "approved",
+            "sure",
+            "okay",
         ]
         negatives = [
-            "no", "nope", "cancel", "stop", "abort",
-            "don't", "do not", "never mind", "halt",
+            "no",
+            "nope",
+            "cancel",
+            "stop",
+            "abort",
+            "don't",
+            "do not",
+            "never mind",
+            "halt",
         ]
 
         for aff in affirmatives:

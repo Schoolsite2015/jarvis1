@@ -370,6 +370,54 @@ def create_app() -> FastAPI:
 
         return await wake_word_detector.benchmark_idle_cpu(test_duration_sec=2.0)
 
+    # Phase 5: Tool Framework & Safe Execution Endpoints
+    class ExecuteToolRequest(BaseModel):
+        tool_name: str
+        arguments: dict[str, Any] = Field(default_factory=dict)
+        dry_run: bool = False
+        confirmed: bool = False
+
+    @app.get("/tools/list")
+    async def list_tools() -> list[dict[str, Any]]:
+        """List registered tool schemas for LLM function calling."""
+        from backend.tools.registry import tool_registry
+
+        return tool_registry.get_tools_schema()
+
+    @app.get("/tools/capabilities")
+    async def get_tool_capabilities() -> list[dict[str, Any]]:
+        """Return capabilities table answering 'What can you do?'."""
+        from backend.tools.registry import tool_registry
+
+        return tool_registry.get_capabilities()
+
+    @app.post("/tools/execute")
+    async def execute_tool_endpoint(req: ExecuteToolRequest) -> dict[str, Any]:
+        """Execute a tool with schema validation and permission enforcement."""
+        from backend.security.permissions import AutonomyLevel
+        from backend.storage.settings_store import settings_store
+        from backend.tools.executor import tool_executor
+
+        stored_autonomy = await settings_store.get("autonomy_level", "Balanced")
+        try:
+            autonomy_enum = AutonomyLevel(stored_autonomy or "Balanced")
+        except Exception:
+            autonomy_enum = AutonomyLevel.BALANCED
+
+        stored_kill = await settings_store.get("kill_switch_active", "false")
+        kill_active = stored_kill == "true"
+
+        result = await tool_executor.execute_tool(
+            tool_name=req.tool_name,
+            arguments=req.arguments,
+            autonomy_level=autonomy_enum,
+            is_kill_switch_active=kill_active,
+            dry_run=req.dry_run,
+            confirmed=req.confirmed,
+            caller="api_endpoint",
+        )
+        return result.model_dump()
+
     return app
 
 

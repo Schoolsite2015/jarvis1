@@ -110,6 +110,7 @@ def test_wake_word_zero_network(monkeypatch: pytest.MonkeyPatch) -> None:
         raise RuntimeError("Network call attempted during wake word processing!")
 
     import socket
+
     monkeypatch.setattr(socket.socket, "connect", _blocked_connect)
 
     # Process local dummy frame

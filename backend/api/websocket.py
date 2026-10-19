@@ -21,6 +21,8 @@ from backend.storage.audit import audit_manager
 from backend.storage.conversations import conversation_manager
 from backend.storage.memories import memory_manager
 from backend.storage.tasks import task_manager
+from backend.tools.executor import tool_executor
+from backend.tools.registry import tool_registry
 from backend.voice.dialogue import voice_coordinator
 from backend.voice.stt import stt_engine
 from backend.voice.tts import tts_manager
@@ -108,7 +110,8 @@ async def synthesize_and_broadcast_sentence(
     if not tts_manager.is_session_active(session_id) or tts_manager.is_muted:
         return
 
-    clean_text = re.sub(r"[*_#`]", "", sentence).strip()
+    clean_text = re.sub(r"\[TOOL_CALL:[^\]]+\]", "", sentence)
+    clean_text = re.sub(r"[*_#`]", "", clean_text).strip()
     if not clean_text or clean_text.startswith("```"):
         return
 
@@ -196,11 +199,13 @@ async def stream_chat_generation(
     relevant_memories = await memory_manager.search_memories(user_text, limit=3)
     memory_snippets = [m["content"] for m in relevant_memories] if relevant_memories else None
 
-    # 4. Build messages with context builder
+    # 4. Build messages with context builder including available tools
+    tool_defs = tool_registry.get_capabilities()
     messages = context_builder.build_chat_messages(
         history=conversation_history,
         new_prompt=user_text,
         memory_snippets=memory_snippets,
+        tool_definitions=tool_defs,
     )
 
     if relevant_memories:
@@ -265,6 +270,67 @@ async def stream_chat_generation(
 
         voice_coordinator.on_tts_finish(speech_session_id)
 
+        # Check for tool call invocations in accumulated text
+        tool_call_pattern = re.compile(r"\[TOOL_CALL:\s*([a-zA-Z0-9_-]+)\s*(\{.*?\})\]", re.DOTALL)
+        tool_matches = list(tool_call_pattern.finditer(accumulated_text))
+        if tool_matches:
+            settings = get_settings()
+            for match in tool_matches:
+                t_name = match.group(1)
+                t_args_raw = match.group(2)
+                try:
+                    tool_res = await tool_executor.execute_tool(
+                        tool_name=t_name,
+                        arguments=t_args_raw,
+                        autonomy_level=AutonomyLevel(settings.security.autonomy_level),
+                        is_kill_switch_active=settings.security.kill_switch_active,
+                        caller="llm_agent",
+                    )
+                    # Broadcast tool execution event to UI
+                    await ws_manager.broadcast(
+                        {
+                            "type": "tool_executed",
+                            "tool_name": tool_res.tool_name,
+                            "tier": tool_res.tier.value,
+                            "success": tool_res.success,
+                            "output": tool_res.output,
+                            "error": tool_res.error,
+                            "requires_confirmation": tool_res.requires_confirmation,
+                            "preview": tool_res.preview,
+                            "execution_time_ms": tool_res.execution_time_ms,
+                            "timestamp": datetime.now(UTC).isoformat(),
+                        }
+                    )
+
+                    if tool_res.requires_confirmation:
+                        tool_append = (
+                            f"\n\n> ⚠️ **Action Requires Confirmation ({tool_res.tier.value}):**\n"
+                            f"> {tool_res.preview or tool_res.output}\n"
+                        )
+                    elif tool_res.success:
+                        out_str = (
+                            json.dumps(tool_res.output, indent=2)
+                            if isinstance(tool_res.output, (dict, list))
+                            else str(tool_res.output)
+                        )
+                        tool_append = (
+                            f"\n\n**Tool Output (`{t_name}`):**\n```json\n{out_str}\n```\n"
+                        )
+                    else:
+                        tool_append = f"\n\n❌ **Tool Error (`{t_name}`):** {tool_res.error}\n"
+
+                    accumulated_text += tool_append
+                    await ws_manager.broadcast(
+                        {
+                            "type": "chat_stream",
+                            "id": reply_id,
+                            "chunk": tool_append,
+                            "done": False,
+                        }
+                    )
+                except Exception as t_err:
+                    logger.error("Failed to execute detected tool call %s: %s", t_name, t_err)
+
         # Signal completion
         await ws_manager.broadcast(
             {
@@ -305,9 +371,7 @@ async def stream_chat_generation(
         logger.info("Generation cancelled by user for reply_id: %s", reply_id)
         tts_manager.cancel_speech()
         voice_coordinator.on_tts_finish(speech_session_id)
-        await ws_manager.broadcast(
-            {"type": "tts_audio_cancelled", "session_id": speech_session_id}
-        )
+        await ws_manager.broadcast({"type": "tts_audio_cancelled", "session_id": speech_session_id})
         await ws_manager.broadcast(
             {
                 "type": "chat_stream",
@@ -395,6 +459,7 @@ async def websocket_endpoint(
                 "wake_word_sensitivity": wake_word_detector.sensitivity,
             },
             "system_metrics": get_system_metrics(),
+            "tools": [t["name"] for t in tool_registry.get_capabilities()],
             "timestamp": datetime.now(UTC).isoformat(),
         },
     )
@@ -591,6 +656,46 @@ async def websocket_endpoint(
                 if task_id:
                     await task_manager.delete_task(task_id)
                     await ws_manager.broadcast({"type": "task_deleted", "task_id": task_id})
+
+            # Phase 5: Tool Execution Handlers
+            elif msg_type == "execute_tool":
+                tool_name = message.get("tool_name", "")
+                arguments = message.get("arguments", {})
+                confirmed = bool(message.get("confirmed", False))
+                dry_run = bool(message.get("dry_run", False))
+
+                result = await tool_executor.execute_tool(
+                    tool_name=tool_name,
+                    arguments=arguments,
+                    autonomy_level=AutonomyLevel(settings.security.autonomy_level),
+                    is_kill_switch_active=settings.security.kill_switch_active,
+                    dry_run=dry_run,
+                    confirmed=confirmed,
+                    caller="websocket_client",
+                )
+
+                response_data = {
+                    "type": "tool_executed",
+                    "tool_name": result.tool_name,
+                    "tier": result.tier.value,
+                    "success": result.success,
+                    "output": result.output,
+                    "error": result.error,
+                    "requires_confirmation": result.requires_confirmation,
+                    "preview": result.preview,
+                    "execution_time_ms": result.execution_time_ms,
+                    "timestamp": datetime.now(UTC).isoformat(),
+                }
+                await ws_manager.send_json(websocket, response_data)
+                if result.success and not dry_run and not result.requires_confirmation:
+                    await ws_manager.broadcast(response_data)
+
+            elif msg_type == "get_tools":
+                capabilities = tool_registry.get_capabilities()
+                await ws_manager.send_json(
+                    websocket,
+                    {"type": "tools_list", "tools": capabilities},
+                )
 
             # Phase 4: Voice Stack Event Handlers
             elif msg_type == "voice_audio_complete":
