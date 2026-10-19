@@ -58,7 +58,7 @@ describe("JARVIS HUD Shell, Brain, Persistence & Voice Stack (Phase 1, 2, 3, 4)"
     expect(screen.getByText("COMMAND CONSOLE & STREAM")).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/Enter command or message/i)).toBeInTheDocument();
     expect(screen.getByText("SEND")).toBeInTheDocument();
-    expect(screen.getByText("qwen3:0.6b")).toBeInTheDocument();
+    expect(screen.getAllByText("qwen3:0.6b").length).toBeGreaterThanOrEqual(1);
   });
 
   it("renders Audit and Tasks panels with live directive counter", () => {

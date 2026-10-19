@@ -1,5 +1,5 @@
-import React from "react";
-import { ShieldCheck, ListFilter } from "lucide-react";
+import React, { useState } from "react";
+import { ShieldCheck } from "lucide-react";
 import { AuditEntry } from "../types/hud";
 
 interface AuditPanelProps {
@@ -7,102 +7,105 @@ interface AuditPanelProps {
 }
 
 export const AuditPanel: React.FC<AuditPanelProps> = ({ entries }) => {
+  const [filter, setFilter] = useState<"ALL" | "SECURITY" | "EXEC">("ALL");
+
   const tierColorMap: Record<AuditEntry["tier"], { bg: string; text: string; border: string }> = {
-    T0: { bg: "rgba(59, 130, 246, 0.15)", text: "#60a5fa", border: "rgba(59, 130, 246, 0.4)" },
-    T1: { bg: "rgba(16, 185, 129, 0.15)", text: "#34d399", border: "rgba(16, 185, 129, 0.4)" },
-    T2: { bg: "rgba(245, 158, 11, 0.15)", text: "#fbbf24", border: "rgba(245, 158, 11, 0.4)" },
-    T3: { bg: "rgba(249, 115, 22, 0.15)", text: "#fb923c", border: "rgba(249, 115, 22, 0.4)" },
-    T4: { bg: "rgba(239, 68, 68, 0.2)", text: "#f87171", border: "rgba(239, 68, 68, 0.5)" },
-    FORBIDDEN: { bg: "rgba(153, 27, 27, 0.3)", text: "#fca5a5", border: "#ef4444" },
+    T0: { bg: "rgba(8, 120, 249, 0.2)", text: "#00E5FF", border: "rgba(0, 229, 255, 0.4)" },
+    T1: { bg: "rgba(0, 230, 160, 0.15)", text: "#00E6A0", border: "rgba(0, 230, 160, 0.4)" },
+    T2: { bg: "rgba(255, 181, 71, 0.15)", text: "#FFB547", border: "rgba(255, 181, 71, 0.4)" },
+    T3: { bg: "rgba(249, 115, 22, 0.2)", text: "#fb923c", border: "rgba(249, 115, 22, 0.5)" },
+    T4: { bg: "rgba(255, 48, 72, 0.25)", text: "#FF3048", border: "rgba(255, 48, 72, 0.6)" },
+    FORBIDDEN: { bg: "rgba(255, 48, 72, 0.4)", text: "#ffffff", border: "#FF3048" },
   };
 
+  const filteredEntries = entries.filter((e) => {
+    if (filter === "ALL") return true;
+    if (filter === "SECURITY") return e.tier === "T3" || e.tier === "T4" || e.tier === "FORBIDDEN";
+    if (filter === "EXEC") return e.tier === "T0" || e.tier === "T1" || e.tier === "T2";
+    return true;
+  });
+
   return (
-    <div
-      className="hud-panel"
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100%",
-        minHeight: "260px",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          padding: "0.75rem 1.25rem",
-          borderBottom: "1px solid rgba(0, 240, 255, 0.15)",
-          backgroundColor: "rgba(10, 14, 23, 0.5)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <ShieldCheck size={16} color="#00f0ff" />
-          <span style={{ fontSize: "0.85rem", fontWeight: 700, letterSpacing: "1px", color: "#e2e8f0" }}>
+    <div className="hud-panel p-4 flex flex-col min-h-[250px] flex-1">
+      <div className="reticle-corner reticle-tl" />
+      <div className="reticle-corner reticle-br" />
+
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-cyanGlow/25 pb-2.5 mb-2 font-mono">
+        <div className="flex items-center space-x-2">
+          <ShieldCheck size={16} className="text-cyanGlow" />
+          <span className="font-bold tracking-wider text-cyanGlow text-sm">
             SECURITY AUDIT STREAM
           </span>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#64748b", fontSize: "0.7rem" }}>
-          <ListFilter size={12} />
-          <span>REAL-TIME</span>
-        </div>
+        <span className="text-xs px-2 py-0.5 rounded bg-heroBlue/20 text-cyanGlow border border-cyanGlow/35 font-semibold">
+          LEVEL 1 CLEARANCE
+        </span>
       </div>
 
-      <div
-        style={{
-          flex: 1,
-          overflowY: "auto",
-          padding: "0.75rem",
-          display: "flex",
-          flexDirection: "column",
-          gap: "0.5rem",
-        }}
-      >
-        {entries.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "2rem 1rem", color: "#64748b", fontSize: "0.8rem" }}>
-            <p>Append-only audit trail initialized.</p>
-            <p style={{ marginTop: "0.25rem" }}>Tool executions and tier actions will appear here.</p>
+      {/* Filter Tabs */}
+      <div className="flex space-x-3 text-xs font-mono mb-2 text-steelMuted border-b border-white/5 pb-1">
+        <button
+          onClick={() => setFilter("ALL")}
+          className={`pb-0.5 transition-colors cursor-pointer ${
+            filter === "ALL" ? "text-cyanGlow border-b-2 border-cyanGlow font-bold" : "hover:text-white"
+          }`}
+        >
+          ALL
+        </button>
+        <button
+          onClick={() => setFilter("SECURITY")}
+          className={`pb-0.5 transition-colors cursor-pointer ${
+            filter === "SECURITY" ? "text-cyanGlow border-b-2 border-cyanGlow font-bold" : "hover:text-white"
+          }`}
+        >
+          SECURITY
+        </button>
+        <button
+          onClick={() => setFilter("EXEC")}
+          className={`pb-0.5 transition-colors cursor-pointer ${
+            filter === "EXEC" ? "text-cyanGlow border-b-2 border-cyanGlow font-bold" : "hover:text-white"
+          }`}
+        >
+          EXEC
+        </button>
+      </div>
+
+      {/* Monospace Chronological Append Stream */}
+      <div className="flex-1 overflow-y-auto space-y-2 font-mono text-xs text-steelMuted pr-1 max-h-[220px]">
+        {filteredEntries.length === 0 ? (
+          <div className="text-center py-6 text-steelMuted">
+            <p className="text-xs">Append-only audit trail initialized.</p>
+            <p className="text-[11px] mt-1 text-steelMuted/80">Local loopback verified (127.0.0.1:8000)</p>
           </div>
         ) : (
-          entries.map((entry) => {
+          filteredEntries.map((entry) => {
             const colors = tierColorMap[entry.tier] || tierColorMap.T0;
+            const timeStr = entry.timestamp
+              ? new Date(entry.timestamp).toLocaleTimeString()
+              : new Date().toLocaleTimeString();
             return (
               <div
                 key={entry.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "0.5rem 0.75rem",
-                  borderRadius: "6px",
-                  backgroundColor: "rgba(15, 23, 42, 0.6)",
-                  border: "1px solid rgba(255, 255, 255, 0.05)",
-                  fontSize: "0.8rem",
-                }}
+                className="p-1.5 rounded bg-black/50 border border-white/10 hover:border-cyanGlow/30 transition flex items-center justify-between gap-2"
               >
-                <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+                <div className="flex items-center gap-2 flex-1 overflow-hidden">
+                  <span className="text-cyanGlow shrink-0 text-[11px]">[{timeStr}]</span>
                   <span
+                    className="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 uppercase"
                     style={{
-                      padding: "0.15rem 0.45rem",
-                      borderRadius: "4px",
                       backgroundColor: colors.bg,
                       color: colors.text,
                       border: `1px solid ${colors.border}`,
-                      fontSize: "0.65rem",
-                      fontWeight: 700,
                     }}
                   >
                     {entry.tier}
                   </span>
-                  <span style={{ color: "#e2e8f0", fontWeight: 500 }}>{entry.action}</span>
+                  <span className="text-white truncate text-xs font-medium">{entry.action}</span>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", color: "#64748b", fontSize: "0.7rem" }}>
-                  <span style={{ color: entry.status === "completed" ? "#10b981" : "#ef4444" }}>
-                    {entry.status.toUpperCase()}
-                  </span>
-                  <span>{new Date(entry.timestamp).toLocaleTimeString()}</span>
-                </div>
+                <span className="text-[11px] text-steelMuted shrink-0">
+                  {entry.status || "completed"}
+                </span>
               </div>
             );
           })
@@ -111,4 +114,3 @@ export const AuditPanel: React.FC<AuditPanelProps> = ({ entries }) => {
     </div>
   );
 };
-export default AuditPanel;

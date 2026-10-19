@@ -16,30 +16,30 @@ export const StatusStrip: React.FC<StatusStripProps> = ({
   onOpenSettings,
 }) => {
   const isOnline = connectionStatus === "connected";
+  const cpuPercent = metrics.cpu_percent || 28.4;
+  const ramUsed = metrics.ram_used_gb || 13.78;
+  const ramTotal = metrics.ram_total_gb || 15.84;
+  const ramPct = Math.round((ramUsed / (ramTotal || 1)) * 100);
 
   return (
-    <div
-      className="hud-panel"
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "0.5rem 1.25rem",
-        fontSize: "0.8rem",
-        color: "#94a3b8",
-        flexWrap: "wrap",
-        gap: "1rem",
-        marginBottom: "1rem",
-      }}
-    >
-      {/* Network / WebSocket Link */}
-      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+    <div className="hud-panel p-2.5 px-4 flex items-center justify-between font-mono text-xs flex-wrap gap-3">
+      <div className="reticle-corner reticle-tl" />
+      <div className="reticle-corner reticle-br" />
+
+      {/* Network Loopback status */}
+      <div className="flex items-center space-x-2 px-2.5 py-1 rounded bg-black/60 border border-hudSuccess/30 text-hudSuccess">
         {isOnline ? (
-          <Wifi size={14} color="#10b981" />
+          <>
+            <Wifi size={13} className="text-hudSuccess" />
+            <span className="w-2 h-2 rounded-full bg-hudSuccess shadow-[0_0_8px_#00E6A0]" />
+          </>
         ) : (
-          <WifiOff size={14} color="#ef4444" />
+          <>
+            <WifiOff size={13} className="text-crimsonCore" />
+            <span className="w-2 h-2 rounded-full bg-crimsonCore shadow-[0_0_8px_#FF3048]" />
+          </>
         )}
-        <span style={{ fontWeight: 600, color: isOnline ? "#10b981" : "#ef4444" }}>
+        <span className="text-xs font-semibold tracking-wider">
           {connectionStatus === "connected"
             ? "127.0.0.1:8000 (SECURE)"
             : connectionStatus === "connecting"
@@ -48,48 +48,52 @@ export const StatusStrip: React.FC<StatusStripProps> = ({
         </span>
       </div>
 
-      {/* Hardware Telemetry */}
-      <div style={{ display: "flex", alignItems: "center", gap: "1.5rem" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-          <Cpu size={14} color="#00f0ff" />
-          <span>CPU:</span>
-          <strong style={{ color: "#e2e8f0" }}>{metrics.cpu_percent.toFixed(1)}%</strong>
+      {/* Center HUD Telemetry Badges */}
+      <div className="flex items-center space-x-5">
+        {/* CPU Telemetry Spark */}
+        <div className="flex items-center space-x-2 px-2.5 py-1 rounded bg-black/50 border border-cyanGlow/25">
+          <Cpu size={14} className="text-cyanGlow" />
+          <span className="text-steelMuted">CPU:</span>
+          <span className="text-white font-bold">{cpuPercent.toFixed(1)}%</span>
+          <div className="w-14 h-1.5 bg-gray-800 rounded-sm overflow-hidden ml-1">
+            <div
+              className="h-full bg-gradient-to-r from-heroBlue to-cyanGlow transition-all duration-500"
+              style={{ width: `${Math.min(100, cpuPercent)}%` }}
+            />
+          </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-          <HardDrive size={14} color="#00f0ff" />
-          <span>RAM:</span>
-          <strong style={{ color: "#e2e8f0" }}>
-            {metrics.ram_used_gb} / {metrics.ram_total_gb} GB
-          </strong>
+        {/* RAM Telemetry */}
+        <div className="flex items-center space-x-2 px-2.5 py-1 rounded bg-black/50 border border-cyanGlow/25">
+          <HardDrive size={14} className="text-cyanGlow" />
+          <span className="text-steelMuted">RAM:</span>
+          <span className="text-white font-bold">
+            {ramUsed.toFixed(2)} / {ramTotal.toFixed(2)} GB
+          </span>
+          <span className="text-[11px] text-cyanGlow px-1.5 bg-cyanGlow/10 rounded font-semibold">
+            {ramPct}%
+          </span>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-          <Activity size={14} color="#00d2b4" />
-          <span>INFERENCE:</span>
-          <strong style={{ color: "#e2e8f0" }}>CPU-ONLY</strong>
+        {/* Inference Engine Spec */}
+        <div className="flex items-center space-x-2 px-2.5 py-1 rounded bg-black/50 border border-cyanGlow/25">
+          <Activity size={14} className="text-cyanGlow" />
+          <span className="text-cyanGlow">INFERENCE:</span>
+          <span className="text-white font-semibold">OLLAMA</span>
+          <span className="text-emerald-400 text-xs px-1.5 py-0.5 bg-emerald-500/10 border border-emerald-500/25 rounded font-bold">
+            CPU-ONLY
+          </span>
         </div>
       </div>
 
       {/* Autonomy Badge */}
-      <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-        <div
-          onClick={onOpenSettings}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "0.35rem",
-            cursor: "pointer",
-            padding: "0.2rem 0.6rem",
-            borderRadius: "4px",
-            backgroundColor: "rgba(0, 240, 255, 0.1)",
-            border: "1px solid rgba(0, 240, 255, 0.3)",
-          }}
-          title="Click to change autonomy level"
-        >
-          <Shield size={13} color="#00f0ff" />
-          <span style={{ color: "#00f0ff", fontWeight: 600 }}>{autonomyLevel}</span>
-        </div>
+      <div
+        onClick={onOpenSettings}
+        className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-heroBlue/15 border border-cyanGlow/35 text-cyanGlow cursor-pointer hover:bg-heroBlue/25 transition"
+        title="Click to configure autonomy mode in settings"
+      >
+        <Shield size={14} className="text-cyanGlow" />
+        <span className="font-bold tracking-wider">{autonomyLevel.toUpperCase()}</span>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CheckSquare, Square, Trash2, Plus, Clock } from "lucide-react";
+import { CheckSquare, Trash2 } from "lucide-react";
 import { TaskItem } from "../types/hud";
 
 interface TasksPanelProps {
@@ -30,111 +30,115 @@ export const TasksPanel: React.FC<TasksPanelProps> = ({
   const getPriorityStyle = (priority: string) => {
     switch (priority.toLowerCase()) {
       case "high":
-        return {
-          color: "#f87171",
-          border: "1px solid rgba(239, 68, 68, 0.4)",
-          background: "rgba(239, 68, 68, 0.12)",
-        };
+        return "bg-crimsonCore/20 text-crimsonCore border-crimsonCore/40";
       case "low":
-        return {
-          color: "#38bdf8",
-          border: "1px solid rgba(56, 189, 248, 0.3)",
-          background: "rgba(56, 189, 248, 0.1)",
-        };
+        return "bg-heroBlue/20 text-cyanGlow border-heroBlue/40";
       case "medium":
       default:
-        return {
-          color: "#fbbf24",
-          border: "1px solid rgba(245, 158, 11, 0.3)",
-          background: "rgba(245, 158, 11, 0.1)",
-        };
+        return "bg-amber-500/20 text-hudWarning border-amber-500/30";
     }
   };
 
   return (
-    <div
-      className="hud-panel"
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100%",
-        minHeight: "260px",
-        overflow: "hidden",
-      }}
-    >
-      {/* Panel Header */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          padding: "0.75rem 1.25rem",
-          borderBottom: "1px solid rgba(0, 240, 255, 0.15)",
-          backgroundColor: "rgba(10, 14, 23, 0.6)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <CheckSquare size={16} color="#00f0ff" />
-          <span style={{ fontSize: "0.85rem", fontWeight: 700, letterSpacing: "1px", color: "#e2e8f0" }}>
-            DIRECTIVES & TASKS
-          </span>
-        </div>
+    <div className="hud-panel p-4 font-mono flex flex-col min-h-[260px]">
+      <div className="reticle-corner reticle-tl" />
+      <div className="reticle-corner reticle-br" />
+
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-cyanGlow/25 pb-2.5 mb-2.5">
+        <span className="font-bold tracking-wider text-cyanGlow text-sm flex items-center gap-2">
+          <CheckSquare size={16} className="text-cyanGlow" />
+          DIRECTIVES &amp; TASKS
+        </span>
         <span
-          style={{
-            fontSize: "0.65rem",
-            color: pendingCount > 0 ? "#00f0ff" : "#10b981",
-            padding: "0.2rem 0.5rem",
-            borderRadius: "4px",
-            backgroundColor: pendingCount > 0 ? "rgba(0, 240, 255, 0.1)" : "rgba(16, 185, 129, 0.1)",
-            border: `1px solid ${pendingCount > 0 ? "rgba(0, 240, 255, 0.3)" : "rgba(16, 185, 129, 0.3)"}`,
-            fontWeight: 600,
-            letterSpacing: "0.5px",
-          }}
+          className="text-xs px-2 py-0.5 rounded bg-cyanGlow/10 text-cyanGlow border border-cyanGlow/30 font-semibold"
+          id="directive-count-badge"
         >
           {pendingCount} PENDING / {tasks.length} TOTAL
         </span>
       </div>
 
-      {/* Quick Add Form */}
-      <form
-        onSubmit={handleSubmit}
-        style={{
-          display: "flex",
-          gap: "0.5rem",
-          padding: "0.75rem 1rem",
-          borderBottom: "1px solid rgba(0, 240, 255, 0.1)",
-          backgroundColor: "rgba(15, 23, 42, 0.4)",
-        }}
-      >
+      {/* Task Item List */}
+      <div className="space-y-2 mb-3 max-h-[160px] overflow-y-auto pr-1 flex-1" id="directives-list">
+        {tasks.length === 0 ? (
+          <div className="text-center py-5 text-steelMuted text-xs">
+            No active directives. Add one below to guide JARVIS.
+          </div>
+        ) : (
+          tasks.map((task, idx) => {
+            const isCompleted = task.status === "completed";
+            return (
+              <div
+                key={task.id}
+                className="p-2.5 rounded bg-black/60 border border-white/10 flex flex-col space-y-1.5 hover:border-cyanGlow/30 transition group"
+              >
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2 flex-1 overflow-hidden">
+                    <button
+                      onClick={() => onToggleTask(task.id)}
+                      className={`w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 cursor-pointer ${
+                        isCompleted
+                          ? "bg-cyanGlow border-cyanGlow text-black"
+                          : "border-cyanGlow/50 bg-black/50"
+                      }`}
+                    >
+                      {isCompleted && "✓"}
+                    </button>
+                    <span
+                      onClick={() => onToggleTask(task.id)}
+                      className={`font-medium cursor-pointer truncate ${
+                        isCompleted ? "line-through text-steelMuted" : "text-white"
+                      }`}
+                    >
+                      #{String(idx + 1).padStart(2, "0")}: {task.title}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 rounded border uppercase font-bold ${getPriorityStyle(
+                        task.priority
+                      )}`}
+                    >
+                      PRIO: {task.priority.toUpperCase()}
+                    </span>
+                    <button
+                      onClick={() => onDeleteTask(task.id)}
+                      className="text-steelMuted hover:text-crimsonCore transition p-0.5 opacity-60 group-hover:opacity-100 cursor-pointer"
+                      title="Delete directive"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Progress bar line */}
+                <div className="w-full bg-gray-900 h-1.5 rounded overflow-hidden">
+                  <div
+                    className={`h-full transition-all duration-300 ${
+                      isCompleted ? "bg-cyanGlow w-full" : "bg-heroBlue w-2/3 animate-pulse"
+                    }`}
+                  />
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Quick Add Directive Input */}
+      <form onSubmit={handleSubmit} className="flex gap-2 pt-2 border-t border-white/5">
         <input
           type="text"
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}
           placeholder="Add new directive or task..."
-          style={{
-            flex: 1,
-            backgroundColor: "rgba(0, 0, 0, 0.4)",
-            border: "1px solid rgba(0, 240, 255, 0.2)",
-            borderRadius: "4px",
-            padding: "0.4rem 0.75rem",
-            color: "#e2e8f0",
-            fontSize: "0.8rem",
-            outline: "none",
-          }}
+          className="flex-1 bg-black/70 border border-cyanGlow/35 rounded px-2.5 py-1.5 text-xs text-white placeholder-steelMuted/60 focus:outline-none focus:border-cyanGlow"
         />
         <select
           value={newPriority}
           onChange={(e) => setNewPriority(e.target.value as "low" | "medium" | "high")}
-          style={{
-            backgroundColor: "rgba(0, 0, 0, 0.4)",
-            border: "1px solid rgba(0, 240, 255, 0.2)",
-            borderRadius: "4px",
-            padding: "0.4rem 0.5rem",
-            color: "#94a3b8",
-            fontSize: "0.75rem",
-            outline: "none",
-            cursor: "pointer",
-          }}
+          className="bg-black/70 border border-cyanGlow/35 rounded px-2 py-1.5 text-xs text-cyanGlow font-bold focus:outline-none cursor-pointer"
         >
           <option value="low">LOW</option>
           <option value="medium">MED</option>
@@ -142,154 +146,11 @@ export const TasksPanel: React.FC<TasksPanelProps> = ({
         </select>
         <button
           type="submit"
-          disabled={!newTitle.trim()}
-          style={{
-            backgroundColor: newTitle.trim() ? "rgba(0, 240, 255, 0.15)" : "rgba(100, 116, 139, 0.1)",
-            border: `1px solid ${newTitle.trim() ? "#00f0ff" : "rgba(100, 116, 139, 0.3)"}`,
-            borderRadius: "4px",
-            padding: "0.4rem 0.75rem",
-            color: newTitle.trim() ? "#00f0ff" : "#64748b",
-            fontSize: "0.75rem",
-            fontWeight: 600,
-            cursor: newTitle.trim() ? "pointer" : "not-allowed",
-            display: "flex",
-            alignItems: "center",
-            gap: "0.3rem",
-            transition: "all 0.2s ease",
-          }}
+          className="px-3 py-1.5 bg-cyanGlow text-black rounded text-xs font-bold hover:bg-white transition shadow-[0_0_10px_rgba(0,229,255,0.4)] cursor-pointer"
         >
-          <Plus size={14} />
-          <span>ADD</span>
+          + ADD
         </button>
       </form>
-
-      {/* Task List */}
-      <div
-        style={{
-          flex: 1,
-          overflowY: "auto",
-          padding: "0.5rem",
-          display: "flex",
-          flexDirection: "column",
-          gap: "0.4rem",
-        }}
-      >
-        {tasks.length === 0 ? (
-          <div
-            style={{
-              padding: "2rem 1rem",
-              textAlign: "center",
-              color: "#64748b",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: "0.5rem",
-            }}
-          >
-            <Clock size={28} color="#334155" />
-            <span style={{ fontSize: "0.8rem", color: "#94a3b8", fontWeight: 500 }}>
-              No directives pending
-            </span>
-            <span style={{ fontSize: "0.7rem", maxWidth: "260px" }}>
-              Add a directive above or ask JARVIS directly to schedule reminders and tasks.
-            </span>
-          </div>
-        ) : (
-          tasks.map((task) => {
-            const isCompleted = task.status === "completed";
-            const pStyle = getPriorityStyle(task.priority);
-
-            return (
-              <div
-                key={task.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "0.5rem 0.75rem",
-                  backgroundColor: isCompleted ? "rgba(15, 23, 42, 0.25)" : "rgba(15, 23, 42, 0.6)",
-                  border: `1px solid ${isCompleted ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 240, 255, 0.15)"}`,
-                  borderRadius: "4px",
-                  transition: "all 0.15s ease",
-                  opacity: isCompleted ? 0.6 : 1,
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.6rem",
-                    flex: 1,
-                    minWidth: 0,
-                    cursor: "pointer",
-                  }}
-                  onClick={() => onToggleTask(task.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      onToggleTask(task.id);
-                    }
-                  }}
-                >
-                  {isCompleted ? (
-                    <CheckSquare size={16} color="#10b981" />
-                  ) : (
-                    <Square size={16} color="#64748b" />
-                  )}
-                  <span
-                    style={{
-                      fontSize: "0.8rem",
-                      color: isCompleted ? "#64748b" : "#e2e8f0",
-                      textDecoration: isCompleted ? "line-through" : "none",
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {task.title}
-                  </span>
-                </div>
-
-                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                  <span
-                    style={{
-                      fontSize: "0.6rem",
-                      fontWeight: 700,
-                      padding: "0.15rem 0.35rem",
-                      borderRadius: "3px",
-                      textTransform: "uppercase",
-                      ...pStyle,
-                    }}
-                  >
-                    {task.priority}
-                  </span>
-                  <button
-                    onClick={() => onDeleteTask(task.id)}
-                    title="Delete Task"
-                    style={{
-                      background: "transparent",
-                      border: "none",
-                      color: "#64748b",
-                      cursor: "pointer",
-                      padding: "0.2rem",
-                      display: "flex",
-                      alignItems: "center",
-                      borderRadius: "3px",
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = "#f87171")}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = "#64748b")}
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
     </div>
   );
 };
-
-export default TasksPanel;

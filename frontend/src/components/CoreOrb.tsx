@@ -19,228 +19,249 @@ export const CoreOrb: React.FC<CoreOrbProps> = ({
   onStartRecording,
   onStopRecording,
 }) => {
-  const stateColorMap: Record<OrbState, { primary: string; secondary: string; label: string; glow: string }> = {
+  const stateColorMap: Record<OrbState, { primary: string; secondary: string; label: string; badge: string }> = {
     idle: {
-      primary: "#00f0ff",
-      secondary: "#007799",
+      primary: "#00E5FF",
+      secondary: "#0878F9",
       label: "SYSTEM IDLE",
-      glow: "rgba(0, 240, 255, 0.4)",
+      badge: "IDLE (NOMINAL)",
     },
     listening: {
-      primary: "#10b981",
+      primary: "#00E6A0",
       secondary: "#047857",
       label: "AUDIO CAPTURE ACTIVE",
-      glow: "rgba(16, 185, 129, 0.6)",
+      badge: "LISTENING (MIC ACTIVE)",
     },
     thinking: {
       primary: "#8b5cf6",
       secondary: "#5b21b6",
       label: "NEURAL PROCESSING",
-      glow: "rgba(139, 92, 246, 0.6)",
+      badge: "INFERENCE RUNNING",
     },
     speaking: {
-      primary: "#38bdf8",
-      secondary: "#0284c7",
+      primary: "#0878F9",
+      secondary: "#00E5FF",
       label: "TRANSMITTING AUDIO",
-      glow: "rgba(56, 189, 248, 0.6)",
+      badge: "SYNTHESIS ACTIVE",
     },
     error: {
-      primary: "#ef4444",
+      primary: "#FF3048",
       secondary: "#991b1b",
       label: "KILL SWITCH / HALTED",
-      glow: "rgba(239, 68, 68, 0.7)",
+      badge: "HALTED (OVERRIDE)",
     },
   };
 
   const current = stateColorMap[state];
 
+  // Dynamic bar height based on micLevel (0-100) or simulated subtle rhythm
+  const getBarHeight = (multiplier: number) => {
+    if (isRecording && micLevel > 0) {
+      return `${Math.max(6, Math.min(26, Math.round((micLevel / 100) * 26 * multiplier)))}px`;
+    }
+    return undefined;
+  };
+
   return (
     <div
-      className="core-orb-container"
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "1.25rem",
-        userSelect: "none",
-        position: "relative",
-      }}
+      className="hud-panel p-4 flex flex-col items-center select-none"
       role="region"
       aria-label={`Core Orb Status: ${current.label}`}
     >
-      <div
-        style={{
-          position: "relative",
-          width: "160px",
-          height: "160px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          cursor: onStateCycle ? "pointer" : "default",
-        }}
-        onClick={onStateCycle}
-        title="Click to cycle orb state demo"
-      >
-        {/* Outer Pulsing Glow */}
-        <div
-          className={`orb-glow orb-glow-${state}`}
-          style={{
-            position: "absolute",
-            width: "140px",
-            height: "140px",
-            borderRadius: "50%",
-            background: `radial-gradient(circle, ${current.primary} 0%, transparent 70%)`,
-            opacity: 0.35,
-            filter: "blur(20px)",
-            transition: "all 0.5s ease",
-          }}
-        />
+      <div className="reticle-corner reticle-tl" />
+      <div className="reticle-corner reticle-br" />
 
-        {/* Outer Rotating SVG Rings */}
-        <svg
-          width="160"
-          height="160"
-          viewBox="0 0 160 160"
-          style={{ position: "absolute", top: 0, left: 0 }}
-        >
-          {/* Outer Dashed Orbit */}
-          <circle
-            cx="80"
-            cy="80"
-            r="72"
-            fill="none"
-            stroke={current.primary}
-            strokeWidth="1.5"
-            strokeDasharray="6 8"
-            opacity="0.4"
-            className={`orbit-ring-outer orbit-ring-${state}`}
-          />
-          {/* Middle Segmented Arc */}
-          <circle
-            cx="80"
-            cy="80"
-            r="56"
-            fill="none"
-            stroke={current.secondary}
-            strokeWidth="2"
-            strokeDasharray="28 14 10 14"
-            opacity="0.6"
-            className={`orbit-ring-mid orbit-ring-${state}`}
-          />
-          {/* Inner Counter-Rotating Ring */}
-          <circle
-            cx="80"
-            cy="80"
-            r="42"
-            fill="none"
-            stroke={current.primary}
-            strokeWidth="1"
-            strokeDasharray="16 8"
-            opacity="0.8"
-            className={`orbit-ring-inner orbit-ring-${state}`}
-          />
+      {/* Module Header */}
+      <div className="w-full flex items-center justify-between border-b border-cyanGlow/25 pb-2.5 mb-2 font-mono">
+        <span className="text-sm font-bold tracking-widest text-cyanGlow flex items-center gap-2">
+          <span className="inline-block w-2.5 h-2.5 rounded-full bg-cyanGlow shadow-[0_0_8px_#00E5FF]" />
+          ARC TELEMETRY // CORE MARK-85
+        </span>
+        <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-hudSuccess font-semibold">
+          STABLE
+        </span>
+      </div>
+
+      {/* Arc Reactor Concentric Holographic Visualizer */}
+      <div
+        className="relative w-56 h-56 my-2 flex items-center justify-center cursor-pointer group"
+        onClick={onStateCycle}
+        title="Click to cycle orb state for testing"
+      >
+        {/* Outer Degree Markings & Tech Ring */}
+        <svg className="absolute inset-0 w-full h-full text-cyanGlow/30 animate-spin-gears" viewBox="0 0 200 200">
+          <circle cx="100" cy="100" fill="none" r="94" stroke="currentColor" strokeDasharray="2 6" strokeWidth="1" />
+          <circle cx="100" cy="100" fill="none" r="88" stroke="currentColor" strokeDasharray="40 10 15 10" strokeWidth="1.5" />
+          <text fill="#00E5FF" fontFamily="monospace" fontSize="7" fontWeight="bold" x="95" y="14">000°</text>
+          <text fill="#00E5FF" fontFamily="monospace" fontSize="7" fontWeight="bold" x="180" y="103">090°</text>
+          <text fill="#00E5FF" fontFamily="monospace" fontSize="7" fontWeight="bold" x="95" y="194">180°</text>
+          <text fill="#00E5FF" fontFamily="monospace" fontSize="7" fontWeight="bold" x="6" y="103">270°</text>
         </svg>
 
-        {/* Central Core Sphere */}
-        <div
-          className={`core-sphere core-sphere-${state}`}
-          style={{
-            width: "56px",
-            height: "56px",
-            borderRadius: "50%",
-            background: `radial-gradient(circle at 35% 35%, #ffffff 0%, ${current.primary} 45%, ${current.secondary} 100%)`,
-            boxShadow: `0 0 24px ${current.glow}, inset 0 0 12px rgba(255, 255, 255, 0.8)`,
-            zIndex: 2,
-            transition: "all 0.4s ease",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          {isRecording ? (
-            <Mic size={22} color="#ffffff" />
-          ) : state === "speaking" ? (
-            <Volume2 size={22} color="#ffffff" />
-          ) : null}
+        {/* Middle Segmented Rotating Armor Facets */}
+        <svg className="absolute inset-2 w-[85%] h-[85%] text-heroBlue/70 animate-spin-reverse" viewBox="0 0 160 160">
+          <polygon fill="none" opacity="0.65" points="80,10 120,30 145,70 135,115 100,145 60,145 25,115 15,70 40,30" stroke="#0878F9" strokeWidth="1.8" />
+          <circle cx="80" cy="80" fill="none" opacity="0.8" r="64" stroke="#00E5FF" strokeDasharray="8 8" strokeWidth="2" />
+          <path d="M 80,20 A 60,60 0 0 1 140,80" fill="none" stroke="#00E5FF" strokeDasharray="12 4" strokeWidth="3" />
+          <path d="M 80,140 A 60,60 0 0 1 20,80" fill="none" stroke="#FF3048" strokeDasharray="8 6" strokeWidth="3" />
+        </svg>
+
+        {/* Inner High-Speed Cyan Ring */}
+        <svg className="absolute inset-6 w-[70%] h-[70%] text-cyanGlow animate-spin-slow" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" fill="none" r="48" stroke="rgba(0, 229, 255, 0.4)" strokeWidth="3" />
+          <circle cx="60" cy="60" fill="none" r="42" stroke="#00E5FF" strokeDasharray="32 16" strokeWidth="2.2" />
+          <polygon fill="none" opacity="0.75" points="60,28 85,74 35,74" stroke="#00E5FF" strokeWidth="1.8" />
+        </svg>
+
+        {/* Glowing Central Photon Orb with Stark Crimson Ring */}
+        <div className="relative w-20 h-20 rounded-full flex items-center justify-center animate-core-pulse">
+          <div className="absolute inset-0 rounded-full border border-crimsonCore/80 shadow-[0_0_20px_#FF3048]" />
+          <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-cyanGlow via-heroBlue to-white shadow-[0_0_28px_#00E5FF] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full bg-white/95 shadow-[0_0_14px_#ffffff] flex items-center justify-center">
+              <span className="text-[11px] font-black font-mono text-black">AI</span>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* State Label */}
-      <div style={{ marginTop: "0.75rem", textAlign: "center" }}>
-        <span
-          style={{
-            fontSize: "0.75rem",
-            fontWeight: 700,
-            letterSpacing: "2.5px",
-            color: current.primary,
-            textTransform: "uppercase",
-            textShadow: `0 0 8px ${current.glow}`,
-          }}
-        >
+      {/* Main State Label (Matches App.test.tsx expectations) */}
+      <div className="text-center my-1">
+        <span className="text-sm font-bold tracking-wider font-mono text-cyanGlow">
           {current.label}
         </span>
-        <div style={{ fontSize: "0.65rem", color: "#64748b", marginTop: "2px" }}>
-          CORE TELEMETRY: ACTIVE
+      </div>
+
+      {/* Reactor State Badges */}
+      <div className="w-full flex items-center justify-center gap-2 my-1.5 font-mono">
+        <span
+          className={`px-2.5 py-1 rounded text-xs font-bold border ${
+            state === "idle"
+              ? "bg-cyanGlow/20 text-cyanGlow border-cyanGlow/40 shadow-[0_0_10px_rgba(0,229,255,0.3)]"
+              : "bg-black/50 text-steelMuted border-white/10"
+          }`}
+        >
+          {state === "idle" ? "IDLE (NOMINAL)" : "IDLE"}
+        </span>
+        <span
+          className={`px-2.5 py-1 rounded text-xs font-bold border ${
+            state === "listening"
+              ? "bg-emerald-500/20 text-hudSuccess border-emerald-500/40 shadow-[0_0_10px_rgba(0,230,160,0.3)]"
+              : "bg-black/50 text-steelMuted border-white/10"
+          }`}
+        >
+          LISTENING
+        </span>
+        <span
+          className={`px-2.5 py-1 rounded text-xs font-bold border ${
+            state === "thinking"
+              ? "bg-purple-500/20 text-purple-300 border-purple-500/40 shadow-[0_0_10px_rgba(139,92,246,0.3)]"
+              : "bg-black/50 text-steelMuted border-white/10"
+          }`}
+        >
+          INFERENCE
+        </span>
+      </div>
+
+      {/* Core Output Grid Metrics */}
+      <div className="w-full grid grid-cols-3 gap-2 mt-2 text-center font-mono border-t border-cyanGlow/20 pt-2.5">
+        <div className="bg-black/50 p-2 rounded border border-white/10">
+          <div className="text-xs text-steelMuted uppercase">OUTPUT</div>
+          <div className="text-sm text-cyanGlow font-bold">99.4%</div>
+        </div>
+        <div className="bg-black/50 p-2 rounded border border-white/10">
+          <div className="text-xs text-steelMuted uppercase">FREQ</div>
+          <div className="text-sm text-white font-bold">432.18 MHz</div>
+        </div>
+        <div className="bg-black/50 p-2 rounded border border-white/10">
+          <div className="text-xs text-steelMuted uppercase">TEMP</div>
+          <div className="text-sm text-hudWarning font-bold">34.2°C</div>
         </div>
       </div>
 
-      {/* Live Audio VU Level Meter (When Mic is Active) */}
-      {isRecording && (
-        <div
-          style={{
-            marginTop: "0.5rem",
-            width: "120px",
-            height: "6px",
-            backgroundColor: "rgba(0, 0, 0, 0.5)",
-            border: "1px solid rgba(16, 185, 129, 0.4)",
-            borderRadius: "3px",
-            overflow: "hidden",
-          }}
-          title={`Audio input level: ${micLevel}%`}
-        >
-          <div
-            style={{
-              height: "100%",
-              width: `${Math.max(5, micLevel)}%`,
-              backgroundColor: micLevel > 75 ? "#ef4444" : "#10b981",
-              transition: "width 0.08s ease",
-            }}
-          />
+      {/* Live Audio Waveform & Push-to-Talk Controls */}
+      <div className="w-full mt-3 p-2.5 bg-black/60 rounded border border-cyanGlow/25 flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-mono text-steelMuted flex items-center gap-1.5 font-medium">
+            <Volume2 size={13} className="text-cyanGlow" />
+            VOICE SYNTH VOWEL WAVE:
+          </span>
+          <div className="flex items-end space-x-1.5 h-6" id="vocal-waveform">
+            <span
+              className="w-1.5 bg-cyanGlow audio-bar rounded-sm"
+              style={{
+                height: getBarHeight(1.1) || undefined,
+                animationPlayState: isRecording || state === "speaking" ? "running" : "paused",
+                animationDelay: "0.1s",
+              }}
+            />
+            <span
+              className="w-1.5 bg-cyanGlow audio-bar rounded-sm"
+              style={{
+                height: getBarHeight(1.4) || undefined,
+                animationPlayState: isRecording || state === "speaking" ? "running" : "paused",
+                animationDelay: "0.3s",
+              }}
+            />
+            <span
+              className="w-1.5 bg-heroBlue audio-bar rounded-sm"
+              style={{
+                height: getBarHeight(1.8) || undefined,
+                animationPlayState: isRecording || state === "speaking" ? "running" : "paused",
+                animationDelay: "0.5s",
+              }}
+            />
+            <span
+              className="w-1.5 bg-cyanGlow audio-bar rounded-sm"
+              style={{
+                height: getBarHeight(1.3) || undefined,
+                animationPlayState: isRecording || state === "speaking" ? "running" : "paused",
+                animationDelay: "0.2s",
+              }}
+            />
+            <span
+              className="w-1.5 bg-crimsonCore audio-bar rounded-sm"
+              style={{
+                height: getBarHeight(2.0) || undefined,
+                animationPlayState: isRecording || state === "speaking" ? "running" : "paused",
+                animationDelay: "0.6s",
+              }}
+            />
+            <span
+              className="w-1.5 bg-cyanGlow audio-bar rounded-sm"
+              style={{
+                height: getBarHeight(1.5) || undefined,
+                animationPlayState: isRecording || state === "speaking" ? "running" : "paused",
+                animationDelay: "0.4s",
+              }}
+            />
+            <span
+              className="w-1.5 bg-heroBlue audio-bar rounded-sm"
+              style={{
+                height: getBarHeight(1.2) || undefined,
+                animationPlayState: isRecording || state === "speaking" ? "running" : "paused",
+                animationDelay: "0.15s",
+              }}
+            />
+          </div>
         </div>
-      )}
 
-      {/* Push-to-Talk Quick Control Pill */}
-      {onStartRecording && onStopRecording && (
-        <div style={{ marginTop: "0.6rem" }}>
-          <button
-            onMouseDown={onStartRecording}
-            onMouseUp={() => onStopRecording()}
-            onTouchStart={onStartRecording}
-            onTouchEnd={() => onStopRecording()}
-            style={{
-              backgroundColor: isRecording ? "rgba(16, 185, 129, 0.25)" : "rgba(0, 240, 255, 0.1)",
-              border: `1px solid ${isRecording ? "#10b981" : "rgba(0, 240, 255, 0.3)"}`,
-              borderRadius: "20px",
-              padding: "0.3rem 0.8rem",
-              color: isRecording ? "#10b981" : "#00f0ff",
-              fontSize: "0.7rem",
-              fontWeight: 600,
-              letterSpacing: "0.5px",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: "0.4rem",
-              transition: "all 0.15s ease",
-            }}
-          >
-            <Mic size={12} />
-            <span>{isRecording ? "LISTENING (RELEASE TO SEND)" : "HOLD TO TALK"}</span>
-          </button>
-        </div>
-      )}
+        {/* Hold to talk button */}
+        <button
+          onMouseDown={onStartRecording}
+          onMouseUp={onStopRecording}
+          onTouchStart={onStartRecording}
+          onTouchEnd={onStopRecording}
+          className={`w-full py-2 px-3 rounded text-xs font-mono font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+            isRecording
+              ? "bg-crimsonCore text-white border border-crimsonCore shadow-[0_0_15px_#FF3048]"
+              : "bg-cyanGlow/15 text-cyanGlow border border-cyanGlow/40 hover:bg-cyanGlow/25 hover:border-cyanGlow"
+          }`}
+          title="Press and hold to speak into local faster-whisper STT"
+        >
+          <Mic size={15} className={isRecording ? "animate-pulse" : ""} />
+          <span>{isRecording ? "RELEASE TO TRANSMIT AUDIO" : "HOLD TO TALK"}</span>
+        </button>
+      </div>
     </div>
   );
 };
-
-export default CoreOrb;
