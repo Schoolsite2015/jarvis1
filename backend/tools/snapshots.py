@@ -7,19 +7,22 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from backend.core.config import get_settings
 from backend.core.logging import get_logger
 from backend.storage.database import db_manager
 
 logger = get_logger("tools.snapshots")
 
-DEFAULT_SNAPSHOTS_DIR = Path(".jarvis/snapshots")
+
+def get_default_snapshots_dir() -> Path:
+    return get_settings().paths.data_dir / "snapshots"
 
 
 class SnapshotManager:
     """Manages pre-operation file backups before any T2/T4 operations per Section 2.2."""
 
-    def __init__(self, snapshots_dir: Path | str = DEFAULT_SNAPSHOTS_DIR) -> None:
-        self.snapshots_dir = Path(snapshots_dir).resolve()
+    def __init__(self, snapshots_dir: Path | str | None = None) -> None:
+        self.snapshots_dir = Path(snapshots_dir or get_default_snapshots_dir()).resolve()
         self.snapshots_dir.mkdir(parents=True, exist_ok=True)
 
     @staticmethod

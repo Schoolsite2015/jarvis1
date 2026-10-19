@@ -3,7 +3,7 @@
 import json
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 import psutil
@@ -15,9 +15,14 @@ from backend.api.websocket import router as ws_router
 from backend.api.websocket import ws_manager
 from backend.core.config import get_settings
 from backend.core.logging import get_logger, setup_logging
+from backend.security.auth import AuthSecurityMiddleware
+from backend.security.confirmation import ApprovalStatus, confirmation_broker
+from backend.security.hotkey import global_hotkey_manager
+from backend.security.permissions import PermissionTier
 from backend.storage.audit import audit_manager
 from backend.storage.database import db
 from backend.storage.memories import SensitiveDataRefusalError, memory_manager
+from backend.storage.migration_data import migrator
 from backend.storage.migrations import MigrationRunner
 from backend.storage.tasks import task_manager
 
@@ -33,6 +38,9 @@ async def lifespan(app: FastAPI):
     logger.info("Host: %s, Port: %d", settings.server.host, settings.server.port)
     logger.info("Autonomy Level: %s", settings.security.autonomy_level)
 
+    # Detect OneDrive and warn if running inside synced folder
+    migrator.check_onedrive_status()
+
     # Initialize SQLite database and run schema migrations
     runner = MigrationRunner(db)
     applied = await runner.run_migrations()
@@ -41,8 +49,12 @@ async def lifespan(app: FastAPI):
     else:
         logger.info("Database schema up to date.")
 
+    # Start OS-level global hotkey listener
+    global_hotkey_manager.start()
+
     yield
     logger.info("Shutting down JARVIS Core...")
+    global_hotkey_manager.stop()
     await ws_manager.broadcast(
         {
             "type": "server_shutdown",
@@ -73,14 +85,35 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["*"],
     )
+    # Enforce Host allowlist, Origin validation, Content-Type, and Bearer Auth on all non-health routes
+    app.add_middleware(AuthSecurityMiddleware)
 
     app.include_router(ws_router)
 
     # Health & System Status Probes
     @app.get("/health")
     async def health_check() -> dict[str, str]:
-        """Liveness check for JARVIS Core."""
-        return {"status": "ok", "app": "jarvis-core", "version": "0.1.0"}
+        """Minimal unauthenticated liveness check for JARVIS Core."""
+        return {"status": "ok"}
+
+    # Approvals Management Endpoints for HUD
+    class ApprovalDecisionRequest(BaseModel):
+        decision: Literal["approve", "deny"]
+        reason: str = ""
+
+    @app.get("/approvals/pending")
+    async def list_pending_approvals() -> list[dict[str, Any]]:
+        """List currently pending action approvals for HUD."""
+        return [a.model_dump() for a in confirmation_broker.list_pending()]
+
+    @app.post("/approvals/{approval_id}/decision")
+    async def decide_approval(approval_id: str, req: ApprovalDecisionRequest) -> dict[str, Any]:
+        """Resolve pending action approval from authenticated HUD."""
+        try:
+            res = confirmation_broker.resolve_decision(approval_id, req.decision, req.reason)
+            return res.model_dump()
+        except ValueError as err:
+            raise HTTPException(status_code=400, detail=str(err)) from err
 
     @app.get("/status")
     async def system_status() -> dict[str, Any]:
@@ -262,17 +295,55 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=404, detail="Memory not found")
         return {"success": True}
 
+    class ForgetAllRequest(BaseModel):
+        scope: Literal["memories_only", "everything"] = "memories_only"
+        delete_backups: bool = True
+        approval_id: str | None = None
+
     @app.post("/memories/forget-all")
-    async def forget_all_memories() -> dict[str, Any]:
-        """Emergency wipe of all long-term memories and search indexes."""
-        count = await memory_manager.forget_all_memories()
+    async def forget_all_memories(req: ForgetAllRequest | None = None) -> dict[str, Any]:
+        """Emergency wipe of system data requiring T4 broker confirmation."""
+        request_data = req or ForgetAllRequest()
+        args = {"scope": request_data.scope, "delete_backups": request_data.delete_backups}
+
+        if not request_data.approval_id:
+            approval = confirmation_broker.create_request(
+                tool_name="forget_all_memories",
+                arguments=args,
+                tier=PermissionTier.T4,
+                human_readable_preview=f"Permanently wipe system data (scope: {request_data.scope}, purge backups: {request_data.delete_backups}).",
+            )
+            await audit_manager.log_audit(
+                tier="T4",
+                action="forget_everything",
+                status="pending_confirmation",
+                details=f"Approval requested [{approval.id}] for forget_all_memories",
+                caller="api_endpoint",
+            )
+            return {
+                "success": False,
+                "requires_approval": True,
+                "approval_id": approval.id,
+                "preview": approval.human_readable_preview,
+            }
+
+        try:
+            confirmation_broker.consume_approval(request_data.approval_id, "forget_all_memories", args)
+        except PermissionError as e:
+            raise HTTPException(status_code=403, detail=str(e)) from e
+
+        res = await memory_manager.wipe_system_data(
+            scope=request_data.scope,
+            delete_backups=request_data.delete_backups,
+        )
         await audit_manager.log_audit(
             tier="T4",
             action="forget_everything",
             status="completed",
-            details=f"Permanently wiped {count} memories",
+            details=f"Permanently wiped data with scope '{request_data.scope}': {res.get('deleted_counts')}",
+            caller="api_endpoint",
         )
-        return {"success": True, "memories_deleted": count}
+        return {"success": True, "result": res}
 
     # Phase 3: Audit Trail & Database Backup
     @app.get("/audit/logs")
@@ -376,6 +447,8 @@ def create_app() -> FastAPI:
         arguments: dict[str, Any] = Field(default_factory=dict)
         dry_run: bool = False
         confirmed: bool = False
+        approval_id: str | None = None
+        turn_id: str | None = None
 
     @app.get("/tools/list")
     async def list_tools() -> list[dict[str, Any]]:
@@ -414,6 +487,8 @@ def create_app() -> FastAPI:
             is_kill_switch_active=kill_active,
             dry_run=req.dry_run,
             confirmed=req.confirmed,
+            approval_id=req.approval_id,
+            turn_id=req.turn_id,
             caller="api_endpoint",
         )
         return result.model_dump()
@@ -720,12 +795,14 @@ def create_app() -> FastAPI:
 
     class ComputerUseNavigateRequest(BaseModel):
         url: str
+        approval_id: str | None = None
 
     class ComputerUseActionRequest(BaseModel):
         intent: str
         target: str | None = None
         action_type: str = "click"
         parameters: dict[str, Any] = Field(default_factory=dict)
+        approval_id: str | None = None
 
     @app.get("/computer-use/status")
     async def get_computer_use_status() -> dict[str, Any]:
@@ -751,7 +828,7 @@ def create_app() -> FastAPI:
                 "window": info,
             }
         path, w, h = screen_capturer.capture_full_screen()
-        return {"success": True, "path": str(path), "width": w, "height": h}
+        return {"success": path is not None, "path": str(path) if path else None, "width": w, "height": h}
 
     @app.get("/computer-use/windows")
     async def list_desktop_windows() -> list[dict[str, Any]]:
@@ -762,22 +839,67 @@ def create_app() -> FastAPI:
 
     @app.post("/computer-use/browser/navigate")
     async def browser_navigate_endpoint(req: ComputerUseNavigateRequest) -> dict[str, Any]:
-        """Navigate isolated Playwright browser to an allowlisted URL."""
+        """Navigate isolated Playwright browser to an allowlisted URL with T2 gating."""
         from backend.computer_use.browser import browser_controller
+
+        args = {"url": req.url}
+        if not req.approval_id:
+            approval = confirmation_broker.create_request(
+                tool_name="browser_navigate",
+                arguments=args,
+                tier=PermissionTier.T2,
+                human_readable_preview=f"Navigate browser to URL: {req.url}",
+            )
+            return {
+                "success": False,
+                "requires_approval": True,
+                "approval_id": approval.id,
+                "preview": approval.human_readable_preview,
+            }
+
+        try:
+            confirmation_broker.consume_approval(req.approval_id, "browser_navigate", args)
+        except PermissionError as e:
+            raise HTTPException(status_code=403, detail=str(e)) from e
 
         return await browser_controller.navigate(req.url)
 
     @app.post("/computer-use/execute")
     async def execute_computer_action_endpoint(req: ComputerUseActionRequest) -> dict[str, Any]:
-        """Execute action through strategy router with before/after audit screenshots."""
+        """Execute action through strategy router with before/after audit screenshots and T2 gating."""
         from backend.computer_use.strategy import computer_use_strategy
+        from backend.security.banner import banner_controller
 
-        return await computer_use_strategy.execute_action(
-            intent=req.intent,
-            target=req.target,
-            action_type=req.action_type,
-            parameters=req.parameters,
-        )
+        args = {"intent": req.intent, "target": req.target, "action_type": req.action_type, "parameters": req.parameters}
+        if not req.approval_id:
+            approval = confirmation_broker.create_request(
+                tool_name=f"computer_use_{req.action_type}",
+                arguments=args,
+                tier=PermissionTier.T2,
+                human_readable_preview=f"Perform {req.action_type} on '{req.target}' ({req.intent})",
+            )
+            return {
+                "success": False,
+                "requires_approval": True,
+                "approval_id": approval.id,
+                "preview": approval.human_readable_preview,
+            }
+
+        try:
+            confirmation_broker.consume_approval(req.approval_id, f"computer_use_{req.action_type}", args)
+        except PermissionError as e:
+            raise HTTPException(status_code=403, detail=str(e)) from e
+
+        banner_controller.show()
+        try:
+            return await computer_use_strategy.execute_action(
+                intent=req.intent,
+                target=req.target,
+                action_type=req.action_type,
+                parameters=req.parameters,
+            )
+        finally:
+            banner_controller.hide()
 
     @app.post("/computer-use/emergency-stop")
     async def computer_use_emergency_stop() -> dict[str, Any]:

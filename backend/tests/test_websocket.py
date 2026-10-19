@@ -20,7 +20,7 @@ def test_websocket_unauthorized_rejected(client: TestClient):
         client.websocket_connect("/ws?token=invalid-token"),
     ):
         pass
-    assert exc_info.value.code == 4003
+    assert exc_info.value.code in (1008, 4003)
 
 
 def test_websocket_authenticated_ack(client: TestClient):

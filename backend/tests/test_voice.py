@@ -147,17 +147,21 @@ def test_voice_dialogue_coordinator() -> None:
 
 def test_voice_rest_api() -> None:
     """Test voice endpoints through FastAPI TestClient."""
+    from backend.core.config import get_settings
+
+    token = get_settings().security.session_token
+    auth_headers = {"Authorization": f"Bearer {token}"}
     test_app = create_app()
     with TestClient(test_app) as client:
         # 1. Devices endpoint
-        dev_res = client.get("/voice/devices")
+        dev_res = client.get("/voice/devices", headers=auth_headers)
         assert dev_res.status_code == 200
         data = dev_res.json()
         assert "inputs" in data
         assert "outputs" in data
 
         # 2. Voices endpoint
-        voices_res = client.get("/voice/voices")
+        voices_res = client.get("/voice/voices", headers=auth_headers)
         assert voices_res.status_code == 200
         voices = voices_res.json()
         assert len(voices) >= 1
@@ -165,6 +169,7 @@ def test_voice_rest_api() -> None:
         # 3. TTS Synthesize endpoint
         synth_res = client.post(
             "/voice/tts/synthesize",
+            headers=auth_headers,
             json={"text": "Hello test.", "rate": 1.0},
         )
         assert synth_res.status_code == 200
@@ -172,12 +177,13 @@ def test_voice_rest_api() -> None:
         assert len(synth_res.content) > 44
 
         # 4. Wake word status and toggle
-        ww_res = client.get("/voice/wake-word/status")
+        ww_res = client.get("/voice/wake-word/status", headers=auth_headers)
         assert ww_res.status_code == 200
         assert "enabled" in ww_res.json()
 
         toggle_res = client.post(
             "/voice/wake-word/toggle",
+            headers=auth_headers,
             json={"enabled": True, "sensitivity": 0.65},
         )
         assert toggle_res.status_code == 200

@@ -16,7 +16,14 @@ from backend.brain.ollama import OllamaProvider, OllamaProviderError
 from backend.brain.router import ModelRole, ModelRouter
 from backend.core.config import get_settings
 from backend.core.logging import current_trace_id, get_logger
+from backend.security.auth import (
+    HOST_ALLOWLIST_PATTERN,
+    ORIGIN_ALLOWLIST_PATTERN,
+    verify_session_token,
+)
+from backend.security.confirmation import ApprovalStatus, confirmation_broker
 from backend.security.permissions import AutonomyLevel
+from backend.security.taint import taint_tracker
 from backend.storage.audit import audit_manager
 from backend.storage.conversations import conversation_manager
 from backend.storage.memories import memory_manager
@@ -399,24 +406,67 @@ async def stream_chat_generation(
 @router.websocket("/ws")
 async def websocket_endpoint(
     websocket: WebSocket,
-    token: str | None = Query(default=None),
 ) -> None:
-    """WebSocket telemetry, control, and streaming endpoint."""
+    """WebSocket telemetry, control, and streaming endpoint with strict auth and allowlist checks."""
     settings = get_settings()
     configured_token = settings.security.session_token
 
-    # Authenticate via query param or Authorization header
-    auth_header = websocket.headers.get("authorization")
-    client_token = token
-    if not client_token and auth_header and auth_header.startswith("Bearer "):
-        client_token = auth_header[7:].strip()
-
-    if client_token != configured_token:
-        logger.warning("Unauthorized WebSocket connection attempt rejected.")
-        await websocket.close(code=4003, reason="Unauthorized: Invalid session token")
+    # 1. Host allowlist check (blocks DNS rebinding)
+    host_header = websocket.headers.get("host", "").split(",")[0].strip()
+    if not host_header or not HOST_ALLOWLIST_PATTERN.match(host_header):
+        logger.warning("Rejected WebSocket connection with invalid Host: '%s'", host_header)
+        await websocket.close(code=1008, reason="Policy Violation: Invalid Host")
         return
 
-    await ws_manager.connect(websocket)
+    # 2. Origin check (reject non-local origins)
+    origin_header = websocket.headers.get("origin")
+    if origin_header and not ORIGIN_ALLOWLIST_PATTERN.match(origin_header.strip()):
+        logger.warning("Rejected WebSocket connection with untrusted Origin: '%s'", origin_header)
+        await websocket.close(code=1008, reason="Policy Violation: Untrusted Origin")
+        return
+
+    # 3. Authenticate via Bearer header or Sec-WebSocket-Protocol
+    auth_header = websocket.headers.get("authorization", "")
+    client_token = None
+    if auth_header.startswith("Bearer "):
+        client_token = auth_header[7:].strip()
+
+    if not client_token:
+        ws_proto = websocket.headers.get("sec-websocket-protocol", "")
+        if ws_proto:
+            parts = [p.strip() for p in ws_proto.split(",")]
+            if len(parts) >= 2 and parts[0] == "jarvis-token":
+                client_token = parts[1]
+
+    if not client_token:
+        query_token = websocket.query_params.get("token")
+        if query_token:
+            client_token = query_token
+
+    if client_token:
+        if not verify_session_token(client_token, configured_token):
+            logger.warning("Unauthorized WebSocket connection rejected: invalid bearer token.")
+            await websocket.close(code=1008, reason="Policy Violation: Unauthorized")
+            return
+        await ws_manager.connect(websocket)
+    else:
+        # First-message authentication within 5 seconds
+        await websocket.accept()
+        try:
+            raw_msg = await asyncio.wait_for(websocket.receive_text(), timeout=5.0)
+            first_msg = json.loads(raw_msg)
+            if first_msg.get("type") != "authenticate" or not verify_session_token(
+                first_msg.get("token"), configured_token
+            ):
+                logger.warning("Unauthorized WebSocket: first message authentication failed.")
+                await websocket.close(code=1008, reason="Policy Violation: Unauthorized")
+                return
+            async with ws_manager._lock:
+                ws_manager.active_connections.append(websocket)
+        except Exception as e:
+            logger.warning("WebSocket first-message auth failed or timed out: %s", e)
+            await websocket.close(code=1008, reason="Policy Violation: Auth timeout")
+            return
 
     # Detect Ollama models on connect
     ollama_online = await ollama_provider.is_reachable()
@@ -661,7 +711,8 @@ async def websocket_endpoint(
             elif msg_type == "execute_tool":
                 tool_name = message.get("tool_name", "")
                 arguments = message.get("arguments", {})
-                confirmed = bool(message.get("confirmed", False))
+                approval_id = message.get("approval_id")
+                turn_id = message.get("turn_id")
                 dry_run = bool(message.get("dry_run", False))
 
                 result = await tool_executor.execute_tool(
@@ -670,7 +721,8 @@ async def websocket_endpoint(
                     autonomy_level=AutonomyLevel(settings.security.autonomy_level),
                     is_kill_switch_active=settings.security.kill_switch_active,
                     dry_run=dry_run,
-                    confirmed=confirmed,
+                    approval_id=approval_id,
+                    turn_id=turn_id,
                     caller="websocket_client",
                 )
 
@@ -683,12 +735,54 @@ async def websocket_endpoint(
                     "error": result.error,
                     "requires_confirmation": result.requires_confirmation,
                     "preview": result.preview,
+                    "data": result.data,
                     "execution_time_ms": result.execution_time_ms,
                     "timestamp": datetime.now(UTC).isoformat(),
                 }
                 await ws_manager.send_json(websocket, response_data)
-                if result.success and not dry_run and not result.requires_confirmation:
+                if result.requires_confirmation and result.data and "approval_id" in result.data:
+                    await ws_manager.broadcast(
+                        {
+                            "type": "approval_requested",
+                            "approval": {
+                                "id": result.data["approval_id"],
+                                "tool_name": result.tool_name,
+                                "tier": result.tier.value,
+                                "preview": result.preview,
+                                "args_hash": result.data.get("args_hash"),
+                            },
+                        }
+                    )
+                elif result.success and not dry_run and not result.requires_confirmation:
                     await ws_manager.broadcast(response_data)
+
+            elif msg_type == "approval_decision":
+                approval_id = message.get("approval_id", "")
+                decision = message.get("decision", "deny")
+                reason = message.get("reason", "")
+                try:
+                    res = confirmation_broker.resolve_decision(approval_id, decision, reason)
+                    await ws_manager.broadcast(
+                        {
+                            "type": "approval_resolved",
+                            "approval_id": approval_id,
+                            "status": res.status.value,
+                            "decision": decision,
+                            "timestamp": datetime.now(UTC).isoformat(),
+                        }
+                    )
+                except Exception as err:
+                    await ws_manager.send_json(websocket, {"type": "error", "message": str(err)})
+
+            elif msg_type == "get_pending_approvals":
+                pending = confirmation_broker.list_pending()
+                await ws_manager.send_json(
+                    websocket,
+                    {
+                        "type": "pending_approvals_list",
+                        "approvals": [a.model_dump() for a in pending],
+                    },
+                )
 
             elif msg_type == "get_tools":
                 capabilities = tool_registry.get_capabilities()

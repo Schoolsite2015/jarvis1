@@ -51,11 +51,13 @@ def test_context_builder_chat_messages_assembly():
 def test_model_router_auto_assignment():
     """Verify intelligent assignment of installed models to roles."""
     router = ModelRouter()
-    installed = ["qwen3:0.6b", "dolphin3:8b", "nomic-embed-text"]
+    installed = ["qwen3:0.6b", "llama3:8b", "nomic-embed-text"]
     router.auto_assign_from_installed(installed)
 
     assert router.get_model_for_role(ModelRole.FAST_CHAT) == "qwen3:0.6b"
-    assert router.get_model_for_role(ModelRole.REASONING) == "dolphin3:8b"
+    assert router.get_model_for_role(ModelRole.REASONING) == "llama3:8b"
+
+
 
 
 def test_model_router_manual_override():

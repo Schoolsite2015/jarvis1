@@ -5,7 +5,9 @@ import time
 from typing import Any
 
 from backend.core.logging import get_logger
+from backend.security.confirmation import confirmation_broker
 from backend.security.permissions import AutonomyLevel, PermissionEngine, PermissionTier
+from backend.security.taint import taint_tracker
 from backend.storage.audit import audit_manager
 from backend.tools.base import ToolResult
 from backend.tools.registry import ToolRegistry, tool_registry
@@ -97,6 +99,8 @@ class ToolExecutor:
         is_kill_switch_active: bool = False,
         dry_run: bool = False,
         confirmed: bool = False,
+        approval_id: str | None = None,
+        turn_id: str | None = None,
         caller: str = "user",
     ) -> ToolResult:
         """Execute a tool with full validation, security gating, and audit logging."""
@@ -170,24 +174,78 @@ class ToolExecutor:
                 error=decision.reason,
             )
 
-        # 4. Confirmation Preview Gating
-        if decision.requires_confirmation and not confirmed:
-            preview = await tool.dry_run(**args_dict)
-            await audit_manager.log_audit(
-                tier=tool.tier.value,
-                action=f"tool_preview:{tool_name}",
-                status="pending_confirmation",
-                details=f"Preview requested for {tool_name} with args {args_dict}",
-                caller=caller,
-            )
-            return ToolResult(
-                tool_name=tool_name,
-                tier=tool.tier,
-                success=True,
-                requires_confirmation=True,
-                preview=preview,
-                output="Action requires user confirmation before execution.",
-            )
+        # 4. Taint & Confirmation Broker Gating
+        is_tainted = taint_tracker.is_tainted(turn_id)
+        taint_requires_confirmation = taint_tracker.requires_approval_under_taint(turn_id, tool.tier)
+        needs_confirmation = decision.requires_confirmation or taint_requires_confirmation
+
+        # Scoped Trust Grant check (T2 only)
+        if (
+            needs_confirmation
+            and tool.tier == PermissionTier.T2
+            and not is_tainted
+            and autonomy_level != AutonomyLevel.ASK_EVERYTHING
+        ):
+            if confirmation_broker.check_scoped_trust(tool.tier, tool_name, args_dict):
+                needs_confirmation = False
+
+        # T3 and T4 ALWAYS require confirmation every single time. Turbo never covers T3/T4.
+        if tool.tier in (PermissionTier.T3, PermissionTier.T4):
+            needs_confirmation = True
+
+        # For untainted T0/T1, explicit confirmed=True satisfies confirmation
+        if (
+            needs_confirmation
+            and not is_tainted
+            and tool.tier not in (PermissionTier.T2, PermissionTier.T3, PermissionTier.T4)
+            and confirmed
+        ):
+            needs_confirmation = False
+
+        if needs_confirmation:
+            if approval_id:
+                try:
+                    confirmation_broker.consume_approval(approval_id, tool_name, args_dict)
+                except PermissionError as err:
+                    await audit_manager.log_audit(
+                        tier=tool.tier.value,
+                        action=f"tool_execution:{tool_name}",
+                        status="denied",
+                        details=f"Approval validation failed: {err} | Args: {args_dict}",
+                        caller=caller,
+                    )
+                    return ToolResult(
+                        tool_name=tool_name,
+                        tier=tool.tier,
+                        success=False,
+                        error=str(err),
+                    )
+            else:
+                # No valid consumed approval; create pending approval via broker
+                preview = await tool.dry_run(**args_dict)
+                approval = confirmation_broker.create_request(
+                    tool_name=tool_name,
+                    arguments=args_dict,
+                    tier=tool.tier,
+                    human_readable_preview=preview,
+                    trace_id=turn_id or "",
+                )
+                await audit_manager.log_audit(
+                    tier=tool.tier.value,
+                    action=f"tool_preview:{tool_name}",
+                    status="pending_confirmation",
+                    details=f"Approval requested [{approval.id}] for {tool_name} with args {args_dict}",
+                    caller=caller,
+                )
+                return ToolResult(
+                    tool_name=tool_name,
+                    tier=tool.tier,
+                    success=True,
+                    requires_confirmation=True,
+                    approval_id=approval.id,
+                    preview=preview,
+                    output=f"Action requires user confirmation before execution. Approval ID: {approval.id}",
+                )
 
         # 5. Dry-Run Handling
         if dry_run:

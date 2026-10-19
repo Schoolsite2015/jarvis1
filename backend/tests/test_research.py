@@ -451,13 +451,16 @@ async def test_phase7_tool_suite_execution(temp_workspace: Path) -> None:
 
 
 def test_api_research_and_monitors_endpoints() -> None:
+    from backend.core.config import get_settings
+    token = get_settings().security.session_token
+    auth_headers = {"Authorization": f"Bearer {token}"}
     client = TestClient(app)
 
     # 1. POST /research/search
     with patch.object(
         research_pipeline, "quick_answer", return_value={"answer": "Sourced", "citations": []}
     ):
-        res = client.post("/research/search", json={"query": "Fusion Energy", "max_results": 3})
+        res = client.post("/research/search", headers=auth_headers, json={"query": "Fusion Energy", "max_results": 3})
         assert res.status_code == 200
         assert res.json()["answer"] == "Sourced"
 
@@ -465,11 +468,12 @@ def test_api_research_and_monitors_endpoints() -> None:
     with patch.object(
         web_fetcher, "fetch_page", return_value={"status": "success", "text": "Fetched text"}
     ):
-        res_fetch = client.post("/research/fetch", json={"url": "https://example.com/test"})
+        res_fetch = client.post("/research/fetch", headers=auth_headers, json={"url": "https://example.com/test"})
         assert res_fetch.status_code == 200
         assert res_fetch.json()["status"] == "success"
 
     # 3. GET /monitors/list
-    res_list = client.get("/monitors/list")
+    res_list = client.get("/monitors/list", headers=auth_headers)
     assert res_list.status_code == 200
     assert isinstance(res_list.json(), list)
+

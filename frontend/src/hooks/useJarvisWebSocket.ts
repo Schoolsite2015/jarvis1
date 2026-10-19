@@ -11,8 +11,8 @@ import {
   VoiceStackStatus,
 } from "../types/hud";
 
-const DEFAULT_TOKEN = "local-dev-session-token-change-in-production";
-const WS_URL = `ws://127.0.0.1:8000/ws?token=${DEFAULT_TOKEN}`;
+const SESSION_TOKEN = (import.meta.env.VITE_JARVIS_SESSION_TOKEN || "").trim();
+const WS_URL = "ws://127.0.0.1:8000/ws";
 
 export function useJarvisWebSocket() {
   const [connectionStatus, setConnectionStatus] = useState<"connected" | "connecting" | "disconnected">("connecting");
@@ -50,6 +50,7 @@ export function useJarvisWebSocket() {
   ]);
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([]);
   const [notifications, setNotifications] = useState<HudNotification[]>([]);
+  const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
 
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -126,19 +127,42 @@ export function useJarvisWebSocket() {
     setOrbState("listening");
   }, [stopAudio]);
 
+  const decideApproval = useCallback((approvalId: string, decision: "approve" | "deny", reason: string = "") => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(
+        JSON.stringify({
+          type: "approval_decision",
+          approval_id: approvalId,
+          decision,
+          reason,
+        })
+      );
+    }
+  }, []);
+
   const connect = useCallback(() => {
     if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
       return;
     }
 
+    if (!SESSION_TOKEN) {
+      setConnectionStatus("disconnected");
+      addNotification("error", "Auth Required", "VITE_JARVIS_SESSION_TOKEN is missing. Launch via scripts/dev.ps1.");
+      return;
+    }
+
     setConnectionStatus("connecting");
-    const ws = new WebSocket(WS_URL);
+    const ws = new WebSocket(WS_URL, ["jarvis-token", SESSION_TOKEN]);
     wsRef.current = ws;
 
     ws.onopen = () => {
       setConnectionStatus("connected");
       backoffRef.current = 1000;
       addNotification("success", "Core Connected", "WebSocket stream established with 127.0.0.1:8000");
+
+      // Send first message authentication and query pending approvals
+      ws.send(JSON.stringify({ type: "authenticate", token: SESSION_TOKEN }));
+      ws.send(JSON.stringify({ type: "get_pending_approvals" }));
 
       if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
       pingIntervalRef.current = setInterval(() => {
@@ -154,6 +178,23 @@ export function useJarvisWebSocket() {
         const data = JSON.parse(event.data);
 
         switch (data.type) {
+          case "approval_requested":
+            if (data.approval) {
+              setPendingApprovals((prev) => [data.approval, ...prev.filter((a) => a.id !== data.approval.id)]);
+              addNotification("warning", "Action Confirmation Required", `${data.approval.tool_name} requires confirmation`);
+            }
+            break;
+
+          case "approval_resolved":
+            setPendingApprovals((prev) => prev.filter((a) => a.id !== data.approval_id));
+            break;
+
+          case "pending_approvals_list":
+            if (Array.isArray(data.approvals)) {
+              setPendingApprovals(data.approvals);
+            }
+            break;
+
           case "connection_ack":
             if (data.autonomy_level) setAutonomyLevel(data.autonomy_level);
             if (typeof data.kill_switch_active === "boolean") setKillSwitchActive(data.kill_switch_active);
@@ -648,5 +689,7 @@ export function useJarvisWebSocket() {
     setSpeechRate,
     setMuted,
     toggleWakeWord,
+    pendingApprovals,
+    decideApproval,
   };
 }

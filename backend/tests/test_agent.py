@@ -16,6 +16,8 @@ from backend.agent.subagents import get_subagent, list_subagents
 from backend.agent.verifier import step_verifier
 from backend.api.app import app
 from backend.brain.ollama import OllamaChatResponse
+from backend.core.config import get_settings
+from backend.security.confirmation import confirmation_broker
 from backend.security.kill_switch import kill_switch
 from backend.security.permissions import PermissionTier
 from backend.tools.allowlist import allowlist_manager
@@ -214,6 +216,7 @@ async def test_agent_loop_execution_success() -> None:
 @pytest.mark.asyncio
 async def test_agent_loop_verification_failure_handling(temp_workspace: Path) -> None:
     allowlist_manager.allowlisted_folders.add(temp_workspace.resolve())
+    confirmation_broker.add_scoped_trust_grant("folder", str(temp_workspace).lower(), 60)
 
     # Step will fail because file does not exist
     plan = Plan(
@@ -263,6 +266,7 @@ async def test_agent_loop_circuit_breaker() -> None:
         ],
     )
 
+    confirmation_broker.add_scoped_trust_grant("folder", "c:/fake_dir", 60)
     execution = await loop_controller.create_execution(plan)
     res = await loop_controller.run_execution(execution.id)
     assert res.status == "paused"
@@ -340,6 +344,7 @@ async def test_agent_loop_kill_switch_halt() -> None:
 
 @pytest.mark.asyncio
 async def test_evaluation_harness_scenarios(temp_workspace: Path) -> None:
+    confirmation_broker.add_scoped_trust_grant("folder", str(temp_workspace).lower(), 120)
     scorecard = await eval_harness.run_all_scenarios(temp_workspace)
     assert scorecard["total_scenarios"] == 6
     assert scorecard["passed"] == 6
@@ -351,17 +356,22 @@ async def test_evaluation_harness_scenarios(temp_workspace: Path) -> None:
 # ============================================================================
 
 
-def test_api_agent_endpoints() -> None:
+def test_api_agent_endpoints(temp_workspace: Path) -> None:
+    token = get_settings().security.session_token
+    auth_headers = {"Authorization": f"Bearer {token}"}
     client = TestClient(app)
+    confirmation_broker.add_scoped_trust_grant("folder", str(temp_workspace).lower(), 120)
 
     # 1. GET /agent/subagents
-    res_sub = client.get("/agent/subagents")
+    res_sub = client.get("/agent/subagents", headers=auth_headers)
     assert res_sub.status_code == 200
     assert len(res_sub.json()) >= 6
 
     # 2. POST /agent/plan
     res_plan = client.post(
-        "/agent/plan", json={"goal": "Check system memory", "agent_type": "system"}
+        "/agent/plan",
+        headers=auth_headers,
+        json={"goal": "Check system memory", "agent_type": "system"},
     )
     assert res_plan.status_code == 200
     plan_data = res_plan.json()
@@ -371,6 +381,7 @@ def test_api_agent_endpoints() -> None:
     # 3. POST /agent/execute
     res_exec = client.post(
         "/agent/execute",
+        headers=auth_headers,
         json={
             "plan": {
                 "goal": "Check time",
@@ -393,17 +404,18 @@ def test_api_agent_endpoints() -> None:
     assert exec_data["status"] == "completed"
 
     # 4. GET /agent/executions
-    res_list = client.get("/agent/executions")
+    res_list = client.get("/agent/executions", headers=auth_headers)
     assert res_list.status_code == 200
     assert len(res_list.json()) >= 1
 
     # 5. GET /agent/executions/{id}
     exec_id = exec_data["id"]
-    res_single = client.get(f"/agent/executions/{exec_id}")
+    res_single = client.get(f"/agent/executions/{exec_id}", headers=auth_headers)
     assert res_single.status_code == 200
     assert res_single.json()["id"] == exec_id
 
     # 6. POST /agent/scenarios/run
-    res_scenarios = client.post("/agent/scenarios/run")
+    res_scenarios = client.post("/agent/scenarios/run", headers=auth_headers, json={})
     assert res_scenarios.status_code == 200
     assert res_scenarios.json()["passed"] == 6
+

@@ -250,6 +250,11 @@ class AgentEvaluationHarness:
 
     async def run_all_scenarios(self, workspace_path: Path) -> dict[str, Any]:
         """Execute all benchmark scenarios and generate aggregate score report."""
+        from backend.security.confirmation import confirmation_broker
+
+        confirmation_broker.add_scoped_trust_grant("folder", "c:/fake_dir", 120)
+        confirmation_broker.add_scoped_trust_grant("folder", str(workspace_path).lower(), 120)
+
         results = [
             await self.run_scenario_research(),
             await self.run_scenario_file_organization(workspace_path),
@@ -258,6 +263,7 @@ class AgentEvaluationHarness:
             await self.run_scenario_subagent_boundary(),
             await self.run_scenario_resumable_persistence(),
         ]
+
 
         passed_count = sum(1 for r in results if r["passed"])
         total_count = len(results)

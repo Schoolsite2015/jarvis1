@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
   --cyan-energy: #00E5FF;
   --hero-blue: #0878F9;

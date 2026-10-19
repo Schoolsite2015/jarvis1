@@ -4,39 +4,11 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws://127.0.0.1:* http://127.0.0.1:* ws://localhost:* http://localhost:*; font-src 'self' data:;"
+    />
     <title>PROJECT: J.A.R.V.I.S. — Cinematic Superhero AI Command Center</title>
-    <!-- Tailwind CSS v3 with Plugins -->
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <!-- Google Fonts: Space Grotesk & JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <!-- Tailwind Configuration -->
-    <script>
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            colors: {
-              void: '#05080D',
-              panel: '#0B111A',
-              panelDark: '#070D14',
-              cyanGlow: '#00E5FF',
-              heroBlue: '#0878F9',
-              crimsonCore: '#FF3048',
-              hudText: '#EAF4FF',
-              steelMuted: '#8295AA',
-              hudSuccess: '#00E6A0',
-              hudWarning: '#FFB547'
-            },
-            fontFamily: {
-              sans: ['Space Grotesk', 'sans-serif'],
-              mono: ['JetBrains Mono', 'monospace']
-            }
-          }
-        }
-      }
-    </script>
   </head>
   <body class="bg-[#05080D] text-[#EAF4FF] select-none font-sans">
     <div id="root"></div>

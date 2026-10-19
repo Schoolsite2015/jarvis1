@@ -12,22 +12,97 @@ from typing import Any
 
 from PIL import ImageGrab
 
+from backend.core.config import get_settings
 from backend.core.logging import get_logger
 
 logger = get_logger("computer_use.screen")
 
-SCREENSHOTS_DIR = Path("data/screenshots/ui_actions")
+SENSITIVE_WINDOW_KEYWORDS = {
+    "password",
+    "credential",
+    "keepass",
+    "1password",
+    "bitwarden",
+    "authenticator",
+    "bank",
+    "credit card",
+    "vault",
+}
+
+
+def get_default_screenshots_dir() -> Path:
+    return get_settings().paths.data_dir / "screenshots" / "ui_actions"
 
 
 class ScreenCapturer:
     """Manages screenshot capture, UI element detection, and screenshot retention."""
 
-    def __init__(self, storage_dir: Path = SCREENSHOTS_DIR) -> None:
-        self.storage_dir = storage_dir
+    def __init__(self, storage_dir: Path | None = None) -> None:
+        self.storage_dir = storage_dir or get_default_screenshots_dir()
         self.storage_dir.mkdir(parents=True, exist_ok=True)
 
-    def capture_full_screen(self, custom_path: Path | None = None) -> tuple[Path, int, int]:
-        """Capture full desktop screen and save to disk."""
+    def is_sensitive_window_active(self) -> bool:
+        """Check if the currently active window title contains sensitive privacy keywords."""
+        try:
+            from pywinauto import Desktop  # type: ignore[import-untyped]
+
+            desktop = Desktop(backend="uia")
+            active_win = desktop.active()
+            if active_win:
+                title = active_win.window_text().lower()
+                for kw in SENSITIVE_WINDOW_KEYWORDS:
+                    if kw in title:
+                        logger.warning("Sensitive window detected ('%s'); screenshot skipped for privacy.", title)
+                        return True
+        except Exception:
+            pass
+        return False
+
+    def cleanup_retention(self) -> int:
+        """Enforce retention policy: delete files older than retention_days and limit count to max_files."""
+        settings = get_settings()
+        retention_days = settings.screenshots.retention_days
+        max_files = settings.screenshots.max_files
+
+        cutoff = time.time() - (retention_days * 86400)
+        files = sorted(self.storage_dir.glob("*.png"), key=lambda f: f.stat().st_mtime)
+        deleted = 0
+
+        # Purge expired files
+        remaining = []
+        for f in files:
+            try:
+                if f.stat().st_mtime < cutoff:
+                    f.unlink()
+                    deleted += 1
+                else:
+                    remaining.append(f)
+            except Exception:
+                remaining.append(f)
+
+        # Enforce max files
+        if len(remaining) > max_files:
+            to_remove = remaining[: len(remaining) - max_files]
+            for f in to_remove:
+                try:
+                    f.unlink()
+                    deleted += 1
+                except Exception:
+                    pass
+
+        return deleted
+
+    def capture_full_screen(self, custom_path: Path | None = None) -> tuple[Path | None, int, int]:
+        """Capture full desktop screen and save to disk. Returns (None, 0, 0) if disabled or sensitive."""
+        settings = get_settings()
+        if not settings.screenshots.enabled:
+            logger.info("Screenshot capture skipped: audit screenshots disabled in configuration.")
+            return (None, 0, 0)
+
+        if settings.screenshots.skip_sensitive and self.is_sensitive_window_active():
+            logger.info("Screenshot capture skipped: active window flagged as sensitive.")
+            return (None, 0, 0)
+
         target_path = (
             custom_path
             if custom_path
@@ -38,14 +113,19 @@ class ScreenCapturer:
         try:
             screenshot = ImageGrab.grab()
         except Exception as e:
-            logger.warning("Screen grab error (%s); creating fallback desktop image.", e)
-            from PIL import Image
-
-            screenshot = Image.new("RGB", (1920, 1080), color=(11, 17, 26))
+            logger.error("Screen grab failed (%s). Screen capture unavailable.", e)
+            return (None, 0, 0)
 
         screenshot.save(target_path, format="PNG")
         width, height = screenshot.size
         logger.debug("Captured screen: %s (%dx%d)", target_path, width, height)
+
+        # Apply periodic retention cleanup
+        try:
+            self.cleanup_retention()
+        except Exception:
+            pass
+
         return (target_path, width, height)
 
     def capture_window(

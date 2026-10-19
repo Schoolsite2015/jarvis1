@@ -15,6 +15,7 @@ class ToolResult(BaseModel):
     output: Any = None
     error: str | None = None
     requires_confirmation: bool = False
+    approval_id: str | None = None
     preview: dict[str, Any] | None = None
     execution_time_ms: float = 0.0
 

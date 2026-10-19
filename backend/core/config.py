@@ -32,16 +32,66 @@ class ServerSettings(BaseModel):
         return v
 
 
+import os
+
+def get_default_data_dir() -> Path:
+    """Return default runtime data directory outside cloud-synced folders."""
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if local_app_data:
+        return Path(local_app_data) / "JARVIS" / "data"
+    return Path.home() / ".jarvis" / "data"
+
+
+def get_default_secrets_dir() -> Path:
+    """Return default runtime secrets directory outside cloud-synced folders."""
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if local_app_data:
+        return Path(local_app_data) / "JARVIS" / "secrets"
+    return Path.home() / ".jarvis" / "secrets"
+
+
+def is_onedrive_path(path: Path | str) -> bool:
+    """Check if the given path is located inside OneDrive."""
+    p_str = str(Path(path).resolve()).lower()
+    if "onedrive" in p_str:
+        return True
+    for env_var in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial"):
+        val = os.environ.get(env_var)
+        if val and str(Path(val).resolve()).lower() in p_str:
+            return True
+    return False
+
+
+class ScreenshotSettings(BaseModel):
+    """Screenshot audit and privacy settings."""
+
+    enabled: bool = Field(default=True, description="Enable before/after UI action screenshots")
+    retention_days: int = Field(default=3, ge=1, le=30, description="Audit screenshot retention in days")
+    max_files: int = Field(default=50, ge=5, le=500, description="Maximum stored audit screenshot count")
+    skip_sensitive: bool = Field(default=True, description="Skip capture when sensitive input detected")
+
+
 class SecuritySettings(BaseModel):
     """Security and autonomy settings."""
 
     autonomy_level: Literal["Ask-Everything", "Balanced", "Turbo"] = "Balanced"
     session_token: str = Field(
-        default="local-dev-session-token",
+        default="",
         description="Session token for API / WebSocket authentication",
     )
     rate_limit_per_minute: int = Field(default=60, ge=1, le=600)
     kill_switch_active: bool = Field(default=False)
+    blocked_model_patterns: list[str] = Field(
+        default_factory=lambda: [
+            "dolphin",
+            "hermes",
+            "abliterated",
+            "uncensored",
+            "dan",
+            "evil",
+            "wizard-vicuna-uncensored",
+        ]
+    )
 
 
 class BrainSettings(BaseModel):
@@ -55,9 +105,10 @@ class BrainSettings(BaseModel):
 class PathSettings(BaseModel):
     """File and directory paths."""
 
-    data_dir: Path = Field(default=Path("data"))
+    data_dir: Path = Field(default_factory=get_default_data_dir)
+    secrets_dir: Path = Field(default_factory=get_default_secrets_dir)
     config_dir: Path = Field(default=Path("config"))
-    logs_dir: Path = Field(default=Path("logs"))
+    logs_dir: Path = Field(default_factory=lambda: get_default_data_dir() / "logs")
 
 
 class Settings(BaseSettings):
@@ -67,6 +118,7 @@ class Settings(BaseSettings):
     security: SecuritySettings = Field(default_factory=SecuritySettings)
     brain: BrainSettings = Field(default_factory=BrainSettings)
     paths: PathSettings = Field(default_factory=PathSettings)
+    screenshots: ScreenshotSettings = Field(default_factory=ScreenshotSettings)
 
     # Convenience direct env overrides
     jarvis_env: Literal["development", "production", "test"] = "development"
@@ -76,6 +128,8 @@ class Settings(BaseSettings):
     jarvis_log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] | None = None
     jarvis_session_token: str | None = None
     jarvis_autonomy_level: Literal["Ask-Everything", "Balanced", "Turbo"] | None = None
+    jarvis_data_dir: Path | None = None
+    jarvis_secrets_dir: Path | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -125,10 +179,27 @@ class Settings(BaseSettings):
             settings.server.frontend_port = settings.jarvis_frontend_port
         if settings.jarvis_log_level:
             settings.server.log_level = settings.jarvis_log_level
-        if settings.jarvis_session_token:
-            settings.security.session_token = settings.jarvis_session_token
         if settings.jarvis_autonomy_level:
             settings.security.autonomy_level = settings.jarvis_autonomy_level
+        if settings.jarvis_session_token:
+            settings.security.session_token = settings.jarvis_session_token
+
+        if settings.jarvis_data_dir:
+            settings.paths.data_dir = Path(settings.jarvis_data_dir)
+        if settings.jarvis_secrets_dir:
+            settings.paths.secrets_dir = Path(settings.jarvis_secrets_dir)
+
+        # Ensure session token is present and valid
+        if not settings.security.session_token:
+            from backend.security.auth import get_or_create_session_token
+
+            settings.security.session_token = get_or_create_session_token(
+                settings.paths.secrets_dir / "session_token.txt"
+            )
+        else:
+            from backend.security.auth import validate_token_strength
+
+            validate_token_strength(settings.security.session_token)
 
         return settings
 

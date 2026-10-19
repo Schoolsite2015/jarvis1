@@ -102,18 +102,6 @@ class SearXNGSearchProvider(BaseSearchProvider):
         return results
 
 
-class MonidSearchProvider(BaseSearchProvider):
-    """Monid tool discovery provider when Monid credentials are configured."""
-
-    name = "monid"
-
-    async def search(self, query: str, max_results: int = 5) -> list[SearchResult]:
-        # Monid endpoint check per Monid Protocol:
-        # If API key is not configured, gracefully falls back
-        logger.info("Monid search requested for '%s' (fallback to standard web search)", query)
-        return []
-
-
 class SearchRouter:
     """Manages search providers with prioritized fallback."""
 
@@ -121,7 +109,6 @@ class SearchRouter:
         self._providers: dict[str, BaseSearchProvider] = {
             "duckduckgo": DuckDuckGoSearchProvider(),
             "searxng": SearXNGSearchProvider(),
-            "monid": MonidSearchProvider(),
         }
         self.primary_provider = "duckduckgo"
 

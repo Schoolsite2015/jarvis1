@@ -13,18 +13,18 @@ async def test_health_endpoint():
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         response = await client.get("/health")
         assert response.status_code == 200
-        data = response.json()
-        assert data["status"] == "ok"
-        assert data["app"] == "jarvis-core"
-        assert "version" in data
+        assert response.json() == {"status": "ok"}
 
 
 @pytest.mark.asyncio
 async def test_status_endpoint():
     """Verify that /status returns subsystem readiness information."""
+    from backend.core.config import get_settings
+
+    token = get_settings().security.session_token
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        response = await client.get("/status")
+        response = await client.get("/status", headers={"Authorization": f"Bearer {token}"})
         assert response.status_code == 200
         data = response.json()
         assert data["status"] == "ready"

@@ -1,0 +1,28 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.1.1, pluggy-1.7.0
+rootdir: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\backend
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.5, asyncio-1.4.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 143 items
+
+backend\tests\test_agent.py ............                                 [  8%]
+backend\tests\test_auth.py ..........                                    [ 15%]
+backend\tests\test_brain.py ........                                     [ 20%]
+backend\tests\test_computer_use.py ..............                        [ 30%]
+backend\tests\test_config.py ..                                          [ 32%]
+backend\tests\test_confirmation.py .....                                 [ 35%]
+backend\tests\test_events.py .                                           [ 36%]
+backend\tests\test_files.py ................                             [ 47%]
+backend\tests\test_health.py ..                                          [ 48%]
+backend\tests\test_injection_e2e.py ....                                 [ 51%]
+backend\tests\test_permissions.py ......                                 [ 55%]
+backend\tests\test_research.py ..............                            [ 65%]
+backend\tests\test_ssrf_hardened.py ....                                 [ 68%]
+backend\tests\test_storage.py ..........                                 [ 75%]
+backend\tests\test_tools.py ...................                          [ 88%]
+backend\tests\test_voice.py ..........                                   [ 95%]
+backend\tests\test_websocket.py .....                                    [ 99%]
+backend\tests\test_wipe.py .                                             [100%]
+
+======================= 143 passed in 68.60s (0:01:08) ========================

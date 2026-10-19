@@ -324,9 +324,13 @@ async def test_executor_audit_log_persisted():
 @pytest.mark.asyncio
 async def test_api_tools_list_endpoint():
     """Verify /tools/list endpoint returns OpenAPI-compatible function schemas."""
+    from backend.core.config import get_settings
+
+    token = get_settings().security.session_token
+    auth_headers = {"Authorization": f"Bearer {token}"}
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        res = await client.get("/tools/list")
+        res = await client.get("/tools/list", headers=auth_headers)
         assert res.status_code == 200
         data = res.json()
         assert isinstance(data, list)
@@ -338,9 +342,13 @@ async def test_api_tools_list_endpoint():
 @pytest.mark.asyncio
 async def test_api_tools_capabilities_endpoint():
     """Verify /tools/capabilities returns human-readable tools summary table."""
+    from backend.core.config import get_settings
+
+    token = get_settings().security.session_token
+    auth_headers = {"Authorization": f"Bearer {token}"}
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        res = await client.get("/tools/capabilities")
+        res = await client.get("/tools/capabilities", headers=auth_headers)
         assert res.status_code == 200
         data = res.json()
         assert isinstance(data, list)
@@ -352,6 +360,10 @@ async def test_api_tools_capabilities_endpoint():
 @pytest.mark.asyncio
 async def test_api_tools_execute_endpoint():
     """Verify POST /tools/execute validates payload, checks permissions, and runs tool."""
+    from backend.core.config import get_settings
+
+    token = get_settings().security.session_token
+    auth_headers = {"Authorization": f"Bearer {token}"}
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         payload = {
@@ -360,7 +372,7 @@ async def test_api_tools_execute_endpoint():
             "dry_run": False,
             "confirmed": False,
         }
-        res = await client.post("/tools/execute", json=payload)
+        res = await client.post("/tools/execute", json=payload, headers=auth_headers)
         assert res.status_code == 200
         result = res.json()
         assert result["tool_name"] == "get_current_time"

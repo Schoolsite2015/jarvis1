@@ -1,5 +1,6 @@
 """Long-term memory store with FTS5 retrieval, sensitive data refusal, and explainability."""
 
+import asyncio
 import re
 import uuid
 from datetime import UTC, datetime
@@ -239,13 +240,84 @@ class MemoryManager:
 
     async def forget_all_memories(self) -> int:
         """Wipe all memories and reset FTS5 search index completely."""
-        count_row = await self.db.fetch_one("SELECT COUNT(*) as count FROM memories;")
-        count = int(count_row["count"]) if count_row else 0
+        res = await self.wipe_system_data(scope="memories_only", delete_backups=False)
+        return res.get("deleted_counts", {}).get("memories", 0)
 
+    async def wipe_system_data(
+        self,
+        scope: str = "memories_only",
+        delete_backups: bool = True,
+    ) -> dict[str, Any]:
+        """Perform irreversible zero-byte wipe of data, checkpoint WAL, and vacuum."""
+        deleted_counts: dict[str, int] = {}
+
+        # 1. Delete rows based on scope
+        mem_row = await self.db.fetch_one("SELECT COUNT(*) as count FROM memories;")
+        deleted_counts["memories"] = int(mem_row["count"]) if mem_row else 0
         await self.db.execute_query("DELETE FROM memories;")
         await self.db.execute_query("DELETE FROM memories_fts;")
-        logger.warning("FORGET EVERYTHING executed: %d memories deleted.", count)
-        return count
+
+        if scope == "everything":
+            # Wipe conversations, messages, tasks, knowledge items, research sessions, agent runs
+            for table in (
+                "messages",
+                "conversations",
+                "tasks",
+                "knowledge_items",
+                "knowledge_fts",
+                "research_sessions",
+                "agent_executions",
+                "agent_steps",
+                "safety_snapshots",
+            ):
+                try:
+                    r = await self.db.fetch_one(f"SELECT COUNT(*) as count FROM {table};")
+                    deleted_counts[table] = int(r["count"]) if r else 0
+                    await self.db.execute_query(f"DELETE FROM {table};")
+                except Exception:
+                    pass
+
+        # 2. Checkpoint WAL and TRUNCATE it, then VACUUM SQLite database
+        def _checkpoint_and_vacuum() -> None:
+            con = self.db.get_connection()
+            try:
+                con.isolation_level = None  # Autocommit mode required for VACUUM
+                con.execute("PRAGMA secure_delete = ON;")
+                try:
+                    con.execute("INSERT INTO memories_fts(memories_fts) VALUES('delete-all');")
+                except Exception:
+                    pass
+                if scope == "everything":
+                    try:
+                        con.execute("INSERT INTO knowledge_fts(knowledge_fts) VALUES('delete-all');")
+                    except Exception:
+                        pass
+                con.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+                con.execute("VACUUM;")
+                con.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+            finally:
+                con.close()
+
+        await asyncio.to_thread(_checkpoint_and_vacuum)
+
+        # 3. Purge backups if requested
+        if delete_backups:
+            backup_dir = self.db.db_path.parent / "backups"
+            if backup_dir.exists():
+                for f in backup_dir.glob("*.db*"):
+                    try:
+                        f.unlink()
+                    except Exception:
+                        pass
+
+        logger.warning(
+            "True Wipe executed (scope=%s, delete_backups=%s): %s",
+            scope,
+            delete_backups,
+            deleted_counts,
+        )
+        return {"scope": scope, "deleted_counts": deleted_counts, "backups_purged": delete_backups}
 
 
 memory_manager = MemoryManager()
+

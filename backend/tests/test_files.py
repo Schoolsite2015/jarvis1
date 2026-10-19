@@ -497,28 +497,33 @@ async def test_knowledge_indexer_pause_and_resume() -> None:
 
 
 def test_api_knowledge_and_snapshot_endpoints(temp_workspace: Path) -> None:
+    from backend.core.config import get_settings
+
+    token = get_settings().security.session_token
+    auth_headers = {"Authorization": f"Bearer {token}"}
     client = TestClient(app)
 
     # 1. GET /knowledge/status
-    res_status = client.get("/knowledge/status")
+    res_status = client.get("/knowledge/status", headers=auth_headers)
     assert res_status.status_code == 200
     assert "total_chunks" in res_status.json()
 
     # 2. POST /knowledge/pause & /knowledge/resume
-    res_pause = client.post("/knowledge/pause")
+    res_pause = client.post("/knowledge/pause", headers=auth_headers, json={})
     assert res_pause.status_code == 200
     assert res_pause.json()["status"] == "paused"
 
-    res_resume = client.post("/knowledge/resume")
+    res_resume = client.post("/knowledge/resume", headers=auth_headers, json={})
     assert res_resume.status_code == 200
     assert res_resume.json()["status"] == "resumed"
 
     # 3. POST /knowledge/search
-    res_search = client.post("/knowledge/search", json={"query": "Stark", "limit": 3})
+    res_search = client.post("/knowledge/search", headers=auth_headers, json={"query": "Stark", "limit": 3})
     assert res_search.status_code == 200
     assert isinstance(res_search.json(), list)
 
     # 4. GET /snapshots/list
-    res_snaps = client.get("/snapshots/list?limit=10")
+    res_snaps = client.get("/snapshots/list?limit=10", headers=auth_headers)
     assert res_snaps.status_code == 200
     assert isinstance(res_snaps.json(), list)
+

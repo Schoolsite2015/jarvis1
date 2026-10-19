@@ -43,6 +43,7 @@ class DatabaseManager:
         con.execute("PRAGMA foreign_keys = ON;")
         con.execute("PRAGMA busy_timeout = 5000;")
         con.execute("PRAGMA synchronous = NORMAL;")
+        con.execute("PRAGMA secure_delete = ON;")
 
         if self.auto_migrate and not self._schema_initialized:
             self._schema_initialized = True

@@ -13,7 +13,9 @@ from backend.agent.subagents import get_subagent
 from backend.agent.verifier import step_verifier
 from backend.core.events import Event, event_bus
 from backend.core.logging import get_logger
+from backend.security.confirmation import ApprovalStatus, confirmation_broker
 from backend.security.kill_switch import kill_switch
+from backend.security.permissions import PermissionTier
 from backend.storage.database import db_manager
 from backend.tools.executor import tool_executor
 from backend.tools.registry import tool_registry
@@ -328,11 +330,65 @@ class AgentLoopController:
                 await self._update_step_db(step)
                 return False
 
-            # Execute via ToolExecutor
+            approval_id = None
+            # Check scoped trust grant for T2 actions (trust grant or Turbo)
+            has_scoped_trust = False
+            if tool.tier == PermissionTier.T2 and confirmation_broker.check_scoped_trust(
+                tool.tier, step.tool_name, step.arguments
+            ):
+                has_scoped_trust = True
+
+            # T2 (unless covered by scoped trust grant), T3, and T4 REQUIRE broker confirmation
+            if not has_scoped_trust and tool.tier in (PermissionTier.T2, PermissionTier.T3, PermissionTier.T4):
+                preview = await tool.dry_run(**step.arguments)
+                approval = confirmation_broker.create_request(
+                    tool_name=step.tool_name,
+                    arguments=step.arguments,
+                    tier=tool.tier,
+                    human_readable_preview=preview,
+                    trace_id=step.execution_id,
+                )
+                step.status = "awaiting_approval"
+                await self._update_step_db(step)
+                await self._emit(
+                    "agent:step_awaiting_approval",
+                    {
+                        "execution_id": step.execution_id,
+                        "step_index": step.step_index,
+                        "approval_id": approval.id,
+                        "tool_name": step.tool_name,
+                        "tier": tool.tier.value,
+                        "preview": preview,
+                        "expires_at": approval.expires_at,
+                    },
+                )
+                # Pause execution and wait for human decision
+                decision = await confirmation_broker.await_decision(approval.id, timeout=120.0)
+                if decision.status != ApprovalStatus.APPROVED:
+                    step.status = "denied" if decision.status == ApprovalStatus.DENIED else "failed"
+                    step.verification_result = (
+                        f"Step approval {decision.status.value}: {decision.decision_reason or 'Operation blocked'}"
+                    )
+                    await self._update_step_db(step)
+                    await self._emit(
+                        "agent:step_denied",
+                        {
+                            "execution_id": step.execution_id,
+                            "step_index": step.step_index,
+                            "status": decision.status.value,
+                        },
+                    )
+                    return False
+
+                approval_id = approval.id
+                step.status = "in_progress"
+                await self._update_step_db(step)
+
+            # Execute via ToolExecutor with consumed approval
             tool_res = await tool_executor.execute_tool(
                 tool_name=step.tool_name,
                 arguments=step.arguments,
-                confirmed=True,  # Plan execution operates under approved plan contract
+                approval_id=approval_id,
                 caller=f"agent_{subagent.name}",
             )
             if not tool_res.success:

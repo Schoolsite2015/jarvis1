@@ -17,8 +17,6 @@
     "default_model": "qwen2.5:3b"
   },
   "paths": {
-    "data_dir": "data",
-    "config_dir": "config",
-    "logs_dir": "logs"
+    "config_dir": "config"
   }
 }

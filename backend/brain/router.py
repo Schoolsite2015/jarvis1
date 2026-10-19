@@ -1,10 +1,14 @@
-"""Model router for assigning candidate models to specialized roles."""
+"""Model router for assigning candidate models to specialized roles with safety gating."""
 
 from enum import StrEnum
+from typing import Any
 
 from pydantic import BaseModel, Field
 
 from backend.core.config import get_settings
+from backend.core.logging import get_logger
+
+logger = get_logger("brain.router")
 
 
 class ModelRole(StrEnum):
@@ -17,18 +21,24 @@ class ModelRole(StrEnum):
     VISION = "vision"
 
 
+class ModelSafetyViolationError(ValueError):
+    """Raised when an uncensored/low-refusal model is assigned to an agent or tool-calling role."""
+
+    pass
+
+
 class ModelRoleConfig(BaseModel):
     """Configuration mapping model roles to specific model names."""
 
     fast_chat: str = Field(default="qwen3:0.6b", description="Fast model for conversation")
-    reasoning: str = Field(default="dolphin3:8b", description="Model for deep reasoning/planning")
+    reasoning: str = Field(default="qwen2.5:3b", description="Model for deep reasoning/planning")
     tool_calling: str = Field(default="qwen3:0.6b", description="Model for structured tool calls")
     embeddings: str = Field(default="nomic-embed-text", description="Model for vector embeddings")
     vision: str = Field(default="llava:7b", description="Optional vision model")
 
 
 class ModelRouter:
-    """Selects and resolves the model to use for any given task."""
+    """Selects and resolves the model to use for any given task with safety enforcement."""
 
     def __init__(self, config: ModelRoleConfig | None = None) -> None:
         self.settings = get_settings()
@@ -38,35 +48,94 @@ class ModelRouter:
             tool_calling=self.settings.brain.default_model,
         )
 
+    def is_model_blocked_for_agent_roles(self, model_name: str) -> tuple[bool, str | None]:
+        """Check if model name matches any blocked uncensored/low-refusal pattern."""
+        lower_name = model_name.lower().strip()
+        patterns = self.settings.security.blocked_model_patterns
+        for pat in patterns:
+            if pat.lower() in lower_name:
+                return True, pat
+        return False, None
+
     def get_model_for_role(self, role: ModelRole) -> str:
         """Resolve model identifier for a given role."""
         return getattr(self.config, role.value, self.settings.brain.default_model)
 
-    def update_role_model(self, role: ModelRole, model_name: str) -> None:
-        """Update model mapped to a role."""
+    def update_role_model(self, role: ModelRole, model_name: str) -> dict[str, Any]:
+        """Update model mapped to a role, enforcing safety policy on agent/tool roles."""
+        is_blocked, pattern = self.is_model_blocked_for_agent_roles(model_name)
+
+        # Enforce Section A10 model policy:
+        # tool_calling and reasoning/planning roles MUST NOT be uncensored/low-refusal fine-tunes
+        if role in (ModelRole.TOOL_CALLING, ModelRole.REASONING):
+            if is_blocked:
+                raise ModelSafetyViolationError(
+                    f"Model policy refusal: Model '{model_name}' matches low-refusal pattern '{pattern}'. "
+                    f"Uncensored/low-refusal models are prohibited from tool-calling and reasoning roles."
+                )
+
+        warning = None
+        if role == ModelRole.FAST_CHAT and is_blocked:
+            warning = (
+                f"Model '{model_name}' is an uncensored/low-refusal fine-tune. "
+                "Tool-calling and agent capabilities are strictly prohibited with this model."
+            )
+            logger.warning("Safety policy warning for fast_chat: %s", warning)
+
         setattr(self.config, role.value, model_name)
+        logger.info("Updated role %s -> %s", role.value, model_name)
+        return {"role": role.value, "model": model_name, "warning": warning}
 
     def auto_assign_from_installed(self, installed_model_names: list[str]) -> None:
-        """Intelligently assign installed models to appropriate roles."""
+        """Intelligently assign installed models to appropriate roles respecting safety policy."""
         if not installed_model_names:
             return
 
-        # Prefer smaller/faster models for fast_chat
+        # Filter safe models for tool calling and reasoning
+        safe_models = [m for m in installed_model_names if not self.is_model_blocked_for_agent_roles(m)[0]]
+
+        # Fast Chat: prefer lightweight
         for name in installed_model_names:
             lower = name.lower()
             if any(k in lower for k in ("0.5b", "0.6b", "1.5b", "3b", "qwen")):
                 self.config.fast_chat = name
-                self.config.tool_calling = name
                 break
         else:
             self.config.fast_chat = installed_model_names[0]
-            self.config.tool_calling = installed_model_names[0]
 
-        # Prefer larger models for reasoning
-        for name in installed_model_names:
-            lower = name.lower()
-            if any(k in lower for k in ("7b", "8b", "14b", "dolphin", "llama")):
-                self.config.reasoning = name
-                break
+        # Tool Calling: MUST be a safe model
+        if safe_models:
+            for name in safe_models:
+                lower = name.lower()
+                if any(k in lower for k in ("qwen", "llama", "3b", "7b", "8b")):
+                    self.config.tool_calling = name
+                    break
+            else:
+                self.config.tool_calling = safe_models[0]
         else:
-            self.config.reasoning = installed_model_names[0]
+            logger.warning("No safe models installed for tool-calling role!")
+            self.config.tool_calling = self.settings.brain.default_model
+
+        # Reasoning: MUST be a safe model (never dolphin/uncensored) - prioritize larger parameter models
+        if safe_models:
+            # First pass: look for larger models suitable for reasoning
+            for name in safe_models:
+                lower = name.lower()
+                if any(k in lower for k in ("8b", "7b", "14b", "32b", "70b")):
+                    self.config.reasoning = name
+                    break
+            else:
+                for name in safe_models:
+                    lower = name.lower()
+                    if any(k in lower for k in ("llama", "qwen")):
+                        self.config.reasoning = name
+                        break
+                else:
+                    self.config.reasoning = safe_models[0]
+
+        else:
+            logger.warning("No safe models installed for reasoning role!")
+            self.config.reasoning = self.settings.brain.default_model
+
+
+model_router = ModelRouter()
