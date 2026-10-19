@@ -51,7 +51,13 @@ Start both the backend Core API and frontend HUD with a single command:
 - **Backend API**: [http://127.0.0.1:8000](http://127.0.0.1:8000) (Interactive Swagger Docs at [/docs](http://127.0.0.1:8000/docs))
 - **Health Check**: [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
 - **System Status**: [http://127.0.0.1:8000/status](http://127.0.0.1:8000/status)
+- **WebSocket Channel**: `ws://127.0.0.1:8000/ws?token=<session_token>`
 - **Frontend HUD**: [http://127.0.0.1:5173](http://127.0.0.1:5173)
+
+### HUD Hotkeys & Navigation
+- `Ctrl+Shift+K`: Toggle Emergency Kill Switch immediately
+- `Enter`: Transmit command / prompt in chat console
+- Core Orb: Click to cycle through state visualizations (`idle` -> `listening` -> `thinking` -> `speaking` -> `error`)
 
 ---
 

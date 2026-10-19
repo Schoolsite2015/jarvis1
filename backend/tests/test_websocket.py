@@ -1,0 +1,120 @@
+"""Integration tests for JARVIS Core WebSocket channel."""
+
+import pytest
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+
+from backend.api.app import app
+from backend.core.config import get_settings
+
+
+@pytest.fixture
+def client():
+    return TestClient(app)
+
+
+def test_websocket_unauthorized_rejected(client: TestClient):
+    """Verify that an unauthorized connection (missing or wrong token) is rejected."""
+    with (
+        pytest.raises(WebSocketDisconnect) as exc_info,
+        client.websocket_connect("/ws?token=invalid-token"),
+    ):
+        pass
+    assert exc_info.value.code == 4003
+
+
+def test_websocket_authenticated_ack(client: TestClient):
+    """Verify that an authorized connection receives connection_ack."""
+    token = get_settings().security.session_token
+    with client.websocket_connect(f"/ws?token={token}") as ws:
+        ack = ws.receive_json()
+        assert ack["type"] == "connection_ack"
+        assert ack["status"] == "authenticated"
+        assert ack["app"] == "jarvis-core"
+        assert "system_metrics" in ack
+
+
+def test_websocket_ping_pong(client: TestClient):
+    """Verify ping-pong heartbeat over WebSocket."""
+    token = get_settings().security.session_token
+    with client.websocket_connect(f"/ws?token={token}") as ws:
+        ws.receive_json()  # Consume connection_ack
+        ws.send_json({"type": "ping"})
+        pong = ws.receive_json()
+        assert pong["type"] == "pong"
+        assert "timestamp" in pong
+
+
+def test_websocket_kill_switch_toggle(client: TestClient):
+    """Verify emergency kill switch toggle over WebSocket."""
+    token = get_settings().security.session_token
+    with client.websocket_connect(f"/ws?token={token}") as ws:
+        ws.receive_json()  # Consume connection_ack
+
+        # Activate kill switch
+        ws.send_json({"type": "kill_switch", "active": True})
+        state_msg = ws.receive_json()
+        assert state_msg["type"] == "kill_switch_state"
+        assert state_msg["active"] is True
+
+        orb_msg = ws.receive_json()
+        assert orb_msg["type"] == "state_change"
+        assert orb_msg["state"] == "error"
+
+        # Deactivate kill switch
+        ws.send_json({"type": "kill_switch", "active": False})
+        state_msg_off = ws.receive_json()
+        assert state_msg_off["type"] == "kill_switch_state"
+        assert state_msg_off["active"] is False
+
+        orb_msg_off = ws.receive_json()
+        assert orb_msg_off["type"] == "state_change"
+        assert orb_msg_off["state"] == "idle"
+
+
+def test_websocket_state_transition_and_chat(client: TestClient):
+    """Verify state change and user message streaming."""
+    token = get_settings().security.session_token
+    with client.websocket_connect(f"/ws?token={token}") as ws:
+        ws.receive_json()  # Consume connection_ack
+
+        # Test setting state explicitly
+        ws.send_json({"type": "set_state", "state": "listening"})
+        state_msg = ws.receive_json()
+        assert state_msg["type"] == "state_change"
+        assert state_msg["state"] == "listening"
+
+        # Test sending a user message
+        ws.send_json({"type": "user_message", "text": "status check"})
+
+        user_echo = ws.receive_json()
+        assert user_echo["type"] == "chat_message"
+        assert user_echo["sender"] == "user"
+        assert user_echo["text"] == "status check"
+
+        thinking_state = ws.receive_json()
+        assert thinking_state["type"] == "state_change"
+        assert thinking_state["state"] == "thinking"
+
+        speaking_state = ws.receive_json()
+        assert speaking_state["type"] == "state_change"
+        assert speaking_state["state"] == "speaking"
+
+        # Consume streaming chunks
+        first_chunk = ws.receive_json()
+        assert first_chunk["type"] == "chat_stream"
+        assert "chunk" in first_chunk
+
+        # Drain until stream done
+        while True:
+            msg = ws.receive_json()
+            if msg["type"] == "chat_stream" and msg.get("done") is True:
+                break
+
+        idle_state = ws.receive_json()
+        assert idle_state["type"] == "state_change"
+        assert idle_state["state"] == "idle"
+
+        audit_entry = ws.receive_json()
+        assert audit_entry["type"] == "audit_entry"
+        assert audit_entry["tier"] == "T0"

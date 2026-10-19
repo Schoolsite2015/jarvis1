@@ -8,6 +8,8 @@ import psutil
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.api.websocket import router as ws_router
+from backend.api.websocket import ws_manager
 from backend.core.config import get_settings
 from backend.core.logging import get_logger, setup_logging
 
@@ -24,6 +26,11 @@ async def lifespan(app: FastAPI):
     logger.info("Autonomy Level: %s", settings.security.autonomy_level)
     yield
     logger.info("Shutting down JARVIS Core...")
+    # Gracefully notify all WebSocket clients
+    await ws_manager.broadcast({
+        "type": "server_shutdown",
+        "message": "JARVIS Core is shutting down gracefully.",
+    })
 
 
 def create_app() -> FastAPI:
@@ -48,6 +55,8 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["*"],
     )
+
+    app.include_router(ws_router)
 
     @app.get("/health")
     async def health_check() -> dict[str, str]:

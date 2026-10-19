@@ -1,13 +1,12 @@
-@layer base {
-  :root {
-    --bg-primary: #0a0e17;
-    --bg-panel: rgba(16, 24, 39, 0.75);
-    --border-glow: rgba(0, 240, 255, 0.2);
-    --cyan-primary: #00f0ff;
-    --teal-glow: #00d2b4;
-    --text-primary: #e2e8f0;
-    --text-muted: #64748b;
-  }
+:root {
+  --bg-primary: #070a10;
+  --bg-panel: rgba(13, 20, 32, 0.7);
+  --border-glow: rgba(0, 240, 255, 0.22);
+  --cyan-primary: #00f0ff;
+  --teal-glow: #00d2b4;
+  --purple-glow: #8b5cf6;
+  --text-primary: #e2e8f0;
+  --text-muted: #64748b;
 }
 
 * {
@@ -20,14 +19,175 @@ body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
-  overflow: hidden;
-  height: 100vh;
+  overflow-x: hidden;
+  min-height: 100vh;
   width: 100vw;
+  background-image: 
+    radial-gradient(circle at 50% 20%, rgba(0, 240, 255, 0.05) 0%, transparent 60%),
+    linear-gradient(rgba(0, 240, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.02) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
 }
 
 .hud-panel {
   background: var(--bg-panel);
   border: 1px solid var(--border-glow);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(16px);
   border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(10, 14, 23, 0.6);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.25);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 240, 255, 0.5);
+}
+
+/* Animations for Core Orb */
+@keyframes rotateCW {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes rotateCCW {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(-360deg); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { transform: scale(1); opacity: 0.35; }
+  50% { transform: scale(1.12); opacity: 0.6; }
+}
+
+@keyframes fastPulse {
+  0%, 100% { transform: scale(1); opacity: 0.5; }
+  50% { transform: scale(1.22); opacity: 0.85; }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Orb State Specific Dynamic Classes */
+.orbit-ring-outer {
+  transform-origin: 80px 80px;
+  animation: rotateCW 35s linear infinite;
+}
+
+.orbit-ring-mid {
+  transform-origin: 80px 80px;
+  animation: rotateCCW 24s linear infinite;
+}
+
+.orbit-ring-inner {
+  transform-origin: 80px 80px;
+  animation: rotateCW 16s linear infinite;
+}
+
+/* State overrides */
+.orbit-ring-listening {
+  animation-duration: 8s !important;
+}
+
+.orbit-ring-thinking {
+  animation-duration: 4s !important;
+}
+
+.orbit-ring-speaking {
+  animation-duration: 6s !important;
+}
+
+.orbit-ring-error {
+  animation: none !important;
+}
+
+.orb-glow-idle {
+  animation: pulseGlow 4s ease-in-out infinite;
+}
+
+.orb-glow-listening {
+  animation: fastPulse 1.8s ease-in-out infinite;
+}
+
+.orb-glow-thinking {
+  animation: fastPulse 1.2s ease-in-out infinite;
+}
+
+.orb-glow-speaking {
+  animation: fastPulse 2.2s ease-in-out infinite;
+}
+
+.orb-glow-error {
+  animation: fastPulse 1s ease-in-out infinite;
+}
+
+/* Kill Switch Flashing Animation */
+@keyframes killSwitchFlash {
+  0%, 100% { box-shadow: 0 0 12px rgba(239, 68, 68, 0.4); }
+  50% { box-shadow: 0 0 24px rgba(239, 68, 68, 0.85); }
+}
+
+.kill-switch-active {
+  animation: killSwitchFlash 1s infinite;
+}
+
+/* Markdown styling in Chat */
+.markdown-content p {
+  margin: 0.25rem 0;
+}
+.markdown-content strong {
+  color: #00f0ff;
+}
+.markdown-content code {
+  background-color: rgba(0, 240, 255, 0.1);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8em;
+  color: #38bdf8;
+}
+.markdown-content pre {
+  background-color: #050810;
+  border: 1px solid rgba(0, 240, 255, 0.2);
+  border-radius: 6px;
+  padding: 0.75rem;
+  overflow-x: auto;
+  margin: 0.5rem 0;
+}
+.markdown-content pre code {
+  background: transparent;
+  padding: 0;
+  color: #e2e8f0;
+}
+.markdown-content ul {
+  padding-left: 1.25rem;
+  margin: 0.25rem 0;
+}
+
+/* Accessibility: prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

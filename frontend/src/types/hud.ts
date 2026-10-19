@@ -1,0 +1,42 @@
+export type OrbState = "idle" | "listening" | "thinking" | "speaking" | "error";
+
+export type AutonomyLevel = "Ask-Everything" | "Balanced" | "Turbo";
+
+export interface SystemMetrics {
+  cpu_percent: number;
+  ram_used_gb: number;
+  ram_total_gb: number;
+  timestamp?: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  sender: "user" | "assistant" | "system";
+  text: string;
+  timestamp: string;
+  isStreaming?: boolean;
+}
+
+export interface AuditEntry {
+  id: string;
+  tier: "T0" | "T1" | "T2" | "T3" | "T4" | "FORBIDDEN";
+  action: string;
+  status: "completed" | "denied" | "pending" | "halted";
+  details?: string;
+  timestamp: string;
+}
+
+export interface HudNotification {
+  id: string;
+  level: "info" | "warning" | "error" | "success";
+  title: string;
+  message: string;
+  timestamp: string;
+}
+
+export interface SubsystemStatus {
+  server: { status: string; host: string; port: number };
+  brain: { provider: string; reachable: boolean; default_model: string };
+  security: { autonomy_level: AutonomyLevel; kill_switch_active: boolean };
+  system: SystemMetrics;
+}
