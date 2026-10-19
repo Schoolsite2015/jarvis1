@@ -315,9 +315,7 @@ async def test_youtube_transcript_summarizer_success() -> None:
     mock_fetched = MagicMock()
     mock_fetched.to_raw_data.return_value = mock_items
 
-    with patch(
-        "youtube_transcript_api.YouTubeTranscriptApi.fetch", return_value=mock_fetched
-    ):
+    with patch("youtube_transcript_api.YouTubeTranscriptApi.fetch", return_value=mock_fetched):
         res = await research_pipeline.summarize_youtube_transcript(
             "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
         )

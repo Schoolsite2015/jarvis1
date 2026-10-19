@@ -306,6 +306,12 @@ class CreateFolderTool(BaseTool):
         folder_name: str = "",
         **kwargs: Any,
     ) -> dict[str, Any]:
+        folder_path = kwargs.get("folder_path")
+        if folder_path and (not parent_path or not folder_name):
+            p = Path(folder_path)
+            parent_path = str(p.parent)
+            folder_name = p.name
+
         if not parent_path or not folder_name:
             return {"error": "Both parent_path and folder_name are required."}
 

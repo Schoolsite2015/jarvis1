@@ -200,6 +200,45 @@ MIGRATIONS: list[tuple[int, str, list[str]]] = [
             "CREATE INDEX IF NOT EXISTS idx_research_time ON research_sessions(created_at);",
         ],
     ),
+    (
+        4,
+        "0004_agent_executions_and_steps",
+        [
+            # Agent Executions Table (Top-level goal and state machine)
+            """
+            CREATE TABLE IF NOT EXISTS agent_executions (
+                id TEXT PRIMARY KEY,
+                goal TEXT NOT NULL,
+                agent_type TEXT NOT NULL DEFAULT 'supervisor',
+                status TEXT NOT NULL DEFAULT 'pending',
+                current_step_index INTEGER NOT NULL DEFAULT 0,
+                total_steps INTEGER NOT NULL DEFAULT 0,
+                error_message TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_agent_exec_status ON agent_executions(status);",
+            # Agent Steps Table (Discrete verifiable steps)
+            """
+            CREATE TABLE IF NOT EXISTS agent_steps (
+                id TEXT PRIMARY KEY,
+                execution_id TEXT NOT NULL REFERENCES agent_executions(id) ON DELETE CASCADE,
+                step_index INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                tool_name TEXT NOT NULL,
+                arguments TEXT NOT NULL DEFAULT '{}',
+                status TEXT NOT NULL DEFAULT 'pending',
+                result TEXT,
+                verification_result TEXT,
+                retry_count INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                completed_at TEXT
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_agent_steps_exec ON agent_steps(execution_id);",
+        ],
+    ),
 ]
 
 

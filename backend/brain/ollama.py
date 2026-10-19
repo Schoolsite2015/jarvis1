@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import AsyncGenerator
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
@@ -10,6 +11,14 @@ from backend.core.config import get_settings
 from backend.core.logging import get_logger
 
 logger = get_logger("brain.ollama")
+
+
+@dataclass
+class OllamaChatResponse:
+    content: str
+    model: str
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
 
 
 class OllamaProviderError(Exception):
@@ -110,3 +119,38 @@ class OllamaProvider:
         except Exception as err:
             logger.error("Ollama chat stream error: %s", err)
             raise OllamaProviderError(f"Ollama streaming failure: {err}") from err
+
+    async def is_available(self) -> bool:
+        """Check if Ollama server is running and accessible."""
+        return await self.is_reachable()
+
+    async def chat(
+        self,
+        messages: list[dict[str, str]],
+        model: str | None = None,
+        temperature: float = 0.7,
+        num_ctx: int = 4096,
+        max_tokens: int | None = None,
+    ) -> "OllamaChatResponse":
+        """Non-streaming chat request aggregating tokens."""
+        target_model: str = (
+            model
+            if model is not None
+            else str(getattr(self.settings.brain, "default_model", "qwen2.5:3b"))
+        )
+        tokens: list[str] = []
+        async for chunk in self.chat_stream(
+            model=target_model,
+            messages=messages,
+            temperature=temperature,
+            num_ctx=num_ctx,
+        ):
+            tokens.append(chunk)
+        return OllamaChatResponse(
+            content="".join(tokens),
+            model=target_model,
+            completion_tokens=len(tokens),
+        )
+
+
+ollama_provider = OllamaProvider()

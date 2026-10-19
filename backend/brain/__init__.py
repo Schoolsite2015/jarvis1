@@ -2,7 +2,12 @@
 
 from backend.brain.benchmark import BenchmarkResult, HardwareBenchmark
 from backend.brain.context import ContextBuilder
-from backend.brain.ollama import OllamaProvider, OllamaProviderError
+from backend.brain.ollama import (
+    OllamaChatResponse,
+    OllamaProvider,
+    OllamaProviderError,
+    ollama_provider,
+)
 from backend.brain.router import ModelRole, ModelRoleConfig, ModelRouter
 
 __all__ = [
@@ -12,6 +17,8 @@ __all__ = [
     "ModelRole",
     "ModelRoleConfig",
     "ModelRouter",
+    "OllamaChatResponse",
     "OllamaProvider",
     "OllamaProviderError",
+    "ollama_provider",
 ]

@@ -593,6 +593,127 @@ def create_app() -> FastAPI:
         results = await page_monitor_manager.check_all_monitors()
         return {"checked_count": len(results), "results": results}
 
+    # Phase 8: Agent Planner and Multi-Step Execution REST Endpoints
+    class AgentPlanRequest(BaseModel):
+        goal: str = Field(..., min_length=2)
+        agent_type: str = "auto"
+        max_steps: int = Field(default=10, ge=1, le=20)
+
+    class AgentExecuteRequest(BaseModel):
+        goal: str | None = None
+        plan: dict[str, Any] | None = None
+        agent_type: str = "auto"
+        max_runtime_seconds: int = Field(default=120, ge=10, le=600)
+
+    class RetryStepRequest(BaseModel):
+        step_index: int = Field(..., ge=1)
+
+    @app.post("/agent/plan")
+    async def create_agent_plan_endpoint(req: AgentPlanRequest) -> dict[str, Any]:
+        """Decompose a natural language goal into a validated, small, verifiable step sequence."""
+        from backend.agent.planner import goal_planner
+
+        plan = await goal_planner.plan(
+            goal=req.goal,
+            agent_type=req.agent_type,
+            max_steps=req.max_steps,
+        )
+        return plan.to_dict()
+
+    @app.post("/agent/execute")
+    async def execute_agent_plan_endpoint(req: AgentExecuteRequest) -> dict[str, Any]:
+        """Execute a plan or generate and execute a plan from a goal."""
+        from backend.agent.loop import loop_controller
+        from backend.agent.planner import Plan, goal_planner
+
+        if req.plan:
+            plan = Plan.from_dict(req.plan)
+        elif req.goal:
+            plan = await goal_planner.plan(goal=req.goal, agent_type=req.agent_type)
+        else:
+            raise HTTPException(status_code=400, detail="Must provide either 'goal' or 'plan'.")
+
+        execution = await loop_controller.create_execution(plan)
+        executed = await loop_controller.run_execution(
+            execution_id=execution.id,
+            max_runtime_seconds=req.max_runtime_seconds,
+        )
+        return executed.to_dict()
+
+    @app.get("/agent/executions")
+    async def list_agent_executions_endpoint(limit: int = 20) -> list[dict[str, Any]]:
+        """List active and past agent executions."""
+        from backend.agent.loop import loop_controller
+
+        return await loop_controller.list_executions(limit=limit)
+
+    @app.get("/agent/executions/{execution_id}")
+    async def get_agent_execution_endpoint(execution_id: str) -> dict[str, Any]:
+        """Retrieve execution details, state, and step verification logs."""
+        from backend.agent.loop import loop_controller
+
+        execution = await loop_controller.get_execution(execution_id)
+        if not execution:
+            raise HTTPException(status_code=404, detail=f"Execution '{execution_id}' not found.")
+        return execution.to_dict()
+
+    @app.post("/agent/executions/{execution_id}/pause")
+    async def pause_agent_execution_endpoint(execution_id: str) -> dict[str, Any]:
+        """Pause an in-flight execution after its current step completes."""
+        from backend.agent.loop import loop_controller
+
+        success = await loop_controller.pause_execution(execution_id)
+        if not success:
+            raise HTTPException(status_code=404, detail="Execution not found.")
+        return {"status": "paused", "execution_id": execution_id}
+
+    @app.post("/agent/executions/{execution_id}/resume")
+    async def resume_agent_execution_endpoint(execution_id: str) -> dict[str, Any]:
+        """Resume a paused agent execution to completion."""
+        from backend.agent.loop import loop_controller
+
+        res = await loop_controller.resume_execution(execution_id)
+        return res.to_dict()
+
+    @app.post("/agent/executions/{execution_id}/cancel")
+    async def cancel_agent_execution_endpoint(execution_id: str) -> dict[str, Any]:
+        """Cancel an execution and halt further step execution."""
+        from backend.agent.loop import loop_controller
+
+        success = await loop_controller.cancel_execution(execution_id)
+        if not success:
+            raise HTTPException(status_code=404, detail="Execution not found.")
+        return {"status": "cancelled", "execution_id": execution_id}
+
+    @app.post("/agent/executions/{execution_id}/retry")
+    async def retry_agent_step_endpoint(execution_id: str, req: RetryStepRequest) -> dict[str, Any]:
+        """Retry a failed step and continue execution."""
+        from backend.agent.loop import loop_controller
+
+        try:
+            step = await loop_controller.retry_step(execution_id, req.step_index)
+            return step.to_dict()
+        except ValueError as err:
+            raise HTTPException(status_code=400, detail=str(err)) from err
+
+    @app.get("/agent/subagents")
+    async def list_agent_subagents_endpoint() -> list[dict[str, Any]]:
+        """List specialist sub-agents, their roles, and allowed tool boundaries."""
+        from backend.agent.subagents import list_subagents
+
+        return [a.to_dict() for a in list_subagents()]
+
+    @app.post("/agent/scenarios/run")
+    async def run_eval_scenarios_endpoint() -> dict[str, Any]:
+        """Execute the automated agent evaluation harness and score reliability."""
+        import tempfile
+        from pathlib import Path
+
+        from backend.agent.eval_harness import eval_harness
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            return await eval_harness.run_all_scenarios(Path(tmp_dir))
+
     return app
 
 
