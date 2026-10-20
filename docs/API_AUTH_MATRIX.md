@@ -19,10 +19,10 @@
 | `GET` | `/agent/subagents` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `GET` | `/allowlist` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `POST` | `/allowlist/app` | **YES (Bearer Token)** | `application/json` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
-| `DELETE` | `/allowlist/app/{name}` | **YES (Bearer Token)** | `N/A` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
-| `DELETE` | `/allowlist/domain` | **YES (Bearer Token)** | `N/A` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `DELETE` | `/allowlist/app/{name}` | **YES (Bearer Token)** | `N/A` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
+| `DELETE` | `/allowlist/domain` | **YES (Bearer Token)** | `N/A` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
 | `POST` | `/allowlist/domain` | **YES (Bearer Token)** | `application/json` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
-| `DELETE` | `/allowlist/folder` | **YES (Bearer Token)** | `N/A` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `DELETE` | `/allowlist/folder` | **YES (Bearer Token)** | `N/A` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
 | `POST` | `/allowlist/folder` | **YES (Bearer Token)** | `application/json` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
 | `GET` | `/approvals/pending` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `POST` | `/approvals/{approval_id}/decision` | **YES (Bearer Token)** | `application/json` | `T2 (Security Broker Action)` | Preview / Confirmation Required (unless trusted scope) |
@@ -32,6 +32,9 @@
 | `GET` | `/brain/models` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `GET` | `/brain/router/config` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `POST` | `/brain/router/config` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `GET` | `/briefing/evening` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `POST` | `/briefing/generate` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `GET` | `/briefing/morning` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `POST` | `/computer-use/browser/navigate` | **YES (Bearer Token)** | `application/json` | `T3 (External Side-Effect)` | Always Required (Broker / Confirmation Modal) |
 | `POST` | `/computer-use/emergency-stop` | **YES (Bearer Token)** | `application/json` | `T4 (Destructive / High Impact)` | Always Required (Broker / Confirmation Modal) |
 | `POST` | `/computer-use/execute` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
@@ -65,9 +68,29 @@
 | `POST` | `/research/search` | **YES (Bearer Token)** | `application/json` | `T3 (External Outbound Web)` | Always Required (Broker / Confirmation Modal) |
 | `POST` | `/research/summarize` | **YES (Bearer Token)** | `application/json` | `T3 (External Outbound Web)` | Always Required (Broker / Confirmation Modal) |
 | `POST` | `/research/youtube` | **YES (Bearer Token)** | `application/json` | `T3 (External Outbound Web)` | Always Required (Broker / Confirmation Modal) |
+| `GET` | `/scheduler/jobs` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `POST` | `/scheduler/jobs` | **YES (Bearer Token)** | `application/json` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
+| `DELETE` | `/scheduler/jobs/{job_id}` | **YES (Bearer Token)** | `N/A` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
+| `GET` | `/scheduler/jobs/{job_id}` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `POST` | `/scheduler/jobs/{job_id}/acknowledge` | **YES (Bearer Token)** | `application/json` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
+| `POST` | `/scheduler/jobs/{job_id}/pause` | **YES (Bearer Token)** | `application/json` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
+| `POST` | `/scheduler/jobs/{job_id}/resume` | **YES (Bearer Token)** | `application/json` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
+| `POST` | `/scheduler/jobs/{job_id}/snooze` | **YES (Bearer Token)** | `application/json` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
+| `GET` | `/scheduler/proactive/suggestions` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `POST` | `/scheduler/proactive/sweep` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `GET` | `/snapshots/list` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `POST` | `/snapshots/restore` | **YES (Bearer Token)** | `application/json` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
 | `GET` | `/status` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `GET` | `/student/assignments` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `POST` | `/student/assignments` | **YES (Bearer Token)** | `application/json` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
+| `DELETE` | `/student/assignments/{asgn_id}` | **YES (Bearer Token)** | `N/A` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
+| `PATCH` | `/student/assignments/{asgn_id}` | **YES (Bearer Token)** | `application/json` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
+| `GET` | `/student/calendar/export.ics` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `POST` | `/student/calendar/import.ics` | **YES (Bearer Token)** | `application/json` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
+| `GET` | `/student/due-this-week` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `POST` | `/student/study/start` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `POST` | `/student/study/stop` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `GET` | `/student/study/today` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `POST` | `/system/backup` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `GET` | `/tasks` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `POST` | `/tasks` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
