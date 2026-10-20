@@ -42,9 +42,13 @@ class WakeWordDetector:
             return self._model
 
         try:
+            import os
+
+            os.environ["OMP_NUM_THREADS"] = "1"
+            os.environ["ORT_INTRA_OP_NUM_THREADS"] = "1"
             from openwakeword.model import Model  # type: ignore[import-untyped]
 
-            # Initialize built-in models (e.g. 'hey_jarvis' if available, or base wakewords)
+            # Initialize built-in models with single intra-op thread for CPU thrift
             self._model = Model(wakeword_models=["hey_jarvis"], inference_framework="onnx")
             logger.info("openwakeword model 'hey_jarvis' loaded successfully.")
         except Exception as e:

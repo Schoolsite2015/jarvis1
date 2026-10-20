@@ -17,17 +17,31 @@ class FasterWhisperSTT:
 
     def __init__(
         self,
-        model_size: str = "tiny.en",
+        model_size: str = "base",
         device: str = "cpu",
         compute_type: str = "int8",
         cpu_threads: int = 4,
+        default_language: str = "auto",
     ) -> None:
         self.model_size = model_size
         self.device = device
         self.compute_type = compute_type
         self.cpu_threads = cpu_threads
+        self.default_language = default_language
         self._model: Any = None
         self._load_lock = asyncio.Lock()
+
+    def set_language(self, language: str) -> None:
+        """Update transcription language ('en', 'hi', or 'auto')."""
+        self.default_language = language.lower().strip()
+        logger.info("Whisper default language configured to '%s'.", self.default_language)
+
+    def set_model_size(self, model_size: str) -> None:
+        """Switch whisper model size (e.g., 'base', 'small', 'tiny.en')."""
+        if model_size != self.model_size:
+            self.model_size = model_size
+            self._model = None
+            logger.info("Whisper model switched to '%s'. Reload required.", model_size)
 
     def is_loaded(self) -> bool:
         """Check if model weights are loaded in memory."""
@@ -38,7 +52,7 @@ class FasterWhisperSTT:
         if self._model is not None:
             return
 
-        from faster_whisper import WhisperModel  # type: ignore[import-untyped]
+        from faster_whisper import WhisperModel
 
         logger.info(
             "Loading faster-whisper model '%s' on %s (%s)...",
@@ -74,8 +88,8 @@ class FasterWhisperSTT:
 
         def _transcribe() -> dict[str, Any]:
             t_start = time.perf_counter()
-            # If language is 'auto', pass None to let Whisper detect
-            lang_param = None if (not language or language.lower() == "auto") else language.lower()
+            lang_target = language or self.default_language
+            lang_param = None if (not lang_target or lang_target.lower() == "auto") else lang_target.lower()
 
             segments, info = self._model.transcribe(
                 str(audio_path),

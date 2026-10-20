@@ -37,6 +37,30 @@ class VoiceDialogueCoordinator:
             "state": "listening",
         }
 
+    def filter_stt_transcript(self, transcript: str) -> dict[str, Any]:
+        """Filter incoming audio transcription against self-echo while TTS is playing.
+
+        Suppresses speaker loopback so self-spoken phrases are never forwarded to the brain,
+        while still honoring interruptive barge-in signals.
+        """
+        clean = transcript.strip()
+        if not clean:
+            return {"forward_to_brain": False, "reason": "empty", "transcript": ""}
+
+        if not self.is_jarvis_speaking:
+            return {"forward_to_brain": True, "reason": "normal", "transcript": clean}
+
+        # JARVIS is speaking: check if user is saying a barge-in keyword
+        lower = clean.lower()
+        barge_in_words = {"stop", "cancel", "hold on", "wait", "pause", "be quiet", "shut up", "halt"}
+        if any(w in lower for w in barge_in_words):
+            self.handle_barge_in()
+            return {"forward_to_brain": False, "reason": "barge_in", "transcript": clean}
+
+        # Otherwise: suppress self-spoken echo from speakers
+        logger.info("Self-transcription suppressed while JARVIS is speaking: '%s'", clean)
+        return {"forward_to_brain": False, "reason": "self_echo_suppressed", "transcript": clean}
+
     def format_acknowledgment(self, task_name: str = "") -> str:
         """Generate rapid immediate spoken acknowledgment."""
         return "On it."

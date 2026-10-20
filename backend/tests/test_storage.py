@@ -216,10 +216,48 @@ async def test_conversation_manager_and_export(temp_db: DatabaseManager):
     assert messages[0]["sender"] == "user"
     assert messages[1]["text"] == "All systems nominal."
 
-    # Test export
+    # Test plain export
     exported_json = await cm.export_conversation_json(conv["id"])
     assert "Terminal Test" in exported_json
     assert "All systems nominal." in exported_json
+
+    # Test AES-256-GCM encrypted export and decryption via cryptography library (600,000 iterations)
+    passphrase = "correct_horse_battery_staple_123!"
+    enc_export = await cm.export_conversation_encrypted(conv["id"], passphrase)
+    assert enc_export["format"] == "jarvis-encrypted-aes-256-gcm-v2"
+    assert "cryptography" in enc_export["crypto_library"]
+    assert enc_export["kdf"]["algorithm"] == "PBKDF2-HMAC-SHA256"
+    assert enc_export["kdf"]["iterations"] == 600_000
+    assert "salt" in enc_export
+    assert "nonce" in enc_export
+    assert "ciphertext" in enc_export
+
+    # Decrypt with correct passphrase
+    decrypted = cm.decrypt_conversation_export(enc_export, passphrase)
+    assert "error" not in decrypted
+    assert decrypted["conversation"]["title"] == "Terminal Test"
+    assert len(decrypted["messages"]) == 2
+
+    # Verify backwards compatibility: legacy export with 100,000 iterations
+    legacy_export = await cm.export_conversation_encrypted(conv["id"], passphrase, iterations=100_000)
+    legacy_decrypted = cm.decrypt_conversation_export(legacy_export, passphrase)
+    assert "error" not in legacy_decrypted
+    assert legacy_decrypted["conversation"]["title"] == "Terminal Test"
+
+    # Decrypt with incorrect passphrase must fail
+    bad_decrypt = cm.decrypt_conversation_export(enc_export, "wrong_passphrase_here")
+    assert "error" in bad_decrypt
+
+    # Verify iteration upper and lower bounds protection against DoS
+    high_iter_export = dict(enc_export)
+    high_iter_export["kdf"] = {"algorithm": "PBKDF2-HMAC-SHA256", "iterations": 5_000_000}
+    high_res = cm.decrypt_conversation_export(high_iter_export, passphrase)
+    assert "Security refusal" in high_res.get("error", "")
+
+    low_iter_export = dict(enc_export)
+    low_iter_export["kdf"] = {"algorithm": "PBKDF2-HMAC-SHA256", "iterations": 500}
+    low_res = cm.decrypt_conversation_export(low_iter_export, passphrase)
+    assert "Security refusal" in low_res.get("error", "")
 
 
 @pytest.mark.asyncio
@@ -248,3 +286,43 @@ async def test_settings_store(temp_db: DatabaseManager):
     await ss.set("theme", "cyberpunk_dark")
     assert await ss.get("theme") == "cyberpunk_dark"
     assert await ss.get("missing", default="fallback") == "fallback"
+
+
+@pytest.mark.asyncio
+async def test_hybrid_search_and_embedding_cache(temp_db: DatabaseManager):
+    """Verify hybrid retrieval invokes embedding fetch and caches query vector in memory."""
+    from unittest.mock import AsyncMock, patch
+
+    import httpx
+
+    runner = MigrationRunner(temp_db)
+    await runner.run_migrations()
+    mem = MemoryManager(temp_db)
+
+    await mem.create_memory("Cyberpunk HUD with neon blue highlights", category="ui")
+    await mem.create_memory("Python 3.11 asynchronous fast chat pipeline", category="dev")
+
+    fake_vector = [0.12, 0.45, 0.78, 0.91]
+    mock_response = httpx.Response(
+        status_code=200,
+        json={"embedding": fake_vector},
+        request=httpx.Request("POST", "http://127.0.0.1:11434/api/embeddings"),
+    )
+
+    query = "cyberpunk UI design"
+    assert query not in mem._embedding_cache
+
+    with patch.object(httpx.AsyncClient, "post", new_callable=AsyncMock) as mock_post:
+        mock_post.return_value = mock_response
+
+        # First call: hits Ollama embedding endpoint and populates cache
+        res1 = await mem.search_memories_hybrid(query=query, limit=2)
+        assert len(res1) >= 1
+        assert mock_post.await_count == 1
+        assert query in mem._embedding_cache
+        assert mem._embedding_cache[query] == fake_vector
+
+        # Second call with identical query: uses cached vector without calling Ollama again
+        res2 = await mem.search_memories_hybrid(query=query, limit=2)
+        assert len(res2) >= 1
+        assert mock_post.await_count == 1  # Unchanged! Cached.

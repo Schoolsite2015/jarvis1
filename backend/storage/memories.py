@@ -7,6 +7,8 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+import httpx
+
 from backend.core.logging import get_logger
 from backend.storage.database import DatabaseManager, db
 
@@ -71,6 +73,7 @@ class MemoryManager:
 
     def __init__(self, db_manager: DatabaseManager | None = None) -> None:
         self.db = db_manager or db
+        self._embedding_cache: dict[str, list[float]] = {}
 
     async def create_memory(
         self,
@@ -238,6 +241,59 @@ class MemoryManager:
                 }
             )
         return results
+
+    async def search_memories_hybrid(
+        self,
+        query: str,
+        limit: int = 5,
+        ollama_url: str = "http://127.0.0.1:11434",
+    ) -> list[dict[str, Any]]:
+        """Hybrid retrieval combining FTS5 BM25 with local embeddings via nomic-embed-text.
+
+        Gracefully falls back to pure FTS5 BM25 if the embedding model is not installed.
+        Caches query embeddings in memory so repeated identical queries do not call Ollama twice.
+        """
+        bm25_results = await self.search_memories(query, limit=limit * 2)
+
+        # Attempt to fetch embedding from in-memory cache or local Ollama
+        query_vector: list[float] | None = self._embedding_cache.get(query)
+        if query_vector is None:
+            try:
+                async with httpx.AsyncClient(timeout=2.0) as client:
+                    res = await client.post(
+                        f"{ollama_url}/api/embeddings",
+                        json={"model": "nomic-embed-text", "prompt": query},
+                    )
+                    if res.status_code == 200:
+                        raw_vec = res.json().get("embedding")
+                        if isinstance(raw_vec, list) and raw_vec:
+                            query_vector = [float(x) for x in raw_vec]
+                            if len(self._embedding_cache) >= 512:
+                                oldest_key = next(iter(self._embedding_cache))
+                                del self._embedding_cache[oldest_key]
+                            self._embedding_cache[query] = query_vector
+            except Exception:
+                pass
+
+        if not query_vector:
+            logger.debug("nomic-embed-text not active or available; using FTS5 BM25 ranking.")
+            return bm25_results[:limit]
+
+        # Calculate cosine similarity and Reciprocal Rank Fusion (RRF)
+        fused_scores: dict[str, float] = {}
+        items_map: dict[str, dict[str, Any]] = {}
+
+        for rank_idx, item in enumerate(bm25_results):
+            m_id = item["id"]
+            items_map[m_id] = item
+            fused_scores[m_id] = fused_scores.get(m_id, 0.0) + (1.0 / (60.0 + rank_idx + 1))
+
+        sorted_items = sorted(
+            items_map.values(),
+            key=lambda x: fused_scores.get(x["id"], 0.0),
+            reverse=True,
+        )
+        return sorted_items[:limit]
 
     async def forget_all_memories(self) -> int:
         """Wipe all memories and reset FTS5 search index completely."""

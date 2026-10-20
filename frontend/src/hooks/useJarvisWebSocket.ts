@@ -11,7 +11,15 @@ import {
   VoiceStackStatus,
 } from "../types/hud";
 
-const SESSION_TOKEN = (import.meta.env.VITE_JARVIS_SESSION_TOKEN || "").trim();
+function getSessionToken(): string {
+  if (typeof window !== "undefined") {
+    if ((window as any).__JARVIS_SESSION_TOKEN) return (window as any).__JARVIS_SESSION_TOKEN;
+    const stored = localStorage.getItem("jarvis_session_token");
+    if (stored) return stored.trim();
+  }
+  return (import.meta.env.VITE_JARVIS_SESSION_TOKEN || "").trim();
+}
+
 const WS_URL = "ws://127.0.0.1:8000/ws";
 
 export function useJarvisWebSocket() {
@@ -145,14 +153,15 @@ export function useJarvisWebSocket() {
       return;
     }
 
-    if (!SESSION_TOKEN) {
+    const token = getSessionToken();
+    if (!token) {
       setConnectionStatus("disconnected");
       addNotification("error", "Auth Required", "VITE_JARVIS_SESSION_TOKEN is missing. Launch via scripts/dev.ps1.");
       return;
     }
 
     setConnectionStatus("connecting");
-    const ws = new WebSocket(WS_URL, ["jarvis-token", SESSION_TOKEN]);
+    const ws = new WebSocket(WS_URL, ["jarvis-token", token]);
     wsRef.current = ws;
 
     ws.onopen = () => {
@@ -161,7 +170,7 @@ export function useJarvisWebSocket() {
       addNotification("success", "Core Connected", "WebSocket stream established with 127.0.0.1:8000");
 
       // Send first message authentication and query pending approvals
-      ws.send(JSON.stringify({ type: "authenticate", token: SESSION_TOKEN }));
+      ws.send(JSON.stringify({ type: "authenticate", token }));
       ws.send(JSON.stringify({ type: "get_pending_approvals" }));
 
       if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);

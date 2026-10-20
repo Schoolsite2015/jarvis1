@@ -117,3 +117,96 @@ export interface WakeWordBenchmark {
   ram_delta_mb: number;
   status: string;
 }
+
+export interface PendingApproval {
+  id: string;
+  tool_name: string;
+  tier: "T0" | "T1" | "T2" | "T3" | "T4";
+  preview: Record<string, any> | string;
+  human_readable_preview?: string;
+  args_hash?: string;
+  created_at?: string;
+  expires_at?: string;
+  status?: "pending" | "approved" | "denied" | "expired" | "consumed";
+}
+
+export interface AgentStep {
+  id: string;
+  step_number: number;
+  description: string;
+  tool_name: string;
+  arguments: Record<string, any>;
+  tier: string;
+  status: "pending" | "running" | "awaiting_approval" | "verified" | "failed" | "denied";
+  verification_result?: string;
+}
+
+export interface AgentExecution {
+  id: string;
+  goal: string;
+  status: "planning" | "executing" | "awaiting_approval" | "completed" | "failed" | "paused" | "cancelled";
+  planner_source: "model" | "heuristic";
+  steps: AgentStep[];
+  current_step_index: number;
+  created_at: string;
+}
+
+export interface ComputerUseAction {
+  id: string;
+  action_type: string;
+  target: string;
+  intent: string;
+  tier: string;
+  status: string;
+  before_screenshot_path?: string;
+  after_screenshot_path?: string;
+  timestamp: string;
+}
+
+export interface ComputerUseStatus {
+  active_strategy: "api" | "uia" | "vision";
+  recent_actions: ComputerUseAction[];
+  open_windows: { title: string; handle: number; process_name: string }[];
+}
+
+export interface Citation {
+  index: number;
+  url: string;
+  title: string;
+  snippet: string;
+}
+
+export interface ResearchQuery {
+  id: string;
+  query: string;
+  type: "search" | "deep" | "summarize" | "youtube";
+  citations: Citation[];
+  summary: string;
+  left_machine: boolean;
+  timestamp: string;
+}
+
+export interface PageMonitor {
+  id: string;
+  url: string;
+  selector?: string;
+  check_interval_seconds: number;
+  last_checked_at?: string;
+  status: "active" | "alert" | "paused";
+}
+
+export interface SafetySnapshot {
+  id: string;
+  source_path: string;
+  snapshot_path: string;
+  size_bytes: number;
+  sha256: string;
+  created_at: string;
+}
+
+export interface AllowlistState {
+  apps: Record<string, string[]>;
+  folders: string[];
+  domains: string[];
+  schemes: string[];
+}

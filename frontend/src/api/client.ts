@@ -1,0 +1,115 @@
+const BASE_URL = "http://127.0.0.1:8000";
+
+export function getSessionToken(): string {
+  if (typeof window !== "undefined") {
+    if ((window as any).__JARVIS_SESSION_TOKEN) return (window as any).__JARVIS_SESSION_TOKEN;
+    const stored = localStorage.getItem("jarvis_session_token");
+    if (stored) return stored.trim();
+  }
+  return (import.meta.env.VITE_JARVIS_SESSION_TOKEN || "").trim();
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers || {});
+  const token = getSessionToken();
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  if (!headers.has("Content-Type") && options.method && options.method !== "GET" && options.method !== "DELETE") {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const res = await fetch(`${BASE_URL}${path}`, {
+    ...options,
+    headers,
+  });
+
+  if (!res.ok) {
+    let errorDetail = `HTTP ${res.status}: ${res.statusText}`;
+    try {
+      const errJson = await res.json();
+      if (errJson.detail) errorDetail = errJson.detail;
+    } catch {
+      // non-json response
+    }
+    throw new Error(errorDetail);
+  }
+
+  const contentType = res.headers.get("content-type") || "";
+  if (contentType.includes("application/json")) {
+    return (await res.json()) as T;
+  }
+  return (await res.text()) as unknown as T;
+}
+
+export const api = {
+  // Allowlist
+  getAllowlist: () => request<any>("/allowlist"),
+  addAllowlistApp: (name: string, executables: string[]) =>
+    request<any>("/allowlist/app", { method: "POST", body: JSON.stringify({ name, executables }) }),
+  removeAllowlistApp: (name: string) => request<any>(`/allowlist/app/${encodeURIComponent(name)}`, { method: "DELETE" }),
+  addAllowlistFolder: (folder_path: string) =>
+    request<any>("/allowlist/folder", { method: "POST", body: JSON.stringify({ folder_path }) }),
+  removeAllowlistFolder: (folder_path: string) =>
+    request<any>("/allowlist/folder", { method: "DELETE", body: JSON.stringify({ folder_path }) }),
+  addAllowlistDomain: (domain: string) =>
+    request<any>("/allowlist/domain", { method: "POST", body: JSON.stringify({ domain }) }),
+  removeAllowlistDomain: (domain: string) =>
+    request<any>("/allowlist/domain", { method: "DELETE", body: JSON.stringify({ domain }) }),
+
+  // Memories
+  getMemories: (category?: string) =>
+    request<any[]>(category && category !== "ALL" ? `/memories?category=${encodeURIComponent(category)}` : "/memories"),
+  createMemory: (content: string, category: string = "general") =>
+    request<any>("/memories", { method: "POST", body: JSON.stringify({ content, category }) }),
+  deleteMemory: (memoryId: string) => request<any>(`/memories/${memoryId}`, { method: "DELETE" }),
+  wipeData: (scope: string = "memories_only", delete_backups: boolean = true, approval_id?: string) =>
+    request<any>("/memories/forget-all", {
+      method: "POST",
+      body: JSON.stringify({ scope, delete_backups, approval_id }),
+    }),
+
+  // Knowledge Base
+  getKnowledgeStatus: () => request<any>("/knowledge/status"),
+  indexKnowledgeFolder: (folder_path: string) =>
+    request<any>("/knowledge/index", { method: "POST", body: JSON.stringify({ folder_path }) }),
+  pauseKnowledge: () => request<any>("/knowledge/pause", { method: "POST" }),
+  resumeKnowledge: () => request<any>("/knowledge/resume", { method: "POST" }),
+
+  // Snapshots
+  getSnapshots: () => request<any[]>("/snapshots/list"),
+  restoreSnapshot: (snapshot_id: string) =>
+    request<any>("/snapshots/restore", { method: "POST", body: JSON.stringify({ snapshot_id }) }),
+
+  // Research & Monitors
+  searchResearch: (query: string) => request<any>("/research/search", { method: "POST", body: JSON.stringify({ query }) }),
+  deepResearch: (topic: string) => request<any>("/research/deep", { method: "POST", body: JSON.stringify({ topic }) }),
+  summarizePage: (url: string) => request<any>("/research/summarize", { method: "POST", body: JSON.stringify({ url }) }),
+  youtubeTranscript: (video_url: string) =>
+    request<any>("/research/youtube", { method: "POST", body: JSON.stringify({ video_url }) }),
+  getMonitors: () => request<any[]>("/monitors/list"),
+  createMonitor: (url: string, selector?: string, interval_seconds: number = 300) =>
+    request<any>("/monitors/create", { method: "POST", body: JSON.stringify({ url, selector, interval_seconds }) }),
+
+  // Agent Executions
+  getAgentExecutions: () => request<any[]>("/agent/executions"),
+  executeAgentGoal: (goal: string) => request<any>("/agent/execute", { method: "POST", body: JSON.stringify({ goal }) }),
+  pauseAgent: (id: string) => request<any>(`/agent/executions/${id}/pause`, { method: "POST" }),
+  resumeAgent: (id: string) => request<any>(`/agent/executions/${id}/resume`, { method: "POST" }),
+  cancelAgent: (id: string) => request<any>(`/agent/executions/${id}/cancel`, { method: "POST" }),
+  retryAgent: (id: string) => request<any>(`/agent/executions/${id}/retry`, { method: "POST" }),
+
+  // Computer Use
+  getComputerUseStatus: () => request<any>("/computer-use/status"),
+  getComputerUseWindows: () => request<any[]>("/computer-use/windows"),
+  emergencyStopComputerUse: () => request<any>("/computer-use/emergency-stop", { method: "POST" }),
+  captureScreenshot: () => request<any>("/computer-use/screenshot", { method: "POST" }),
+
+  // Approvals
+  getPendingApprovals: () => request<any[]>("/approvals/pending"),
+  decideApproval: (approvalId: string, decision: "approve" | "deny", reason: string = "") =>
+    request<any>(`/approvals/${approvalId}/decision`, {
+      method: "POST",
+      body: JSON.stringify({ decision, reason }),
+    }),
+};

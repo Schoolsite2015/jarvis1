@@ -65,9 +65,9 @@ export const KillSwitch: React.FC<KillSwitchProps> = ({ active, onToggle }) => {
             <div className="flex items-center space-x-3 mb-3 text-crimsonCore">
               <AlertTriangle size={32} className="animate-bounce shrink-0" />
               <div>
-                <h3 className="text-base font-bold tracking-widest text-white">
+                <h2 className="text-base font-bold tracking-widest text-white">
                   CONFIRM EMERGENCY OVERRIDE
-                </h3>
+                </h2>
                 <p className="text-xs text-crimsonCore font-bold">
                   TACTICAL PROTOCOL LEVEL 0: TOTAL SHUTDOWN
                 </p>

@@ -31,10 +31,10 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
     <div
       style={{
         position: "fixed",
-        top: "1.25rem",
-        right: "1.25rem",
+        bottom: "1.5rem",
+        right: "1.5rem",
         display: "flex",
-        flexDirection: "column",
+        flexDirection: "column-reverse",
         gap: "0.5rem",
         zIndex: 90,
         maxWidth: "340px",
@@ -63,9 +63,9 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
             {iconMap[notif.level]}
           </div>
           <div style={{ flex: 1 }}>
-            <h4 style={{ margin: 0, fontSize: "0.8rem", color: "#e2e8f0", fontWeight: 600 }}>
+            <div style={{ margin: 0, fontSize: "0.8rem", color: "#e2e8f0", fontWeight: 600 }}>
               {notif.title}
-            </h4>
+            </div>
             <p style={{ margin: "0.2rem 0 0 0", fontSize: "0.75rem", color: "#94a3b8", lineHeight: "1.3" }}>
               {notif.message}
             </p>

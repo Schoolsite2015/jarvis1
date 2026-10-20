@@ -1,9 +1,15 @@
 """Conversation and message history store with export support."""
 
+import base64
 import json
+import os
 import uuid
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
+
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 from backend.core.logging import get_logger
 from backend.storage.database import DatabaseManager, db
@@ -127,6 +133,132 @@ class ConversationManager:
             "exported_at": datetime.now(UTC).isoformat(),
         }
         return json.dumps(payload, indent=2)
+
+    async def search_conversations(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
+        """Search across conversation message history."""
+        cleaned = query.strip()
+        if not cleaned:
+            return []
+        sql = """
+        SELECT m.id, m.conversation_id, m.sender, m.text, m.timestamp, c.title
+        FROM messages m
+        JOIN conversations c ON m.conversation_id = c.id
+        WHERE m.text LIKE ?
+        ORDER BY m.timestamp DESC
+        LIMIT ?;
+        """
+        rows = await self.db.fetch_all(sql, (f"%{cleaned}%", limit))
+        return [
+            {
+                "message_id": str(r["id"]),
+                "conversation_id": str(r["conversation_id"]),
+                "title": str(r["title"]),
+                "sender": str(r["sender"]),
+                "snippet": str(r["text"])[:200],
+                "timestamp": str(r["timestamp"]),
+            }
+            for r in rows
+        ]
+
+    async def generate_title(self, conversation_id: str) -> str:
+        """Derive a clean conversation session title from initial user message."""
+        messages = await self.get_messages(conversation_id, limit=5)
+        user_msgs = [m["text"] for m in messages if m["sender"] == "user"]
+        if not user_msgs:
+            return "Terminal Session"
+        first = user_msgs[0].strip()
+        # Clean special chars and truncate
+        title = first.split("\n")[0][:40].strip()
+        if len(first) > 40:
+            title += "..."
+        await self.db.execute_query(
+            "UPDATE conversations SET title = ? WHERE id = ?;", (title, conversation_id)
+        )
+        return str(title)
+
+    async def summarize_conversation(self, conversation_id: str) -> str:
+        """Generate a concise textual digest for long conversational histories."""
+        messages = await self.get_messages(conversation_id, limit=50)
+        if not messages:
+            return "No messages in conversation to summarize."
+
+        lines = [f"Conversation Summary ({len(messages)} messages):"]
+        user_turns = [m["text"] for m in messages if m["sender"] == "user"]
+        for idx, u in enumerate(user_turns[:5], 1):
+            lines.append(f"- Topic {idx}: {u[:80]}")
+        return "\n".join(lines)
+
+    async def export_conversation_encrypted(
+        self, conversation_id: str, passphrase: str, iterations: int = 600_000
+    ) -> dict[str, Any]:
+        """Export conversation encrypted with standard AES-256-GCM using cryptography library.
+
+        Uses PBKDF2-HMAC-SHA256 with 600,000 iterations and embeds KDF parameters in export header.
+        """
+        raw_json = await self.export_conversation_json(conversation_id)
+        if "error" in raw_json:
+            return {"error": "Conversation not found"}
+
+        plaintext = raw_json.encode("utf-8")
+        salt = os.urandom(16)
+        nonce = os.urandom(12)
+
+        kdf = PBKDF2HMAC(
+            algorithm=hashes.SHA256(),
+            length=32,
+            salt=salt,
+            iterations=iterations,
+        )
+        key = kdf.derive(passphrase.encode("utf-8"))
+        aesgcm = AESGCM(key)
+        ciphertext = aesgcm.encrypt(nonce, plaintext, None)
+
+        return {
+            "format": "jarvis-encrypted-aes-256-gcm-v2",
+            "crypto_library": "cryptography.hazmat.primitives.ciphers.aead.AESGCM",
+            "kdf": {
+                "algorithm": "PBKDF2-HMAC-SHA256",
+                "iterations": iterations,
+                "salt_bytes": len(salt),
+                "key_length": 32,
+            },
+            "salt": base64.b64encode(salt).decode("ascii"),
+            "nonce": base64.b64encode(nonce).decode("ascii"),
+            "ciphertext": base64.b64encode(ciphertext).decode("ascii"),
+            "exported_at": datetime.now(UTC).isoformat(),
+        }
+
+    def decrypt_conversation_export(
+        self, payload: dict[str, Any], passphrase: str
+    ) -> dict[str, Any]:
+        """Verify and decrypt an AES-256-GCM encrypted conversation export payload."""
+        try:
+            salt = base64.b64decode(payload["salt"])
+            nonce = base64.b64decode(payload["nonce"])
+            ciphertext = base64.b64decode(payload["ciphertext"])
+
+            # Read iterations from header with fallback to 100,000 for legacy exports
+            kdf_meta = payload.get("kdf", {})
+            iterations = int(kdf_meta.get("iterations", 100_000))
+            if iterations > 2_000_000 or iterations < 10_000:
+                return {
+                    "error": f"Security refusal: KDF iterations ({iterations}) out of safe bounds (10,000 - 2,000,000)."
+                }
+
+            kdf = PBKDF2HMAC(
+                algorithm=hashes.SHA256(),
+                length=32,
+                salt=salt,
+                iterations=iterations,
+            )
+            key = kdf.derive(passphrase.encode("utf-8"))
+            aesgcm = AESGCM(key)
+            plaintext = aesgcm.decrypt(nonce, ciphertext, None)
+
+            result = json.loads(plaintext.decode("utf-8"))
+            return cast(dict[str, Any], result)
+        except Exception as e:
+            return {"error": f"Decryption failed: {e}"}
 
     async def clear_all_conversations(self) -> int:
         """Purge all conversations and cascaded messages."""

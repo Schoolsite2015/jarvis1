@@ -189,3 +189,42 @@ def test_voice_rest_api() -> None:
         assert toggle_res.status_code == 200
         assert toggle_res.json()["enabled"] is True
         assert toggle_res.json()["sensitivity"] == 0.65
+
+
+@pytest.mark.asyncio
+async def test_echo_and_self_transcription_prevention() -> None:
+    """Verify that synthesized speech loopback is suppressed and not forwarded to the brain."""
+    coordinator = VoiceDialogueCoordinator()
+    tts = TTSManager()
+
+    # 1. Synthesize speech through TTS
+    wav_bytes = await tts.active_engine.synthesize("System ready for deployment.", rate=1.0)
+    assert len(wav_bytes) > 44
+
+    # 2. Simulate Whisper transcribing the audio
+    res = await stt_engine.transcribe_bytes(wav_bytes, language="en")
+    transcript = res.get("text", "")
+    assert len(transcript) > 0
+
+    # 3. Simulate JARVIS active speech state
+    session_id = tts.new_session()
+    coordinator.on_tts_start(session_id)
+    assert coordinator.is_jarvis_speaking is True
+
+    # 4. Incoming STT matching self-spoken audio must be suppressed
+    filter_res = coordinator.filter_stt_transcript(transcript)
+    assert filter_res["forward_to_brain"] is False
+    assert filter_res["reason"] == "self_echo_suppressed"
+
+    # 5. Spoken barge-in interrupt must be recognized and halt speech
+    barge_res = coordinator.filter_stt_transcript("JARVIS stop talking please")
+    assert barge_res["forward_to_brain"] is False
+    assert barge_res["reason"] == "barge_in"
+    assert coordinator.is_jarvis_speaking is False
+
+    # 6. When JARVIS finishes speaking, normal commands pass through
+    coordinator.on_tts_finish(session_id)
+    normal_res = coordinator.filter_stt_transcript("Open calculator")
+    assert normal_res["forward_to_brain"] is True
+    assert normal_res["reason"] == "normal"
+    assert normal_res["transcript"] == "Open calculator"
