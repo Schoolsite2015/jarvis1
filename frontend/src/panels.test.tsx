@@ -9,6 +9,9 @@ import { SnapshotsPanel } from "./components/SnapshotsPanel";
 import { ResearchPanel } from "./components/ResearchPanel";
 import { AgentExecutionPanel } from "./components/AgentExecutionPanel";
 import { ComputerUsePanel } from "./components/ComputerUsePanel";
+import { RemindersSchedulerPanel } from "./components/RemindersSchedulerPanel";
+import { BriefingPanel } from "./components/BriefingPanel";
+import { StudentDashboardPanel } from "./components/StudentDashboardPanel";
 import App from "./App";
 
 describe("Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite", () => {
@@ -294,5 +297,44 @@ describe("Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite", ()
     const cockpitTab = screen.getByRole("button", { name: /COCKPIT/i });
     fireEvent.click(cockpitTab);
     expect(screen.getByText("COMMAND CONSOLE & STREAM")).toBeInTheDocument();
+
+    // Click SCHEDULER tab
+    const schedulerTab = screen.getByRole("button", { name: /SCHEDULER/i });
+    fireEvent.click(schedulerTab);
+    expect(screen.getByText(/Autonomous Scheduler & Routines/i)).toBeInTheDocument();
+
+    // Click BRIEFING tab
+    const briefingTab = screen.getByRole("button", { name: /BRIEFING/i });
+    fireEvent.click(briefingTab);
+    expect(screen.getByText(/Operational Briefing & Summary/i)).toBeInTheDocument();
+
+    // Click STUDENT LIFE tab
+    const studentTab = screen.getByRole("button", { name: /STUDENT LIFE/i });
+    fireEvent.click(studentTab);
+    expect(screen.getByText(/Student Life & Academic Tracker/i)).toBeInTheDocument();
+  });
+
+  it("renders RemindersSchedulerPanel and interacts with controls", async () => {
+    render(<RemindersSchedulerPanel />);
+    expect(screen.getByText(/Autonomous Scheduler & Routines/i)).toBeInTheDocument();
+    expect(screen.getByText(/Proactive Sweep/i)).toBeInTheDocument();
+    expect(screen.getByText(/New Schedule/i)).toBeInTheDocument();
+  });
+
+  it("renders BriefingPanel with Morning and Evening toggles", async () => {
+    render(<BriefingPanel />);
+    expect(screen.getByText(/Operational Briefing & Summary/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Morning/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Evening/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Generate Now/i })).toBeInTheDocument();
+  });
+
+  it("renders StudentDashboardPanel with Pomodoro timer and assignment tracker", async () => {
+    render(<StudentDashboardPanel />);
+    expect(screen.getByText(/Student Life & Academic Tracker/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Pomodoro Focus Timer/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole("button", { name: /Due This Week/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Export ICS/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Import ICS/i })).toBeInTheDocument();
   });
 });

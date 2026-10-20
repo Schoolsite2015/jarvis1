@@ -33,6 +33,10 @@ class SPAHandler(http.server.SimpleHTTPRequestHandler):
             self.path = "/index.html"
         return super().do_GET()
 
+    def log_message(self, format, *args):
+        # Suppress stderr request logging
+        pass
+
 
 def main():
     root = Path(__file__).resolve().parent.parent
@@ -119,6 +123,9 @@ def main():
 
             # Tab click helper
             tabs = [
+                ("scheduler", "SCHEDULER", "hud_scheduler.png"),
+                ("briefing", "BRIEFING", "hud_briefing.png"),
+                ("student", "STUDENT LIFE", "hud_student_life.png"),
                 ("approvals", "APPROVALS", "hud_approvals.png"),
                 ("agent", "AGENT LOOP", "hud_agent_loop.png"),
                 ("computer_use", "COMPUTER USE", "hud_computer_use.png"),

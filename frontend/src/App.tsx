@@ -5,12 +5,15 @@ import {
   BookOpen,
   Bot,
   Brain,
+  Clock,
   Globe,
+  GraduationCap,
   LayoutDashboard,
   Monitor,
   Settings as SettingsIcon,
   Shield,
   ShieldAlert,
+  Sun,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -34,6 +37,9 @@ import { SnapshotsPanel } from "./components/SnapshotsPanel";
 import { ResearchPanel } from "./components/ResearchPanel";
 import { AgentExecutionPanel } from "./components/AgentExecutionPanel";
 import { ComputerUsePanel } from "./components/ComputerUsePanel";
+import { RemindersSchedulerPanel } from "./components/RemindersSchedulerPanel";
+import { BriefingPanel } from "./components/BriefingPanel";
+import { StudentDashboardPanel } from "./components/StudentDashboardPanel";
 import { api } from "./api/client";
 import {
   AgentExecution,
@@ -48,6 +54,9 @@ import {
 
 type HudTab =
   | "cockpit"
+  | "scheduler"
+  | "briefing"
+  | "student"
   | "approvals"
   | "agent"
   | "computer_use"
@@ -488,6 +497,42 @@ export const App: React.FC = () => {
         </button>
 
         <button
+          onClick={() => setActiveTab("scheduler")}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
+            activeTab === "scheduler"
+              ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_8px_rgba(0,229,255,0.3)] font-bold"
+              : "text-steelMuted hover:text-white"
+          }`}
+        >
+          <Clock className="w-3.5 h-3.5" />
+          <span>SCHEDULER</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab("briefing")}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
+            activeTab === "briefing"
+              ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_8px_rgba(0,229,255,0.3)] font-bold"
+              : "text-steelMuted hover:text-white"
+          }`}
+        >
+          <Sun className="w-3.5 h-3.5" />
+          <span>BRIEFING</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab("student")}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
+            activeTab === "student"
+              ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_8px_rgba(0,229,255,0.3)] font-bold"
+              : "text-steelMuted hover:text-white"
+          }`}
+        >
+          <GraduationCap className="w-3.5 h-3.5" />
+          <span>STUDENT LIFE</span>
+        </button>
+
+        <button
           onClick={() => setActiveTab("approvals")}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer relative ${
             activeTab === "approvals"
@@ -674,6 +719,12 @@ export const App: React.FC = () => {
               </aside>
             </div>
           )}
+
+          {activeTab === "scheduler" && <RemindersSchedulerPanel />}
+
+          {activeTab === "briefing" && <BriefingPanel />}
+
+          {activeTab === "student" && <StudentDashboardPanel />}
 
           {activeTab === "approvals" && (
             <ApprovalQueuePanel

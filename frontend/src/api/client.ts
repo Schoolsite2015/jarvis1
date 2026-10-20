@@ -112,4 +112,67 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ decision, reason }),
     }),
+
+  // Phase 10: Autonomous Scheduler
+  getSchedulerJobs: () => request<any[]>("/scheduler/jobs"),
+  createSchedulerJob: (job: any) =>
+    request<any>("/scheduler/jobs", { method: "POST", body: JSON.stringify(job) }),
+  deleteSchedulerJob: (jobId: string) =>
+    request<any>(`/scheduler/jobs/${jobId}`, { method: "DELETE" }),
+  snoozeSchedulerJob: (jobId: string, durationMinutes: number = 10) =>
+    request<any>(`/scheduler/jobs/${jobId}/snooze`, {
+      method: "POST",
+      body: JSON.stringify({ duration_minutes: durationMinutes }),
+    }),
+  acknowledgeSchedulerJob: (jobId: string) =>
+    request<any>(`/scheduler/jobs/${jobId}/acknowledge`, { method: "POST" }),
+  pauseSchedulerJob: (jobId: string) =>
+    request<any>(`/scheduler/jobs/${jobId}/pause`, { method: "POST" }),
+  resumeSchedulerJob: (jobId: string) =>
+    request<any>(`/scheduler/jobs/${jobId}/resume`, { method: "POST" }),
+
+  // Phase 10: Morning Briefing & Evening Summary
+  getMorningBriefing: () => request<any>("/briefing/morning"),
+  getEveningBriefing: () => request<any>("/briefing/evening"),
+  generateBriefing: (briefingType: "morning" | "evening") =>
+    request<any>("/briefing/generate", {
+      method: "POST",
+      body: JSON.stringify({ briefing_type: briefingType }),
+    }),
+
+  // Phase 10: Student Life & Pomodoro
+  getStudentAssignments: (status?: string, course?: string) => {
+    const params = new URLSearchParams();
+    if (status) params.set("status", status);
+    if (course) params.set("course", course);
+    const qs = params.toString();
+    return request<any[]>(qs ? `/student/assignments?${qs}` : "/student/assignments");
+  },
+  createStudentAssignment: (asgn: any) =>
+    request<any>("/student/assignments", { method: "POST", body: JSON.stringify(asgn) }),
+  updateStudentAssignment: (id: string, update: any) =>
+    request<any>(`/student/assignments/${id}`, { method: "PATCH", body: JSON.stringify(update) }),
+  deleteStudentAssignment: (id: string) =>
+    request<any>(`/student/assignments/${id}`, { method: "DELETE" }),
+  getDueThisWeek: () => request<any[]>("/student/due-this-week"),
+  startStudySession: (course: string, topic: string, targetMinutes: number = 25, mode: string = "pomodoro") =>
+    request<any>("/student/study/start", {
+      method: "POST",
+      body: JSON.stringify({ course, topic, target_minutes: targetMinutes, mode }),
+    }),
+  stopStudySession: (sessionId: string, completed: boolean = true, actualSeconds?: number) =>
+    request<any>("/student/study/stop", {
+      method: "POST",
+      body: JSON.stringify({ session_id: sessionId, completed, actual_seconds: actualSeconds }),
+    }),
+  getTodayStudyStats: () => request<any>("/student/study/today"),
+  importCalendarIcs: (icsContent: string) =>
+    request<any>("/student/calendar/import.ics", {
+      method: "POST",
+      body: JSON.stringify({ ics_content: icsContent }),
+    }),
+
+  // Phase 10: Proactive Suggestions
+  getProactiveSuggestions: () => request<any[]>("/scheduler/proactive/suggestions"),
+  triggerProactiveSweep: () => request<any>("/scheduler/proactive/sweep", { method: "POST" }),
 };

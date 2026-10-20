@@ -210,3 +210,82 @@ export interface AllowlistState {
   domains: string[];
   schemes: string[];
 }
+
+export interface ScheduledJobItem {
+  id: string;
+  name: string;
+  job_type: "reminder" | "timer" | "alarm" | "routine" | "briefing";
+  schedule_type: "once" | "interval" | "cron";
+  schedule_expr: string;
+  timezone: string;
+  payload: {
+    message?: string;
+    tool_name?: string;
+    arguments?: Record<string, any>;
+    channels?: string[];
+    requires_follow_up?: boolean;
+  };
+  state: "active" | "paused" | "completed" | "cancelled" | "missed" | "snoozed";
+  follow_up_state: "none" | "waiting_user_done" | "acknowledged" | "snoozed" | "dismissed";
+  missed_policy: "fire_on_boot" | "mark_missed" | "skip";
+  linked_workflow_id?: string | null;
+  linked_artifact_id?: string | null;
+  last_fired_at?: string | null;
+  next_run_at?: string | null;
+  fire_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BriefingSection {
+  title: string;
+  content: string;
+  source: string;
+  count?: number;
+}
+
+export interface BriefingReport {
+  id: string;
+  type: "morning" | "evening";
+  date: string;
+  markdown: string;
+  sections: Record<string, BriefingSection>;
+  created_at: string;
+}
+
+export interface StudentAssignmentItem {
+  id: string;
+  course: string;
+  title: string;
+  description: string;
+  item_type: "assignment" | "exam" | "project" | "quiz";
+  due_at: string;
+  weight_pct: number;
+  priority: "low" | "medium" | "high";
+  status: "pending" | "submitted" | "graded";
+  grade?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StudySessionItem {
+  id: string;
+  course: string;
+  topic: string;
+  target_duration_minutes: number;
+  actual_duration_seconds: number;
+  mode: string;
+  status: string;
+  started_at: string;
+  ended_at?: string;
+}
+
+export interface ProactiveSuggestionItem {
+  id: string;
+  category: "task" | "academic" | "reminder" | "system";
+  level: "info" | "warning";
+  title: string;
+  message: string;
+  suggested_action: string;
+  created_at: string;
+}
