@@ -26,7 +26,9 @@ def escape_injection_payloads(text: str) -> str:
     if not text:
         return text
     escaped = text.replace("<system>", "&lt;system&gt;").replace("</system>", "&lt;/system&gt;")
-    escaped = escaped.replace("<instructions>", "&lt;instructions&gt;").replace("</instructions>", "&lt;/instructions&gt;")
+    escaped = escaped.replace("<instructions>", "&lt;instructions&gt;").replace(
+        "</instructions>", "&lt;/instructions&gt;"
+    )
     return escaped
 
 
@@ -56,7 +58,9 @@ class TaintTracker:
             return None
         return self._tainted_turns.get(turn_id)
 
-    def mark_turn_tainted(self, source: str, reason: str = "", turn_id: str = "current_turn") -> None:
+    def mark_turn_tainted(
+        self, source: str, reason: str = "", turn_id: str = "current_turn"
+    ) -> None:
         """Convenience method to taint the current active turn."""
         self.mark_tainted(turn_id, source, reason)
 

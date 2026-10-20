@@ -34,9 +34,7 @@ class StrategyTier(StrEnum):
 class ComputerUseStrategy:
     """Orchestrates computer automation across the 4 strategy tiers."""
 
-    def select_strategy(
-        self, intent: str, target: str | None = None
-    ) -> tuple[StrategyTier, str]:
+    def select_strategy(self, intent: str, target: str | None = None) -> tuple[StrategyTier, str]:
         """Determine highest-reliability strategy for the given intent and target.
 
         Priority Order:

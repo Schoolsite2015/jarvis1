@@ -264,7 +264,6 @@ class AgentEvaluationHarness:
             await self.run_scenario_resumable_persistence(),
         ]
 
-
         passed_count = sum(1 for r in results if r["passed"])
         total_count = len(results)
         score_pct = round((passed_count / total_count) * 100, 1)
@@ -275,6 +274,94 @@ class AgentEvaluationHarness:
             "failed": total_count - passed_count,
             "score_percentage": score_pct,
             "scenarios": results,
+        }
+
+    async def run_real_llm_benchmark(
+        self,
+        runs_per_scenario: int = 5,
+        model_name: str | None = None,
+    ) -> dict[str, Any]:
+        """Runs the planner with the real configured Ollama model for N iterations,
+        measuring real LLM plan success rate and how often heuristic fallback was triggered.
+        """
+        from backend.brain.router import ModelRole, model_router
+
+        active_model = model_name or model_router.get_model_for_role(ModelRole.REASONING)
+        logger.info(
+            "Running real-llm evaluation harness with model '%s' (N=%d)...",
+            active_model,
+            runs_per_scenario,
+        )
+
+        scenarios = [
+            (
+                "research_synthesis",
+                "Research recent advances in room-temperature semiconductors and summarize findings",
+                "researcher",
+            ),
+            (
+                "file_organization",
+                "Organize invoice documents in the downloads folder into annual subfolders",
+                "file_organizer",
+            ),
+            (
+                "system_diagnostics",
+                "Check current CPU and memory utilization and report system health",
+                "system",
+            ),
+        ]
+
+        summary_results = []
+        for name, goal, agent_type in scenarios:
+            runs = []
+            for run_idx in range(1, runs_per_scenario + 1):
+                t0 = time.monotonic()
+                try:
+                    plan = await goal_planner.plan(
+                        goal=goal, agent_type=agent_type, model=active_model
+                    )
+                    used_heuristic = "heuristic" in plan.explanation.lower()
+                    valid_plan = len(plan.steps) > 0 and plan.agent_type == agent_type
+                    duration_ms = round((time.monotonic() - t0) * 1000, 2)
+                    runs.append(
+                        {
+                            "run": run_idx,
+                            "valid": valid_plan,
+                            "used_heuristic_fallback": used_heuristic,
+                            "step_count": len(plan.steps),
+                            "duration_ms": duration_ms,
+                            "explanation": plan.explanation,
+                        }
+                    )
+                except Exception as exc:
+                    runs.append(
+                        {
+                            "run": run_idx,
+                            "valid": False,
+                            "used_heuristic_fallback": False,
+                            "error": str(exc),
+                            "duration_ms": round((time.monotonic() - t0) * 1000, 2),
+                        }
+                    )
+
+            valid_count = sum(1 for r in runs if r.get("valid"))
+            heuristic_count = sum(1 for r in runs if r.get("used_heuristic_fallback"))
+            summary_results.append(
+                {
+                    "scenario": name,
+                    "goal": goal,
+                    "runs": runs,
+                    "success_rate_pct": round((valid_count / runs_per_scenario) * 100, 1),
+                    "heuristic_fallback_pct": round((heuristic_count / runs_per_scenario) * 100, 1),
+                }
+            )
+
+        return {
+            "mode": "real_llm",
+            "model": active_model,
+            "runs_per_scenario": runs_per_scenario,
+            "scenarios": summary_results,
+            "timestamp": time.time(),
         }
 
 

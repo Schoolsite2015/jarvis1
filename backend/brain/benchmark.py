@@ -26,6 +26,7 @@ class BenchmarkResult:
         self.total_duration_sec: float = 0.0
         self.ram_before_gb: float = 0.0
         self.ram_peak_gb: float = 0.0
+        self.host_system_ram_gb: float = 0.0
         self.quality_score: int = 0  # 0 to 3
         self.quality_details: dict[str, Any] = {}
         self.recommendation: str = ""
@@ -38,8 +39,10 @@ class BenchmarkResult:
             "tokens_per_sec": round(self.tokens_per_sec, 2),
             "total_tokens": self.total_tokens,
             "total_duration_sec": round(self.total_duration_sec, 2),
-            "ram_before_gb": round(self.ram_before_gb, 2),
-            "ram_peak_gb": round(self.ram_peak_gb, 2),
+            "ollama_process_rss_gb": round(self.ram_peak_gb, 3),
+            "ollama_process_rss_mb": round(self.ram_peak_gb * 1024, 1),
+            "host_system_ram_used_gb": round(self.host_system_ram_gb, 2),
+            "ram_peak_gb": round(self.ram_peak_gb, 3),
             "quality_score": f"{self.quality_score}/3",
             "quality_details": self.quality_details,
             "recommendation": self.recommendation,
@@ -53,11 +56,25 @@ class HardwareBenchmark:
     def __init__(self, provider: OllamaProvider | None = None) -> None:
         self.provider = provider or OllamaProvider()
 
+    def _get_ollama_process_rss_gb(self) -> float:
+        """Sum RSS (Resident Set Size) memory in GB across all active Ollama processes."""
+        total_rss = 0
+        for proc in psutil.process_iter(["name", "memory_info"]):
+            try:
+                name = (proc.info.get("name") or "").lower()
+                if "ollama" in name:
+                    mem_info = proc.info.get("memory_info")
+                    if mem_info:
+                        total_rss += mem_info.rss
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+        return round(total_rss / (1024**3), 3)
+
     async def run_benchmark(self, model_name: str) -> BenchmarkResult:
         """Execute complete benchmark for a model."""
         res = BenchmarkResult(model_name)
-        mem_start = psutil.virtual_memory()
-        res.ram_before_gb = mem_start.used / (1024**3)
+        res.ram_before_gb = self._get_ollama_process_rss_gb()
+        res.host_system_ram_gb = psutil.virtual_memory().used / (1024**3)
 
         logger.info("Starting hardware benchmark for model: %s", model_name)
 
@@ -77,9 +94,9 @@ class HardwareBenchmark:
                 raise RuntimeError(f"Failed to load model {model_name}: {load_resp.text}")
             res.load_time_sec = time.perf_counter() - t0
 
-        # Peak RAM measurement after load
-        mem_peak = psutil.virtual_memory()
-        res.ram_peak_gb = mem_peak.used / (1024**3)
+        # Peak Ollama process RSS measurement after model load into memory
+        res.ram_peak_gb = self._get_ollama_process_rss_gb()
+        res.host_system_ram_gb = psutil.virtual_memory().used / (1024**3)
 
         # 2. Latency & TTFT Probe
         probe_prompt = "Explain in four clear sentences what an operating system kernel does."
@@ -192,7 +209,7 @@ class HardwareBenchmark:
                     },
                 )
                 if res.status_code == 200:
-                    return res.json().get("message", {}).get("content", "").strip()
+                    return str(res.json().get("message", {}).get("content", "")).strip()
         except Exception as err:
             logger.warning("Simple query error during benchmark: %s", err)
         return ""

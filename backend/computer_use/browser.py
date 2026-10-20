@@ -120,9 +120,7 @@ class BrowserController:
 
             # 3. Credit card / payment detection
             html_sample = (await page.content())[:20000].lower()
-            if re.search(
-                r'name=["\'](cvv|cardnumber|cc_number|cvc|exp_date)["\']', html_sample
-            ):
+            if re.search(r'name=["\'](cvv|cardnumber|cc_number|cvc|exp_date)["\']', html_sample):
                 return True, "Payment / credit card form detected."
 
             # 4. 2FA / OTP keywords in forms
@@ -169,8 +167,7 @@ class BrowserController:
                 "reason": reason,
                 "url": url,
                 "message": (
-                    f"Authentication/sensitive element detected: {reason} "
-                    "Handing control to user."
+                    f"Authentication/sensitive element detected: {reason} Handing control to user."
                 ),
             }
 

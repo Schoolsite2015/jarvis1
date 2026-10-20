@@ -1,0 +1,231 @@
+﻿=========================================
+         RUNNING JARVIS TEST SUITE       
+=========================================
+Interpreter Path : C:\Users\pc\OneDrive\Documents\Desktop\jarvis\.venv\Scripts\python.exe
+Python Version   : 3.11.9
+
+Installed Package Manifest:
+
+detect-secrets         1.5.0
+fastapi                0.148.0
+httpx                  0.28.1
+httpx2                 2.14.0
+mypy                   2.4.0
+mypy_extensions        1.1.0
+playwright             1.64.0
+pydantic               2.14.1
+pydantic_core          2.50.1
+pydantic-settings      2.16.0
+pytest                 9.1.1
+pytest-asyncio         1.4.0
+pywinauto              0.6.9
+ruff                   0.17.1
+uvicorn                0.54.0
+
+[1/6] Running detect-secrets security gate...
+[PASS] detect-secrets baseline clean.
+
+[2/6] Checking Python linting with Ruff...
+All checks passed!
+[PASS] Ruff linter passed.
+
+[3/6] Checking Python types with Mypy...
+Success: no issues found in 87 source files
+[PASS] Mypy type checker passed.
+
+[4/6] Running Pytest suite...
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.1.1, pluggy-1.7.0 -- C:\Users\pc\OneDrive\Documents\Desktop\jarvis\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\backend
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.5, asyncio-1.4.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 143 items
+
+backend\tests\test_agent.py::test_subagent_boundary_enforcement PASSED   [  0%]
+backend\tests\test_agent.py::test_step_verifier_folder_and_file_operations PASSED [  1%]
+backend\tests\test_agent.py::test_goal_planner_routing PASSED            [  2%]
+backend\tests\test_agent.py::test_goal_planner_heuristic_plan PASSED     [  2%]
+backend\tests\test_agent.py::test_goal_planner_llm_json_parsing PASSED   [  3%]
+backend\tests\test_agent.py::test_agent_loop_execution_success PASSED    [  4%]
+backend\tests\test_agent.py::test_agent_loop_verification_failure_handling PASSED [  4%]
+backend\tests\test_agent.py::test_agent_loop_circuit_breaker PASSED      [  5%]
+backend\tests\test_agent.py::test_agent_loop_pause_and_resume PASSED     [  6%]
+backend\tests\test_agent.py::test_agent_loop_kill_switch_halt PASSED     [  6%]
+backend\tests\test_agent.py::test_evaluation_harness_scenarios PASSED    [  7%]
+backend\tests\test_agent.py::test_api_agent_endpoints PASSED             [  8%]
+backend\tests\test_auth.py::test_unauthenticated_request_rejected_on_all_routes PASSED [  9%]
+backend\tests\test_auth.py::test_health_check_unauthenticated PASSED     [  9%]
+backend\tests\test_auth.py::test_status_endpoint_requires_auth PASSED    [ 10%]
+backend\tests\test_auth.py::test_wrong_token_returns_401 PASSED          [ 11%]
+backend\tests\test_auth.py::test_bad_origin_returns_403 PASSED           [ 11%]
+backend\tests\test_auth.py::test_bad_host_returns_400 PASSED             [ 12%]
+backend\tests\test_auth.py::test_text_plain_post_rejected_with_415 PASSED [ 13%]
+backend\tests\test_auth.py::test_rate_limiter PASSED                     [ 13%]
+backend\tests\test_auth.py::test_token_strength_validation PASSED        [ 14%]
+backend\tests\test_auth.py::test_websocket_auth_rejection PASSED         [ 15%]
+backend\tests\test_brain.py::test_context_builder_system_prompt_loading PASSED [ 16%]
+backend\tests\test_brain.py::test_context_builder_untrusted_input_sanitization PASSED [ 16%]
+backend\tests\test_brain.py::test_context_builder_chat_messages_assembly PASSED [ 17%]
+backend\tests\test_brain.py::test_model_router_auto_assignment PASSED    [ 18%]
+backend\tests\test_brain.py::test_model_router_manual_override PASSED    [ 18%]
+backend\tests\test_brain.py::test_ollama_provider_list_models_mocked PASSED [ 19%]
+backend\tests\test_brain.py::test_ollama_provider_offline_handling PASSED [ 20%]
+backend\tests\test_brain.py::test_real_ollama_integration PASSED         [ 20%]
+backend\tests\test_computer_use.py::test_strategy_selection_hierarchy PASSED [ 21%]
+backend\tests\test_computer_use.py::test_screen_capturer_full_screen PASSED [ 22%]
+backend\tests\test_computer_use.py::test_screen_capturer_retention_pruning PASSED [ 23%]
+backend\tests\test_computer_use.py::test_overlay_manager_lifecycle PASSED [ 23%]
+backend\tests\test_computer_use.py::test_overlay_user_intervention_detection PASSED [ 24%]
+backend\tests\test_computer_use.py::test_overlay_emergency_stop PASSED   [ 25%]
+backend\tests\test_computer_use.py::test_browser_domain_allowlist PASSED [ 25%]
+backend\tests\test_computer_use.py::test_browser_sensitive_auth_handoff_detection PASSED [ 26%]
+backend\tests\test_computer_use.py::test_uia_controller_window_listing PASSED [ 27%]
+backend\tests\test_computer_use.py::test_direct_input_safety_checks PASSED [ 27%]
+backend\tests\test_computer_use.py::test_strategy_action_execution_with_audit_screenshots PASSED [ 28%]
+backend\tests\test_computer_use.py::test_computer_use_tools_in_registry PASSED [ 29%]
+backend\tests\test_computer_use.py::test_api_computer_use_endpoints PASSED [ 30%]
+backend\tests\test_computer_use.py::test_evaluation_harness_computer_use PASSED [ 30%]
+backend\tests\test_config.py::test_server_settings_loopback_enforcement PASSED [ 31%]
+backend\tests\test_config.py::test_settings_layered_loading PASSED       [ 32%]
+backend\tests\test_confirmation.py::test_request_and_approve_flow PASSED [ 32%]
+backend\tests\test_confirmation.py::test_denied_flow PASSED              [ 33%]
+backend\tests\test_confirmation.py::test_argument_tampering_defense PASSED [ 34%]
+backend\tests\test_confirmation.py::test_approval_ttl_expiration PASSED  [ 34%]
+backend\tests\test_confirmation.py::test_turbo_mode_cannot_bypass_t3_or_t4 PASSED [ 35%]
+backend\tests\test_events.py::test_event_bus_publish_subscribe PASSED    [ 36%]
+backend\tests\test_files.py::test_search_files_tool PASSED               [ 37%]
+backend\tests\test_files.py::test_read_document_txt_md_csv PASSED        [ 37%]
+backend\tests\test_files.py::test_read_document_office_formats PASSED    [ 38%]
+backend\tests\test_files.py::test_read_document_truncation_and_sensitive_refusal PASSED [ 39%]
+backend\tests\test_files.py::test_create_folder_and_traversal_rejection PASSED [ 39%]
+backend\tests\test_files.py::test_copy_and_move_file_with_snapshots PASSED [ 40%]
+backend\tests\test_files.py::test_safe_delete_and_snapshot_restore PASSED [ 41%]
+backend\tests\test_files.py::test_safe_delete_sensitive_file_rejected PASSED [ 41%]
+backend\tests\test_files.py::test_duplicate_finder_tool PASSED           [ 42%]
+backend\tests\test_files.py::test_bulk_rename_dry_run_and_execution PASSED [ 43%]
+backend\tests\test_files.py::test_generate_document_all_types PASSED     [ 44%]
+backend\tests\test_files.py::test_perform_ocr_honest_unavailable_handling PASSED [ 44%]
+backend\tests\test_files.py::test_screenshot_tool PASSED                 [ 45%]
+backend\tests\test_files.py::test_knowledge_indexer_indexing_and_fts_search PASSED [ 46%]
+backend\tests\test_files.py::test_knowledge_indexer_pause_and_resume PASSED [ 46%]
+backend\tests\test_files.py::test_api_knowledge_and_snapshot_endpoints PASSED [ 47%]
+backend\tests\test_health.py::test_health_endpoint PASSED                [ 48%]
+backend\tests\test_health.py::test_status_endpoint PASSED                [ 48%]
+backend\tests\test_injection_e2e.py::test_neutralize_tool_call_syntax PASSED [ 49%]
+backend\tests\test_injection_e2e.py::test_neutralize_xml_system_tags PASSED [ 50%]
+backend\tests\test_injection_e2e.py::test_taint_tracker_lifecycle PASSED [ 51%]
+backend\tests\test_injection_e2e.py::test_tainted_turn_forces_approval_on_t1_tool PASSED [ 51%]
+backend\tests\test_permissions.py::test_t0_always_auto_allowed PASSED    [ 52%]
+backend\tests\test_permissions.py::test_t1_balanced_vs_ask_everything PASSED [ 53%]
+backend\tests\test_permissions.py::test_t2_confirmation_and_turbo_bypass PASSED [ 53%]
+backend\tests\test_permissions.py::test_t3_and_t4_never_bypassed_by_turbo PASSED [ 54%]
+backend\tests\test_permissions.py::test_forbidden_never_allowed PASSED   [ 55%]
+backend\tests\test_permissions.py::test_kill_switch_halts_all PASSED     [ 55%]
+backend\tests\test_research.py::test_duckduckgo_search_provider_mocked PASSED [ 56%]
+backend\tests\test_research.py::test_search_router_fallback PASSED       [ 57%]
+backend\tests\test_research.py::test_ssrf_protection_blocks_internal_and_loopback_ips PASSED [ 58%]
+backend\tests\test_research.py::test_web_fetcher_extracts_clean_text PASSED [ 58%]
+backend\tests\test_research.py::test_web_fetcher_paywall_and_robots_txt_handling PASSED [ 59%]
+backend\tests\test_research.py::test_prompt_injection_detection_and_wrapping PASSED [ 60%]
+backend\tests\test_research.py::test_page_summarizer_with_injection_warning PASSED [ 60%]
+backend\tests\test_research.py::test_quick_answer_with_citations PASSED  [ 61%]
+backend\tests\test_research.py::test_deep_research_report_generation PASSED [ 62%]
+backend\tests\test_research.py::test_youtube_transcript_summarizer_success PASSED [ 62%]
+backend\tests\test_research.py::test_youtube_transcript_unavailable_handling PASSED [ 63%]
+backend\tests\test_research.py::test_page_monitor_lifecycle PASSED       [ 64%]
+backend\tests\test_research.py::test_phase7_tool_suite_execution PASSED  [ 65%]
+backend\tests\test_research.py::test_api_research_and_monitors_endpoints PASSED [ 65%]
+backend\tests\test_ssrf_hardened.py::test_private_and_reserved_ips_blocked PASSED [ 66%]
+backend\tests\test_ssrf_hardened.py::test_validate_url_rejections PASSED [ 67%]
+backend\tests\test_ssrf_hardened.py::test_valid_public_urls_accepted PASSED [ 67%]
+backend\tests\test_ssrf_hardened.py::test_fetch_ssrf_attempt_blocks_cleanly PASSED [ 68%]
+backend\tests\test_storage.py::test_database_wal_mode_and_pragmas PASSED [ 69%]
+backend\tests\test_storage.py::test_migration_runner PASSED              [ 69%]
+backend\tests\test_storage.py::test_database_backup PASSED               [ 70%]
+backend\tests\test_storage.py::test_memory_creation_and_fts5_search PASSED [ 71%]
+backend\tests\test_storage.py::test_sensitive_data_refusal PASSED        [ 72%]
+backend\tests\test_storage.py::test_memory_forget_everything PASSED      [ 72%]
+backend\tests\test_storage.py::test_task_manager_lifecycle PASSED        [ 73%]
+backend\tests\test_storage.py::test_conversation_manager_and_export PASSED [ 74%]
+backend\tests\test_storage.py::test_audit_manager_append_only PASSED     [ 74%]
+backend\tests\test_storage.py::test_settings_store PASSED                [ 75%]
+backend\tests\test_tools.py::test_allowlist_executable_resolution PASSED [ 76%]
+backend\tests\test_tools.py::test_allowlist_path_traversal_rejection PASSED [ 76%]
+backend\tests\test_tools.py::test_allowlist_url_validation PASSED        [ 77%]
+backend\tests\test_tools.py::test_current_time_tool PASSED               [ 78%]
+backend\tests\test_tools.py::test_system_info_tool PASSED                [ 79%]
+backend\tests\test_tools.py::test_list_processes_tool PASSED             [ 79%]
+backend\tests\test_tools.py::test_get_capabilities_tool PASSED           [ 80%]
+backend\tests\test_tools.py::test_weather_tool_offline_resilience PASSED [ 81%]
+backend\tests\test_tools.py::test_tasks_tools_integration PASSED         [ 81%]
+backend\tests\test_tools.py::test_system_volume_tool_get PASSED          [ 82%]
+backend\tests\test_tools.py::test_clipboard_tool_read_write PASSED       [ 83%]
+backend\tests\test_tools.py::test_tool_executor_json_repair_variants PASSED [ 83%]
+backend\tests\test_tools.py::test_executor_permission_kill_switch_halt PASSED [ 84%]
+backend\tests\test_tools.py::test_executor_ask_everything_mode_gating PASSED [ 85%]
+backend\tests\test_tools.py::test_executor_unknown_tool_and_missing_params PASSED [ 86%]
+backend\tests\test_tools.py::test_executor_audit_log_persisted PASSED    [ 86%]
+backend\tests\test_tools.py::test_api_tools_list_endpoint PASSED         [ 87%]
+backend\tests\test_tools.py::test_api_tools_capabilities_endpoint PASSED [ 88%]
+backend\tests\test_tools.py::test_api_tools_execute_endpoint PASSED      [ 88%]
+backend\tests\test_voice.py::test_audio_device_manager PASSED            [ 89%]
+backend\tests\test_voice.py::test_tts_voices_listing PASSED              [ 90%]
+backend\tests\test_voice.py::test_tts_synthesis PASSED                   [ 90%]
+backend\tests\test_voice.py::test_tts_sentence_splitting PASSED          [ 91%]
+backend\tests\test_voice.py::test_tts_session_invalidation PASSED        [ 92%]
+backend\tests\test_voice.py::test_stt_transcription_and_latency PASSED   [ 93%]
+backend\tests\test_voice.py::test_wake_word_detector_opt_in PASSED       [ 93%]
+backend\tests\test_voice.py::test_wake_word_zero_network PASSED          [ 94%]
+backend\tests\test_voice.py::test_voice_dialogue_coordinator PASSED      [ 95%]
+backend\tests\test_voice.py::test_voice_rest_api PASSED                  [ 95%]
+backend\tests\test_websocket.py::test_websocket_unauthorized_rejected PASSED [ 96%]
+backend\tests\test_websocket.py::test_websocket_authenticated_ack PASSED [ 97%]
+backend\tests\test_websocket.py::test_websocket_ping_pong PASSED         [ 97%]
+backend\tests\test_websocket.py::test_websocket_kill_switch_toggle PASSED [ 98%]
+backend\tests\test_websocket.py::test_websocket_state_transition_and_chat PASSED [ 99%]
+backend\tests\test_wipe.py::test_true_wipe_purges_marker_bytes PASSED    [100%]
+
+============================ 143 passed in 46.02s =============================
+[PASS] Pytest suite passed.
+
+[5/6] Checking Frontend TypeScript types & production build...
+powershell : npm notice run jarvis-hud@0.1.0 build
+At line:1 char:1
++ powershell -ExecutionPolicy Bypass -File scripts\test.ps1 *>&1 | Tee- ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice run jarvis-hud@0.1.0 build:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice run tsc -b && vite build
+[36mvite v6.4.4 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 2106 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                 [39m[1m[2m  0.87 kB[22m[1m[22m[2m │ gzip:   0.53 kB[22m
+[2mdist/[22m[35massets/index-DcCIbChn.css  [39m[1m[2m 30.04 kB[22m[1m[22m[2m │ gzip:   6.25 kB[22m
+[2mdist/[22m[36massets/index-C5-aFWPV.js   [39m[1m[2m363.22 kB[22m[1m[22m[2m │ gzip: 108.30 kB[22m
+[32m✓ built in 4.32s[39m
+[PASS] Frontend TypeScript build passed.
+
+[6/6] Running Frontend Vitest suite...
+npm notice run jarvis-hud@0.1.0 test
+npm notice run vitest run --run
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mC:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend[39m
+
+ [32m✓[39m src/network-isolation.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/App.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 505[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m9 passed[39m[22m[90m (9)[39m
+[2m   Start at [22m 05:32:24
+[2m   Duration [22m 3.33s[2m (transform 240ms, setup 387ms, collect 786ms, tests 508ms, environment 1.90s, prepare 1.05s)[22m
+
+[PASS] Frontend Vitest suite passed.
+
+=========================================
+  ALL JARVIS TEST SUITES PASSED CLEANLY   
+=========================================

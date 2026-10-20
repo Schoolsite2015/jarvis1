@@ -7,6 +7,7 @@ Layering precedence (lowest to highest):
 """
 
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
@@ -32,7 +33,6 @@ class ServerSettings(BaseModel):
         return v
 
 
-import os
 
 def get_default_data_dir() -> Path:
     """Return default runtime data directory outside cloud-synced folders."""
@@ -66,9 +66,15 @@ class ScreenshotSettings(BaseModel):
     """Screenshot audit and privacy settings."""
 
     enabled: bool = Field(default=True, description="Enable before/after UI action screenshots")
-    retention_days: int = Field(default=3, ge=1, le=30, description="Audit screenshot retention in days")
-    max_files: int = Field(default=50, ge=5, le=500, description="Maximum stored audit screenshot count")
-    skip_sensitive: bool = Field(default=True, description="Skip capture when sensitive input detected")
+    retention_days: int = Field(
+        default=3, ge=1, le=30, description="Audit screenshot retention in days"
+    )
+    max_files: int = Field(
+        default=50, ge=5, le=500, description="Maximum stored audit screenshot count"
+    )
+    skip_sensitive: bool = Field(
+        default=True, description="Skip capture when sensitive input detected"
+    )
 
 
 class SecuritySettings(BaseModel):

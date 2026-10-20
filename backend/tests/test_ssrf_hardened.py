@@ -1,10 +1,10 @@
 """Tests for SSRF-hardened Web Fetcher."""
 
 import ipaddress
+
 import pytest
 
 from backend.research.fetcher import (
-    BLOCKED_NETWORKS,
     SSRFSecurityError,
     is_blocked_ip,
     validate_url,
@@ -24,11 +24,11 @@ def test_private_and_reserved_ips_blocked():
         "192.168.0.1",
         "192.168.1.254",
         "169.254.169.254",  # AWS/Cloud metadata
-        "100.64.0.1",       # CGNAT
+        "100.64.0.1",  # CGNAT
         "0.0.0.0",
-        "::1",              # IPv6 loopback
-        "fe80::1",          # IPv6 link-local
-        "fc00::1",          # IPv6 unique local
+        "::1",  # IPv6 loopback
+        "fe80::1",  # IPv6 link-local
+        "fc00::1",  # IPv6 unique local
     ]
     for ip in prohibited_ips:
         parsed = ipaddress.ip_address(ip)
@@ -79,7 +79,10 @@ def test_valid_public_urls_accepted(monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", mock_getaddrinfo)
     assert validate_url("https://www.python.org") == "https://www.python.org"
     assert validate_url("http://example.com/page") == "http://example.com/page"
-    assert validate_url("https://en.wikipedia.org/wiki/Main_Page") == "https://en.wikipedia.org/wiki/Main_Page"
+    assert (
+        validate_url("https://en.wikipedia.org/wiki/Main_Page")
+        == "https://en.wikipedia.org/wiki/Main_Page"
+    )
 
 
 @pytest.mark.asyncio

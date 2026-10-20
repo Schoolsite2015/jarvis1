@@ -81,7 +81,9 @@ class ScopedTrustGrant(BaseModel):
 class ConfirmationBroker:
     """Single-use, hash-bound, expiring approval broker across all entry points."""
 
-    def __init__(self, default_timeout_sec: float = 120.0, default_ttl: float | None = None) -> None:
+    def __init__(
+        self, default_timeout_sec: float = 120.0, default_ttl: float | None = None
+    ) -> None:
         self.default_timeout_sec = default_ttl if default_ttl is not None else default_timeout_sec
         self._approvals: dict[str, PendingApproval] = {}
         self._events: dict[str, asyncio.Event] = {}
@@ -111,7 +113,9 @@ class ConfirmationBroker:
             timeout_seconds=timeout_seconds,
         )
 
-    def decide(self, approval_id: str, approved: bool, decided_by: str = "user") -> PendingApproval | None:
+    def decide(
+        self, approval_id: str, approved: bool, decided_by: str = "user"
+    ) -> PendingApproval | None:
         """Alias to resolve decision with boolean approved."""
         try:
             return self.resolve_decision(
@@ -122,7 +126,9 @@ class ConfirmationBroker:
         except Exception:
             return None
 
-    def has_valid_approval(self, approval_id: str, tool_name: str, arguments: dict[str, Any]) -> bool:
+    def has_valid_approval(
+        self, approval_id: str, tool_name: str, arguments: dict[str, Any]
+    ) -> bool:
         """Check if an approval is currently valid and unconsumed for the specific tool and arguments."""
         approval = self.get_approval(approval_id)
         if not approval or approval.status != ApprovalStatus.APPROVED:
@@ -171,10 +177,12 @@ class ConfirmationBroker:
         self._trust_grants = [g for g in self._trust_grants if g.expires_at > now]
         path = str(arguments.get("path") or arguments.get("target_path") or "").lower()
         for grant in self._trust_grants:
-            if tier <= grant.max_tier:
-                if not grant.allowed_tools or tool_name in grant.allowed_tools:
-                    if not grant.allowed_paths or any(path.startswith(p) for p in grant.allowed_paths):
-                        return True
+            if (
+                tier <= grant.max_tier
+                and (not grant.allowed_tools or tool_name in grant.allowed_tools)
+                and (not grant.allowed_paths or any(path.startswith(p) for p in grant.allowed_paths))
+            ):
+                return True
         return False
 
     def create_request(
@@ -182,7 +190,7 @@ class ConfirmationBroker:
         tool_name: str,
         arguments: dict[str, Any],
         tier: PermissionTier,
-        human_readable_preview: str,
+        human_readable_preview: str | dict[str, Any],
         trace_id: str = "",
         timeout_seconds: float | None = None,
     ) -> PendingApproval:
@@ -192,7 +200,11 @@ class ConfirmationBroker:
         expires = datetime.fromtimestamp(now.timestamp() + timeout, tz=UTC)
 
         args_hash = compute_args_hash(arguments)
-        preview_text = json.dumps(human_readable_preview) if isinstance(human_readable_preview, dict) else str(human_readable_preview)
+        preview_text = (
+            json.dumps(human_readable_preview)
+            if isinstance(human_readable_preview, dict)
+            else str(human_readable_preview)
+        )
         approval = PendingApproval(
             tool_name=tool_name,
             arguments=arguments,
@@ -255,8 +267,14 @@ class ConfirmationBroker:
         if approval.status == ApprovalStatus.EXPIRED:
             raise ValueError(f"Approval request '{approval_id}' has already expired.")
 
-        if approval.status in (ApprovalStatus.APPROVED, ApprovalStatus.DENIED, ApprovalStatus.CONSUMED):
-            raise ValueError(f"Approval request '{approval_id}' is already finalized ({approval.status.value}).")
+        if approval.status in (
+            ApprovalStatus.APPROVED,
+            ApprovalStatus.DENIED,
+            ApprovalStatus.CONSUMED,
+        ):
+            raise ValueError(
+                f"Approval request '{approval_id}' is already finalized ({approval.status.value})."
+            )
 
         now_iso = datetime.now(UTC).isoformat()
         approval.decided_at = now_iso
@@ -264,10 +282,14 @@ class ConfirmationBroker:
 
         if decision == "approve":
             approval.status = ApprovalStatus.APPROVED
-            logger.info("Approval [%s] APPROVED by user for tool '%s'", approval_id, approval.tool_name)
+            logger.info(
+                "Approval [%s] APPROVED by user for tool '%s'", approval_id, approval.tool_name
+            )
         else:
             approval.status = ApprovalStatus.DENIED
-            logger.warning("Approval [%s] DENIED by user for tool '%s'", approval_id, approval.tool_name)
+            logger.warning(
+                "Approval [%s] DENIED by user for tool '%s'", approval_id, approval.tool_name
+            )
 
         event = self._events.get(approval_id)
         if event:
@@ -304,14 +326,16 @@ class ConfirmationBroker:
         approval_id: str,
         tool_name: str,
         arguments: dict[str, Any],
-    ) -> None:
+    ) -> bool:
         """Validate single-use approval, bind to args_hash, and mark consumed.
 
         Raises PermissionError if invalid, expired, mismatched, or replayed.
         """
         approval = self.get_approval(approval_id)
         if not approval:
-            raise PermissionError(f"Security violation: Approval ID '{approval_id}' does not exist.")
+            raise PermissionError(
+                f"Security violation: Approval ID '{approval_id}' does not exist."
+            )
 
         if approval.status == ApprovalStatus.CONSUMED:
             raise PermissionError(
@@ -319,7 +343,9 @@ class ConfirmationBroker:
             )
 
         if approval.status == ApprovalStatus.DENIED:
-            raise PermissionError(f"Security violation: Approval ID '{approval_id}' was DENIED by the user.")
+            raise PermissionError(
+                f"Security violation: Approval ID '{approval_id}' was DENIED by the user."
+            )
 
         if approval.status == ApprovalStatus.EXPIRED:
             raise PermissionError(f"Security violation: Approval ID '{approval_id}' has expired.")
@@ -345,7 +371,11 @@ class ConfirmationBroker:
 
         # Single-use consumption
         approval.status = ApprovalStatus.CONSUMED
-        logger.info("Approval [%s] successfully consumed for tool '%s'. Replay is now blocked.", approval_id, tool_name)
+        logger.info(
+            "Approval [%s] successfully consumed for tool '%s'. Replay is now blocked.",
+            approval_id,
+            tool_name,
+        )
         return True
 
     # Scoped Trust Grants (T2 only)
@@ -362,7 +392,12 @@ class ConfirmationBroker:
             expires_at=time.time() + duration_seconds,
         )
         self._trust_grants.append(grant)
-        logger.info("Granted temporary %s trust grant for '%s' (valid for %ds)", scope_type, target, duration_seconds)
+        logger.info(
+            "Granted temporary %s trust grant for '%s' (valid for %ds)",
+            scope_type,
+            target,
+            duration_seconds,
+        )
         return grant
 
     def check_scoped_trust(
@@ -400,7 +435,11 @@ class ConfirmationBroker:
 
         for grant in self._trust_grants:
             norm_grant_target = grant.target.lower().replace("\\", "/")
-            if grant.scope_type == "folder" and target_path and target_path.startswith(norm_grant_target):
+            if (
+                grant.scope_type == "folder"
+                and target_path
+                and target_path.startswith(norm_grant_target)
+            ):
                 return True
             if grant.scope_type == "app" and target_app and norm_grant_target in target_app:
                 return True

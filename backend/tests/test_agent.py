@@ -418,4 +418,3 @@ def test_api_agent_endpoints(temp_workspace: Path) -> None:
     res_scenarios = client.post("/agent/scenarios/run", headers=auth_headers, json={})
     assert res_scenarios.status_code == 200
     assert res_scenarios.json()["passed"] == 6
-

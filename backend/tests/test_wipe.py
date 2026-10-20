@@ -1,7 +1,8 @@
 """Tests for True Wipe functionality ensuring complete data purging and vacuum."""
 
-import pytest
 from pathlib import Path
+
+import pytest
 
 from backend.storage.database import db
 from backend.storage.memories import memory_manager
@@ -44,5 +45,9 @@ async def test_true_wipe_purges_marker_bytes(tmp_path):
     post_db_bytes = db_file.read_bytes() if db_file.exists() else b""
     post_wal_bytes = wal_file.read_bytes() if wal_file.exists() else b""
 
-    assert marker_bytes not in post_db_bytes, "Marker string still detected in jarvis.db binary after wipe!"
-    assert marker_bytes not in post_wal_bytes, "Marker string still detected in WAL binary after wipe!"
+    assert marker_bytes not in post_db_bytes, (
+        "Marker string still detected in jarvis.db binary after wipe!"
+    )
+    assert marker_bytes not in post_wal_bytes, (
+        "Marker string still detected in WAL binary after wipe!"
+    )

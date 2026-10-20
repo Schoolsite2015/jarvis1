@@ -4,6 +4,7 @@ Provides full-screen and window captures, UI element bounding-box discovery, and
 before/after action snapshots with local retention cleanup.
 """
 
+import contextlib
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -52,7 +53,10 @@ class ScreenCapturer:
                 title = active_win.window_text().lower()
                 for kw in SENSITIVE_WINDOW_KEYWORDS:
                     if kw in title:
-                        logger.warning("Sensitive window detected ('%s'); screenshot skipped for privacy.", title)
+                        logger.warning(
+                            "Sensitive window detected ('%s'); screenshot skipped for privacy.",
+                            title,
+                        )
                         return True
         except Exception:
             pass
@@ -121,16 +125,12 @@ class ScreenCapturer:
         logger.debug("Captured screen: %s (%dx%d)", target_path, width, height)
 
         # Apply periodic retention cleanup
-        try:
+        with contextlib.suppress(Exception):
             self.cleanup_retention()
-        except Exception:
-            pass
 
         return (target_path, width, height)
 
-    def capture_window(
-        self, window_title: str | None = None
-    ) -> tuple[Path | None, dict[str, Any]]:
+    def capture_window(self, window_title: str | None = None) -> tuple[Path | None, dict[str, Any]]:
         """Capture specific window bounds if possible, falling back to full screen."""
         rect_info: dict[str, Any] = {}
         try:
@@ -174,8 +174,7 @@ class ScreenCapturer:
                             "RGB", (max(10, r.width()), max(10, r.height())), color=(15, 23, 42)
                         )
                     out_path = (
-                        self.storage_dir
-                        / f"win_{int(time.time())}_{uuid.uuid4().hex[:6]}.png"
+                        self.storage_dir / f"win_{int(time.time())}_{uuid.uuid4().hex[:6]}.png"
                     )
                     screenshot.save(out_path, format="PNG")
                     return (out_path, rect_info)

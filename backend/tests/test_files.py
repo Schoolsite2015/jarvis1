@@ -518,7 +518,9 @@ def test_api_knowledge_and_snapshot_endpoints(temp_workspace: Path) -> None:
     assert res_resume.json()["status"] == "resumed"
 
     # 3. POST /knowledge/search
-    res_search = client.post("/knowledge/search", headers=auth_headers, json={"query": "Stark", "limit": 3})
+    res_search = client.post(
+        "/knowledge/search", headers=auth_headers, json={"query": "Stark", "limit": 3}
+    )
     assert res_search.status_code == 200
     assert isinstance(res_search.json(), list)
 
@@ -526,4 +528,3 @@ def test_api_knowledge_and_snapshot_endpoints(temp_workspace: Path) -> None:
     res_snaps = client.get("/snapshots/list?limit=10", headers=auth_headers)
     assert res_snaps.status_code == 200
     assert isinstance(res_snaps.json(), list)
-

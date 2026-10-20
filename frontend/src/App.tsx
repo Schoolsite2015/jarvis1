@@ -54,8 +54,9 @@ export const App: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
 
-  // Cycle states on orb click for demonstration
+  // Cycle states on orb click: dev-only testing flag, disabled in production
   const handleOrbCycle = () => {
+    if (!import.meta.env.DEV) return;
     const states: OrbState[] = ["idle", "listening", "thinking", "speaking", "error"];
     const nextIdx = (states.indexOf(orbState) + 1) % states.length;
     triggerTestState(states[nextIdx]);

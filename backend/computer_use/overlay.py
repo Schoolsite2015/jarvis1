@@ -59,8 +59,7 @@ class OverlayManager:
                     "action": action_name,
                     "target": target_desc,
                     "message": (
-                        "JARVIS is controlling your computer "
-                        "(Touch mouse or press Esc to stop)"
+                        "JARVIS is controlling your computer (Touch mouse or press Esc to stop)"
                     ),
                 },
             )

@@ -1,6 +1,7 @@
 """Long-term memory store with FTS5 retrieval, sensitive data refusal, and explainability."""
 
 import asyncio
+import contextlib
 import re
 import uuid
 from datetime import UTC, datetime
@@ -241,7 +242,7 @@ class MemoryManager:
     async def forget_all_memories(self) -> int:
         """Wipe all memories and reset FTS5 search index completely."""
         res = await self.wipe_system_data(scope="memories_only", delete_backups=False)
-        return res.get("deleted_counts", {}).get("memories", 0)
+        return int(res.get("deleted_counts", {}).get("memories", 0))
 
     async def wipe_system_data(
         self,
@@ -283,15 +284,13 @@ class MemoryManager:
             try:
                 con.isolation_level = None  # Autocommit mode required for VACUUM
                 con.execute("PRAGMA secure_delete = ON;")
-                try:
+                with contextlib.suppress(Exception):
                     con.execute("INSERT INTO memories_fts(memories_fts) VALUES('delete-all');")
-                except Exception:
-                    pass
                 if scope == "everything":
-                    try:
-                        con.execute("INSERT INTO knowledge_fts(knowledge_fts) VALUES('delete-all');")
-                    except Exception:
-                        pass
+                    with contextlib.suppress(Exception):
+                        con.execute(
+                            "INSERT INTO knowledge_fts(knowledge_fts) VALUES('delete-all');"
+                        )
                 con.execute("PRAGMA wal_checkpoint(TRUNCATE);")
                 con.execute("VACUUM;")
                 con.execute("PRAGMA wal_checkpoint(TRUNCATE);")
@@ -305,10 +304,8 @@ class MemoryManager:
             backup_dir = self.db.db_path.parent / "backups"
             if backup_dir.exists():
                 for f in backup_dir.glob("*.db*"):
-                    try:
+                    with contextlib.suppress(Exception):
                         f.unlink()
-                    except Exception:
-                        pass
 
         logger.warning(
             "True Wipe executed (scope=%s, delete_backups=%s): %s",
@@ -320,4 +317,3 @@ class MemoryManager:
 
 
 memory_manager = MemoryManager()
-

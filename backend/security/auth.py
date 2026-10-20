@@ -9,7 +9,7 @@ import sys
 import time
 from collections import defaultdict
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -31,14 +31,20 @@ KNOWN_WEAK_OR_DEFAULT_TOKENS = {
     "12345678901234567890123456789012",
 }
 
-HOST_ALLOWLIST_PATTERN = re.compile(r"^(127\.0\.0\.1|localhost|testserver|test)(:\d+)?$", re.IGNORECASE)
-ORIGIN_ALLOWLIST_PATTERN = re.compile(r"^https?://(127\.0\.0\.1|localhost|testserver|test)(:\d+)?$", re.IGNORECASE)
+HOST_ALLOWLIST_PATTERN = re.compile(
+    r"^(127\.0\.0\.1|localhost|testserver|test)(:\d+)?$", re.IGNORECASE
+)
+ORIGIN_ALLOWLIST_PATTERN = re.compile(
+    r"^https?://(127\.0\.0\.1|localhost|testserver|test)(:\d+)?$", re.IGNORECASE
+)
 
 
 def validate_token_strength(token: str) -> None:
     """Validate that the session token is at least 32 characters and not a known default."""
     if token and token.strip() in KNOWN_WEAK_OR_DEFAULT_TOKENS:
-        raise ValueError("Security refusal: Session token cannot be a known default or weak string.")
+        raise ValueError(
+            "Security refusal: Session token cannot be a known default or weak string."
+        )
     if not token or len(token) < 32:
         raise ValueError(
             f"Security refusal: Session token must be at least 32 characters (got {len(token) if token else 0})."
@@ -153,7 +159,7 @@ class AuthSecurityMiddleware(BaseHTTPMiddleware):
 
         # 1. Unauthenticated health probe allowlist
         if path == "/health":
-            return await call_next(request)
+            return cast(Response, await call_next(request))
 
         client_ip = request.client.host if request.client else "unknown"
 
@@ -168,7 +174,9 @@ class AuthSecurityMiddleware(BaseHTTPMiddleware):
         # 2. Host header allowlist (prevent DNS rebinding)
         host_header = request.headers.get("host", "").split(",")[0].strip()
         if not host_header or not HOST_ALLOWLIST_PATTERN.match(host_header):
-            logger.warning("Rejected request with invalid Host header: '%s' from %s", host_header, client_ip)
+            logger.warning(
+                "Rejected request with invalid Host header: '%s' from %s", host_header, client_ip
+            )
             return JSONResponse(
                 status_code=400,
                 content={"detail": f"Invalid or forbidden Host header: '{host_header}'."},
@@ -177,7 +185,9 @@ class AuthSecurityMiddleware(BaseHTTPMiddleware):
         # 3. Origin header check (for state-changing and CORS requests)
         origin_header = request.headers.get("origin")
         if origin_header and not ORIGIN_ALLOWLIST_PATTERN.match(origin_header.strip()):
-            logger.warning("Rejected request with untrusted Origin: '%s' from %s", origin_header, client_ip)
+            logger.warning(
+                "Rejected request with untrusted Origin: '%s' from %s", origin_header, client_ip
+            )
             return JSONResponse(
                 status_code=403,
                 content={"detail": f"Forbidden Origin: '{origin_header}' is not allowlisted."},
@@ -214,10 +224,15 @@ class AuthSecurityMiddleware(BaseHTTPMiddleware):
 
         if not verify_session_token(provided_token, valid_token):
             rate_limiter.record_failure(client_ip)
-            logger.warning("Unauthorized access attempt to %s from %s (method: %s)", path, client_ip, request.method)
+            logger.warning(
+                "Unauthorized access attempt to %s from %s (method: %s)",
+                path,
+                client_ip,
+                request.method,
+            )
             return JSONResponse(
                 status_code=401,
                 content={"detail": "Unauthorized: Invalid or missing bearer session token."},
             )
 
-        return await call_next(request)
+        return cast(Response, await call_next(request))

@@ -176,7 +176,9 @@ class ToolExecutor:
 
         # 4. Taint & Confirmation Broker Gating
         is_tainted = taint_tracker.is_tainted(turn_id)
-        taint_requires_confirmation = taint_tracker.requires_approval_under_taint(turn_id, tool.tier)
+        taint_requires_confirmation = taint_tracker.requires_approval_under_taint(
+            turn_id, tool.tier
+        )
         needs_confirmation = decision.requires_confirmation or taint_requires_confirmation
 
         # Scoped Trust Grant check (T2 only)
@@ -185,9 +187,9 @@ class ToolExecutor:
             and tool.tier == PermissionTier.T2
             and not is_tainted
             and autonomy_level != AutonomyLevel.ASK_EVERYTHING
+            and confirmation_broker.check_scoped_trust(tool.tier, tool_name, args_dict)
         ):
-            if confirmation_broker.check_scoped_trust(tool.tier, tool_name, args_dict):
-                needs_confirmation = False
+            needs_confirmation = False
 
         # T3 and T4 ALWAYS require confirmation every single time. Turbo never covers T3/T4.
         if tool.tier in (PermissionTier.T3, PermissionTier.T4):

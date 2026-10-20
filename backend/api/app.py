@@ -1,9 +1,10 @@
 """FastAPI application for JARVIS Core."""
 
 import json
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import httpx
 import psutil
@@ -16,7 +17,7 @@ from backend.api.websocket import ws_manager
 from backend.core.config import get_settings
 from backend.core.logging import get_logger, setup_logging
 from backend.security.auth import AuthSecurityMiddleware
-from backend.security.confirmation import ApprovalStatus, confirmation_broker
+from backend.security.confirmation import confirmation_broker
 from backend.security.hotkey import global_hotkey_manager
 from backend.security.permissions import PermissionTier
 from backend.storage.audit import audit_manager
@@ -30,7 +31,7 @@ logger = get_logger("api")
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Lifecycle startup and shutdown context."""
     settings = get_settings()
     setup_logging(settings.server.log_level)
@@ -189,7 +190,7 @@ def create_app() -> FastAPI:
         if latest_path.exists():
             try:
                 with open(latest_path, encoding="utf-8") as f:
-                    return json.load(f)
+                    return cast(list[dict[str, Any]], json.load(f))
             except Exception as e:
                 logger.warning("Error reading latest benchmark: %s", e)
         return []
@@ -328,7 +329,9 @@ def create_app() -> FastAPI:
             }
 
         try:
-            confirmation_broker.consume_approval(request_data.approval_id, "forget_all_memories", args)
+            confirmation_broker.consume_approval(
+                request_data.approval_id, "forget_all_memories", args
+            )
         except PermissionError as e:
             raise HTTPException(status_code=403, detail=str(e)) from e
 
@@ -828,7 +831,12 @@ def create_app() -> FastAPI:
                 "window": info,
             }
         path, w, h = screen_capturer.capture_full_screen()
-        return {"success": path is not None, "path": str(path) if path else None, "width": w, "height": h}
+        return {
+            "success": path is not None,
+            "path": str(path) if path else None,
+            "width": w,
+            "height": h,
+        }
 
     @app.get("/computer-use/windows")
     async def list_desktop_windows() -> list[dict[str, Any]]:
@@ -870,7 +878,12 @@ def create_app() -> FastAPI:
         from backend.computer_use.strategy import computer_use_strategy
         from backend.security.banner import banner_controller
 
-        args = {"intent": req.intent, "target": req.target, "action_type": req.action_type, "parameters": req.parameters}
+        args = {
+            "intent": req.intent,
+            "target": req.target,
+            "action_type": req.action_type,
+            "parameters": req.parameters,
+        }
         if not req.approval_id:
             approval = confirmation_broker.create_request(
                 tool_name=f"computer_use_{req.action_type}",
@@ -886,7 +899,9 @@ def create_app() -> FastAPI:
             }
 
         try:
-            confirmation_broker.consume_approval(req.approval_id, f"computer_use_{req.action_type}", args)
+            confirmation_broker.consume_approval(
+                req.approval_id, f"computer_use_{req.action_type}", args
+            )
         except PermissionError as e:
             raise HTTPException(status_code=403, detail=str(e)) from e
 

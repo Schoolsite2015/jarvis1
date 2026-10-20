@@ -3,7 +3,7 @@
 import json
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 import httpx
 
@@ -48,7 +48,7 @@ class OllamaProvider:
             async with httpx.AsyncClient(timeout=2.0) as client:
                 res = await client.get(f"{self.base_url}/api/version")
                 if res.status_code == 200:
-                    return res.json().get("version")
+                    return cast(str | None, res.json().get("version"))
         except Exception as err:
             logger.debug("Failed to retrieve Ollama version: %s", err)
         return None
@@ -59,7 +59,7 @@ class OllamaProvider:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
                 res = await client.get(f"{self.base_url}/api/tags")
                 if res.status_code == 200:
-                    return res.json().get("models", [])
+                    return cast(list[dict[str, Any]], res.json().get("models", []))
                 raise OllamaProviderError(f"HTTP {res.status_code}: {res.text}")
         except httpx.ConnectError as err:
             raise OllamaProviderError(

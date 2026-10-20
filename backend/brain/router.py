@@ -67,12 +67,11 @@ class ModelRouter:
 
         # Enforce Section A10 model policy:
         # tool_calling and reasoning/planning roles MUST NOT be uncensored/low-refusal fine-tunes
-        if role in (ModelRole.TOOL_CALLING, ModelRole.REASONING):
-            if is_blocked:
-                raise ModelSafetyViolationError(
-                    f"Model policy refusal: Model '{model_name}' matches low-refusal pattern '{pattern}'. "
-                    f"Uncensored/low-refusal models are prohibited from tool-calling and reasoning roles."
-                )
+        if role in (ModelRole.TOOL_CALLING, ModelRole.REASONING) and is_blocked:
+            raise ModelSafetyViolationError(
+                f"Model policy refusal: Model '{model_name}' matches low-refusal pattern '{pattern}'. "
+                f"Uncensored/low-refusal models are prohibited from tool-calling and reasoning roles."
+            )
 
         warning = None
         if role == ModelRole.FAST_CHAT and is_blocked:
@@ -92,7 +91,9 @@ class ModelRouter:
             return
 
         # Filter safe models for tool calling and reasoning
-        safe_models = [m for m in installed_model_names if not self.is_model_blocked_for_agent_roles(m)[0]]
+        safe_models = [
+            m for m in installed_model_names if not self.is_model_blocked_for_agent_roles(m)[0]
+        ]
 
         # Fast Chat: prefer lightweight
         for name in installed_model_names:

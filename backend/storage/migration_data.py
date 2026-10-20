@@ -78,7 +78,10 @@ class DataMigrator:
         errors: list[str] = []
 
         # 1. Migrate repo/data files
-        if self.source_data_dir.exists() and self.source_data_dir.resolve() != self.target_data_dir.resolve():
+        if (
+            self.source_data_dir.exists()
+            and self.source_data_dir.resolve() != self.target_data_dir.resolve()
+        ):
             for root, _, files in os.walk(self.source_data_dir):
                 rel_root = Path(root).relative_to(self.source_data_dir)
                 dest_dir = self.target_data_dir / rel_root
@@ -87,14 +90,19 @@ class DataMigrator:
                     src_file = Path(root) / f
                     dst_file = dest_dir / f
                     try:
-                        if not dst_file.exists() or src_file.stat().st_mtime > dst_file.stat().st_mtime:
+                        if (
+                            not dst_file.exists()
+                            or src_file.stat().st_mtime > dst_file.stat().st_mtime
+                        ):
                             shutil.copy2(src_file, dst_file)
                             src_hash = compute_sha256(src_file)
                             dst_hash = compute_sha256(dst_file)
                             if src_hash != dst_hash:
                                 errors.append(f"Hash mismatch on copy: {src_file} -> {dst_file}")
                             else:
-                                copied_files.append({"src": str(src_file), "dst": str(dst_file), "hash": dst_hash})
+                                copied_files.append(
+                                    {"src": str(src_file), "dst": str(dst_file), "hash": dst_hash}
+                                )
                     except Exception as e:
                         errors.append(f"Error copying {src_file}: {e}")
 
@@ -103,20 +111,22 @@ class DataMigrator:
         dst_snapshots = self.target_data_dir / "snapshots"
         if src_snapshots.exists() and src_snapshots.resolve() != dst_snapshots.resolve():
             dst_snapshots.mkdir(parents=True, exist_ok=True)
-            for f in src_snapshots.glob("*"):
-                if f.is_file():
-                    dst_file = dst_snapshots / f.name
+            for snap_file in src_snapshots.glob("*"):
+                if snap_file.is_file():
+                    dst_file = dst_snapshots / snap_file.name
                     try:
                         if not dst_file.exists():
-                            shutil.copy2(f, dst_file)
-                            src_hash = compute_sha256(f)
+                            shutil.copy2(snap_file, dst_file)
+                            src_hash = compute_sha256(snap_file)
                             dst_hash = compute_sha256(dst_file)
                             if src_hash != dst_hash:
-                                errors.append(f"Hash mismatch for snapshot {f.name}")
+                                errors.append(f"Hash mismatch for snapshot {snap_file.name}")
                             else:
-                                copied_files.append({"src": str(f), "dst": str(dst_file), "hash": dst_hash})
+                                copied_files.append(
+                                    {"src": str(snap_file), "dst": str(dst_file), "hash": dst_hash}
+                                )
                     except Exception as e:
-                        errors.append(f"Error copying snapshot {f}: {e}")
+                        errors.append(f"Error copying snapshot {snap_file}: {e}")
 
         # 3. Verify SQLite integrity
         target_db = self.target_data_dir / "jarvis.db"

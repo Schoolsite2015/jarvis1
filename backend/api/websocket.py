@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import psutil
-from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from backend.brain.benchmark import HardwareBenchmark
 from backend.brain.context import ContextBuilder
@@ -21,9 +21,8 @@ from backend.security.auth import (
     ORIGIN_ALLOWLIST_PATTERN,
     verify_session_token,
 )
-from backend.security.confirmation import ApprovalStatus, confirmation_broker
+from backend.security.confirmation import confirmation_broker
 from backend.security.permissions import AutonomyLevel
-from backend.security.taint import taint_tracker
 from backend.storage.audit import audit_manager
 from backend.storage.conversations import conversation_manager
 from backend.storage.memories import memory_manager
@@ -102,10 +101,28 @@ active_streaming_tasks: dict[WebSocket, asyncio.Task[None]] = {}
 def get_system_metrics() -> dict[str, Any]:
     """Gather non-blocking system metrics."""
     mem = psutil.virtual_memory()
+    disks = []
+    for p in psutil.disk_partitions():
+        if "fixed" in p.opts or not p.opts:
+            try:
+                du = psutil.disk_usage(p.mountpoint)
+                disks.append(
+                    {
+                        "mount": p.mountpoint,
+                        "used_gb": round(du.used / (1024**3), 1),
+                        "total_gb": round(du.total / (1024**3), 1),
+                        "percent": du.percent,
+                    }
+                )
+            except Exception:
+                continue
+
     return {
         "cpu_percent": psutil.cpu_percent(),
+        "cpu_per_core": psutil.cpu_percent(percpu=True),
         "ram_used_gb": round(mem.used / (1024**3), 2),
         "ram_total_gb": round(mem.total / (1024**3), 2),
+        "disks": disks,
         "timestamp": datetime.now(UTC).isoformat(),
     }
 
@@ -735,21 +752,20 @@ async def websocket_endpoint(
                     "error": result.error,
                     "requires_confirmation": result.requires_confirmation,
                     "preview": result.preview,
-                    "data": result.data,
+                    "approval_id": result.approval_id,
                     "execution_time_ms": result.execution_time_ms,
                     "timestamp": datetime.now(UTC).isoformat(),
                 }
                 await ws_manager.send_json(websocket, response_data)
-                if result.requires_confirmation and result.data and "approval_id" in result.data:
+                if result.requires_confirmation and result.approval_id:
                     await ws_manager.broadcast(
                         {
                             "type": "approval_requested",
                             "approval": {
-                                "id": result.data["approval_id"],
+                                "id": result.approval_id,
                                 "tool_name": result.tool_name,
                                 "tier": result.tier.value,
                                 "preview": result.preview,
-                                "args_hash": result.data.get("args_hash"),
                             },
                         }
                     )

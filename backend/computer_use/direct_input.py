@@ -62,9 +62,7 @@ class DirectInputController:
             logger.error("Failed to move mouse to (%d, %d): %s", x, y, e)
             return False
 
-    async def mouse_click(
-        self, x: int, y: int, button: str = "left", clicks: int = 1
-    ) -> bool:
+    async def mouse_click(self, x: int, y: int, button: str = "left", clicks: int = 1) -> bool:
         """Move and click at target coordinates."""
         if not await self._safety_check():
             return False

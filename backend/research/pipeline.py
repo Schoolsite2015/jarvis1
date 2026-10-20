@@ -4,7 +4,7 @@ import asyncio
 import json
 import re
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 from urllib.parse import parse_qs, urlparse
 
 from backend.core.logging import get_logger
@@ -326,7 +326,7 @@ class ResearchPipeline:
             from youtube_transcript_api import YouTubeTranscriptApi
 
             if hasattr(YouTubeTranscriptApi, "get_transcript"):
-                return YouTubeTranscriptApi.get_transcript(video_id)  # type: ignore[attr-defined]
+                return cast(list[dict[str, Any]], YouTubeTranscriptApi.get_transcript(video_id))
             api = YouTubeTranscriptApi()
             fetched = api.fetch(video_id)
             if hasattr(fetched, "to_raw_data"):

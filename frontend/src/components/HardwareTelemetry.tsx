@@ -15,22 +15,16 @@ export const HardwareTelemetry: React.FC<HardwareTelemetryProps> = ({
   onRunBenchmark,
   isBenchmarking = false,
 }) => {
-  const cpuPercent = metrics.cpu_percent || 28.4;
-  const ramUsed = metrics.ram_used_gb || 13.78;
-  const ramTotal = metrics.ram_total_gb || 15.84;
-  const ramPct = Math.round((ramUsed / (ramTotal || 1)) * 100);
+  const cpuPercent = metrics.cpu_percent ?? 0;
+  const ramUsed = metrics.ram_used_gb ?? 0;
+  const ramTotal = metrics.ram_total_gb ?? 0;
+  const ramPct = ramTotal > 0 ? Math.round((ramUsed / ramTotal) * 100) : 0;
 
-  // Generate 8-core simulated distribution based on real overall cpu percent
-  const coreLoads = [
-    Math.min(100, Math.round(cpuPercent * 1.1)),
-    Math.min(100, Math.round(cpuPercent * 0.9)),
-    Math.min(100, Math.round(cpuPercent * 1.3)),
-    Math.min(100, Math.round(cpuPercent * 0.8)),
-    Math.min(100, Math.round(cpuPercent * 1.05)),
-    Math.min(100, Math.round(cpuPercent * 1.4)),
-    Math.min(100, Math.round(cpuPercent * 0.75)),
-    Math.min(100, Math.round(cpuPercent * 0.95)),
-  ];
+  // Use real per-core hardware telemetry loads from backend (no simulated distribution)
+  const coreLoads =
+    metrics.cpu_per_core && metrics.cpu_per_core.length > 0
+      ? metrics.cpu_per_core
+      : [cpuPercent];
 
   return (
     <div className="flex flex-col space-y-3 font-mono" data-purpose="right-telemetry-column">
@@ -52,17 +46,17 @@ export const HardwareTelemetry: React.FC<HardwareTelemetryProps> = ({
         {/* Multi-Core Processor Load Grid */}
         <div className="space-y-1.5 mb-3">
           <div className="flex justify-between text-xs">
-            <span className="text-steelMuted font-medium">CPU MULTI-THREAD (12 CORES):</span>
-            <span className="text-cyanGlow font-bold">{cpuPercent}% @ 3.4 GHz</span>
+            <span className="text-steelMuted font-medium">CPU MULTI-THREAD ({coreLoads.length} THREADS):</span>
+            <span className="text-cyanGlow font-bold">{cpuPercent}%</span>
           </div>
 
-          {/* 8 core mini load meters */}
-          <div className="grid grid-cols-8 gap-1.5">
+          {/* Dynamic per-thread load meters */}
+          <div className="grid grid-cols-6 sm:grid-cols-12 gap-1">
             {coreLoads.map((load, i) => (
               <div
                 key={i}
                 className="h-6 bg-black/70 border border-cyanGlow/25 rounded flex items-end p-0.5"
-                title={`Core ${i}: ${load}%`}
+                title={`Thread ${i + 1}: ${load}%`}
               >
                 <div
                   className={`w-full rounded-sm transition-all duration-500 ${
@@ -84,58 +78,50 @@ export const HardwareTelemetry: React.FC<HardwareTelemetryProps> = ({
             </span>
           </div>
           <div className="w-full bg-gray-900 h-2.5 rounded overflow-hidden flex">
-            <div className="bg-heroBlue h-full" style={{ width: `${Math.min(75, ramPct * 0.8)}%` }} title="Active" />
-            <div className="bg-cyanGlow h-full" style={{ width: "15%" }} title="Buffer Cache" />
+            <div className="bg-heroBlue h-full" style={{ width: `${Math.min(100, ramPct)}%` }} title="Used" />
             <div className="bg-gray-800 h-full flex-1" title="Free" />
           </div>
           <div className="flex justify-between text-[11px] text-steelMuted">
-            <span>COMMITTED: {ramPct}%</span>
-            <span>CACHED: 2.06 GB</span>
-            <span className="text-cyanGlow font-semibold">FREE: {(ramTotal - ramUsed).toFixed(2)} GB</span>
+            <span>USED: {ramPct}%</span>
+            <span className="text-cyanGlow font-semibold">FREE: {(Math.max(0, ramTotal - ramUsed)).toFixed(2)} GB</span>
           </div>
         </div>
 
         {/* Storage Drive Progress */}
         <div className="space-y-2 mb-3 text-xs">
           <span className="text-steelMuted font-medium">STORAGE VOLUMES:</span>
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-white">C:\ SYSTEM (NVMe)</span>
-              <span className="text-cyanGlow font-bold">48.2 GB / 120 GB</span>
-            </div>
-            <div className="w-full bg-gray-900 h-1.5 rounded overflow-hidden">
-              <div className="bg-gradient-to-r from-heroBlue to-cyanGlow h-full w-[40%]" />
-            </div>
-          </div>
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-white">D:\ MODEL STORE</span>
-              <span className="text-cyanGlow font-bold">1.2 TB / 2.0 TB</span>
-            </div>
-            <div className="w-full bg-gray-900 h-1.5 rounded overflow-hidden">
-              <div className="bg-cyanGlow h-full w-[60%]" />
-            </div>
-          </div>
+          {metrics.disks && metrics.disks.length > 0 ? (
+            metrics.disks.map((d, idx) => (
+              <div key={idx} className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-white font-mono">{d.mount}</span>
+                  <span className="text-cyanGlow font-bold">
+                    {d.used_gb >= 1000 ? `${(d.used_gb / 1024).toFixed(1)} TB` : `${d.used_gb} GB`} /{" "}
+                    {d.total_gb >= 1000 ? `${(d.total_gb / 1024).toFixed(1)} TB` : `${d.total_gb} GB`} ({d.percent}%)
+                  </span>
+                </div>
+                <div className="w-full bg-gray-900 h-1.5 rounded overflow-hidden">
+                  <div
+                    className={`h-full ${d.percent > 85 ? "bg-amber-500" : "bg-cyanGlow"}`}
+                    style={{ width: `${Math.min(100, d.percent)}%` }}
+                  />
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="text-[11px] text-steelMuted">Storage volume metrics loading...</div>
+          )}
         </div>
 
-        {/* Network I/O with Waveform Sparkline */}
+        {/* Network Security Isolation Status */}
         <div className="p-2.5 rounded bg-black/60 border border-white/10 space-y-1.5">
           <div className="flex justify-between text-xs">
             <span className="text-steelMuted font-medium">NETWORK I/O (LOOPBACK):</span>
-            <span className="text-cyanGlow font-bold">▼ 42.0 MB/s  ▲ 12.4 MB/s</span>
+            <span className="text-emerald-400 font-bold">127.0.0.1 ISOLATED</span>
           </div>
-          <svg className="w-full h-8 text-cyanGlow" fill="none" viewBox="0 0 200 35">
-            <path
-              d="M0,25 Q20,10 40,22 T80,15 T120,28 T160,8 T200,20"
-              fill="none"
-              stroke="#00E5FF"
-              strokeWidth="1.8"
-            />
-            <path
-              d="M0,25 Q20,10 40,22 T80,15 T120,28 T160,8 T200,20 L200,35 L0,35 Z"
-              fill="rgba(0, 229, 255, 0.1)"
-            />
-          </svg>
+          <div className="text-[10px] text-steelMuted">
+            Zero external CDN/font requests. Strict local IPC only.
+          </div>
         </div>
 
         {/* Accelerator Mode */}

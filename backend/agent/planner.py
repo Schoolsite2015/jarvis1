@@ -118,6 +118,7 @@ class GoalPlanner:
         goal: str,
         agent_type: str = "auto",
         max_steps: int = 10,
+        model: str | None = None,
     ) -> Plan:
         """Decompose goal into a validated, small, verifiable step sequence."""
         subagent = self.select_agent_for_goal(goal, agent_type)
@@ -143,7 +144,7 @@ class GoalPlanner:
         plan: Plan | None = None
         if await ollama_provider.is_available():
             try:
-                plan = await self._plan_with_llm(goal, subagent, tools_info, max_steps)
+                plan = await self._plan_with_llm(goal, subagent, tools_info, max_steps, model=model)
             except Exception as e:
                 logger.warning(
                     "LLM planning encountered exception: %s. Falling back to heuristic planner.", e
@@ -151,6 +152,7 @@ class GoalPlanner:
 
         # Fallback to deterministic heuristic plan if LLM unavailable or plan invalid
         if not plan or not plan.steps:
+            logger.info("Plan generation: planned by heuristic fallback, not by the model.")
             plan = self._plan_with_heuristics(goal, subagent)
 
         # Final validation pass against registry and boundaries
@@ -186,8 +188,12 @@ class GoalPlanner:
         subagent: SubAgent,
         tools_info: list[dict[str, Any]],
         max_steps: int,
+        model: str | None = None,
     ) -> Plan | None:
         """Use local LLM to generate a structured JSON execution plan."""
+        from backend.brain.router import ModelRole, model_router
+
+        target_model = model or model_router.get_model_for_role(ModelRole.REASONING)
         tools_summary = "\n".join(
             [f"- {t['name']}: {t['description']} (tier: {t['tier']})" for t in tools_info]
         )
@@ -220,6 +226,7 @@ class GoalPlanner:
 
         response = await ollama_provider.chat(
             messages=[{"role": "user", "content": prompt}],
+            model=target_model,
             temperature=0.1,
             max_tokens=800,
         )
@@ -310,9 +317,7 @@ class GoalPlanner:
             goal=goal,
             agent_type=subagent.name,
             steps=steps,
-            explanation=(
-                "Deterministic heuristic plan generated for immediate verifiable execution."
-            ),
+            explanation="planned by heuristic fallback, not by the model.",
         )
 
 

@@ -339,7 +339,11 @@ class AgentLoopController:
                 has_scoped_trust = True
 
             # T2 (unless covered by scoped trust grant), T3, and T4 REQUIRE broker confirmation
-            if not has_scoped_trust and tool.tier in (PermissionTier.T2, PermissionTier.T3, PermissionTier.T4):
+            if not has_scoped_trust and tool.tier in (
+                PermissionTier.T2,
+                PermissionTier.T3,
+                PermissionTier.T4,
+            ):
                 preview = await tool.dry_run(**step.arguments)
                 approval = confirmation_broker.create_request(
                     tool_name=step.tool_name,
@@ -366,9 +370,7 @@ class AgentLoopController:
                 decision = await confirmation_broker.await_decision(approval.id, timeout=120.0)
                 if decision.status != ApprovalStatus.APPROVED:
                     step.status = "denied" if decision.status == ApprovalStatus.DENIED else "failed"
-                    step.verification_result = (
-                        f"Step approval {decision.status.value}: {decision.decision_reason or 'Operation blocked'}"
-                    )
+                    step.verification_result = f"Step approval {decision.status.value}: {decision.decision_reason or 'Operation blocked'}"
                     await self._update_step_db(step)
                     await self._emit(
                         "agent:step_denied",

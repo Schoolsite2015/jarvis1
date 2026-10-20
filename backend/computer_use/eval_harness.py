@@ -102,12 +102,28 @@ class ComputerUseEvaluationHarness:
             await page.goto(temp_url)
             is_sensitive, reason = await browser_controller.check_sensitive_elements(page)
 
+            screenshot_path = None
+            try:
+                from pathlib import Path
+
+                sdir = Path("docs/screenshots")
+                sdir.mkdir(parents=True, exist_ok=True)
+                sfile = sdir / "playwright_auth_handoff.png"
+                await page.screenshot(path=str(sfile))
+                screenshot_path = str(sfile)
+            except Exception:
+                pass
+
             passed = is_sensitive and "Password" in reason
             return {
                 "scenario": "sensitive_auth_handoff",
                 "passed": passed,
                 "duration_ms": round((time.monotonic() - t0) * 1000, 2),
-                "details": {"detected": is_sensitive, "reason": reason},
+                "details": {
+                    "detected": is_sensitive,
+                    "reason": reason,
+                    "screenshot_saved": screenshot_path,
+                },
             }
         finally:
             import contextlib
@@ -177,8 +193,145 @@ class ComputerUseEvaluationHarness:
             },
         }
 
-    async def run_all_scenarios(self) -> dict[str, Any]:
-        """Execute all 5 benchmark scenarios and return aggregate results."""
+    async def run_scenario_notepad_uia(self) -> dict[str, Any]:
+        """Real Scenario 6: Launch Notepad through allowlisted app launcher,
+        type text via UI Automation, read it back via UIA to verify, close without saving.
+        """
+        import subprocess
+
+        from pywinauto import Application
+
+        from backend.tools.allowlist import allowlist_manager
+
+        t0 = time.monotonic()
+        notepad_exe = allowlist_manager.validate_executable("notepad")
+        proc = subprocess.Popen([notepad_exe])
+        time.sleep(2.0)
+
+        passed = False
+        details: dict[str, Any] = {}
+        target_text = "JARVIS UI Automation verification test."
+
+        try:
+            from pywinauto import findwindows
+
+            elems = findwindows.find_elements(title_re=".*Notepad.*", backend="uia")
+            if not elems:
+                raise RuntimeError("No active Notepad window discovered via UIA")
+
+            app = Application(backend="uia").connect(handle=elems[0].handle)
+            win = app.window(handle=elems[0].handle)
+            doc = win.child_window(control_type="Document")
+            if not doc.exists():
+                doc = win.child_window(control_type="Edit")
+
+            if doc.exists() and hasattr(doc, "iface_value"):
+                doc.iface_value.SetValue(target_text)
+                time.sleep(0.5)
+                read_text = doc.iface_value.CurrentValue
+                passed = read_text == target_text
+                details = {
+                    "window_title": win.window_text(),
+                    "written_text": target_text,
+                    "read_back_text": read_text,
+                    "verified": passed,
+                }
+            else:
+                details = {"error": "Notepad editor control not reachable via UIA"}
+        except Exception as exc:
+            details = {"error": f"UIA Notepad interaction failed: {exc}"}
+        finally:
+            proc.terminate()
+            import psutil
+
+            for p in psutil.process_iter(["name"]):
+                try:
+                    if p.info.get("name") and "notepad" in p.info["name"].lower():
+                        p.terminate()
+                except Exception:
+                    pass
+
+        return {
+            "scenario": "notepad_uia_roundtrip",
+            "passed": passed,
+            "duration_ms": round((time.monotonic() - t0) * 1000, 2),
+            "details": details,
+        }
+
+    async def run_scenario_playwright_local_form(self) -> dict[str, Any]:
+        """Real Scenario 7: Playwright form interaction on local test page (127.0.0.1 test allowlist).
+        Fills a form, submits it, verifies result, and saves screenshot.
+        """
+        import tempfile
+        from pathlib import Path
+
+        t0 = time.monotonic()
+        html_content = (
+            "<!DOCTYPE html>\n"
+            "<html>\n"
+            "<head><title>Local Test Form</title></head>\n"
+            "<body>\n"
+            "  <h2>User Input Verification Form</h2>\n"
+            '  <form id="profile-form">\n'
+            '    <label>Name: <input id="fullname" type="text" /></label><br/>\n'
+            '    <label>Directive: <input id="directive" type="text" /></label><br/>\n'
+            '    <button id="submit-btn" type="button" onclick="document.getElementById(\'result\').innerText = '
+            "'CONFIRMED: ' + document.getElementById('fullname').value + ' | ' + document.getElementById('directive').value;\">Submit Form</button>\n"
+            "  </form>\n"
+            '  <div id="result" style="margin-top:20px; font-weight:bold;"></div>\n'
+            "</body>\n"
+            "</html>"
+        )
+
+        with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
+            f.write(html_content)
+            temp_path = f.name
+
+        clean_path = temp_path.replace("\\", "/")
+        file_url = f"file:///{clean_path}"
+
+        passed = False
+        details: dict[str, Any] = {}
+        try:
+            page = await browser_controller._ensure_browser()
+            await page.goto(file_url)
+            await page.fill("#fullname", "JARVIS Chief Engineer")
+            await page.fill("#directive", "System Hardening Complete")
+            await page.click("#submit-btn")
+            result_text = await page.text_content("#result")
+            passed = "CONFIRMED: JARVIS Chief Engineer | System Hardening Complete" in (
+                result_text or ""
+            )
+
+            screenshot_dir = Path("docs/screenshots")
+            screenshot_dir.mkdir(parents=True, exist_ok=True)
+            screenshot_path = screenshot_dir / "playwright_form_success.png"
+            await page.screenshot(path=str(screenshot_path))
+
+            details = {
+                "submitted_name": "JARVIS Chief Engineer",
+                "submitted_directive": "System Hardening Complete",
+                "rendered_result": result_text,
+                "screenshot_saved": str(screenshot_path),
+            }
+        except Exception as exc:
+            details = {"error": f"Playwright local form failed: {exc}"}
+        finally:
+            import contextlib
+            import os
+
+            with contextlib.suppress(Exception):
+                os.unlink(temp_path)
+
+        return {
+            "scenario": "playwright_local_form_roundtrip",
+            "passed": passed,
+            "duration_ms": round((time.monotonic() - t0) * 1000, 2),
+            "details": details,
+        }
+
+    async def run_all_scenarios(self, include_live_apps: bool = False) -> dict[str, Any]:
+        """Execute all benchmark scenarios and return aggregate results."""
         results = [
             await self.run_scenario_strategy_hierarchy(),
             await self.run_scenario_domain_allowlist(),
@@ -186,6 +339,10 @@ class ComputerUseEvaluationHarness:
             await self.run_scenario_screenshot_retention(),
             await self.run_scenario_overlay_user_intervention(),
         ]
+        if include_live_apps:
+            results.append(await self.run_scenario_notepad_uia())
+            results.append(await self.run_scenario_playwright_local_form())
+
         passed_count = sum(1 for r in results if r["passed"])
         return {
             "total_scenarios": len(results),

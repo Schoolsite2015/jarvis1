@@ -1,15 +1,12 @@
 """Tests for Human Confirmation Broker (T2, T3, T4 gating, replay defense, TTL, trust grants)."""
 
 import asyncio
-import time
+
 import pytest
 
 from backend.security.confirmation import (
     ApprovalStatus,
     ConfirmationBroker,
-    PendingApproval,
-    ScopedTrustGrant,
-    compute_args_hash,
 )
 from backend.security.permissions import AutonomyLevel, PermissionTier
 
@@ -83,7 +80,10 @@ async def test_argument_tampering_defense(broker):
         broker.consume_approval(req.id, "file_write", tampered_args)
 
     # Original arguments still consume fine
-    assert broker.consume_approval(req.id, "file_write", {"path": "safe.txt", "content": "hello"}) is True
+    assert (
+        broker.consume_approval(req.id, "file_write", {"path": "safe.txt", "content": "hello"})
+        is True
+    )
 
 
 @pytest.mark.asyncio
@@ -118,13 +118,33 @@ async def test_turbo_mode_cannot_bypass_t3_or_t4(broker):
     assert grant is not None
 
     # T2 with matching tool & path is permitted
-    assert broker.is_action_preapproved("file_write", PermissionTier.T2, {"path": "C:/sandbox/test.txt"}, AutonomyLevel.TURBO) is True
+    assert (
+        broker.is_action_preapproved(
+            "file_write", PermissionTier.T2, {"path": "C:/sandbox/test.txt"}, AutonomyLevel.TURBO
+        )
+        is True
+    )
 
     # T2 with non-matching path is NOT preapproved
-    assert broker.is_action_preapproved("file_write", PermissionTier.T2, {"path": "C:/Windows/system32"}, AutonomyLevel.TURBO) is False
+    assert (
+        broker.is_action_preapproved(
+            "file_write", PermissionTier.T2, {"path": "C:/Windows/system32"}, AutonomyLevel.TURBO
+        )
+        is False
+    )
 
     # T3 (External side effects) is NEVER preapproved, even under Turbo
-    assert broker.is_action_preapproved("send_email", PermissionTier.T3, {"recipient": "a@b.com"}, AutonomyLevel.TURBO) is False
+    assert (
+        broker.is_action_preapproved(
+            "send_email", PermissionTier.T3, {"recipient": "a@b.com"}, AutonomyLevel.TURBO
+        )
+        is False
+    )
 
     # T4 (Destructive) is NEVER preapproved, even under Turbo
-    assert broker.is_action_preapproved("delete_file", PermissionTier.T4, {"path": "C:/sandbox/test.txt"}, AutonomyLevel.TURBO) is False
+    assert (
+        broker.is_action_preapproved(
+            "delete_file", PermissionTier.T4, {"path": "C:/sandbox/test.txt"}, AutonomyLevel.TURBO
+        )
+        is False
+    )

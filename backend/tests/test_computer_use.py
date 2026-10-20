@@ -70,7 +70,6 @@ def test_screen_capturer_full_screen():
             assert height == 0
 
 
-
 def test_screen_capturer_retention_pruning():
     """Verify old screenshots are pruned to enforce storage retention."""
     with tempfile.TemporaryDirectory() as tmp_dir:
@@ -269,8 +268,6 @@ def test_api_computer_use_endpoints():
     if not screen_data["success"]:
         assert screen_data["path"] is None
 
-
-
     # POST /computer-use/browser/navigate with non-allowlisted domain (or requiring approval)
     res_nav = client.post(
         "/computer-use/browser/navigate",
@@ -279,8 +276,9 @@ def test_api_computer_use_endpoints():
     )
     assert res_nav.status_code == 200
     assert res_nav.json()["success"] is False
-    assert res_nav.json().get("requires_approval") is True or "allowlist" in res_nav.json().get("error", "")
-
+    assert res_nav.json().get("requires_approval") is True or "allowlist" in res_nav.json().get(
+        "error", ""
+    )
 
     # POST /computer-use/emergency-stop
     res_stop = client.post("/computer-use/emergency-stop", headers=auth_headers, json={})
@@ -290,7 +288,6 @@ def test_api_computer_use_endpoints():
     assert kill_switch_manager.is_halted
 
     kill_switch_manager.reset()
-
 
 
 @pytest.mark.asyncio

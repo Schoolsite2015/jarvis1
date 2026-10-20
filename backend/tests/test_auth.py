@@ -2,7 +2,8 @@
 
 import pytest
 from fastapi.testclient import TestClient
-from starlette.routing import Route, WebSocketRoute
+from starlette.routing import Route
+from starlette.websockets import WebSocketDisconnect
 
 from backend.api.app import create_app
 from backend.core.config import get_settings
@@ -11,7 +12,6 @@ from backend.security.auth import (
     FailedAuthRateLimiter,
     rate_limiter,
     validate_token_strength,
-    verify_session_token,
 )
 
 
@@ -63,7 +63,11 @@ def test_unauthenticated_request_rejected_on_all_routes(auth_client):
     for method, path in http_routes:
         rate_limiter._failures.clear()
         # Replace path parameters like {task_id} with dummy values
-        test_path = path.replace("{task_id}", "dummy_task_id").replace("{category}", "dummy_cat").replace("{key}", "dummy_key")
+        test_path = (
+            path.replace("{task_id}", "dummy_task_id")
+            .replace("{category}", "dummy_cat")
+            .replace("{key}", "dummy_key")
+        )
         # Request without Authorization header
         response = auth_client.request(
             method,
@@ -186,20 +190,19 @@ def test_token_strength_validation():
 def test_websocket_auth_rejection(auth_client):
     """WebSocket connection without token or with weak token is closed with 1008."""
     # No auth header, and invalid first message
-    with pytest.raises(Exception):
-        with auth_client.websocket_connect("/ws") as ws:
-            ws.send_json({"type": "ping"})
-            # Should be disconnected/closed
-            ws.receive_json()
+    with pytest.raises(WebSocketDisconnect), auth_client.websocket_connect("/ws") as ws:
+        ws.send_json({"type": "ping"})
+        # Should be disconnected/closed
+        ws.receive_json()
 
     # Wrong token in first message
-    with pytest.raises(Exception):
-        with auth_client.websocket_connect("/ws") as ws:
-            ws.send_json({"type": "authenticate", "token": "wrong_token_here"})
-            ws.receive_json()
+    with pytest.raises(WebSocketDisconnect), auth_client.websocket_connect("/ws") as ws:
+        ws.send_json({"type": "authenticate", "token": "wrong_token_here"})
+        ws.receive_json()
 
     # Known weak default token
-    with pytest.raises(Exception):
-        with auth_client.websocket_connect("/ws") as ws:
-            ws.send_json({"type": "authenticate", "token": "local-dev-session-token-change-in-production"})
-            ws.receive_json()
+    with pytest.raises(WebSocketDisconnect), auth_client.websocket_connect("/ws") as ws:
+        ws.send_json(
+            {"type": "authenticate", "token": "local-dev-session-token-change-in-production"}
+        )
+        ws.receive_json()

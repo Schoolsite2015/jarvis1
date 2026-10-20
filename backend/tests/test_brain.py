@@ -58,8 +58,6 @@ def test_model_router_auto_assignment():
     assert router.get_model_for_role(ModelRole.REASONING) == "llama3:8b"
 
 
-
-
 def test_model_router_manual_override():
     """Verify updating a role's assigned model."""
     router = ModelRouter()

@@ -2,10 +2,19 @@ export type OrbState = "idle" | "listening" | "thinking" | "speaking" | "error";
 
 export type AutonomyLevel = "Ask-Everything" | "Balanced" | "Turbo";
 
+export interface DiskMetric {
+  mount: string;
+  used_gb: number;
+  total_gb: number;
+  percent: number;
+}
+
 export interface SystemMetrics {
   cpu_percent: number;
+  cpu_per_core?: number[];
   ram_used_gb: number;
   ram_total_gb: number;
+  disks?: DiskMetric[];
   timestamp?: string;
 }
 

@@ -1,7 +1,6 @@
 """Native, always-on-top, frameless on-screen banner window indicating active computer control."""
 
 import queue
-import sys
 import threading
 import time
 from pathlib import Path
@@ -102,7 +101,9 @@ class NativeBannerController:
         if self._thread and self._thread.is_alive():
             return
         self._ready_event.clear()
-        self._thread = threading.Thread(target=self._gui_thread_loop, daemon=True, name="jarvis-banner")
+        self._thread = threading.Thread(
+            target=self._gui_thread_loop, daemon=True, name="jarvis-banner"
+        )
         self._thread.start()
         self._ready_event.wait(timeout=3.0)
 

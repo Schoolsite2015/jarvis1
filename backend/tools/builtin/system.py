@@ -1,6 +1,6 @@
 import datetime
 import zoneinfo
-from typing import Any
+from typing import Any, cast
 
 import psutil
 from backend.security.permissions import PermissionTier
@@ -170,7 +170,7 @@ class GetCapabilitiesTool(BaseTool):
     async def execute(self, **kwargs: Any) -> list[dict[str, Any]]:
         if self.registry_getter:
             registry = self.registry_getter()
-            return registry.get_capabilities()
+            return cast(list[dict[str, Any]], registry.get_capabilities())
         return [{"status": "registry_not_bound"}]
 
 
@@ -226,11 +226,11 @@ class GetWeatherTool(BaseTool):
         except Exception:
             pass
 
-        # Offline fallback
+        # Honest unavailable report on failure - never return invented/fake weather
         return {
             "city": city,
-            "status": "offline_report",
-            "condition": "Clear / Mild",
-            "temperature_c": 24.0,
-            "note": "Local estimate; external network request did not complete.",
+            "status": "unavailable",
+            "temperature_c": None,
+            "wind_speed_kmh": None,
+            "error": "Weather data is currently unavailable: external network request did not complete.",
         }

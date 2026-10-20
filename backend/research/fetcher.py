@@ -8,11 +8,10 @@ from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 
 import httpx
-from bs4 import BeautifulSoup
-
 from backend.core.logging import get_logger
 from backend.security.taint import neutralize_untrusted_content, taint_tracker
 from backend.tools.allowlist import SecurityValidationError
+from bs4 import BeautifulSoup
 
 logger = get_logger("research.fetcher")
 
@@ -73,17 +72,23 @@ def parse_and_validate_ip(raw_ip_str: str) -> ipaddress.IPv4Address | ipaddress.
         try:
             ip_obj = ipaddress.ip_address(int(raw_ip_str))
         except ValueError as err:
-            raise SecurityValidationError(f"Invalid decimal IP encoding '{raw_ip_str}': {err}") from err
+            raise SecurityValidationError(
+                f"Invalid decimal IP encoding '{raw_ip_str}': {err}"
+            ) from err
     elif raw_ip_str.startswith(("0x", "0X")):
         try:
             ip_obj = ipaddress.ip_address(int(raw_ip_str, 16))
         except ValueError as err:
-            raise SecurityValidationError(f"Invalid hexadecimal IP encoding '{raw_ip_str}': {err}") from err
+            raise SecurityValidationError(
+                f"Invalid hexadecimal IP encoding '{raw_ip_str}': {err}"
+            ) from err
     else:
         try:
             ip_obj = ipaddress.ip_address(raw_ip_str)
         except ValueError as err:
-            raise SecurityValidationError(f"Invalid IP address format '{raw_ip_str}': {err}") from err
+            raise SecurityValidationError(
+                f"Invalid IP address format '{raw_ip_str}': {err}"
+            ) from err
 
     # Check for IPv4-mapped IPv6 address e.g. ::ffff:127.0.0.1
     if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped:
@@ -119,7 +124,9 @@ class WebFetcher:
 
         # Reject userinfo tricks e.g. http://example.com@127.0.0.1
         if parsed.username or parsed.password:
-            raise SecurityValidationError("URLs containing embedded username or password credentials are forbidden.")
+            raise SecurityValidationError(
+                "URLs containing embedded username or password credentials are forbidden."
+            )
 
         hostname = parsed.hostname
         if not hostname:
@@ -127,13 +134,16 @@ class WebFetcher:
 
         # Immediate rejection for loopback/localhost before port check
         if hostname.lower() in ("localhost", "127.0.0.1", "::1"):
-            raise SecurityValidationError(f"Access to private/internal IP address '{hostname}' is strictly blocked.")
+            raise SecurityValidationError(
+                f"Access to private/internal IP address '{hostname}' is strictly blocked."
+            )
 
         # Port validation: only 80 and 443 are allowed
         port = parsed.port or (443 if parsed.scheme == "https" else 80)
         if port not in {80, 443}:
-            raise SecurityValidationError(f"Invalid port {port}. Web fetcher permits only ports 80 and 443.")
-
+            raise SecurityValidationError(
+                f"Invalid port {port}. Web fetcher permits only ports 80 and 443."
+            )
 
         # Direct IP check if hostname is an IP string
         is_direct_ip = False
@@ -153,14 +163,18 @@ class WebFetcher:
             try:
                 addr_info = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
             except socket.gaierror as err:
-                raise SecurityValidationError(f"Could not resolve hostname '{hostname}': {err}") from err
+                raise SecurityValidationError(
+                    f"Could not resolve hostname '{hostname}': {err}"
+                ) from err
 
             if not addr_info:
-                raise SecurityValidationError(f"No IP addresses resolved for hostname '{hostname}'.")
+                raise SecurityValidationError(
+                    f"No IP addresses resolved for hostname '{hostname}'."
+                )
 
             resolved_ips = []
             for item in addr_info:
-                ip_str = item[4][0]
+                ip_str = str(item[4][0])
                 val_ip = parse_and_validate_ip(ip_str)
                 resolved_ips.append(str(val_ip))
 
@@ -202,7 +216,9 @@ class WebFetcher:
 
         # Mark turn tainted as external web content is being retrieved
         if turn_id:
-            taint_tracker.mark_tainted(turn_id, source=f"web_fetch:{url}", reason="External web content loaded")
+            taint_tracker.mark_tainted(
+                turn_id, source=f"web_fetch:{url}", reason="External web content loaded"
+            )
 
         async with httpx.AsyncClient(
             timeout=self.timeout_sec,
@@ -210,15 +226,9 @@ class WebFetcher:
             verify=True,
         ) as client:
             while True:
-                # 1. SSRF & Pinned DNS resolution check on current hop
+                # 1. SSRF check on current hop
                 val_res = self.validate_public_url(current_url)
-                if isinstance(val_res, tuple):
-                    canonical_url, pinned_ip, port = val_res
-                else:
-                    canonical_url = val_res
-                    pinned_ip = ""
-                    port = 443 if canonical_url.startswith("https") else 80
-
+                canonical_url = val_res[0] if isinstance(val_res, tuple) else val_res
 
                 # 2. robots.txt compliance on final domain
                 if hop_count == 0:
@@ -267,9 +277,13 @@ class WebFetcher:
                             }
                         body_text = resp.text if hasattr(resp, "text") else ""
                         soup = BeautifulSoup(body_text, "html.parser")
-                        for element in soup(["script", "style", "nav", "footer", "header", "noscript"]):
+                        for element in soup(
+                            ["script", "style", "nav", "footer", "header", "noscript"]
+                        ):
                             element.decompose()
-                        title = soup.title.string.strip() if soup.title and soup.title.string else ""
+                        title = (
+                            soup.title.string.strip() if soup.title and soup.title.string else ""
+                        )
                         text = soup.get_text(separator=" ", strip=True)
                         cleaned_text = re.sub(r"\s+", " ", text).strip()
                         truncated = cleaned_text[:max_chars]
@@ -284,7 +298,6 @@ class WebFetcher:
                         }
 
                     async with client.stream("GET", canonical_url, headers=headers) as resp:
-
                         # Handle redirects manually to enforce hop count and re-validation
                         if resp.status_code in (301, 302, 303, 307, 308):
                             hop_count += 1
@@ -294,9 +307,13 @@ class WebFetcher:
                                 )
                             location = resp.headers.get("Location")
                             if not location:
-                                raise SecurityValidationError("Redirect response missing Location header.")
+                                raise SecurityValidationError(
+                                    "Redirect response missing Location header."
+                                )
                             next_url = urljoin(canonical_url, location)
-                            logger.info("Redirect hop %d: %s -> %s", hop_count, canonical_url, next_url)
+                            logger.info(
+                                "Redirect hop %d: %s -> %s", hop_count, canonical_url, next_url
+                            )
                             current_url = next_url
                             continue
 
@@ -319,7 +336,6 @@ class WebFetcher:
                                 "title": "",
                                 "text": "",
                             }
-
 
                         # Content-Type check
                         content_type_header = resp.headers.get("content-type", "").lower()
@@ -356,10 +372,14 @@ class WebFetcher:
 
                         # Parse HTML readability
                         soup = BeautifulSoup(body_text, "html.parser")
-                        for element in soup(["script", "style", "nav", "footer", "header", "noscript"]):
+                        for element in soup(
+                            ["script", "style", "nav", "footer", "header", "noscript"]
+                        ):
                             element.decompose()
 
-                        title = soup.title.string.strip() if soup.title and soup.title.string else ""
+                        title = (
+                            soup.title.string.strip() if soup.title and soup.title.string else ""
+                        )
                         text = soup.get_text(separator=" ", strip=True)
                         cleaned_text = re.sub(r"\s+", " ", text).strip()
                         truncated = cleaned_text[:max_chars]
@@ -391,4 +411,3 @@ class WebFetcher:
 
 
 web_fetcher = WebFetcher()
-

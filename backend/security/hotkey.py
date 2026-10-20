@@ -5,7 +5,6 @@ import sys
 import threading
 import time
 from collections.abc import Callable
-from typing import Any
 
 from backend.core.logging import get_logger
 from backend.security.banner import banner_controller
@@ -68,7 +67,7 @@ class GlobalHotkeyManager:
         last_input_tick = self.get_last_physical_input_time_ms()
         current_tick = ctypes.windll.kernel32.GetTickCount()
         elapsed_since_input = (current_tick - last_input_tick) & 0xFFFFFFFF
-        return elapsed_since_input < threshold_ms
+        return bool(elapsed_since_input < threshold_ms)
 
     def trigger_emergency_stop(self, reason: str = "Emergency stop triggered") -> None:
         """Halt all active automations, hide banner, stop audio, and trip kill switch."""
@@ -113,9 +112,12 @@ class GlobalHotkeyManager:
             msg = wintypes.MSG()
             while not self._stop_event.is_set():
                 # PeekMessage / GetMessage pump
-                if user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 1):  # PM_REMOVE = 1
-                    if msg.message == WM_HOTKEY and msg.wParam == HOTKEY_ID:
-                        self.trigger_emergency_stop("Global hotkey Ctrl+Alt+Shift+K detected")
+                if (
+                    user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 1)
+                    and msg.message == WM_HOTKEY
+                    and msg.wParam == HOTKEY_ID
+                ):
+                    self.trigger_emergency_stop("Global hotkey Ctrl+Alt+Shift+K detected")
                 time.sleep(0.05)
         finally:
             user32.UnregisterHotKey(None, HOTKEY_ID)
@@ -128,7 +130,9 @@ class GlobalHotkeyManager:
             return self._registered
 
         self._stop_event.clear()
-        self._thread = threading.Thread(target=self._hotkey_thread_loop, daemon=True, name="jarvis-hotkey")
+        self._thread = threading.Thread(
+            target=self._hotkey_thread_loop, daemon=True, name="jarvis-hotkey"
+        )
         self._thread.start()
         time.sleep(0.15)
         return self._registered
