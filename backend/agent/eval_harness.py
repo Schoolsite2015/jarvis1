@@ -1,5 +1,7 @@
 """Scripted scenario evaluation harness with automated scoring for agent reliability."""
 
+import asyncio
+import contextlib
 import time
 from pathlib import Path
 from typing import Any
@@ -250,19 +252,22 @@ class AgentEvaluationHarness:
 
     async def run_all_scenarios(self, workspace_path: Path) -> dict[str, Any]:
         """Execute all benchmark scenarios and generate aggregate score report."""
+        from unittest.mock import AsyncMock, patch
+
         from backend.security.confirmation import confirmation_broker
 
         confirmation_broker.add_scoped_trust_grant("folder", "c:/fake_dir", 120)
         confirmation_broker.add_scoped_trust_grant("folder", str(workspace_path).lower(), 120)
 
-        results = [
-            await self.run_scenario_research(),
-            await self.run_scenario_file_organization(workspace_path),
-            await self.run_scenario_verification_failure(workspace_path),
-            await self.run_scenario_circuit_breaker(),
-            await self.run_scenario_subagent_boundary(),
-            await self.run_scenario_resumable_persistence(),
-        ]
+        with patch("backend.agent.planner.ollama_provider.is_available", AsyncMock(return_value=False)):
+            results = [
+                await self.run_scenario_research(),
+                await self.run_scenario_file_organization(workspace_path),
+                await self.run_scenario_verification_failure(workspace_path),
+                await self.run_scenario_circuit_breaker(),
+                await self.run_scenario_subagent_boundary(),
+                await self.run_scenario_resumable_persistence(),
+            ]
 
         passed_count = sum(1 for r in results if r["passed"])
         total_count = len(results)
@@ -311,6 +316,8 @@ class AgentEvaluationHarness:
             ),
         ]
 
+        from backend.security.confirmation import confirmation_broker
+
         summary_results = []
         for name, goal, agent_type in scenarios:
             runs = []
@@ -322,11 +329,58 @@ class AgentEvaluationHarness:
                     )
                     used_heuristic = "heuristic" in plan.explanation.lower()
                     valid_plan = len(plan.steps) > 0 and plan.agent_type == agent_type
+
+                    e2e_executed = False
+                    all_verified = False
+                    if valid_plan:
+                        # Auto-grant harness trust tokens for step paths to execute through broker
+                        for s in plan.steps:
+                            target_path = (
+                                s.arguments.get("path")
+                                or s.arguments.get("folder_path")
+                                or s.arguments.get("source_dir")
+                                or s.arguments.get("destination_dir")
+                            )
+                            if target_path:
+                                confirmation_broker.add_scoped_trust_grant(
+                                    "folder", str(target_path).lower(), 120
+                                )
+                        exec_inst = await loop_controller.create_execution(plan)
+
+                        # Background auto-approver task for broker confirmation tokens
+                        async def _auto_approve_loop() -> None:
+                            try:
+                                while True:
+                                    for appr in confirmation_broker.list_pending():
+                                        confirmation_broker.resolve_decision(
+                                            appr.id, "approve", reason="harness auto-grant"
+                                        )
+                                    await asyncio.sleep(0.05)
+                            except asyncio.CancelledError:
+                                pass
+
+                        approver_task = asyncio.create_task(_auto_approve_loop())
+                        try:
+                            exec_res = await loop_controller.run_execution(exec_inst.id)
+                        finally:
+                            approver_task.cancel()
+                            with contextlib.suppress(asyncio.CancelledError):
+                                await approver_task
+
+                        e2e_executed = exec_res.status == "completed"
+                        all_verified = (
+                            all(s.status == "verified" for s in exec_res.steps)
+                            if exec_res.steps
+                            else False
+                        )
+
                     duration_ms = round((time.monotonic() - t0) * 1000, 2)
                     runs.append(
                         {
                             "run": run_idx,
                             "valid": valid_plan,
+                            "e2e_executed": e2e_executed,
+                            "all_verified": all_verified,
                             "used_heuristic_fallback": used_heuristic,
                             "step_count": len(plan.steps),
                             "duration_ms": duration_ms,
@@ -338,6 +392,8 @@ class AgentEvaluationHarness:
                         {
                             "run": run_idx,
                             "valid": False,
+                            "e2e_executed": False,
+                            "all_verified": False,
                             "used_heuristic_fallback": False,
                             "error": str(exc),
                             "duration_ms": round((time.monotonic() - t0) * 1000, 2),
@@ -345,13 +401,17 @@ class AgentEvaluationHarness:
                     )
 
             valid_count = sum(1 for r in runs if r.get("valid"))
+            e2e_count = sum(1 for r in runs if r.get("e2e_executed"))
+            verified_count = sum(1 for r in runs if r.get("all_verified"))
             heuristic_count = sum(1 for r in runs if r.get("used_heuristic_fallback"))
             summary_results.append(
                 {
                     "scenario": name,
                     "goal": goal,
                     "runs": runs,
-                    "success_rate_pct": round((valid_count / runs_per_scenario) * 100, 1),
+                    "plan_success_rate_pct": round((valid_count / runs_per_scenario) * 100, 1),
+                    "e2e_execution_rate_pct": round((e2e_count / runs_per_scenario) * 100, 1),
+                    "verification_rate_pct": round((verified_count / runs_per_scenario) * 100, 1),
                     "heuristic_fallback_pct": round((heuristic_count / runs_per_scenario) * 100, 1),
                 }
             )

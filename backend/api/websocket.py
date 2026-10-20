@@ -17,8 +17,8 @@ from backend.brain.router import ModelRole, ModelRouter
 from backend.core.config import get_settings
 from backend.core.logging import current_trace_id, get_logger
 from backend.security.auth import (
-    HOST_ALLOWLIST_PATTERN,
-    ORIGIN_ALLOWLIST_PATTERN,
+    get_host_allowlist_pattern,
+    get_origin_allowlist_pattern,
     verify_session_token,
 )
 from backend.security.confirmation import confirmation_broker
@@ -45,8 +45,8 @@ class ConnectionManager:
         self.active_connections: list[WebSocket] = []
         self._lock = asyncio.Lock()
 
-    async def connect(self, websocket: WebSocket) -> None:
-        await websocket.accept()
+    async def connect(self, websocket: WebSocket, subprotocol: str | None = None) -> None:
+        await websocket.accept(subprotocol=subprotocol)
         async with self._lock:
             self.active_connections.append(websocket)
         logger.info(
@@ -220,7 +220,7 @@ async def stream_chat_generation(
         return
 
     # 3. Retrieve relevant long-term memories for explainable context injection
-    relevant_memories = await memory_manager.search_memories(user_text, limit=3)
+    relevant_memories = await memory_manager.search_memories_hybrid(query=user_text, limit=3)
     memory_snippets = [m["content"] for m in relevant_memories] if relevant_memories else None
 
     # 4. Build messages with context builder including available tools
@@ -429,15 +429,17 @@ async def websocket_endpoint(
     configured_token = settings.security.session_token
 
     # 1. Host allowlist check (blocks DNS rebinding)
+    host_pattern = get_host_allowlist_pattern()
     host_header = websocket.headers.get("host", "").split(",")[0].strip()
-    if not host_header or not HOST_ALLOWLIST_PATTERN.match(host_header):
+    if not host_header or not host_pattern.match(host_header):
         logger.warning("Rejected WebSocket connection with invalid Host: '%s'", host_header)
         await websocket.close(code=1008, reason="Policy Violation: Invalid Host")
         return
 
     # 2. Origin check (reject non-local origins)
+    origin_pattern = get_origin_allowlist_pattern()
     origin_header = websocket.headers.get("origin")
-    if origin_header and not ORIGIN_ALLOWLIST_PATTERN.match(origin_header.strip()):
+    if origin_header and not origin_pattern.match(origin_header.strip()):
         logger.warning("Rejected WebSocket connection with untrusted Origin: '%s'", origin_header)
         await websocket.close(code=1008, reason="Policy Violation: Untrusted Origin")
         return
@@ -448,24 +450,21 @@ async def websocket_endpoint(
     if auth_header.startswith("Bearer "):
         client_token = auth_header[7:].strip()
 
+    selected_subprotocol: str | None = None
     if not client_token:
         ws_proto = websocket.headers.get("sec-websocket-protocol", "")
         if ws_proto:
             parts = [p.strip() for p in ws_proto.split(",")]
             if len(parts) >= 2 and parts[0] == "jarvis-token":
                 client_token = parts[1]
-
-    if not client_token:
-        query_token = websocket.query_params.get("token")
-        if query_token:
-            client_token = query_token
+                selected_subprotocol = "jarvis-token"
 
     if client_token:
         if not verify_session_token(client_token, configured_token):
             logger.warning("Unauthorized WebSocket connection rejected: invalid bearer token.")
             await websocket.close(code=1008, reason="Policy Violation: Unauthorized")
             return
-        await ws_manager.connect(websocket)
+        await ws_manager.connect(websocket, subprotocol=selected_subprotocol)
     else:
         # First-message authentication within 5 seconds
         await websocket.accept()

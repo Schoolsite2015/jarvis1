@@ -49,20 +49,24 @@ def test_context_builder_chat_messages_assembly():
 
 
 def test_model_router_auto_assignment():
-    """Verify intelligent assignment of installed models to roles."""
+    """Verify intelligent assignment of installed models (llama3.2:3b, qwen2.5:3b) to roles."""
     router = ModelRouter()
-    installed = ["qwen3:0.6b", "llama3:8b", "nomic-embed-text"]
+    installed = ["llama3.2:3b", "qwen2.5:3b", "nomic-embed-text"]
     router.auto_assign_from_installed(installed)
 
-    assert router.get_model_for_role(ModelRole.FAST_CHAT) == "qwen3:0.6b"
-    assert router.get_model_for_role(ModelRole.REASONING) == "llama3:8b"
+    assert router.get_model_for_role(ModelRole.FAST_CHAT) == "llama3.2:3b"
+    assert router.get_model_for_role(ModelRole.TOOL_CALLING) == "llama3.2:3b"
+    assert router.get_model_for_role(ModelRole.REASONING) == "llama3.2:3b"
 
 
-def test_model_router_manual_override():
-    """Verify updating a role's assigned model."""
+def test_model_router_manual_override_and_switch():
+    """Verify updating a role's assigned model, including switching to qwen2.5:3b."""
     router = ModelRouter()
-    router.update_role_model(ModelRole.FAST_CHAT, "custom-chat:3b")
-    assert router.get_model_for_role(ModelRole.FAST_CHAT) == "custom-chat:3b"
+    router.update_role_model(ModelRole.FAST_CHAT, "qwen2.5:3b")
+    assert router.get_model_for_role(ModelRole.FAST_CHAT) == "qwen2.5:3b"
+
+    router.update_role_model(ModelRole.TOOL_CALLING, "qwen2.5:3b")
+    assert router.get_model_for_role(ModelRole.TOOL_CALLING) == "qwen2.5:3b"
 
 
 @pytest.mark.asyncio
@@ -119,3 +123,41 @@ async def test_real_ollama_integration():
             if len(chunks) >= 2:
                 break
         assert len(chunks) > 0
+
+
+def test_router_config_api_endpoints():
+    """Verify GET and POST /brain/router/config endpoints for model selection."""
+    from starlette.testclient import TestClient
+
+    from backend.api.app import app
+    from backend.core.config import get_settings
+
+    token = get_settings().security.session_token
+    auth_headers = {"Authorization": f"Bearer {token}"}
+    client = TestClient(app)
+
+    # 1. GET router config
+    res = client.get("/brain/router/config", headers=auth_headers)
+    assert res.status_code == 200
+    data = res.json()
+    assert "fast_chat" in data
+    assert "reasoning" in data
+    assert "tool_calling" in data
+
+    # 2. POST update router config to switch to qwen2.5:3b
+    update_res = client.post(
+        "/brain/router/config",
+        headers=auth_headers,
+        json={"fast_chat": "qwen2.5:3b", "tool_calling": "qwen2.5:3b"},
+    )
+    assert update_res.status_code == 200
+    new_cfg = update_res.json()["config"]
+    assert new_cfg["fast_chat"] == "qwen2.5:3b"
+    assert new_cfg["tool_calling"] == "qwen2.5:3b"
+
+    # Restore default
+    client.post(
+        "/brain/router/config",
+        headers=auth_headers,
+        json={"fast_chat": "llama3.2:3b", "tool_calling": "llama3.2:3b"},
+    )

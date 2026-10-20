@@ -105,7 +105,7 @@ class BrainSettings(BaseModel):
 
     provider: Literal["ollama"] = "ollama"
     ollama_url: str = Field(default="http://127.0.0.1:11434")
-    default_model: str = Field(default="qwen2.5:3b")
+    default_model: str = Field(default="llama3.2:3b")
 
 
 class PathSettings(BaseModel):

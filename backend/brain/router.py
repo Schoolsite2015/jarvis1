@@ -30,9 +30,9 @@ class ModelSafetyViolationError(ValueError):
 class ModelRoleConfig(BaseModel):
     """Configuration mapping model roles to specific model names."""
 
-    fast_chat: str = Field(default="qwen3:0.6b", description="Fast model for conversation")
-    reasoning: str = Field(default="qwen2.5:3b", description="Model for deep reasoning/planning")
-    tool_calling: str = Field(default="qwen3:0.6b", description="Model for structured tool calls")
+    fast_chat: str = Field(default="llama3.2:3b", description="Fast model for conversation")
+    reasoning: str = Field(default="llama3.2:3b", description="Model for deep reasoning/planning")
+    tool_calling: str = Field(default="llama3.2:3b", description="Model for structured tool calls")
     embeddings: str = Field(default="nomic-embed-text", description="Model for vector embeddings")
     vision: str = Field(default="llava:7b", description="Optional vision model")
 
@@ -95,40 +95,48 @@ class ModelRouter:
             m for m in installed_model_names if not self.is_model_blocked_for_agent_roles(m)[0]
         ]
 
-        # Fast Chat: prefer lightweight
+        # Fast Chat: prefer llama3.2:3b, then lightweight models
         for name in installed_model_names:
-            lower = name.lower()
-            if any(k in lower for k in ("0.5b", "0.6b", "1.5b", "3b", "qwen")):
+            if "llama3.2" in name.lower():
                 self.config.fast_chat = name
                 break
         else:
-            self.config.fast_chat = installed_model_names[0]
+            for name in installed_model_names:
+                lower = name.lower()
+                if any(k in lower for k in ("0.5b", "0.6b", "1.5b", "3b", "qwen")):
+                    self.config.fast_chat = name
+                    break
+            else:
+                self.config.fast_chat = installed_model_names[0]
 
-        # Tool Calling: MUST be a safe model
+        # Tool Calling: MUST be a safe model (prefer llama3.2:3b, then safe models)
         if safe_models:
             for name in safe_models:
-                lower = name.lower()
-                if any(k in lower for k in ("qwen", "llama", "3b", "7b", "8b")):
+                if "llama3.2" in name.lower():
                     self.config.tool_calling = name
                     break
             else:
-                self.config.tool_calling = safe_models[0]
+                for name in safe_models:
+                    lower = name.lower()
+                    if any(k in lower for k in ("qwen", "llama", "3b", "7b", "8b")):
+                        self.config.tool_calling = name
+                        break
+                else:
+                    self.config.tool_calling = safe_models[0]
         else:
             logger.warning("No safe models installed for tool-calling role!")
             self.config.tool_calling = self.settings.brain.default_model
 
-        # Reasoning: MUST be a safe model (never dolphin/uncensored) - prioritize larger parameter models
+        # Reasoning: MUST be a safe model (prefer llama3.2:3b, then larger safe models)
         if safe_models:
-            # First pass: look for larger models suitable for reasoning
             for name in safe_models:
-                lower = name.lower()
-                if any(k in lower for k in ("8b", "7b", "14b", "32b", "70b")):
+                if "llama3.2" in name.lower():
                     self.config.reasoning = name
                     break
             else:
                 for name in safe_models:
                     lower = name.lower()
-                    if any(k in lower for k in ("llama", "qwen")):
+                    if any(k in lower for k in ("8b", "7b", "14b", "32b", "70b", "llama", "qwen")):
                         self.config.reasoning = name
                         break
                 else:

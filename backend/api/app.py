@@ -1,6 +1,8 @@
 """FastAPI application for JARVIS Core."""
 
 import json
+import os
+import sys
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -38,6 +40,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info("Initializing JARVIS Core v0.1.0...")
     logger.info("Host: %s, Port: %d", settings.server.host, settings.server.port)
     logger.info("Autonomy Level: %s", settings.security.autonomy_level)
+
+    # Refuse to boot if JARVIS_TEST_MODE is set outside pytest execution
+    if os.environ.get("JARVIS_TEST_MODE") == "1":
+        in_pytest = "pytest" in sys.modules or "PYTEST_CURRENT_TEST" in os.environ
+        if not in_pytest:
+            raise RuntimeError(
+                "Security refusal: JARVIS_TEST_MODE=1 is strictly prohibited outside pytest execution."
+            )
 
     # Detect OneDrive and warn if running inside synced folder
     migrator.check_onedrive_status()
@@ -195,6 +205,70 @@ def create_app() -> FastAPI:
                 logger.warning("Error reading latest benchmark: %s", e)
         return []
 
+    class RouterConfigRequest(BaseModel):
+        fast_chat: str | None = None
+        reasoning: str | None = None
+        tool_calling: str | None = None
+        embeddings: str | None = None
+        vision: str | None = None
+
+    @app.get("/brain/router/config")
+    async def get_router_config() -> dict[str, Any]:
+        """Retrieve active model router role mappings."""
+        from backend.brain.router import model_router
+
+        return {
+            "fast_chat": model_router.config.fast_chat,
+            "reasoning": model_router.config.reasoning,
+            "tool_calling": model_router.config.tool_calling,
+            "embeddings": model_router.config.embeddings,
+            "vision": model_router.config.vision,
+        }
+
+    @app.post("/brain/router/config")
+    async def update_router_config(req: RouterConfigRequest) -> dict[str, Any]:
+        """Update model router role mappings with safety validation."""
+        from backend.brain.router import ModelRole, ModelSafetyViolationError, model_router
+        from backend.storage.settings_store import settings_store
+
+        warnings: list[str] = []
+        try:
+            if req.fast_chat:
+                res = model_router.update_role_model(ModelRole.FAST_CHAT, req.fast_chat)
+                await settings_store.set("model_fast_chat", req.fast_chat)
+                if res.get("warning"):
+                    warnings.append(str(res["warning"]))
+            if req.reasoning:
+                res = model_router.update_role_model(ModelRole.REASONING, req.reasoning)
+                await settings_store.set("model_reasoning", req.reasoning)
+                if res.get("warning"):
+                    warnings.append(str(res["warning"]))
+            if req.tool_calling:
+                res = model_router.update_role_model(ModelRole.TOOL_CALLING, req.tool_calling)
+                await settings_store.set("model_tool_calling", req.tool_calling)
+                if res.get("warning"):
+                    warnings.append(str(res["warning"]))
+            if req.embeddings:
+                res = model_router.update_role_model(ModelRole.EMBEDDINGS, req.embeddings)
+                await settings_store.set("model_embeddings", req.embeddings)
+            if req.vision:
+                res = model_router.update_role_model(ModelRole.VISION, req.vision)
+                await settings_store.set("model_vision", req.vision)
+        except ModelSafetyViolationError as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
+        return {
+            "status": "success",
+            "config": {
+                "fast_chat": model_router.config.fast_chat,
+                "reasoning": model_router.config.reasoning,
+                "tool_calling": model_router.config.tool_calling,
+                "embeddings": model_router.config.embeddings,
+                "vision": model_router.config.vision,
+            },
+            "warnings": warnings,
+        }
+
     # Phase 3: Task & Routine Persistence Endpoints
     class CreateTaskRequest(BaseModel):
         title: str = Field(min_length=1, max_length=200)
@@ -295,6 +369,79 @@ def create_app() -> FastAPI:
         if not deleted:
             raise HTTPException(status_code=404, detail="Memory not found")
         return {"success": True}
+
+    class SearchMemoryRequest(BaseModel):
+        query: str = Field(min_length=1, max_length=500)
+        limit: int = Field(default=5, ge=1, le=20)
+
+    @app.post("/memories/search")
+    async def search_memories_endpoint(req: SearchMemoryRequest) -> list[dict[str, Any]]:
+        """Search memories using hybrid FTS5 BM25 + local embeddings retrieval."""
+        return await memory_manager.search_memories_hybrid(req.query, limit=req.limit)
+
+    # Phase 3: Conversational History & Encrypted Export Endpoints
+    class CreateConversationRequest(BaseModel):
+        title: str = Field(default="New Session", max_length=100)
+
+    class ExportEncryptedRequest(BaseModel):
+        passphrase: str = Field(min_length=8, max_length=128)
+
+    @app.get("/conversations")
+    async def list_conversations_endpoint(limit: int = 20) -> list[dict[str, Any]]:
+        """List active and historical conversations."""
+        from backend.storage.conversations import conversation_manager
+
+        return await conversation_manager.list_conversations(limit=limit)
+
+    @app.post("/conversations")
+    async def create_conversation_endpoint(req: CreateConversationRequest) -> dict[str, Any]:
+        """Create a new conversational thread."""
+        from backend.storage.conversations import conversation_manager
+
+        return await conversation_manager.create_conversation(title=req.title)
+
+    @app.get("/conversations/{conversation_id}/messages")
+    async def get_conversation_messages_endpoint(
+        conversation_id: str, limit: int = 100
+    ) -> list[dict[str, Any]]:
+        """Retrieve recent message history for a conversation."""
+        from backend.storage.conversations import conversation_manager
+
+        return await conversation_manager.get_messages(conversation_id, limit=limit)
+
+    @app.get("/conversations/search")
+    async def search_conversations_endpoint(q: str, limit: int = 20) -> list[dict[str, Any]]:
+        """Search through conversation logs for matching terms."""
+        from backend.storage.conversations import conversation_manager
+
+        return await conversation_manager.search_conversations(query=q, limit=limit)
+
+    @app.post("/conversations/{conversation_id}/title")
+    async def generate_conversation_title_endpoint(conversation_id: str) -> dict[str, str]:
+        """Derive and set a conversation title from user intent."""
+        from backend.storage.conversations import conversation_manager
+
+        title = await conversation_manager.generate_title(conversation_id)
+        return {"id": conversation_id, "title": title}
+
+    @app.post("/conversations/{conversation_id}/summarize")
+    async def summarize_conversation_endpoint(conversation_id: str) -> dict[str, str]:
+        """Produce a summarized overview of past conversation exchanges."""
+        from backend.storage.conversations import conversation_manager
+
+        summary = await conversation_manager.summarize_conversation(conversation_id)
+        return {"id": conversation_id, "summary": summary}
+
+    @app.post("/conversations/{conversation_id}/export-encrypted")
+    async def export_conversation_encrypted_endpoint(
+        conversation_id: str, req: ExportEncryptedRequest
+    ) -> dict[str, Any]:
+        """Export an encrypted conversation payload protected by passphrase."""
+        from backend.storage.conversations import conversation_manager
+
+        return await conversation_manager.export_conversation_encrypted(
+            conversation_id, req.passphrase
+        )
 
     class ForgetAllRequest(BaseModel):
         scope: Literal["memories_only", "everything"] = "memories_only"
@@ -405,6 +552,37 @@ def create_app() -> FastAPI:
         content = await file.read()
         return await stt_engine.transcribe_bytes(content, language=language)
 
+    class STTConfigRequest(BaseModel):
+        language: Literal["en", "hi", "auto"] | None = None
+        model_size: Literal["base", "small", "tiny.en"] | None = None
+
+    @app.get("/voice/stt/config")
+    async def get_stt_config() -> dict[str, Any]:
+        """Get current STT engine model size and language setting."""
+        from backend.voice.stt import stt_engine
+
+        return {
+            "model_size": stt_engine.model_size,
+            "default_language": stt_engine.default_language,
+            "available_languages": ["en", "hi", "auto"],
+            "available_models": ["base", "small", "tiny.en"],
+        }
+
+    @app.post("/voice/stt/config")
+    async def update_stt_config(req: STTConfigRequest) -> dict[str, Any]:
+        """Update STT engine language and/or model size."""
+        from backend.voice.stt import stt_engine
+
+        if req.language is not None:
+            stt_engine.set_language(req.language)
+        if req.model_size is not None:
+            stt_engine.set_model_size(req.model_size)
+        return {
+            "status": "updated",
+            "model_size": stt_engine.model_size,
+            "default_language": stt_engine.default_language,
+        }
+
     @app.get("/voice/wake-word/status")
     async def get_wake_word_status() -> dict[str, Any]:
         """Query opt-in wake word detection status."""
@@ -494,9 +672,139 @@ def create_app() -> FastAPI:
             turn_id=req.turn_id,
             caller="api_endpoint",
         )
+        if result.requires_confirmation and result.approval_id:
+            await ws_manager.broadcast(
+                {
+                    "type": "approval_requested",
+                    "approval": {
+                        "id": result.approval_id,
+                        "tool_name": result.tool_name,
+                        "tier": result.tier.value,
+                        "preview": result.preview,
+                        "human_readable_preview": result.output,
+                    },
+                }
+            )
         return result.model_dump()
 
     # Phase 6: Files, Knowledge Base, and Snapshot REST Endpoints
+    # Phase 5 & 9.5: Security Allowlist Management Endpoints
+    class AddAllowlistAppRequest(BaseModel):
+        name: str
+        executables: list[str]
+
+    class AddAllowlistFolderRequest(BaseModel):
+        folder_path: str
+
+    class AddAllowlistDomainRequest(BaseModel):
+        domain: str
+
+    @app.get("/allowlist")
+    async def get_allowlist_endpoint() -> dict[str, Any]:
+        """Retrieve full approved application, folder, and domain allowlists."""
+        from backend.tools.allowlist import allowlist_manager
+
+        return allowlist_manager.get_allowlist()
+
+    @app.post("/allowlist/app")
+    async def add_allowlist_app_endpoint(req: AddAllowlistAppRequest) -> dict[str, Any]:
+        """Add executable application to security allowlist with audit logging."""
+        from backend.tools.allowlist import allowlist_manager
+
+        try:
+            allowlist_manager.add_app(req.name, req.executables)
+            await audit_manager.log_audit(
+                tier=PermissionTier.T2.value,
+                action="allowlist_add_app",
+                status="completed",
+                details=f"Added application '{req.name}' with binaries {req.executables}",
+                caller="api_endpoint",
+            )
+            return {"status": "added", "name": req.name}
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
+    @app.delete("/allowlist/app/{name}")
+    async def remove_allowlist_app_endpoint(name: str) -> dict[str, Any]:
+        """Remove application from security allowlist with audit logging."""
+        from backend.tools.allowlist import allowlist_manager
+
+        allowlist_manager.remove_app(name)
+        await audit_manager.log_audit(
+            tier=PermissionTier.T2.value,
+            action="allowlist_remove_app",
+            status="completed",
+            details=f"Removed application '{name}' from allowlist",
+            caller="api_endpoint",
+        )
+        return {"status": "removed", "name": name}
+
+    @app.post("/allowlist/folder")
+    async def add_allowlist_folder_endpoint(req: AddAllowlistFolderRequest) -> dict[str, Any]:
+        """Add canonical folder root to security allowlist."""
+        from backend.tools.allowlist import allowlist_manager
+
+        try:
+            resolved = allowlist_manager.add_folder(req.folder_path)
+            await audit_manager.log_audit(
+                tier=PermissionTier.T2.value,
+                action="allowlist_add_folder",
+                status="completed",
+                details=f"Added folder '{resolved}' to allowlist",
+                caller="api_endpoint",
+            )
+            return {"status": "added", "folder": str(resolved)}
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
+    @app.delete("/allowlist/folder")
+    async def remove_allowlist_folder_endpoint(req: AddAllowlistFolderRequest) -> dict[str, Any]:
+        """Remove folder root from security allowlist."""
+        from backend.tools.allowlist import allowlist_manager
+
+        allowlist_manager.remove_folder(req.folder_path)
+        await audit_manager.log_audit(
+            tier=PermissionTier.T2.value,
+            action="allowlist_remove_folder",
+            status="completed",
+            details=f"Removed folder '{req.folder_path}' from allowlist",
+            caller="api_endpoint",
+        )
+        return {"status": "removed", "folder": req.folder_path}
+
+    @app.post("/allowlist/domain")
+    async def add_allowlist_domain_endpoint(req: AddAllowlistDomainRequest) -> dict[str, Any]:
+        """Add domain to web research allowlist."""
+        from backend.tools.allowlist import allowlist_manager
+
+        try:
+            allowlist_manager.add_domain(req.domain)
+            await audit_manager.log_audit(
+                tier=PermissionTier.T2.value,
+                action="allowlist_add_domain",
+                status="completed",
+                details=f"Added domain '{req.domain}' to allowlist",
+                caller="api_endpoint",
+            )
+            return {"status": "added", "domain": req.domain}
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
+    @app.delete("/allowlist/domain")
+    async def remove_allowlist_domain_endpoint(req: AddAllowlistDomainRequest) -> dict[str, Any]:
+        """Remove domain from web research allowlist."""
+        from backend.tools.allowlist import allowlist_manager
+
+        allowlist_manager.remove_domain(req.domain)
+        await audit_manager.log_audit(
+            tier=PermissionTier.T2.value,
+            action="allowlist_remove_domain",
+            status="completed",
+            details=f"Removed domain '{req.domain}' from allowlist",
+            caller="api_endpoint",
+        )
+        return {"status": "removed", "domain": req.domain}
+
     class IndexFolderRequest(BaseModel):
         folder_path: str
 

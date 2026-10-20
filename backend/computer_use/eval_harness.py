@@ -197,7 +197,13 @@ class ComputerUseEvaluationHarness:
         """Real Scenario 6: Launch Notepad through allowlisted app launcher,
         type text via UI Automation, read it back via UIA to verify, close without saving.
         """
+        import contextlib
         import subprocess
+
+        import comtypes
+
+        with contextlib.suppress(Exception):
+            comtypes.CoInitialize()
 
         from pywinauto import Application
 
