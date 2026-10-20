@@ -54,3 +54,8 @@ The user maintains full sovereignty over all stored data:
 ## 6. Snapshot Backups
 - Online, non-locking database backups can be taken at any time via `POST /system/backup` (or the HUD Settings drawer).
 - Uses SQLite's native backup API (`con.backup(dest_con)`) writing timestamped snapshot files to `data/backups/jarvis_backup_YYYYMMDD_HHMMSS.db`.
+
+## 7. Cryptographic Hardening (Phase 9.5)
+- **Standard AES-256-GCM Encrypted Exports**: All exported conversation archives can be password-protected using standard `cryptography.hazmat.primitives.ciphers.aead.AESGCM` with PBKDF2-HMAC-SHA256 (600,000 iterations). KDF parameters are embedded in the export payload header for guaranteed future decryptability.
+- **Secrets Isolation**: Session credentials are stored outside the Git repository in `%LOCALAPPDATA%\JARVIS\secrets\` with user-exclusive filesystem ACLs (`icacls`).
+- **Cloud-Sync Isolation**: Runtime data directories (`data/`, `%LOCALAPPDATA%\JARVIS`) must not reside within OneDrive or cloud-synced folders to prevent remote leakage and SQLite WAL locking issues.

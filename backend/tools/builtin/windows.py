@@ -145,7 +145,7 @@ class SystemVolumeTool(BaseTool):
 
     def _sync_volume(self, action: str, level: int | None) -> dict[str, Any]:
         try:
-            from pycaw.pycaw import AudioUtilities  # type: ignore[import-untyped]
+            from pycaw.pycaw import AudioUtilities
 
             speakers = AudioUtilities.GetSpeakers()
             volume_endpoint = speakers.EndpointVolume

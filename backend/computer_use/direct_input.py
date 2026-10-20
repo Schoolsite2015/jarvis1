@@ -23,7 +23,7 @@ class DirectInputController:
 
     def _init_pyautogui(self) -> None:
         try:
-            import pyautogui  # type: ignore[import-untyped]
+            import pyautogui
 
             pyautogui.FAILSAFE = True
             pyautogui.PAUSE = 0.05
@@ -93,7 +93,7 @@ class DirectInputController:
             if self._pyautogui:
                 self._pyautogui.write(text, interval=interval)
             else:
-                from pywinauto.keyboard import send_keys  # type: ignore[import-untyped]
+                from pywinauto.keyboard import send_keys
 
                 send_keys(text)
             return True
@@ -110,7 +110,7 @@ class DirectInputController:
             if self._pyautogui:
                 self._pyautogui.press(key)
             else:
-                from pywinauto.keyboard import send_keys  # type: ignore[import-untyped]
+                from pywinauto.keyboard import send_keys
 
                 send_keys(f"{{{key}}}")
             return True

@@ -136,10 +136,11 @@ def test_goal_planner_routing() -> None:
 
 @pytest.mark.asyncio
 async def test_goal_planner_heuristic_plan() -> None:
-    plan = await goal_planner.plan("check system memory and cpu", agent_type="system")
-    assert plan.agent_type == "system"
-    assert len(plan.steps) >= 1
-    assert plan.steps[0].tool_name == "get_system_info"
+    with patch("backend.agent.planner.ollama_provider.is_available", AsyncMock(return_value=False)):
+        plan = await goal_planner.plan("check system memory and cpu", agent_type="system")
+        assert plan.agent_type == "system"
+        assert len(plan.steps) >= 1
+        assert plan.steps[0].tool_name == "get_system_info"
 
 
 @pytest.mark.asyncio

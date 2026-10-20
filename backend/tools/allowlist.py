@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlparse
 
 
@@ -32,8 +33,74 @@ class AllowlistManager:
             Path.cwd().resolve(),
         }
 
-        # Allowlisted URL schemes
+        # Allowlisted URL schemes and domains
         self.allowlisted_schemes = {"http", "https"}
+        self.allowlisted_domains: set[str] = {
+            "python.org",
+            "wikipedia.org",
+            "github.com",
+            "huggingface.co",
+            "arxiv.org",
+            "127.0.0.1",
+            "localhost",
+        }
+
+    def get_allowlist(self) -> dict[str, Any]:
+        """Return serialized allowlist mapping for HUD and audits."""
+        return {
+            "apps": {k: list(v) for k, v in self.allowlisted_apps.items()},
+            "folders": [str(f) for f in sorted(self.allowlisted_folders, key=lambda x: str(x))],
+            "domains": sorted(self.allowlisted_domains),
+            "schemes": sorted(self.allowlisted_schemes),
+        }
+
+    def add_app(self, name: str, executables: list[str]) -> None:
+        """Add application to allowlist with canonical path validation."""
+        norm_name = name.lower().strip()
+        if not norm_name:
+            raise SecurityValidationError("Application name cannot be empty.")
+        if not executables:
+            raise SecurityValidationError("At least one executable name or path is required.")
+        for exe in executables:
+            if ".." in exe or "~" in exe or exe.startswith(r"\\"):
+                raise SecurityValidationError(f"Invalid executable path '{exe}': Path traversal or UNC prohibited.")
+        self.allowlisted_apps[norm_name] = executables
+
+    def remove_app(self, name: str) -> None:
+        """Remove application from allowlist."""
+        norm_name = name.lower().strip()
+        if norm_name in self.allowlisted_apps:
+            del self.allowlisted_apps[norm_name]
+
+    def add_folder(self, folder: str | Path) -> Path:
+        """Add folder root to allowlist after canonicalization and security checks."""
+        path_str = str(folder).strip()
+        if ".." in path_str or "~" in path_str or path_str.startswith(r"\\"):
+            raise SecurityValidationError(f"Path traversal or UNC prohibited in folder '{path_str}'.")
+        resolved = Path(path_str).resolve()
+        if not resolved.exists():
+            raise SecurityValidationError(f"Directory does not exist: {path_str}")
+        if not resolved.is_dir():
+            raise SecurityValidationError(f"Path is not a directory: {path_str}")
+        self.allowlisted_folders.add(resolved)
+        return resolved
+
+    def remove_folder(self, folder: str | Path) -> None:
+        """Remove folder root from allowlist."""
+        resolved = Path(folder).resolve()
+        self.allowlisted_folders.discard(resolved)
+
+    def add_domain(self, domain: str) -> None:
+        """Add domain to web navigation allowlist."""
+        clean = domain.strip().lower()
+        if not clean or "/" in clean or ":" in clean:
+            raise SecurityValidationError(f"Invalid domain format '{domain}'. Provide hostname only.")
+        self.allowlisted_domains.add(clean)
+
+    def remove_domain(self, domain: str) -> None:
+        """Remove domain from allowlist."""
+        clean = domain.strip().lower()
+        self.allowlisted_domains.discard(clean)
 
     def validate_executable(self, app_name: str) -> str:
         """Validate an application identifier against allowlist and return canonical binary."""

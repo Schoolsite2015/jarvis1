@@ -18,6 +18,7 @@ dependencies = [
     "httpx>=0.28.0",
     "psutil>=6.1.0",
     "python-multipart>=0.0.20",
+    "cryptography>=44.0.0",
 ]
 
 [project.optional-dependencies]
@@ -40,14 +41,35 @@ ignore = ["E501"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = [
+    "pywinauto.*",
+    "pyautogui.*",
+    "pycaw.*",
+    "comtypes.*",
+    "win32gui",
+    "win32con",
+    "win32process",
+    "win32api",
+    "duckduckgo_search.*",
+    "youtube_transcript_api.*",
+    "pypdf.*",
+    "docx.*",
+    "pptx.*",
+    "openpyxl.*",
+    "faster_whisper.*",
+    "onnxruntime.*",
+]
 ignore_missing_imports = true
-warn_unused_ignores = false
 
 [[tool.mypy.overrides]]
 module = "backend.tests.*"
-ignore_errors = true
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
-testpaths = ["backend/tests"]
+testpaths = ["tests"]
 pythonpath = ["."]

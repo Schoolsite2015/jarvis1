@@ -213,7 +213,7 @@ class ReadDocumentTool(BaseTool):
                 extracted_text = "\n\n".join(parts)
 
             elif suffix == ".xlsx":
-                import openpyxl  # type: ignore[import-untyped]
+                import openpyxl
 
                 wb = openpyxl.load_workbook(str(p), data_only=True)
                 metadata["sheets"] = wb.sheetnames
@@ -849,7 +849,7 @@ class GenerateDocumentTool(BaseTool):
                 doc.save(str(target_file))
 
             elif doc_type == "xlsx":
-                import openpyxl  # type: ignore[import-untyped]
+                import openpyxl
 
                 wb = openpyxl.Workbook()
                 ws = wb.active

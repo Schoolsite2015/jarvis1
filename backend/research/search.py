@@ -3,8 +3,9 @@
 import asyncio
 from abc import ABC, abstractmethod
 
-from backend.core.logging import get_logger
 from pydantic import BaseModel
+
+from backend.core.logging import get_logger
 
 logger = get_logger("research.search")
 
@@ -44,7 +45,7 @@ class DuckDuckGoSearchProvider(BaseSearchProvider):
 
             res_list: list[SearchResult] = []
             try:
-                with DDGS() as ddgs:
+                with DDGS(timeout=5) as ddgs:
                     raw_results = list(ddgs.text(query, max_results=max_results))
                     for idx, item in enumerate(raw_results):
                         title = item.get("title") or "Untitled"

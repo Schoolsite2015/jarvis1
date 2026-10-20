@@ -70,11 +70,19 @@ class KnowledgeIndexer:
             await db_manager.fetch_val("SELECT COUNT(DISTINCT file_path) FROM knowledge_items;")
             or 0
         )
+        status_str = "indexing" if self.is_indexing else ("paused" if self.is_paused else "idle")
+        rows = await db_manager.fetch_all(
+            "SELECT DISTINCT file_path FROM knowledge_items LIMIT 100;"
+        )
+        folders = sorted(list({str(Path(r["file_path"]).parent) for r in rows if "file_path" in r}))
         return {
+            "status": status_str,
             "is_indexing": self.is_indexing,
             "is_paused": self.is_paused,
+            "total_documents": unique_files,
             "total_chunks": total_items,
             "indexed_files": unique_files,
+            "indexed_folders": folders,
             "last_indexed_at": self.last_indexed_at,
         }
 

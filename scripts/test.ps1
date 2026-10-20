@@ -12,6 +12,7 @@ $venvPytest = Join-Path $root ".venv\Scripts\pytest.exe"
 $venvRuff = Join-Path $root ".venv\Scripts\ruff.exe"
 $venvMypy = Join-Path $root ".venv\Scripts\mypy.exe"
 $venvDetectSecrets = Join-Path $root ".venv\Scripts\detect-secrets.exe"
+$backendConfig = Join-Path $root "backend\pyproject.toml"
 $frontendDir = Join-Path $root "frontend"
 
 $overallSuccess = $true
@@ -19,10 +20,14 @@ $overallSuccess = $true
 Write-Host "=========================================" -ForegroundColor Cyan
 Write-Host "         RUNNING JARVIS TEST SUITE       " -ForegroundColor Cyan
 Write-Host "=========================================" -ForegroundColor Cyan
+Write-Host "Single Config Path : $backendConfig" -ForegroundColor Gray
+Write-Host "Ruff Config File   : $backendConfig" -ForegroundColor Gray
+Write-Host "Mypy Config File   : $backendConfig" -ForegroundColor Gray
+Write-Host "Pytest Config File : $backendConfig" -ForegroundColor Gray
 
 # 0. Python Environment & Version Verification Gate
 if (!(Test-Path $venvPython)) {
-    Write-Error "Virtual environment Python not found at: $venvPython"
+    Write-Host "[FAIL] Virtual environment Python not found at: $venvPython" -ForegroundColor Red
     exit 1
 }
 
@@ -31,7 +36,7 @@ Write-Host "Interpreter Path : $venvPython" -ForegroundColor Gray
 Write-Host "Python Version   : $pyVersion" -ForegroundColor Gray
 
 if ($pyVersion -notlike "3.11.*") {
-    Write-Error "FATAL: Python 3.11.x is strictly required by project baseline. Detected: $pyVersion"
+    Write-Host "[FAIL] FATAL: Python 3.11.x is strictly required by project baseline. Detected: $pyVersion" -ForegroundColor Red
     exit 1
 }
 
@@ -42,7 +47,7 @@ Write-Host "`nInstalled Package Manifest:" -ForegroundColor Gray
 Write-Host "`n[1/6] Running detect-secrets security gate..." -ForegroundColor Cyan
 & $venvDetectSecrets scan --baseline (Join-Path $root ".secrets.baseline")
 if ($LASTEXITCODE -ne 0) {
-    Write-Error "Secrets scan failed or uncommitted secrets detected."
+    Write-Host "[FAIL] Secrets scan failed or uncommitted secrets detected." -ForegroundColor Red
     $overallSuccess = $false
 } else {
     Write-Host "[PASS] detect-secrets baseline clean." -ForegroundColor Green
@@ -50,9 +55,10 @@ if ($LASTEXITCODE -ne 0) {
 
 # 2. Backend Ruff Linter
 Write-Host "`n[2/6] Checking Python linting with Ruff..." -ForegroundColor Cyan
-& $venvRuff check (Join-Path $root "backend")
+Write-Host "Executing: $venvRuff check backend --config $backendConfig" -ForegroundColor Gray
+& $venvRuff check (Join-Path $root "backend") --config $backendConfig
 if ($LASTEXITCODE -ne 0) {
-    Write-Error "Ruff lint checks failed."
+    Write-Host "[FAIL] Ruff lint checks failed." -ForegroundColor Red
     $overallSuccess = $false
 } else {
     Write-Host "[PASS] Ruff linter passed." -ForegroundColor Green
@@ -60,9 +66,10 @@ if ($LASTEXITCODE -ne 0) {
 
 # 3. Backend Mypy Type Checker
 Write-Host "`n[3/6] Checking Python types with Mypy..." -ForegroundColor Cyan
-& $venvMypy (Join-Path $root "backend")
+Write-Host "Executing: $venvMypy backend --config-file $backendConfig" -ForegroundColor Gray
+& $venvMypy (Join-Path $root "backend") --config-file $backendConfig
 if ($LASTEXITCODE -ne 0) {
-    Write-Error "Mypy type checking failed."
+    Write-Host "[FAIL] Mypy type checking failed." -ForegroundColor Red
     $overallSuccess = $false
 } else {
     Write-Host "[PASS] Mypy type checker passed." -ForegroundColor Green
@@ -70,10 +77,11 @@ if ($LASTEXITCODE -ne 0) {
 
 # 4. Backend Pytest Suite
 Write-Host "`n[4/6] Running Pytest suite..." -ForegroundColor Cyan
+Write-Host "Executing: $venvPytest -v -c $backendConfig backend\tests" -ForegroundColor Gray
 Push-Location $root
-& $venvPytest -v backend\tests
+& $venvPytest -v -c $backendConfig backend\tests
 if ($LASTEXITCODE -ne 0) {
-    Write-Error "Pytest suite failed."
+    Write-Host "[FAIL] Pytest suite failed." -ForegroundColor Red
     $overallSuccess = $false
 } else {
     Write-Host "[PASS] Pytest suite passed." -ForegroundColor Green
@@ -83,9 +91,9 @@ Pop-Location
 # 5. Frontend TypeScript Check
 Write-Host "`n[5/6] Checking Frontend TypeScript types & production build..." -ForegroundColor Cyan
 Push-Location $frontendDir
-npm run build
+npm run build --silent
 if ($LASTEXITCODE -ne 0) {
-    Write-Error "Frontend TypeScript compilation failed."
+    Write-Host "[FAIL] Frontend TypeScript compilation failed." -ForegroundColor Red
     $overallSuccess = $false
 } else {
     Write-Host "[PASS] Frontend TypeScript build passed." -ForegroundColor Green
@@ -95,9 +103,14 @@ Pop-Location
 # 6. Frontend Vitest Suite
 Write-Host "`n[6/6] Running Frontend Vitest suite..." -ForegroundColor Cyan
 Push-Location $frontendDir
-npm test -- --run
+$vitestBin = Join-Path $frontendDir "node_modules\.bin\vitest.cmd"
+if (Test-Path $vitestBin) {
+    & $vitestBin run --silent
+} else {
+    npm test -- --run --silent
+}
 if ($LASTEXITCODE -ne 0) {
-    Write-Error "Frontend Vitest tests failed."
+    Write-Host "[FAIL] Frontend Vitest tests failed." -ForegroundColor Red
     $overallSuccess = $false
 } else {
     Write-Host "[PASS] Frontend Vitest suite passed." -ForegroundColor Green

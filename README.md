@@ -48,10 +48,10 @@ Start both the backend Core API and frontend HUD with a single command:
 ```powershell
 .\scripts\dev.ps1
 ```
-- **Backend API**: [http://127.0.0.1:8000](http://127.0.0.1:8000) (Interactive Swagger Docs at [/docs](http://127.0.0.1:8000/docs))
-- **Health Check**: [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
-- **System Status**: [http://127.0.0.1:8000/status](http://127.0.0.1:8000/status)
-- **WebSocket Channel**: `ws://127.0.0.1:8000/ws?token=<session_token>`
+- **Backend API**: [http://127.0.0.1:8000](http://127.0.0.1:8000) (Interactive Swagger Docs at [/docs](http://127.0.0.1:8000/docs) with Bearer Auth)
+- **Health Check**: [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health) (Public minimal probe: `{"status":"ok"}`)
+- **System Status**: [http://127.0.0.1:8000/status](http://127.0.0.1:8000/status) (Requires `Authorization: Bearer <token>`)
+- **WebSocket Channel**: `ws://127.0.0.1:8000/ws` (Requires `jarvis-auth.<token>` subprotocol or initial `auth` message; query string tokens are rejected)
 - **Frontend HUD**: [http://127.0.0.1:5173](http://127.0.0.1:5173)
 
 ### HUD Hotkeys & Navigation

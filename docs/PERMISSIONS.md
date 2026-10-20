@@ -29,3 +29,8 @@
 - File paths are resolved to their canonical paths before access.
 - Symlinks, directory traversal (`..`), UNC network paths, and 8.3 short names are explicitly rejected.
 - Only executables matching the exact absolute path specified in `config/allowlists.json` can be launched.
+
+## 4. Phase 9.5 Security Hardening Additions
+- **Universal API Bearer Auth**: All REST endpoints (except minimal `/health`) require `Authorization: Bearer <token>` using a 32-byte secret stored outside the repo.
+- **Tainted Turn Demotion**: If an agent turn ingests external web content, search results, or uploaded documents, it is tagged `tainted=True`. Tainted turns demote all T1 actions to require explicit confirmation broker tickets before execution.
+- **Confirmation Broker**: Standalone broker issues time-bounded approval tickets. Once approved, the ticket ID must be presented to execute T2+ operations. Unapproved execution attempts are refused.

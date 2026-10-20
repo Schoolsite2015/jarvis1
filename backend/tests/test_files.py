@@ -112,7 +112,7 @@ async def test_read_document_office_formats(temp_workspace: Path) -> None:
     assert "core neural engine" in res_docx["content"]
 
     # 2. XLSX
-    import openpyxl  # type: ignore[import-untyped]
+    import openpyxl
 
     wb = openpyxl.Workbook()
     ws = wb.active

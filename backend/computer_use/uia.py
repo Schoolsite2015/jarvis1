@@ -22,7 +22,7 @@ class UIAController:
         """Enumerate visible top-level desktop windows."""
         results: list[dict[str, Any]] = []
         try:
-            from pywinauto import Desktop  # type: ignore[import-untyped]
+            from pywinauto import Desktop
 
             desktop = Desktop(backend=self._backend)
             for win in desktop.windows():
@@ -52,7 +52,7 @@ class UIAController:
     def find_window(self, title_substr: str) -> Any:
         """Locate a visible top-level window by case-insensitive title match."""
         try:
-            from pywinauto import Desktop  # type: ignore[import-untyped]
+            from pywinauto import Desktop
 
             desktop = Desktop(backend=self._backend)
             for win in desktop.windows():

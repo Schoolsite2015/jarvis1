@@ -24,8 +24,9 @@ def reset_rate_limiter():
 
 
 @pytest.fixture
-def auth_client():
+def auth_client(monkeypatch: pytest.MonkeyPatch):
     """Create test client with a known valid test session token."""
+    monkeypatch.setenv("JARVIS_TEST_MODE", "1")
     settings = get_settings()
     original_token = settings.security.session_token
     # 43 chars urlsafe
@@ -34,7 +35,7 @@ def auth_client():
 
     app = create_app()
     client = TestClient(app, base_url="http://127.0.0.1:8000")
-    client.valid_token = test_token
+    client.valid_token = test_token  # type: ignore[attr-defined]
     yield client
 
     settings.security.session_token = original_token
@@ -54,9 +55,10 @@ def test_unauthenticated_request_rejected_on_all_routes(auth_client):
             path = route.path
             if path in ("/health", "/docs", "/openapi.json", "/redoc"):
                 continue
-            for method in route.methods:
-                if method != "OPTIONS":
-                    http_routes.append((method, path))
+            if route.methods is not None:
+                for method in route.methods:
+                    if method != "OPTIONS":
+                        http_routes.append((method, path))
 
     assert len(http_routes) > 0, "Expected registered HTTP routes"
 
@@ -158,6 +160,48 @@ def test_text_plain_post_rejected_with_415(auth_client):
     assert "Unsupported Media Type" in resp.json()["detail"]
 
 
+def test_multipart_rejected_on_non_upload_routes(auth_client):
+    """POST requests with multipart/form-data on non-upload routes must return 415."""
+    resp = auth_client.post(
+        "/tools/execute",
+        headers={
+            "Host": "127.0.0.1:8000",
+            "Authorization": f"Bearer {auth_client.valid_token}",
+            "Content-Type": "multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW",
+        },
+        content=b"------WebKitFormBoundary7MA4YWxkTrZu0gW\r\nContent-Disposition: form-data; name=\"dummy\"\r\n\r\ntest\r\n------WebKitFormBoundary7MA4YWxkTrZu0gW--\r\n",
+    )
+    assert resp.status_code == 415
+    assert "restricted to allowlisted upload endpoints" in resp.json()["detail"]
+
+
+def test_production_mode_rejects_testserver_and_test_host(auth_client, monkeypatch: pytest.MonkeyPatch):
+    """In production mode (JARVIS_TEST_MODE != 1), 'testserver' and 'test' are strictly rejected."""
+    monkeypatch.delenv("JARVIS_TEST_MODE", raising=False)
+
+    # 1. Host: testserver must return 400
+    resp1 = auth_client.get(
+        "/status",
+        headers={
+            "Host": "testserver",
+            "Authorization": f"Bearer {auth_client.valid_token}",
+        },
+    )
+    assert resp1.status_code == 400
+    assert "Invalid or forbidden Host header" in resp1.json()["detail"]
+
+    # 2. Host: test must return 400
+    resp2 = auth_client.get(
+        "/status",
+        headers={
+            "Host": "test",
+            "Authorization": f"Bearer {auth_client.valid_token}",
+        },
+    )
+    assert resp2.status_code == 400
+    assert "Invalid or forbidden Host header" in resp2.json()["detail"]
+
+
 def test_rate_limiter():
     """Rate limiter tracks failures per IP and limits after max attempts."""
     limiter = FailedAuthRateLimiter(max_attempts=3, window_seconds=10)
@@ -206,3 +250,43 @@ def test_websocket_auth_rejection(auth_client):
             {"type": "authenticate", "token": "local-dev-session-token-change-in-production"}
         )
         ws.receive_json()
+
+
+def test_twenty_bad_tokens_followed_by_valid_token_succeeds(auth_client):
+    """20 bad-token requests get rate limited (401/429), but subsequent valid token succeeds."""
+    headers_bad = {
+        "Host": "127.0.0.1:8000",
+        "Authorization": "Bearer totally_invalid_attacker_token_value_32chars",
+    }
+    # 20 bad token attempts
+    for _ in range(20):
+        resp_bad = auth_client.get("/status", headers=headers_bad)
+        assert resp_bad.status_code in (401, 429)
+
+    # Legitimate HUD request presenting valid token immediately succeeds
+    headers_good = {
+        "Host": "127.0.0.1:8000",
+        "Authorization": f"Bearer {auth_client.valid_token}",
+    }
+    resp_good = auth_client.get("/status", headers=headers_good)
+    assert resp_good.status_code == 200
+    assert resp_good.json()["status"] == "ready"
+
+
+def test_test_mode_raises_outside_pytest(monkeypatch):
+    """is_test_mode() raises RuntimeError if JARVIS_TEST_MODE=1 is set outside pytest."""
+    monkeypatch.setenv("JARVIS_TEST_MODE", "1")
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+
+    import sys
+
+    from backend.security.auth import is_test_mode
+
+    # Temporarily hide pytest from sys.modules
+    pytest_mod = sys.modules.pop("pytest", None)
+    try:
+        with pytest.raises(RuntimeError, match="strictly prohibited outside pytest"):
+            is_test_mode()
+    finally:
+        if pytest_mod:
+            sys.modules["pytest"] = pytest_mod

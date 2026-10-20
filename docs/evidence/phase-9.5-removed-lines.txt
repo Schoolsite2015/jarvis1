@@ -1,0 +1,64 @@
+=== backend/tests/test_agent.py (removed 6 lines) ===
+-def test_api_agent_endpoints() -> None:
+-    res_sub = client.get("/agent/subagents")
+-        "/agent/plan", json={"goal": "Check system memory", "agent_type": "system"}
+-    res_list = client.get("/agent/executions")
+-    res_single = client.get(f"/agent/executions/{exec_id}")
+-    res_scenarios = client.post("/agent/scenarios/run")
+
+=== backend/tests/test_brain.py (removed 2 lines) ===
+-    installed = ["qwen3:0.6b", "dolphin3:8b", "nomic-embed-text"]
+-    assert router.get_model_for_role(ModelRole.REASONING) == "dolphin3:8b"
+
+=== backend/tests/test_computer_use.py (removed 11 lines) ===
+-        assert img_path.exists()
+-        assert img_path.stat().st_size > 0
+-        assert width > 0
+-        assert height > 0
+-    res_status = client.get("/computer-use/status")
+-    res_win = client.get("/computer-use/windows")
+-    res_screen = client.post("/computer-use/screenshot", json={})
+-    assert res_screen.json()["success"] is True
+-    # POST /computer-use/browser/navigate with non-allowlisted domain
+-    assert "allowlist" in res_nav.json()["error"]
+-    res_stop = client.post("/computer-use/emergency-stop")
+
+=== backend/tests/test_config.py (removed 0 lines) ===
+
+=== backend/tests/test_events.py (removed 0 lines) ===
+
+=== backend/tests/test_files.py (removed 5 lines) ===
+-    res_status = client.get("/knowledge/status")
+-    res_pause = client.post("/knowledge/pause")
+-    res_resume = client.post("/knowledge/resume")
+-    res_search = client.post("/knowledge/search", json={"query": "Stark", "limit": 3})
+-    res_snaps = client.get("/snapshots/list?limit=10")
+
+=== backend/tests/test_health.py (removed 5 lines) ===
+-        data = response.json()
+-        assert data["status"] == "ok"
+-        assert data["app"] == "jarvis-core"
+-        assert "version" in data
+-        response = await client.get("/status")
+
+=== backend/tests/test_permissions.py (removed 0 lines) ===
+
+=== backend/tests/test_research.py (removed 3 lines) ===
+-        res = client.post("/research/search", json={"query": "Fusion Energy", "max_results": 3})
+-        res_fetch = client.post("/research/fetch", json={"url": "https://example.com/test"})
+-    res_list = client.get("/monitors/list")
+
+=== backend/tests/test_storage.py (removed 0 lines) ===
+
+=== backend/tests/test_tools.py (removed 3 lines) ===
+-        res = await client.get("/tools/list")
+-        res = await client.get("/tools/capabilities")
+-        res = await client.post("/tools/execute", json=payload)
+
+=== backend/tests/test_voice.py (removed 3 lines) ===
+-        dev_res = client.get("/voice/devices")
+-        voices_res = client.get("/voice/voices")
+-        ww_res = client.get("/voice/wake-word/status")
+
+=== backend/tests/test_websocket.py (removed 1 lines) ===
+-    assert exc_info.value.code == 4003

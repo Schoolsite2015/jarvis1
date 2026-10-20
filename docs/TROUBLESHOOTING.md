@@ -39,3 +39,19 @@ ollama list
 If pre-commit or git prevents a commit due to suspected secrets:
 - Verify that no API keys or passwords are in staged files.
 - Place actual credentials only in local Windows Credential Manager or untracked `.env`.
+
+## 6. OneDrive Cloud Sync Warning
+If the backend logs `PROJECT / DATA IS INSIDE ONEDRIVE`:
+- OneDrive sync creates file lock collisions on SQLite WAL files, slows down Python venvs, and leaks conversation data to cloud storage.
+- Move the workspace to a local drive path such as `C:\dev\jarvis`.
+
+## 7. API 401 Unauthorized / Handshake Refusal
+If REST calls return `401 Unauthorized` or WebSocket handshake fails with `1008 Policy Violation`:
+- Ensure the `Authorization: Bearer <token>` header is supplied.
+- Retrieve the session token from `%LOCALAPPDATA%\JARVIS\secrets\session_token.txt` or configure `JARVIS_SESSION_TOKEN`.
+- Query strings (`?token=...`) are explicitly rejected for security.
+
+## 8. Win32 GDI Screen Capture Failures
+If screen captures fail or return `(None, 0, 0)`:
+- Windows GDI display surfaces are only available in active, logged-in desktop sessions.
+- In SSH, background service, or locked-screen sessions, screen capture gracefully and honestly reports unavailability.

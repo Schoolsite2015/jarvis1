@@ -31,12 +31,56 @@ KNOWN_WEAK_OR_DEFAULT_TOKENS = {
     "12345678901234567890123456789012",
 }
 
-HOST_ALLOWLIST_PATTERN = re.compile(
+# Strict production allowlists: only loopback IP and localhost
+PROD_HOST_ALLOWLIST_PATTERN = re.compile(
+    r"^(127\.0\.0\.1|localhost)(:\d+)?$", re.IGNORECASE
+)
+PROD_ORIGIN_ALLOWLIST_PATTERN = re.compile(
+    r"^https?://(127\.0\.0\.1|localhost)(:\d+)?$", re.IGNORECASE
+)
+
+# Test-mode allowlists: explicitly enabled via JARVIS_TEST_MODE="1"
+TEST_HOST_ALLOWLIST_PATTERN = re.compile(
     r"^(127\.0\.0\.1|localhost|testserver|test)(:\d+)?$", re.IGNORECASE
 )
-ORIGIN_ALLOWLIST_PATTERN = re.compile(
+TEST_ORIGIN_ALLOWLIST_PATTERN = re.compile(
     r"^https?://(127\.0\.0\.1|localhost|testserver|test)(:\d+)?$", re.IGNORECASE
 )
+
+
+def is_test_mode() -> bool:
+    """Return True only if JARVIS_TEST_MODE is '1' within a verified pytest session.
+
+    Refuses execution if JARVIS_TEST_MODE=1 is set outside pytest.
+    """
+    if os.environ.get("JARVIS_TEST_MODE") == "1":
+        in_pytest = "pytest" in sys.modules or "PYTEST_CURRENT_TEST" in os.environ
+        if not in_pytest:
+            raise RuntimeError(
+                "Security refusal: JARVIS_TEST_MODE=1 is strictly prohibited outside pytest execution."
+            )
+        return True
+    return False
+
+
+def get_host_allowlist_pattern() -> re.Pattern[str]:
+    """Return strict production or fixture-only test host allowlist."""
+    return TEST_HOST_ALLOWLIST_PATTERN if is_test_mode() else PROD_HOST_ALLOWLIST_PATTERN
+
+
+def get_origin_allowlist_pattern() -> re.Pattern[str]:
+    """Return strict production or fixture-only test origin allowlist."""
+    return TEST_ORIGIN_ALLOWLIST_PATTERN if is_test_mode() else PROD_ORIGIN_ALLOWLIST_PATTERN
+
+
+# Backward compatibility aliases
+HOST_ALLOWLIST_PATTERN = PROD_HOST_ALLOWLIST_PATTERN
+ORIGIN_ALLOWLIST_PATTERN = PROD_ORIGIN_ALLOWLIST_PATTERN
+
+# Strict upload routes permitted to receive multipart/form-data
+MULTIPART_ALLOWLIST_ROUTES = {
+    "/voice/stt/transcribe",
+}
 
 
 def validate_token_strength(token: str) -> None:
@@ -157,23 +201,16 @@ class AuthSecurityMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: Any) -> Response:
         path = request.url.path
 
-        # 1. Unauthenticated health probe allowlist
-        if path == "/health":
+        # 1. Unauthenticated health probe allowlist and CORS preflight OPTIONS
+        if path == "/health" or request.method == "OPTIONS":
             return cast(Response, await call_next(request))
 
         client_ip = request.client.host if request.client else "unknown"
 
-        # Check rate limiter for failed attempts
-        if rate_limiter.is_rate_limited(client_ip):
-            logger.warning("Auth rate limit exceeded for client %s on %s", client_ip, path)
-            return JSONResponse(
-                status_code=429,
-                content={"detail": "Too many failed authentication attempts. Please retry later."},
-            )
-
         # 2. Host header allowlist (prevent DNS rebinding)
+        host_pattern = get_host_allowlist_pattern()
         host_header = request.headers.get("host", "").split(",")[0].strip()
-        if not host_header or not HOST_ALLOWLIST_PATTERN.match(host_header):
+        if not host_header or not host_pattern.match(host_header):
             logger.warning(
                 "Rejected request with invalid Host header: '%s' from %s", host_header, client_ip
             )
@@ -183,8 +220,9 @@ class AuthSecurityMiddleware(BaseHTTPMiddleware):
             )
 
         # 3. Origin header check (for state-changing and CORS requests)
+        origin_pattern = get_origin_allowlist_pattern()
         origin_header = request.headers.get("origin")
-        if origin_header and not ORIGIN_ALLOWLIST_PATTERN.match(origin_header.strip()):
+        if origin_header and not origin_pattern.match(origin_header.strip()):
             logger.warning(
                 "Rejected request with untrusted Origin: '%s' from %s", origin_header, client_ip
             )
@@ -193,13 +231,27 @@ class AuthSecurityMiddleware(BaseHTTPMiddleware):
                 content={"detail": f"Forbidden Origin: '{origin_header}' is not allowlisted."},
             )
 
-        # 4. Enforce Content-Type: application/json on POST/PUT/PATCH (reject text/plain and form posts)
+        # 4. Enforce Content-Type on POST/PUT/PATCH (reject text/plain, form posts, and unauthorized multipart)
         if request.method in ("POST", "PUT", "PATCH"):
             content_type = request.headers.get("content-type", "").lower()
-            # Allow multipart/form-data for file uploads, otherwise require application/json
             is_json = "application/json" in content_type
             is_multipart = "multipart/form-data" in content_type
-            if not (is_json or is_multipart):
+
+            # Restrict multipart/form-data strictly to allowlisted upload routes
+            if is_multipart and path not in MULTIPART_ALLOWLIST_ROUTES:
+                logger.warning(
+                    "Rejected multipart/form-data request on non-upload route: '%s' from %s",
+                    path,
+                    client_ip,
+                )
+                return JSONResponse(
+                    status_code=415,
+                    content={
+                        "detail": f"Unsupported Media Type: 'multipart/form-data' is restricted to allowlisted upload endpoints. Route '{path}' requires 'application/json'."
+                    },
+                )
+
+            if not (is_json or (is_multipart and path in MULTIPART_ALLOWLIST_ROUTES)):
                 logger.warning(
                     "Rejected %s request with unsupported Content-Type: '%s' on %s",
                     request.method,
@@ -222,17 +274,28 @@ class AuthSecurityMiddleware(BaseHTTPMiddleware):
         settings = get_settings()
         valid_token = settings.security.session_token
 
-        if not verify_session_token(provided_token, valid_token):
-            rate_limiter.record_failure(client_ip)
-            logger.warning(
-                "Unauthorized access attempt to %s from %s (method: %s)",
-                path,
-                client_ip,
-                request.method,
-            )
+        # Valid token requests proceed immediately: legitimate clients are NEVER rate-limited
+        if verify_session_token(provided_token, valid_token):
+            return cast(Response, await call_next(request))
+
+        # Check rate limiter for failed unauthenticated/bad-token attempts
+        if rate_limiter.is_rate_limited(client_ip):
+            logger.warning("Auth rate limit exceeded for client %s on %s", client_ip, path)
             return JSONResponse(
-                status_code=401,
-                content={"detail": "Unauthorized: Invalid or missing bearer session token."},
+                status_code=429,
+                content={"detail": "Too many failed authentication attempts. Please retry later."},
             )
+
+        rate_limiter.record_failure(client_ip)
+        logger.warning(
+            "Unauthorized access attempt to %s from %s (method: %s)",
+            path,
+            client_ip,
+            request.method,
+        )
+        return JSONResponse(
+            status_code=401,
+            content={"detail": "Unauthorized: Invalid or missing bearer session token."},
+        )
 
         return cast(Response, await call_next(request))

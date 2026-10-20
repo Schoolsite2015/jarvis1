@@ -45,7 +45,7 @@ class ScreenCapturer:
     def is_sensitive_window_active(self) -> bool:
         """Check if the currently active window title contains sensitive privacy keywords."""
         try:
-            from pywinauto import Desktop  # type: ignore[import-untyped]
+            from pywinauto import Desktop
 
             desktop = Desktop(backend="uia")
             active_win = desktop.active()
@@ -134,7 +134,7 @@ class ScreenCapturer:
         """Capture specific window bounds if possible, falling back to full screen."""
         rect_info: dict[str, Any] = {}
         try:
-            from pywinauto import Desktop  # type: ignore[import-untyped]
+            from pywinauto import Desktop
 
             desktop = Desktop(backend="uia")
             target_win = None
@@ -224,7 +224,7 @@ class ScreenCapturer:
         """Inspect and return interactive UI elements using Windows UI Automation."""
         elements: list[dict[str, Any]] = []
         try:
-            from pywinauto import Desktop  # type: ignore[import-untyped]
+            from pywinauto import Desktop
 
             desktop = Desktop(backend="uia")
             target_win = None

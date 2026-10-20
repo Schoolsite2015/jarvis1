@@ -5,6 +5,7 @@ pydantic-settings>=2.7.0
 httpx>=0.28.0
 psutil>=6.1.0
 python-multipart>=0.0.20
+cryptography>=44.0.0
 pycaw>=20260927
 send2trash>=2.1.0
 pypdf>=6.21.0

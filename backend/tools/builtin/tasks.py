@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 from backend.security.permissions import PermissionTier
 from backend.storage.tasks import task_manager
@@ -45,7 +45,7 @@ class CreateTaskTool(BaseTool):
         task = await task_manager.create_task(
             title=title,
             description=description,
-            priority=priority,  # type: ignore[arg-type]
+            priority=cast(Any, priority),
         )
         return {
             "task_id": task["id"],
@@ -85,7 +85,7 @@ class ListTasksTool(BaseTool):
         self, status: str = "all", limit: int = 50, **kwargs: Any
     ) -> list[dict[str, Any]]:
         status_filter = None if status == "all" else status
-        tasks = await task_manager.list_tasks(status=status_filter, limit=limit)  # type: ignore[arg-type]
+        tasks = await task_manager.list_tasks(status=cast(Any, status_filter), limit=limit)
         return [
             {
                 "id": t["id"],

@@ -8,10 +8,11 @@ from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 
 import httpx
+from bs4 import BeautifulSoup
+
 from backend.core.logging import get_logger
 from backend.security.taint import neutralize_untrusted_content, taint_tracker
 from backend.tools.allowlist import SecurityValidationError
-from bs4 import BeautifulSoup
 
 logger = get_logger("research.fetcher")
 

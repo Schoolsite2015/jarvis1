@@ -78,3 +78,16 @@ Agents must refuse and never implement:
 - **RAM**: 16 GB DDR4.
 - **GPU**: NVIDIA GeForce GT 610 (2 GB, legacy Fermi architecture).
 - **Inference Reality**: Treat all local AI inference as **CPU-only**. Quantized models (3B to 8B class, e.g. Qwen 2.5 3B) are baseline candidates. All performance claims must be backed by benchmarked tokens/second and TTFT on this machine.
+
+---
+
+## 4. Permanent Hardening Rules (Phase 9.5+)
+
+1. **Raw Test Evidence**: All raw test evidence must be saved directly from real command output using `*>&1 | Tee-Object -FilePath docs\evidence\<filename>.txt`; never hand-written, edited, or reconstructed.
+2. **Zero Synthetic / Placeholder Data**: No synthetic, fabricated, or placeholder data in production code paths. If an environment capability (such as screen grab in a headless desktop session) is unavailable, report `(None, 0, 0)` or `"unavailable"` honestly.
+3. **Universal Endpoint Auth**: Every new HTTP route or WebSocket message type requires authentication and an entry in `docs/API_AUTH_MATRIX.md`, strictly enforced by automated test.
+4. **Broker Confirmation & Tainted Privilege Demotion**: T2+ actions require confirmation broker approval from every entry point; tainted turns (ingesting untrusted web or document content) demote T1 actions to require explicit confirmation.
+5. **No Cloud-Synced Runtime Data**: Runtime database, secrets, screenshots, and model weights must never live inside a cloud-synced directory (e.g. OneDrive).
+6. **No Unsolicited Integrations**: No third-party services, cloud APIs, or external CLIs may be integrated without explicit user request.
+7. **Mandatory Pre-Commit Test Pipeline**: Every phase must execute `scripts\test.ps1` (with Python 3.11 check, secret scan, ruff, mypy, pytest, and vitest) before any commit.
+8. **Parallel HUD Ship Rule**: Every UI-facing subsystem ships with its corresponding HUD panel and integration tests in the same phase.
