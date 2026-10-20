@@ -63,8 +63,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Start OS-level global hotkey listener
     global_hotkey_manager.start()
 
+    # Start autonomous scheduler engine
+    from backend.scheduler.engine import scheduler_engine
+    await scheduler_engine.start()
+
     yield
     logger.info("Shutting down JARVIS Core...")
+    await scheduler_engine.stop()
     global_hotkey_manager.stop()
     await ws_manager.broadcast(
         {
@@ -1238,6 +1243,260 @@ def create_app() -> FastAPI:
         from backend.computer_use.eval_harness import computer_use_eval_harness
 
         return await computer_use_eval_harness.run_all_scenarios()
+
+    # =========================================================================
+    # Phase 10: Autonomous Scheduler, Briefing, Student Life & Proactive Routes
+    # =========================================================================
+
+    from backend.briefing.engine import briefing_engine
+    from backend.scheduler.engine import scheduler_engine
+    from backend.scheduler.models import CreateJobRequest, SnoozeRequest
+    from backend.scheduler.proactive import proactive_engine
+    from backend.student.manager import student_manager
+
+    # 1. Scheduler Jobs & Reminders
+    @app.get("/scheduler/jobs")
+    async def list_scheduler_jobs(
+        job_type: str | None = None,
+        state: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """List scheduled jobs and recurring routines."""
+        jobs = await scheduler_engine.list_jobs(job_type=job_type, state=state)
+        return [j.model_dump() for j in jobs]
+
+    @app.post("/scheduler/jobs")
+    async def create_scheduler_job(req: CreateJobRequest) -> dict[str, Any]:
+        """Create a new persistent scheduled reminder, timer, routine, or briefing."""
+        job = await scheduler_engine.create_job(
+            name=req.name,
+            job_type=req.job_type,
+            schedule_type=req.schedule_type,
+            schedule_expr=req.schedule_expr,
+            timezone=req.timezone,
+            message=req.message,
+            tool_name=req.tool_name,
+            arguments=req.arguments,
+            channels=req.channels,
+            missed_policy=req.missed_policy,
+            linked_workflow_id=req.linked_workflow_id,
+            linked_artifact_id=req.linked_artifact_id,
+            requires_follow_up=req.requires_follow_up,
+        )
+        return job.model_dump()
+
+    @app.get("/scheduler/jobs/{job_id}")
+    async def get_scheduler_job(job_id: str) -> dict[str, Any]:
+        """Get details and recent execution logs for a scheduled job."""
+        job = await scheduler_engine.get_job(job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Scheduled job not found")
+        logs = await scheduler_engine.get_execution_logs(job_id)
+        return {
+            "job": job.model_dump(),
+            "logs": [lg.model_dump() for lg in logs],
+        }
+
+    @app.delete("/scheduler/jobs/{job_id}")
+    async def delete_scheduler_job(job_id: str) -> dict[str, Any]:
+        """Delete a scheduled job."""
+        success = await scheduler_engine.delete_job(job_id)
+        if not success:
+            raise HTTPException(status_code=404, detail="Scheduled job not found")
+        return {"success": True, "job_id": job_id}
+
+    @app.post("/scheduler/jobs/{job_id}/snooze")
+    async def snooze_scheduler_job(job_id: str, req: SnoozeRequest) -> dict[str, Any]:
+        """Snooze a triggered reminder."""
+        job = await scheduler_engine.snooze_job(job_id, duration_minutes=req.duration_minutes)
+        if not job:
+            raise HTTPException(status_code=404, detail="Scheduled job not found")
+        return {"success": True, "job": job.model_dump()}
+
+    @app.post("/scheduler/jobs/{job_id}/acknowledge")
+    async def acknowledge_scheduler_job(job_id: str) -> dict[str, Any]:
+        """Mark a follow-up reminder as acknowledged / done."""
+        job = await scheduler_engine.acknowledge_job(job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Scheduled job not found")
+        return {"success": True, "job": job.model_dump()}
+
+    @app.post("/scheduler/jobs/{job_id}/pause")
+    async def pause_scheduler_job(job_id: str) -> dict[str, Any]:
+        """Pause a recurring scheduled job."""
+        job = await scheduler_engine.pause_job(job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Scheduled job not found")
+        return {"success": True, "job": job.model_dump()}
+
+    @app.post("/scheduler/jobs/{job_id}/resume")
+    async def resume_scheduler_job(job_id: str) -> dict[str, Any]:
+        """Resume a paused scheduled job."""
+        job = await scheduler_engine.resume_job(job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Scheduled job not found")
+        return {"success": True, "job": job.model_dump()}
+
+    # 2. Briefing Engine Routes
+    @app.get("/briefing/morning")
+    async def get_morning_briefing() -> dict[str, Any]:
+        """Retrieve latest morning briefing or generate new one."""
+        briefing = await briefing_engine.get_latest_briefing("morning")
+        if not briefing:
+            briefing = await briefing_engine.generate_morning_briefing()
+        return briefing
+
+    @app.get("/briefing/evening")
+    async def get_evening_briefing() -> dict[str, Any]:
+        """Retrieve latest evening summary or generate new one."""
+        briefing = await briefing_engine.get_latest_briefing("evening")
+        if not briefing:
+            briefing = await briefing_engine.generate_evening_summary()
+        return briefing
+
+    class BriefingGenerateRequest(BaseModel):
+        briefing_type: Literal["morning", "evening"] = "morning"
+
+    @app.post("/briefing/generate")
+    async def trigger_briefing_generate(req: BriefingGenerateRequest) -> dict[str, Any]:
+        """On-demand generate and log a morning briefing or evening summary."""
+        if req.briefing_type == "morning":
+            return await briefing_engine.generate_morning_briefing()
+        return await briefing_engine.generate_evening_summary()
+
+    # 3. Student Life & Calendar Routes
+    class CreateAssignmentRequest(BaseModel):
+        course: str = Field(min_length=1, max_length=100)
+        title: str = Field(min_length=1, max_length=200)
+        due_at: str
+        description: str = ""
+        item_type: Literal["assignment", "exam", "project", "quiz"] = "assignment"
+        weight_pct: float = Field(default=0.0, ge=0.0, le=100.0)
+        priority: Literal["low", "medium", "high"] = "medium"
+
+    @app.get("/student/assignments")
+    async def list_student_assignments(
+        status: str | None = None,
+        course: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """List tracked student assignments and exams."""
+        return await student_manager.list_assignments(status=status, course=course)
+
+    @app.post("/student/assignments")
+    async def create_student_assignment(req: CreateAssignmentRequest) -> dict[str, Any]:
+        """Create a new tracked assignment or exam."""
+        return await student_manager.create_assignment(
+            course=req.course,
+            title=req.title,
+            due_at=req.due_at,
+            description=req.description,
+            item_type=req.item_type,
+            weight_pct=req.weight_pct,
+            priority=req.priority,
+        )
+
+    class UpdateAssignmentRequest(BaseModel):
+        status: str | None = None
+        grade: str | None = None
+        priority: str | None = None
+        due_at: str | None = None
+
+    @app.patch("/student/assignments/{asgn_id}")
+    async def update_student_assignment(asgn_id: str, req: UpdateAssignmentRequest) -> dict[str, Any]:
+        """Update status, grade, or deadline of an assignment."""
+        updated = await student_manager.update_assignment(
+            asgn_id,
+            status=req.status,
+            grade=req.grade,
+            priority=req.priority,
+            due_at=req.due_at,
+        )
+        if not updated:
+            raise HTTPException(status_code=404, detail="Assignment not found")
+        return updated
+
+    @app.delete("/student/assignments/{asgn_id}")
+    async def delete_student_assignment(asgn_id: str) -> dict[str, Any]:
+        """Delete an assignment."""
+        deleted = await student_manager.delete_assignment(asgn_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Assignment not found")
+        return {"success": True, "id": asgn_id}
+
+    @app.get("/student/due-this-week")
+    async def get_assignments_due_this_week() -> list[dict[str, Any]]:
+        """List all assignments and exams due within the next 7 days."""
+        return await student_manager.get_due_this_week()
+
+    # Pomodoro & Study Focus Timer
+    class StartStudyRequest(BaseModel):
+        course: str = "General"
+        topic: str = ""
+        target_minutes: int = Field(default=25, ge=1, le=180)
+        mode: Literal["pomodoro", "stopwatch", "countdown"] = "pomodoro"
+
+    @app.post("/student/study/start")
+    async def start_study_session(req: StartStudyRequest) -> dict[str, Any]:
+        """Start a new Pomodoro/study focus session."""
+        return await student_manager.start_study_session(
+            course=req.course,
+            topic=req.topic,
+            target_minutes=req.target_minutes,
+            mode=req.mode,
+        )
+
+    class StopStudyRequest(BaseModel):
+        session_id: str
+        completed: bool = True
+        actual_seconds: int | None = None
+
+    @app.post("/student/study/stop")
+    async def stop_study_session(req: StopStudyRequest) -> dict[str, Any]:
+        """Stop and record a study focus session."""
+        res = await student_manager.stop_study_session(
+            session_id=req.session_id,
+            completed=req.completed,
+            actual_seconds=req.actual_seconds,
+        )
+        if not res:
+            raise HTTPException(status_code=404, detail="Study session not found")
+        return res
+
+    @app.get("/student/study/today")
+    async def get_today_study_duration() -> dict[str, Any]:
+        """Fetch total focus seconds logged today."""
+        secs = await student_manager.get_today_study_seconds()
+        return {"total_seconds": secs, "total_minutes": round(secs / 60, 1)}
+
+    # ICS Calendar Import / Export
+    @app.get("/student/calendar/export.ics")
+    async def export_calendar_ics() -> Response:
+        """Export academic assignments, exams, and routines as an RFC 5545 iCalendar file."""
+        ics_text = await student_manager.export_schedule_ics()
+        return Response(
+            content=ics_text,
+            media_type="text/calendar",
+            headers={"Content-Disposition": "attachment; filename=jarvis_schedule.ics"},
+        )
+
+    class ImportIcsRequest(BaseModel):
+        ics_content: str
+
+    @app.post("/student/calendar/import.ics")
+    async def import_calendar_ics(req: ImportIcsRequest) -> dict[str, Any]:
+        """Import an RFC 5545 iCalendar string into tracked deadlines."""
+        return await student_manager.import_schedule_ics(req.ics_content)
+
+    # 4. Proactive Suggestions
+    @app.get("/scheduler/proactive/suggestions")
+    async def get_proactive_suggestions() -> list[dict[str, Any]]:
+        """List current proactive suggestions across tasks, deadlines, and system state."""
+        return await proactive_engine.generate_suggestions()
+
+    @app.post("/scheduler/proactive/sweep")
+    async def trigger_proactive_sweep() -> dict[str, Any]:
+        """Trigger an immediate proactive state scan and deliver insights to the HUD."""
+        notified = await proactive_engine.run_proactive_sweep_and_notify()
+        return {"success": True, "notifications_delivered": notified}
 
     return app
 

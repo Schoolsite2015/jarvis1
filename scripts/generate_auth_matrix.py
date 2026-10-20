@@ -32,7 +32,13 @@ def get_permission_tier(path: str, method: str) -> str:
         return "T2 (State Modification)"
     if "/snapshots" in path and method == "POST":
         return "T2 (State Modification)"
-    if "/allowlist" in path and method == "POST":
+    if "/allowlist" in path and method in ("POST", "DELETE"):
+        return "T2 (State Modification)"
+    if "/scheduler/jobs" in path and method in ("POST", "DELETE"):
+        return "T2 (State Modification)"
+    if "/student/assignments" in path and method in ("POST", "PATCH", "DELETE"):
+        return "T2 (State Modification)"
+    if "/student/calendar/import" in path and method == "POST":
         return "T2 (State Modification)"
     if "/computer-use/browser/navigate" in path:
         return "T3 (External Side-Effect)"

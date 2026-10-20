@@ -326,6 +326,11 @@ class MemoryManager:
                 "agent_executions",
                 "agent_steps",
                 "safety_snapshots",
+                "scheduled_jobs",
+                "job_execution_logs",
+                "student_assignments",
+                "study_sessions",
+                "briefing_logs",
             ):
                 try:
                     r = await self.db.fetch_one(f"SELECT COUNT(*) as count FROM {table};")

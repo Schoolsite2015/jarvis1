@@ -239,6 +239,96 @@ MIGRATIONS: list[tuple[int, str, list[str]]] = [
             "CREATE INDEX IF NOT EXISTS idx_agent_steps_exec ON agent_steps(execution_id);",
         ],
     ),
+    (
+        5,
+        "0005_scheduler_and_student_life",
+        [
+            # 1. Scheduled Jobs Table (reminders, timers, alarms, recurring routines)
+            """
+            CREATE TABLE IF NOT EXISTS scheduled_jobs (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                job_type TEXT NOT NULL DEFAULT 'reminder',
+                schedule_type TEXT NOT NULL DEFAULT 'once',
+                schedule_expr TEXT NOT NULL,
+                timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+                payload TEXT NOT NULL DEFAULT '{}',
+                state TEXT NOT NULL DEFAULT 'active',
+                follow_up_state TEXT NOT NULL DEFAULT 'none',
+                missed_policy TEXT NOT NULL DEFAULT 'fire_on_boot',
+                linked_workflow_id TEXT,
+                linked_artifact_id TEXT,
+                last_fired_at TEXT,
+                next_run_at TEXT,
+                fire_count INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_jobs_next_run ON scheduled_jobs(next_run_at, state);",
+            "CREATE INDEX IF NOT EXISTS idx_jobs_state ON scheduled_jobs(state);",
+            # 2. Job Execution History & Audit Logs
+            """
+            CREATE TABLE IF NOT EXISTS job_execution_logs (
+                id TEXT PRIMARY KEY,
+                job_id TEXT NOT NULL REFERENCES scheduled_jobs(id) ON DELETE CASCADE,
+                scheduled_time TEXT NOT NULL,
+                fired_time TEXT NOT NULL,
+                status TEXT NOT NULL,
+                output TEXT NOT NULL DEFAULT '',
+                delivery_results TEXT NOT NULL DEFAULT '{}'
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_job_logs_job ON job_execution_logs(job_id);",
+            "CREATE INDEX IF NOT EXISTS idx_job_logs_time ON job_execution_logs(fired_time);",
+            # 3. Student Assignments & Exams Table
+            """
+            CREATE TABLE IF NOT EXISTS student_assignments (
+                id TEXT PRIMARY KEY,
+                course TEXT NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT NOT NULL DEFAULT '',
+                item_type TEXT NOT NULL DEFAULT 'assignment',
+                due_at TEXT NOT NULL,
+                weight_pct REAL DEFAULT 0.0,
+                priority TEXT NOT NULL DEFAULT 'medium',
+                status TEXT NOT NULL DEFAULT 'pending',
+                grade TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_student_due ON student_assignments(due_at);",
+            "CREATE INDEX IF NOT EXISTS idx_student_status ON student_assignments(status);",
+            # 4. Student Study & Focus Sessions Table
+            """
+            CREATE TABLE IF NOT EXISTS study_sessions (
+                id TEXT PRIMARY KEY,
+                course TEXT NOT NULL DEFAULT 'General',
+                topic TEXT NOT NULL DEFAULT '',
+                target_duration_minutes INTEGER NOT NULL DEFAULT 25,
+                actual_duration_seconds INTEGER NOT NULL DEFAULT 0,
+                mode TEXT NOT NULL DEFAULT 'pomodoro',
+                status TEXT NOT NULL DEFAULT 'in_progress',
+                started_at TEXT NOT NULL,
+                ended_at TEXT
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_study_time ON study_sessions(started_at);",
+            # 5. Briefing Logs Table
+            """
+            CREATE TABLE IF NOT EXISTS briefing_logs (
+                id TEXT PRIMARY KEY,
+                briefing_type TEXT NOT NULL,
+                date_str TEXT NOT NULL,
+                content_markdown TEXT NOT NULL,
+                sections_json TEXT NOT NULL DEFAULT '{}',
+                created_at TEXT NOT NULL
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_briefing_date ON briefing_logs(date_str, briefing_type);",
+        ],
+    ),
 ]
 
 

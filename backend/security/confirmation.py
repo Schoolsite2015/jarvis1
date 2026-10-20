@@ -113,6 +113,26 @@ class ConfirmationBroker:
             timeout_seconds=timeout_seconds,
         )
 
+    def request_confirmation(
+        self,
+        tool_name: str,
+        arguments: dict[str, Any] | None = None,
+        tier: PermissionTier = PermissionTier.T2,
+        human_readable_preview: str = "",
+        trace_id: str = "",
+        timeout_seconds: float | None = None,
+        **kwargs: Any,
+    ) -> PendingApproval:
+        """Alias for creating confirmation request matching ConfirmationBroker interface."""
+        return self.request_approval(
+            tool_name=tool_name,
+            tier=tier,
+            arguments=arguments,
+            human_readable_preview=human_readable_preview,
+            trace_id=trace_id,
+            timeout_seconds=timeout_seconds,
+        )
+
     def decide(
         self, approval_id: str, approved: bool, decided_by: str = "user"
     ) -> PendingApproval | None:
