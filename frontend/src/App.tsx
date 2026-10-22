@@ -36,6 +36,7 @@ import { ComputerUsePanel } from "./components/ComputerUsePanel";
 import { RemindersSchedulerPanel } from "./components/RemindersSchedulerPanel";
 import { BriefingPanel } from "./components/BriefingPanel";
 import { StudentDashboardPanel } from "./components/StudentDashboardPanel";
+import { DesktopOperatorPanel } from "./components/DesktopOperatorPanel";
 import { SettingsView } from "./components/SettingsView";
 import { api } from "./api/client";
 import {
@@ -690,15 +691,9 @@ export const App: React.FC = () => {
                   />
                 )}
                 {activitySubTab === "operator" && (
-                  <div className="flex flex-col items-center justify-center h-full p-8 text-center font-mono space-y-3 bg-panelDark/80 border border-cyanGlow/25 rounded-lg">
-                    <Bot className="w-12 h-12 text-cyanGlow/40" />
-                    <h3 className="text-base font-bold text-white uppercase tracking-wider">
-                      Phase 11: Desktop Operator Workflows
-                    </h3>
-                    <p className="text-sm text-steelMuted max-w-md leading-relaxed">
-                      Reserved workspace for autonomous multi-step desktop workflows. Subsystem engine will be initialized in Phase 11 with human-in-the-loop confirmation.
-                    </p>
-                  </div>
+                  <DesktopOperatorPanel
+                    onSelectApprovalTab={() => setActivitySubTab("approvals")}
+                  />
                 )}
               </div>
             </div>

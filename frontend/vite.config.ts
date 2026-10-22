@@ -10,6 +10,9 @@ export default defineConfig({
     strictPort: true,
     allowedHosts: ["127.0.0.1", "localhost"],
   },
+  build: {
+    chunkSizeWarningLimit: 1000,
+  },
   test: {
     globals: true,
     environment: "jsdom",
