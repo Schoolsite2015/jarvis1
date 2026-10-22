@@ -37,11 +37,11 @@ Write-Host "  Frontend:  http://127.0.0.1:5173       " -ForegroundColor Cyan
 Write-Host "  Auth:      Per-install token active    " -ForegroundColor Green
 Write-Host "=========================================" -ForegroundColor Cyan
 
-# Start Backend Process with token environment
-$backendProcess = Start-Process -FilePath $venvPython -ArgumentList "-m uvicorn backend.api.app:app --host 127.0.0.1 --port 8000 --reload" -WorkingDirectory $root -PassThru -Environment @{ "JARVIS_SESSION_TOKEN" = $token }
+# Start Backend Process
+$backendProcess = Start-Process -FilePath $venvPython -ArgumentList "-m uvicorn backend.api.app:app --host 127.0.0.1 --port 8000 --reload" -WorkingDirectory $root -PassThru
 
-# Start Frontend Process with Vite token environment
-$frontendProcess = Start-Process -FilePath "npm" -ArgumentList "run dev" -WorkingDirectory $frontendDir -PassThru -Environment @{ "VITE_JARVIS_SESSION_TOKEN" = $token }
+# Start Frontend Process via cmd.exe to ensure proper lifecycle monitoring and process-tree termination
+$frontendProcess = Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm run dev" -WorkingDirectory $frontendDir -PassThru
 
 Write-Host "Backend running with PID $($backendProcess.Id)" -ForegroundColor Green
 Write-Host "Frontend running with PID $($frontendProcess.Id)" -ForegroundColor Green
@@ -58,9 +58,11 @@ try {
 } finally {
     Write-Host "Shutting down JARVIS dev processes..." -ForegroundColor Yellow
     if ($backendProcess -and -not $backendProcess.HasExited) {
+        taskkill /F /T /PID $backendProcess.Id 2>$null | Out-Null
         Stop-Process -Id $backendProcess.Id -Force -ErrorAction SilentlyContinue
     }
     if ($frontendProcess -and -not $frontendProcess.HasExited) {
+        taskkill /F /T /PID $frontendProcess.Id 2>$null | Out-Null
         Stop-Process -Id $frontendProcess.Id -Force -ErrorAction SilentlyContinue
     }
     Write-Host "All processes stopped." -ForegroundColor Green
