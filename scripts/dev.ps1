@@ -10,7 +10,12 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $venvPython = Join-Path $root ".venv\Scripts\python.exe"
 $frontendDir = Join-Path $root "frontend"
 
+# Ensure Python can resolve backend package regardless of invocation directory
+Push-Location $root
+$env:PYTHONPATH = $root
+
 if (-not (Test-Path $venvPython)) {
+    Pop-Location
     Write-Error "Virtual environment not found. Please run .\scripts\setup.ps1 first."
     exit 1
 }
@@ -59,4 +64,5 @@ try {
         Stop-Process -Id $frontendProcess.Id -Force -ErrorAction SilentlyContinue
     }
     Write-Host "All processes stopped." -ForegroundColor Green
+    Pop-Location
 }
