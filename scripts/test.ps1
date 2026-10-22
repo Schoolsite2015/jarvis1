@@ -45,8 +45,11 @@ Write-Host "`nInstalled Package Manifest:" -ForegroundColor Gray
 
 # 1. Detect-Secrets Baseline Gate
 Write-Host "`n[1/6] Running detect-secrets security gate..." -ForegroundColor Cyan
-& $venvDetectSecrets scan --baseline (Join-Path $root ".secrets.baseline")
-if ($LASTEXITCODE -ne 0) {
+Push-Location $root
+& $venvDetectSecrets scan --baseline .secrets.baseline
+$secExit = $LASTEXITCODE
+Pop-Location
+if ($secExit -ne 0) {
     Write-Host "[FAIL] Secrets scan failed or uncommitted secrets detected." -ForegroundColor Red
     $overallSuccess = $false
 } else {

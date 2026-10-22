@@ -12,6 +12,7 @@ import { ComputerUsePanel } from "./components/ComputerUsePanel";
 import { RemindersSchedulerPanel } from "./components/RemindersSchedulerPanel";
 import { BriefingPanel } from "./components/BriefingPanel";
 import { StudentDashboardPanel } from "./components/StudentDashboardPanel";
+import { DesktopOperatorPanel } from "./components/DesktopOperatorPanel";
 import { HomeApprovalCard } from "./components/HomeApprovalCard";
 import App from "./App";
 
@@ -366,5 +367,14 @@ describe("Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite", ()
       fireEvent.click(denyBtn);
     });
     expect(onDecide).toHaveBeenCalledWith("home-appr-1", "deny", expect.any(String));
+  });
+
+  it("renders DesktopOperatorPanel with directive tabs, trust grants, and contacts allowlist", async () => {
+    render(<DesktopOperatorPanel token="test-token" />);
+    expect(screen.getByText(/Desktop Operator Engine/i)).toBeInTheDocument();
+    expect(screen.getByText(/DIRECTIVE \/ WORKFLOWS/i)).toBeInTheDocument();
+    expect(screen.getByText(/TURBO\+ TRUST GRANTS/i)).toBeInTheDocument();
+    expect(screen.getByText(/CONTACTS ALLOWLIST/i)).toBeInTheDocument();
+    expect(screen.getByText(/ARTIFACT REGISTRY/i)).toBeInTheDocument();
   });
 });
