@@ -274,6 +274,43 @@ def create_app() -> FastAPI:
             "warnings": warnings,
         }
 
+    # Phase 10.1: Weather Location Settings Endpoints
+    class WeatherSettingsRequest(BaseModel):
+        location_name: str = Field(min_length=1, max_length=100)
+        latitude: float = Field(ge=-90.0, le=90.0)
+        longitude: float = Field(ge=-180.0, le=180.0)
+
+    @app.get("/settings/weather")
+    async def get_weather_settings() -> dict[str, Any]:
+        """Fetch current configured weather location coordinates and name."""
+        from backend.storage.settings_store import settings_store
+
+        name = await settings_store.get("weather_location_name", "Varanasi, India") or "Varanasi, India"
+        lat_str = await settings_store.get("weather_latitude", "25.3176") or "25.3176"
+        lon_str = await settings_store.get("weather_longitude", "82.9739") or "82.9739"
+        return {
+            "location_name": name,
+            "latitude": float(lat_str),
+            "longitude": float(lon_str),
+            "outbound_notice": "[Outbound External Request: Open-Meteo Public API] (this request left your machine)",
+        }
+
+    @app.post("/settings/weather")
+    async def update_weather_settings(req: WeatherSettingsRequest) -> dict[str, Any]:
+        """Update configured weather location coordinates and city name."""
+        from backend.storage.settings_store import settings_store
+
+        await settings_store.set("weather_location_name", req.location_name)
+        await settings_store.set("weather_latitude", str(req.latitude))
+        await settings_store.set("weather_longitude", str(req.longitude))
+        return {
+            "status": "success",
+            "location_name": req.location_name,
+            "latitude": req.latitude,
+            "longitude": req.longitude,
+            "outbound_notice": "[Outbound External Request: Open-Meteo Public API] (this request left your machine)",
+        }
+
     # Phase 3: Task & Routine Persistence Endpoints
     class CreateTaskRequest(BaseModel):
         title: str = Field(min_length=1, max_length=200)

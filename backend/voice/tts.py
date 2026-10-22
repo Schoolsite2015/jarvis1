@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import json
 import re
 import subprocess
 import tempfile
@@ -120,21 +121,31 @@ class WindowsSpeechTTS(BaseTTSEngine):
                 tmp_path = Path(tmp_file.name)
 
             try:
-                # Escape single quotes in text and voice
-                escaped_text = clean_text.replace("'", "''").replace('"', '`"')
-                voice_cmd = f"$synth.SelectVoice('{voice}');" if voice else ""
+                # Security hardening: Pass text and configuration strictly via stdin JSON.
+                # Zero text interpolation into PowerShell script strings.
+                payload = json.dumps(
+                    {
+                        "text": clean_text,
+                        "voice": voice or "",
+                        "rate": sapi_rate,
+                        "out_path": str(tmp_path),
+                    }
+                )
                 script = (
+                    "$json = [Console]::In.ReadToEnd(); "
+                    "if (-not $json) { exit 0 }; "
+                    "$data = $json | ConvertFrom-Json; "
                     "Add-Type -AssemblyName System.Speech; "
                     "$synth = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-                    f"{voice_cmd} "
-                    f"$synth.Rate = {sapi_rate}; "
-                    f"$synth.SetOutputToWaveFile('{tmp_path.as_posix()}'); "
-                    f"$synth.Speak('{escaped_text}'); "
+                    "if ($data.voice) { $synth.SelectVoice($data.voice) }; "
+                    "$synth.Rate = [int]$data.rate; "
+                    "$synth.SetOutputToWaveFile($data.out_path); "
+                    "$synth.Speak($data.text); "
                     "$synth.Dispose();"
                 )
 
-                cmd = ["powershell.exe", "-NoProfile", "-Command", script]
-                run_res = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+                cmd = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script]
+                run_res = subprocess.run(cmd, input=payload, capture_output=True, text=True, timeout=10)
                 if run_res.returncode != 0:
                     logger.error("PowerShell TTS error: %s", run_res.stderr)
                     return b""

@@ -4,6 +4,7 @@ Ensures fault-isolated delivery across channels and records delivery status.
 """
 
 import asyncio
+import json
 import os
 import subprocess
 from datetime import UTC, datetime
@@ -49,32 +50,43 @@ class NotificationDispatcher:
             logger.debug("HUD notification broadcast failed: %s", e)
             return False
 
-    def deliver_windows_toast(self, title: str, message: str) -> bool:
-        """Deliver native Windows OS toast notification via PowerShell WinRT."""
-        if not self.toast_enabled or os.environ.get("JARVIS_TEST_MODE") == "1":
+    def deliver_windows_toast(self, title: str, message: str, *, force_send: bool = False) -> bool:
+        """Deliver native Windows OS toast notification via PowerShell WinRT.
+
+        Security Hardening: Never interpolates title or message into PowerShell command strings.
+        Payload is serialized to JSON and delivered via standard input (stdin), parsed by ConvertFrom-Json.
+        """
+        if not self.toast_enabled or (os.environ.get("JARVIS_TEST_MODE") == "1" and not force_send):
             return True
 
+        payload = json.dumps({"title": title, "message": message})
         ps_script = (
+            "$json = [Console]::In.ReadToEnd(); "
+            "if (-not $json) { exit 0 }; "
+            "$data = $json | ConvertFrom-Json; "
             "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, "
             "ContentType = WindowsRuntime] > $null; "
             "$template = [Windows.UI.Notifications.ToastNotificationManager]"
             "::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02); "
             "$textNodes = $template.GetElementsByTagName('text'); "
-            "$textNodes.Item(0).AppendChild($template.CreateTextNode($args[0])) > $null; "
-            "$textNodes.Item(1).AppendChild($template.CreateTextNode($args[1])) > $null; "
+            "$textNodes.Item(0).AppendChild($template.CreateTextNode($data.title)) > $null; "
+            "$textNodes.Item(1).AppendChild($template.CreateTextNode($data.message)) > $null; "
             "$notifier = [Windows.UI.Notifications.ToastNotificationManager]"
             "::CreateToastNotifier('JARVIS.Assistant'); "
             "$toast = [Windows.UI.Notifications.ToastNotification]::new($template); "
             "$notifier.Show($toast)"
         )
         try:
-            subprocess.Popen(
-                ["powershell.exe", "-NoProfile", "-Command", ps_script, title, message],
+            proc = subprocess.Popen(
+                ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps_script],
                 shell=False,
-                stdin=subprocess.DEVNULL,
+                stdin=subprocess.PIPE,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
+                text=True,
+                encoding="utf-8",
             )
+            proc.communicate(input=payload, timeout=5)
             return True
         except Exception as e:
             logger.debug("Windows native toast notification failed: %s", e)

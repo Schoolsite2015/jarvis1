@@ -23,7 +23,7 @@ logger = get_logger("briefing.engine")
 class BriefingEngine:
     """Synthesizes structured, source-attributed morning briefings and evening summaries."""
 
-    def __init__(self, db_manager: DatabaseManager | None = None, default_city: str = "New Delhi") -> None:
+    def __init__(self, db_manager: DatabaseManager | None = None, default_city: str = "Varanasi, India") -> None:
         self.db = db_manager or db
         self.default_city = default_city
         self.weather_tool = GetWeatherTool()
@@ -49,7 +49,9 @@ class BriefingEngine:
         sections["weather"] = {
             "title": "Weather Outlook",
             "content": weather_text,
-            "source": "[Source: Open-Meteo Public API]",
+            "source": "[Outbound External Request: Open-Meteo Public API] (this request left your machine)",
+            "outbound_request": True,
+            "outbound_notice": "Notice: Weather data requires an outbound external request to open-meteo.com (this request left your machine).",
         }
 
         # 2. Tasks Due Today

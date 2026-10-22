@@ -8,7 +8,7 @@ import asyncio
 import contextlib
 import json
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from backend.core.logging import get_logger
@@ -65,9 +65,20 @@ class SchedulerEngine:
             self._poller_task = None
         logger.info("JARVIS autonomous scheduler stopped.")
 
-    async def recover_missed_jobs(self) -> list[dict[str, Any]]:
-        """Scan for jobs whose next_run_at elapsed during system downtime and handle per policy."""
-        now_iso = now_utc().isoformat()
+    async def recover_missed_jobs(
+        self,
+        max_stale_hours: float = 24.0,
+        digest_threshold: int = 5,
+    ) -> list[dict[str, Any]]:
+        """Scan for jobs whose next_run_at elapsed during downtime and handle per policy.
+
+        Hardening rules:
+        - Never replays stale one-shot actions older than configurable window (max_stale_hours).
+        - If more than digest_threshold reminders were missed, delivers one grouped digest notification
+          rather than spamming N separate toasts.
+        """
+        now_dt = now_utc()
+        now_iso = now_dt.isoformat()
         sql = """
         SELECT * FROM scheduled_jobs
         WHERE state = 'active' AND next_run_at IS NOT NULL AND next_run_at <= ?;
@@ -75,19 +86,74 @@ class SchedulerEngine:
         rows = await self.db.fetch_all(sql, (now_iso,))
         recovered: list[dict[str, Any]] = []
 
+        # 1. Separate stale one-shot jobs from valid missed jobs
+        active_missed_jobs: list[ScheduledJob] = []
         for row in rows:
             job = self._row_to_job(row)
+            if job.schedule_type == "once" and job.next_run_at:
+                try:
+                    job_dt = datetime.fromisoformat(job.next_run_at.replace("Z", "+00:00"))
+                    elapsed_hours = (now_dt - job_dt).total_seconds() / 3600.0
+                    if elapsed_hours > max_stale_hours:
+                        logger.warning(
+                            "One-shot job '%s' is STALE (scheduled %.1f hours ago, limit: %.1f hours). Skipping replay.",
+                            job.name,
+                            elapsed_hours,
+                            max_stale_hours,
+                        )
+                        await self._log_execution(
+                            job.id,
+                            job.next_run_at,
+                            now_iso,
+                            status="stale_expired",
+                            output=f"One-shot job expired ({elapsed_hours:.1f}h old, exceeding {max_stale_hours}h limit). Replay suppressed.",
+                        )
+                        await self._advance_job_schedule(job)
+                        recovered.append({"job_id": job.id, "action": "stale_expired"})
+                        continue
+                except Exception as e:
+                    logger.debug("Failed parsing next_run_at for job %s: %s", job.id, e)
+
+            active_missed_jobs.append(job)
+
+        # 2. Check if fire_on_boot jobs exceed digest threshold
+        fire_on_boot_jobs = [
+            j for j in active_missed_jobs if j.missed_policy == MissedPolicy.FIRE_ON_BOOT.value
+        ]
+
+        use_digest = len(fire_on_boot_jobs) > digest_threshold
+        if use_digest:
+            digest_title = "JARVIS: Missed Reminders Digest"
+            digest_msg = f"{len(fire_on_boot_jobs)} reminders missed while JARVIS was off"
             logger.warning(
-                "Detected missed job '%s' (due at %s). Applying policy: %s",
+                "Missed reminders (%d) exceed threshold (%d). Dispatching grouped digest notification.",
+                len(fire_on_boot_jobs),
+                digest_threshold,
+            )
+            await notification_dispatcher.dispatch(
+                title=digest_title,
+                message=digest_msg,
+                channels=["hud", "toast"],
+                level="warning",
+                extra_data={"missed_count": len(fire_on_boot_jobs), "digest": True},
+            )
+
+        for job in active_missed_jobs:
+            logger.warning(
+                "Processing missed job '%s' (due at %s). Applying policy: %s",
                 job.name,
                 job.next_run_at,
                 job.missed_policy,
             )
-
             if job.missed_policy == MissedPolicy.FIRE_ON_BOOT.value:
-                # Fire immediately with missed indicator
-                await self._execute_job(job, is_missed_recovery=True)
-                recovered.append({"job_id": job.id, "action": "fired_on_boot"})
+                # If digest was used, execute job with suppress_notification=True
+                await self._execute_job(
+                    job,
+                    is_missed_recovery=True,
+                    suppress_notification=use_digest,
+                )
+                action_name = "fired_on_boot_digest" if use_digest else "fired_on_boot"
+                recovered.append({"job_id": job.id, "action": action_name})
             elif job.missed_policy == MissedPolicy.MARK_MISSED.value:
                 await self._log_execution(
                     job.id,
@@ -182,7 +248,12 @@ class SchedulerEngine:
         sql = "UPDATE scheduled_jobs SET next_run_at = ?, state = ?, updated_at = ? WHERE id = ?;"
         await self.db.execute_query(sql, (next_iso, new_state, now_iso, job.id))
 
-    async def _execute_job(self, job: ScheduledJob, is_missed_recovery: bool = False) -> None:
+    async def _execute_job(
+        self,
+        job: ScheduledJob,
+        is_missed_recovery: bool = False,
+        suppress_notification: bool = False,
+    ) -> None:
         """Execute scheduled job payload, adhering to ConfirmationBroker and notifications."""
         scheduled_time = job.next_run_at or now_utc().isoformat()
         fired_time = now_utc().isoformat()
@@ -243,7 +314,7 @@ class SchedulerEngine:
 
         # 2. Dispatch notifications
         channels = payload.get("channels") or ["hud", "toast"]
-        if status != "pending_approval":
+        if status != "pending_approval" and not suppress_notification:
             delivery_results = await notification_dispatcher.dispatch(
                 title=f"{prefix}JARVIS: {job.name}",
                 message=full_message,
@@ -256,6 +327,8 @@ class SchedulerEngine:
                     "linked_artifact_id": job.linked_artifact_id,
                 },
             )
+        elif suppress_notification:
+            delivery_results = {"digest_suppressed": True}
 
         # 3. Update follow-up state if required
         if payload.get("requires_follow_up"):

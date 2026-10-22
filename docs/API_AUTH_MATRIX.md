@@ -78,6 +78,8 @@
 | `POST` | `/scheduler/jobs/{job_id}/snooze` | **YES (Bearer Token)** | `application/json` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
 | `GET` | `/scheduler/proactive/suggestions` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `POST` | `/scheduler/proactive/sweep` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| GET | /settings/weather | **YES (Bearer Token)** | N/A | T0 (Internal Read-Only) | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| POST | /settings/weather | **YES (Bearer Token)** | pplication/json | T2 (State Modification) | Preview / Confirmation Required (unless trusted scope) |
 | `GET` | `/snapshots/list` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `POST` | `/snapshots/restore` | **YES (Bearer Token)** | `application/json` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
 | `GET` | `/status` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |

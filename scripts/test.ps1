@@ -104,10 +104,11 @@ Pop-Location
 Write-Host "`n[6/6] Running Frontend Vitest suite..." -ForegroundColor Cyan
 Push-Location $frontendDir
 $vitestBin = Join-Path $frontendDir "node_modules\.bin\vitest.cmd"
+$viteConfig = Join-Path $frontendDir "vite.config.ts"
 if (Test-Path $vitestBin) {
-    & $vitestBin run --silent
+    & $vitestBin run --config $viteConfig
 } else {
-    npm test -- --run --silent
+    npm test -- --run --config $viteConfig
 }
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[FAIL] Frontend Vitest tests failed." -ForegroundColor Red

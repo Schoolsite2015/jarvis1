@@ -186,52 +186,96 @@ class GetWeatherTool(BaseTool):
         "properties": {
             "city": {
                 "type": "string",
-                "description": "City name (e.g. 'Mumbai', 'London', 'New York').",
-            }
+                "description": "City name (e.g. 'Varanasi', 'Mumbai', 'London').",
+            },
+            "latitude": {
+                "type": "number",
+                "description": "Optional latitude override (e.g. 25.3176 for Varanasi).",
+            },
+            "longitude": {
+                "type": "number",
+                "description": "Optional longitude override (e.g. 82.9739 for Varanasi).",
+            },
         },
-        "required": ["city"],
     }
 
-    async def execute(self, city: str = "", **kwargs: Any) -> dict[str, Any]:
+    async def execute(
+        self,
+        city: str = "",
+        latitude: float | None = None,
+        longitude: float | None = None,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        from backend.storage.settings_store import settings_store
+
         if not city:
-            return {"error": "City parameter is required."}
+            city = await settings_store.get("weather_location_name", "Varanasi, India") or "Varanasi, India"
+
+        if latitude is None:
+            lat_str = await settings_store.get("weather_latitude", "25.3176")
+            try:
+                latitude = float(lat_str) if lat_str else 25.3176
+            except ValueError:
+                latitude = 25.3176
+
+        if longitude is None:
+            lon_str = await settings_store.get("weather_longitude", "82.9739")
+            try:
+                longitude = float(lon_str) if lon_str else 82.9739
+            except ValueError:
+                longitude = 82.9739
+
         import httpx
 
-        # Use free Open-Meteo geocoding + weather API (zero auth key required)
+        outbound_notice = "[Outbound External Request: Open-Meteo Public API] (this request left your machine)"
+
         try:
             async with httpx.AsyncClient(timeout=4.0) as client:
-                geo_res = await client.get(
-                    "https://geocoding-api.open-meteo.com/v1/search",
-                    params={"name": city, "count": 1},
-                )
-                if geo_res.status_code == 200:
-                    data = geo_res.json()
-                    if data.get("results"):
-                        lat = data["results"][0]["latitude"]
-                        lon = data["results"][0]["longitude"]
-                        city_name = data["results"][0]["name"]
-                        country = data["results"][0].get("country", "")
+                lat = latitude
+                lon = longitude
+                display_city = city
 
-                        w_res = await client.get(
-                            "https://api.open-meteo.com/v1/forecast",
-                            params={"latitude": lat, "longitude": lon, "current_weather": True},
-                        )
-                        if w_res.status_code == 200:
-                            cw = w_res.json().get("current_weather", {})
-                            return {
-                                "city": f"{city_name}, {country}",
-                                "temperature_c": cw.get("temperature"),
-                                "wind_speed_kmh": cw.get("windspeed"),
-                                "status": "nominal",
-                            }
+                if "Varanasi" not in city and (latitude == 25.3176 and longitude == 82.9739):
+                    geo_res = await client.get(
+                        "https://geocoding-api.open-meteo.com/v1/search",
+                        params={"name": city, "count": 1},
+                    )
+                    if geo_res.status_code == 200:
+                        data = geo_res.json()
+                        if data.get("results"):
+                            lat = data["results"][0]["latitude"]
+                            lon = data["results"][0]["longitude"]
+                            city_name = data["results"][0]["name"]
+                            country = data["results"][0].get("country", "")
+                            display_city = f"{city_name}, {country}"
+
+                w_res = await client.get(
+                    "https://api.open-meteo.com/v1/forecast",
+                    params={"latitude": lat, "longitude": lon, "current_weather": True},
+                )
+                if w_res.status_code == 200:
+                    cw = w_res.json().get("current_weather", {})
+                    return {
+                        "city": display_city,
+                        "latitude": lat,
+                        "longitude": lon,
+                        "temperature_c": cw.get("temperature"),
+                        "wind_speed_kmh": cw.get("windspeed"),
+                        "status": "nominal",
+                        "outbound_request": True,
+                        "outbound_notice": outbound_notice,
+                    }
         except Exception:
             pass
 
-        # Honest unavailable report on failure - never return invented/fake weather
         return {
             "city": city,
+            "latitude": latitude,
+            "longitude": longitude,
             "status": "unavailable",
             "temperature_c": None,
             "wind_speed_kmh": None,
+            "outbound_request": True,
+            "outbound_notice": outbound_notice,
             "error": "Weather data is currently unavailable: external network request did not complete.",
         }
