@@ -1,0 +1,43 @@
+{
+  "recipe_name": "notepad_write_save",
+  "description": "Launch Notepad via UIA, type text, save to designated folder, and verify disk content",
+  "required_slots": ["file_name"],
+  "steps": [
+    {
+      "step_id": "launch_notepad",
+      "tool_name": "operator_launch_notepad",
+      "description": "Launch Windows Notepad executable",
+      "risk_tier": "T1",
+      "args_template": {},
+      "verification_check": "window_visible",
+      "on_failure": "abort"
+    },
+    {
+      "step_id": "type_content",
+      "tool_name": "operator_notepad_type",
+      "description": "Enter text payload into Notepad editor via UIA",
+      "risk_tier": "T2",
+      "args_template": {"content": "{content}"},
+      "verification_check": "editor_has_text",
+      "on_failure": "abort"
+    },
+    {
+      "step_id": "save_as",
+      "tool_name": "operator_notepad_save_as",
+      "description": "Execute Save As dialog via UIA to save file",
+      "risk_tier": "T2",
+      "args_template": {"file_name": "{file_name}", "folder": "{folder}"},
+      "verification_check": "file_exists_on_disk",
+      "on_failure": "abort"
+    },
+    {
+      "step_id": "register_artifact",
+      "tool_name": "operator_register_artifact",
+      "description": "Record created file into SQLite artifact registry",
+      "risk_tier": "T0",
+      "args_template": {"path": "{saved_path}", "workflow_id": "{workflow_id}"},
+      "verification_check": "artifact_recorded",
+      "on_failure": "continue"
+    }
+  ]
+}

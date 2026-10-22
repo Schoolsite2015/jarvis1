@@ -329,6 +329,90 @@ MIGRATIONS: list[tuple[int, str, list[str]]] = [
             "CREATE INDEX IF NOT EXISTS idx_briefing_date ON briefing_logs(date_str, briefing_type);",
         ],
     ),
+    (
+        6,
+        "0006_operator_artifacts_and_contacts",
+        [
+            # 1. Operator Artifact Registry
+            """
+            CREATE TABLE IF NOT EXISTS operator_artifacts (
+                id TEXT PRIMARY KEY,
+                path TEXT NOT NULL,
+                canonical_path TEXT NOT NULL UNIQUE,
+                sha256_hash TEXT NOT NULL,
+                size_bytes INTEGER NOT NULL,
+                workflow_id TEXT,
+                recipe_name TEXT,
+                status TEXT NOT NULL DEFAULT 'active',
+                snapshot_path TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                meta_json TEXT NOT NULL DEFAULT '{}'
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_art_status ON operator_artifacts(status);",
+            "CREATE INDEX IF NOT EXISTS idx_art_workflow ON operator_artifacts(workflow_id);",
+            "CREATE INDEX IF NOT EXISTS idx_art_created ON operator_artifacts(created_at);",
+            # 2. Operator Contacts Allowlist (WhatsApp & Communications)
+            """
+            CREATE TABLE IF NOT EXISTS operator_contacts (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                aliases_json TEXT NOT NULL DEFAULT '[]',
+                phone_e164 TEXT NOT NULL UNIQUE,
+                notes TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_contacts_name ON operator_contacts(name);",
+            # 3. Trust Grants Table (Turbo+ Scoped Grants)
+            """
+            CREATE TABLE IF NOT EXISTS trust_grants (
+                id TEXT PRIMARY KEY,
+                scope_type TEXT NOT NULL,
+                scope_target TEXT NOT NULL,
+                max_tier TEXT NOT NULL DEFAULT 'T2',
+                granted_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                is_revoked INTEGER NOT NULL DEFAULT 0,
+                revoked_at TEXT,
+                created_by TEXT NOT NULL DEFAULT 'user'
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_grants_active ON trust_grants(is_revoked, expires_at);",
+            # 4. Operator Workflow Runs Table
+            """
+            CREATE TABLE IF NOT EXISTS operator_workflow_runs (
+                id TEXT PRIMARY KEY,
+                recipe_name TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'running',
+                slots_json TEXT NOT NULL DEFAULT '{}',
+                current_step_idx INTEGER NOT NULL DEFAULT 0,
+                step_results_json TEXT NOT NULL DEFAULT '[]',
+                linked_job_id TEXT,
+                linked_artifact_id TEXT,
+                error_message TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_wf_runs_status ON operator_workflow_runs(status);",
+            "CREATE INDEX IF NOT EXISTS idx_wf_runs_recipe ON operator_workflow_runs(recipe_name);",
+            # 5. WhatsApp Send Rate Limiting & Audit Log
+            """
+            CREATE TABLE IF NOT EXISTS whatsapp_usage_log (
+                id TEXT PRIMARY KEY,
+                recipient TEXT NOT NULL,
+                phone_e164 TEXT NOT NULL,
+                message_hash TEXT NOT NULL,
+                sent_at TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'sent'
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_wa_log_sent ON whatsapp_usage_log(sent_at);",
+        ],
+    ),
 ]
 
 

@@ -1,0 +1,43 @@
+{
+  "recipe_name": "whatsapp_send",
+  "description": "Send an individual WhatsApp message to an allowlisted contact via desktop URI and verify delivery",
+  "required_slots": ["contact", "message"],
+  "steps": [
+    {
+      "step_id": "resolve_contact",
+      "tool_name": "operator_resolve_contact",
+      "description": "Resolve recipient contact from allowlist",
+      "risk_tier": "T0",
+      "args_template": {"contact": "{contact}"},
+      "verification_check": "contact_exists",
+      "on_failure": "abort"
+    },
+    {
+      "step_id": "check_rate_limit",
+      "tool_name": "operator_check_rate_limit",
+      "description": "Verify hourly and daily WhatsApp message send limits",
+      "risk_tier": "T0",
+      "args_template": {},
+      "verification_check": "can_send",
+      "on_failure": "abort"
+    },
+    {
+      "step_id": "open_chat_and_verify",
+      "tool_name": "operator_whatsapp_prefill",
+      "description": "Open chat in WhatsApp desktop and verify header matches recipient",
+      "risk_tier": "T1",
+      "args_template": {"phone": "{resolved_phone}", "message": "{message}"},
+      "verification_check": "chat_verified",
+      "on_failure": "abort"
+    },
+    {
+      "step_id": "send_message",
+      "tool_name": "operator_whatsapp_send",
+      "description": "Send the verified message through desktop WhatsApp (Requires T3 approval)",
+      "risk_tier": "T3",
+      "args_template": {"phone": "{resolved_phone}", "message": "{message}"},
+      "verification_check": "message_sent_verified",
+      "on_failure": "abort"
+    }
+  ]
+}

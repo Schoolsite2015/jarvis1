@@ -493,7 +493,7 @@ class SafeDeleteTool(BaseTool):
         }
 
     async def execute(self, file_path: str = "", **kwargs: Any) -> dict[str, Any]:
-        import send2trash  # type: ignore[import-untyped]
+        import send2trash
 
         p = Path(file_path).resolve()
         allowlist_manager.validate_folder_path(p.parent)

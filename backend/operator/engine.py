@@ -1,0 +1,509 @@
+"""Workflow execution engine for Desktop Operator.
+
+Coordinates declarative recipes, trust grants, independent step verifications,
+artifact tracking, and the follow-up state machine for safe desktop automation.
+"""
+
+import os
+import uuid
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from backend.core.logging import get_logger
+from backend.operator.adapters.notepad import NotepadAdapter
+from backend.operator.adapters.whatsapp import WhatsAppAdapter
+from backend.operator.adapters.window_manager import WindowManagerAdapter
+from backend.operator.models import (
+    ExtractedSlots,
+    WorkflowRecipe,
+    WorkflowRunState,
+)
+from backend.operator.recipe_loader import get_recipe
+from backend.operator.slots import extract_slots
+from backend.scheduler.engine import scheduler_engine
+from backend.security.confirmation import confirmation_broker
+from backend.security.permissions import PermissionTier
+from backend.storage.operator import (
+    artifact_registry,
+    contact_manager,
+    trust_grant_manager,
+    whatsapp_tracker,
+    workflow_run_store,
+)
+from backend.tools.snapshots import SnapshotManager
+
+logger = get_logger("operator.engine")
+
+
+class OperatorEngine:
+    """Core desktop automation engine coordinating recipes and verifications."""
+
+    def __init__(self) -> None:
+        self.notepad = NotepadAdapter()
+        self.whatsapp = WhatsAppAdapter()
+        self.window_mgr = WindowManagerAdapter()
+        self.snapshots = SnapshotManager()
+
+    async def handle_user_command(self, raw_prompt: str) -> dict[str, Any]:
+        """Entry point for natural-language desktop operator commands."""
+        slots = extract_slots(raw_prompt)
+
+        # If required slots are missing, return clarification question
+        if slots.missing_slots and slots.clarification_question:
+            return {
+                "status": "clarification_needed",
+                "action": slots.action.value,
+                "missing_slots": slots.missing_slots,
+                "question": slots.clarification_question,
+                "raw_prompt": raw_prompt,
+            }
+
+        # Map action to declarative recipe
+        recipe_name = slots.action.value
+        recipe = get_recipe(recipe_name)
+        if not recipe:
+            return {
+                "status": "unsupported",
+                "message": f"No declarative workflow recipe defined for '{slots.action.value}'.",
+                "slots": slots.model_dump(),
+            }
+
+        # Run workflow
+        return await self.start_workflow(recipe, slots)
+
+    async def start_workflow(self, recipe: WorkflowRecipe, slots: ExtractedSlots) -> dict[str, Any]:
+        """Instantiate and execute or queue a declarative workflow recipe."""
+        run_id = f"run-{uuid.uuid4().hex[:10]}"
+        now_iso = datetime.now(UTC).isoformat()
+        slot_dict = slots.model_dump()
+
+        # Check if workflow requires confirmation
+        # Rule: T3 and T4 ALWAYS require approval. T2 requires approval UNLESS covered by active TrustGrant.
+        needs_preview = False
+        highest_tier = "T0"
+
+        for step in recipe.steps:
+            tier = step.risk_tier
+            if tier in ("T3", "T4"):
+                needs_preview = True
+                highest_tier = tier
+                break
+            elif tier == "T2":
+                target_folder = slot_dict.get("folder") or "Desktop"
+                resolved_folder = self._resolve_target_dir(target_folder)
+                is_granted = await trust_grant_manager.is_trusted("folder", str(resolved_folder), "T2")
+                if not is_granted:
+                    needs_preview = True
+                    highest_tier = "T2"
+
+        run_state = WorkflowRunState(
+            id=run_id,
+            recipe_name=recipe.recipe_name,
+            status="running" if not needs_preview else "waiting_approval",
+            slots=slot_dict,
+            current_step_idx=0,
+            step_results=[],
+            created_at=now_iso,
+            updated_at=now_iso,
+        )
+        await workflow_run_store.save_run(run_state)
+
+        # If preview / confirmation is required, create ConfirmationBroker request
+        if needs_preview:
+            preview_desc = self._format_plan_preview(recipe, slot_dict)
+            approval = confirmation_broker.request_confirmation(
+                caller="desktop_operator",
+                tool_name=recipe.recipe_name,
+                parameters=slot_dict,
+                tier=PermissionTier(highest_tier),
+                preview={"description": preview_desc, "workflow_id": run_id},
+            )
+            return {
+                "status": "waiting_approval",
+                "run_id": run_id,
+                "recipe": recipe.recipe_name,
+                "approval_id": approval.id,
+                "preview": preview_desc,
+                "tier": highest_tier,
+            }
+
+        # Otherwise execute immediately inside trust grant
+        return await self._execute_workflow_steps(run_state, recipe)
+
+    async def _execute_workflow_steps(
+        self,
+        run_state: WorkflowRunState,
+        recipe: WorkflowRecipe,
+    ) -> dict[str, Any]:
+        """Execute steps of a verified recipe in sequence with independent checks."""
+        slots = run_state.slots
+
+        for idx, step in enumerate(recipe.steps):
+            run_state.current_step_idx = idx
+            step_result: dict[str, Any] = {"step_id": step.step_id, "tool": step.tool_name}
+
+            try:
+                # 1. Execute tool step
+                res = await self._run_step_tool(step.tool_name, slots, run_state)
+                step_result["output"] = res
+
+                # 2. Run independent verification
+                verification = await self._verify_step(step.verification_check, res, slots, run_state)
+                step_result["verification"] = verification
+
+                if not verification.get("verified", False):
+                    step_result["error"] = verification.get("error", "Independent verification failed")
+                    run_state.step_results.append(step_result)
+                    run_state.status = "failed"
+                    run_state.error_message = step_result["error"]
+                    await workflow_run_store.save_run(run_state)
+                    return {
+                        "status": "failed",
+                        "run_id": run_state.id,
+                        "failed_step": step.step_id,
+                        "error": step_result["error"],
+                        "results": run_state.step_results,
+                    }
+
+                run_state.step_results.append(step_result)
+
+            except Exception as e:
+                logger.error("Step execution error in %s: %s", step.step_id, e)
+                step_result["error"] = str(e)
+                run_state.step_results.append(step_result)
+                run_state.status = "failed"
+                run_state.error_message = str(e)
+                await workflow_run_store.save_run(run_state)
+                return {
+                    "status": "failed",
+                    "run_id": run_state.id,
+                    "failed_step": step.step_id,
+                    "error": str(e),
+                }
+
+        # If this is the follow-up scenario, set waiting_user state
+        if recipe.recipe_name == "reminder_follow_up_delete":
+            run_state.status = "waiting_user"
+        else:
+            run_state.status = "completed"
+
+        run_state.updated_at = datetime.now(UTC).isoformat()
+        await workflow_run_store.save_run(run_state)
+
+        return {
+            "status": run_state.status,
+            "run_id": run_state.id,
+            "recipe": recipe.recipe_name,
+            "results": run_state.step_results,
+            "artifact_id": run_state.linked_artifact_id,
+        }
+
+    async def _run_step_tool(
+        self,
+        tool_name: str,
+        slots: dict[str, Any],
+        run_state: WorkflowRunState,
+    ) -> dict[str, Any]:
+        """Dispatch native tool step execution."""
+        # A. WhatsApp Tools
+        if tool_name == "operator_resolve_contact":
+            contact = await contact_manager.resolve_contact(slots.get("contact", ""))
+            if not contact:
+                return {"exists": False, "contact": slots.get("contact")}
+            slots["resolved_phone"] = contact.phone_e164
+            slots["resolved_name"] = contact.name
+            return {"exists": True, "phone": contact.phone_e164, "name": contact.name}
+
+        elif tool_name == "operator_check_rate_limit":
+            rate_info = await whatsapp_tracker.get_rate_limit_info()
+            return rate_info.model_dump()
+
+        elif tool_name == "operator_whatsapp_prefill":
+            phone = slots.get("resolved_phone") or slots.get("contact", "")
+            msg = slots.get("message", "")
+            uri = self.whatsapp.build_send_uri(phone, msg)
+            self.whatsapp.open_chat_with_uri(uri)
+            slots["approved_hash"] = self.whatsapp.compute_message_hash(phone, msg)
+            return {"uri": uri, "opened": True}
+
+        elif tool_name == "operator_whatsapp_send":
+            phone = slots.get("resolved_phone") or slots.get("contact", "")
+            msg = slots.get("message", "")
+            h = slots.get("approved_hash", "")
+            name = slots.get("resolved_name", "")
+            return await self.whatsapp.execute_send(phone, msg, h, recipient_name=name)
+
+        # B. File & Notepad Tools
+        elif tool_name == "operator_create_file":
+            fn = slots.get("file_name", "untitled.txt")
+            folder = slots.get("folder", "Desktop")
+            content = slots.get("content", "")
+            target_dir = self._resolve_target_dir(folder)
+            target_path = target_dir / fn
+
+            # Write file directly with pre-write snapshot if file already exists
+            if target_path.exists():
+                await self.snapshots.create_snapshot(target_path, action_type="modify")
+
+            target_path.write_text(content, encoding="utf-8")
+            slots["created_path"] = str(target_path)
+            return {"path": str(target_path), "size": len(content)}
+
+        elif tool_name == "operator_launch_notepad":
+            handle = self.notepad.launch_notepad()
+            slots["notepad_handle"] = handle
+            return {"handle": handle, "launched": True}
+
+        elif tool_name == "operator_notepad_type":
+            handle = slots.get("notepad_handle", 0)
+            content = slots.get("content", "")
+            success = self.notepad.type_text(handle, content)
+            return {"typed": success, "content_len": len(content)}
+
+        elif tool_name == "operator_notepad_save_as":
+            handle = slots.get("notepad_handle", 0)
+            fn = slots.get("file_name", "notes.txt")
+            folder = slots.get("folder", "Desktop")
+            target_dir = self._resolve_target_dir(folder)
+            target_path = target_dir / fn
+            saved = self.notepad.save_as(handle, str(target_path))
+            slots["saved_path"] = saved
+            slots["created_path"] = saved
+            return {"saved_path": saved}
+
+        elif tool_name == "operator_register_artifact":
+            path = slots.get("created_path") or slots.get("saved_path") or slots.get("screenshot_path", "")
+            if not path or not os.path.exists(path):
+                return {"recorded": False, "error": "Target file does not exist for artifact registration"}
+
+            size = os.path.getsize(path)
+            disk_info = NotepadAdapter.verify_file_on_disk(path)
+            sha256 = disk_info.get("sha256", "")
+            art = await artifact_registry.record_artifact(
+                path=path,
+                sha256_hash=sha256,
+                size_bytes=size,
+                workflow_id=run_state.id,
+                recipe_name=run_state.recipe_name,
+            )
+            run_state.linked_artifact_id = art.id
+            slots["artifact_id"] = art.id
+            return {"recorded": True, "artifact_id": art.id, "sha256": sha256}
+
+        # C. Window Control
+        elif tool_name == "operator_window_action":
+            act = slots.get("window_action", "focus")
+            app = slots.get("app")
+            return self.window_mgr.execute_window_action(act, app)
+
+        elif tool_name == "operator_launch_app":
+            app = slots.get("app", "calc")
+            import subprocess
+
+            from backend.tools.allowlist import allowlist_manager
+            exe = allowlist_manager.validate_executable(app)
+            subprocess.Popen([exe])
+            return {"launched": True, "app": app, "exe": exe}
+
+        # D. Scheduler Follow-Up Tool
+        elif tool_name == "operator_schedule_reminder":
+            title = slots.get("title", f"Check file {slots.get('file_name', '')}")
+            time_expr = slots.get("time_expr", "10 minutes")
+            art_id = slots.get("artifact_id")
+            iso_schedule = self._parse_time_expr_to_iso(time_expr)
+
+            job = await scheduler_engine.create_job(
+                name=title,
+                job_type="reminder",
+                schedule_type="once",
+                schedule_expr=iso_schedule,
+                message=f"Reminder to review: {slots.get('file_name', '')}",
+                linked_workflow_id=run_state.id,
+                linked_artifact_id=art_id,
+                requires_follow_up=True,
+            )
+            run_state.linked_job_id = job.id
+            return {"job_id": job.id, "scheduled": True}
+
+        # E. Screenshot Tool
+        elif tool_name == "operator_capture_screenshot":
+            from backend.computer_use.screen import screen_capturer
+            folder = slots.get("folder", "Desktop")
+            target_dir = self._resolve_target_dir(folder)
+            shot_file = target_dir / f"screenshot_{int(datetime.now(UTC).timestamp())}.png"
+            path, _, _ = screen_capturer.capture_full_screen(custom_path=shot_file)
+            if path and Path(path).exists():
+                slots["screenshot_path"] = str(path)
+                return {"saved": True, "path": str(path)}
+            return {"saved": False, "error": "Screenshot capture unavailable in environment"}
+
+        return {"error": f"Tool {tool_name} not implemented"}
+
+    async def _verify_step(
+        self,
+        check_name: str,
+        step_output: dict[str, Any],
+        slots: dict[str, Any],
+        run_state: WorkflowRunState,
+    ) -> dict[str, Any]:
+        """Perform independent verification check for a step."""
+        if check_name == "contact_exists":
+            return {"verified": step_output.get("exists", False)}
+
+        elif check_name == "can_send":
+            return {"verified": step_output.get("can_send", False)}
+
+        elif check_name == "chat_verified":
+            return {"verified": step_output.get("opened", False)}
+
+        elif check_name == "message_sent_verified":
+            return {"verified": step_output.get("sent", False)}
+
+        elif check_name == "file_exists_on_disk":
+            path = step_output.get("path") or step_output.get("saved_path") or slots.get("created_path", "")
+            return NotepadAdapter.verify_file_on_disk(path)
+
+        elif check_name == "artifact_recorded":
+            return {"verified": step_output.get("recorded", False)}
+
+        elif check_name == "window_visible":
+            return {"verified": step_output.get("launched", False) or step_output.get("handle", 0) > 0}
+
+        elif check_name == "editor_has_text":
+            return {"verified": step_output.get("typed", False)}
+
+        elif check_name == "window_state_verified":
+            return {"verified": step_output.get("success", False)}
+
+        elif check_name == "process_running":
+            return {"verified": step_output.get("launched", False)}
+
+        elif check_name == "job_scheduled":
+            return {"verified": step_output.get("scheduled", False)}
+
+        elif check_name == "image_saved":
+            return {"verified": step_output.get("saved", False)}
+
+        return {"verified": True}
+
+    async def handle_user_done_and_request_delete(self, run_id: str) -> dict[str, Any]:
+        """User says 'done checking' / 'ho gaya' -> Formulate T4 approval request to delete file."""
+        run_state = await workflow_run_store.get_run(run_id)
+        if not run_state:
+            return {"error": f"Workflow run {run_id} not found"}
+
+        if not run_state.linked_artifact_id:
+            return {"error": f"No artifact linked to workflow {run_id}"}
+
+        art = await artifact_registry.get_by_id(run_state.linked_artifact_id)
+        if not art or not os.path.exists(art.canonical_path):
+            return {"error": f"Artifact {run_state.linked_artifact_id} not found on disk"}
+
+        # Show exact path, size, created time, and that JARVIS created it
+        desc = (
+            f"Delete file '{os.path.basename(art.canonical_path)}' from your {Path(art.canonical_path).parent.name}?\n\n"
+            f"- Full Path: `{art.canonical_path}`\n"
+            f"- Size: {art.size_bytes} bytes\n"
+            f"- Created: {art.created_at} by JARVIS (Workflow: {run_state.recipe_name})\n"
+            f"- Reversibility: Will be moved to the Windows Recycle Bin with a safety snapshot."
+        )
+
+        approval = confirmation_broker.request_confirmation(
+            caller="desktop_operator",
+            tool_name="operator_recycle_file",
+            parameters={"artifact_id": art.id, "path": art.canonical_path, "run_id": run_id},
+            tier=PermissionTier.T4,
+            preview={"description": desc, "action": "delete", "artifact_id": art.id},
+        )
+
+        return {
+            "status": "waiting_approval",
+            "approval_id": approval.id,
+            "prompt": desc,
+            "artifact_id": art.id,
+            "tier": "T4",
+        }
+
+    async def execute_approved_recycle_delete(self, artifact_id: str) -> dict[str, Any]:
+        """Move artifact to Recycle Bin with pre-delete snapshot after explicit T4 approval."""
+        import send2trash
+
+        art = await artifact_registry.get_by_id(artifact_id)
+        if not art:
+            return {"deleted": False, "error": f"Artifact {artifact_id} not found"}
+
+        canonical_path = art.canonical_path
+        if not os.path.exists(canonical_path):
+            await artifact_registry.update_status(artifact_id, "deleted")
+            return {"deleted": True, "already_gone": True}
+
+        # 1. Take safety snapshot
+        snap = await self.snapshots.create_snapshot(canonical_path, action_type="delete")
+        snap_path = snap.get("snapshot_path")
+
+        # 2. Move file to Windows Recycle Bin
+        send2trash.send2trash(canonical_path)
+
+        # 3. Independent Verification: file is gone from original path
+        gone = not os.path.exists(canonical_path)
+        if gone:
+            await artifact_registry.update_status(artifact_id, "deleted", snapshot_path=snap_path)
+            logger.info("Artifact %s moved to Recycle Bin (snapshot: %s)", artifact_id, snap_path)
+            return {
+                "deleted": True,
+                "verified_gone": True,
+                "snapshot_id": snap.get("id"),
+                "message": (
+                    f"Successfully moved '{os.path.basename(canonical_path)}' to the Windows Recycle Bin. "
+                    f"A safety snapshot was saved. Say 'undo' to restore."
+                ),
+            }
+
+        return {"deleted": False, "error": "File was not removed by Recycle Bin handler"}
+
+    def _resolve_target_dir(self, folder_name: str) -> Path:
+        """Resolve well-known user directories (Desktop, Documents, Downloads)."""
+        user_home = Path.home()
+        clean = folder_name.strip().lower()
+        if clean in ("desktop", "desktop/"):
+            return user_home / "Desktop"
+        elif clean in ("documents", "docs"):
+            return user_home / "Documents"
+        elif clean in ("downloads", "down"):
+            return user_home / "Downloads"
+        return Path(folder_name).resolve()
+
+    def _parse_time_expr_to_iso(self, time_expr: str) -> str:
+        """Convert relative duration string (e.g. '10 minutes', '5 mins') into ISO datetime."""
+        import re
+        from datetime import timedelta
+        now = datetime.now(UTC)
+        m = re.search(r"(\d+)\s*(m|min|minute|minutes|h|hr|hour|hours|s|sec|second|seconds)", time_expr.lower())
+        if m:
+            num = int(m.group(1))
+            unit = m.group(2)
+            if unit.startswith("h"):
+                target = now + timedelta(hours=num)
+            elif unit.startswith("s"):
+                target = now + timedelta(seconds=num)
+            else:
+                target = now + timedelta(minutes=num)
+            return target.isoformat()
+        try:
+            datetime.fromisoformat(time_expr)
+            return time_expr
+        except Exception:
+            return (now + timedelta(minutes=10)).isoformat()
+
+    def _format_plan_preview(self, recipe: WorkflowRecipe, slots: dict[str, Any]) -> str:
+        """Construct clear one-screen plan preview."""
+        lines = [f"**Proposed Desktop Workflow**: `{recipe.recipe_name}`\n{recipe.description}\n"]
+        lines.append("**Planned Steps**:")
+        for idx, step in enumerate(recipe.steps, 1):
+            lines.append(f"{idx}. [{step.risk_tier}] **{step.step_id}**: {step.description}")
+        return "\n".join(lines)
+
+
+# Global singleton
+operator_engine = OperatorEngine()

@@ -46,22 +46,36 @@ warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
 module = [
+    "pywinauto",
     "pywinauto.*",
+    "pyautogui",
     "pyautogui.*",
+    "pycaw",
     "pycaw.*",
+    "comtypes",
     "comtypes.*",
     "win32gui",
     "win32con",
     "win32process",
     "win32api",
+    "duckduckgo_search",
     "duckduckgo_search.*",
+    "youtube_transcript_api",
     "youtube_transcript_api.*",
+    "pypdf",
     "pypdf.*",
+    "docx",
     "docx.*",
+    "pptx",
     "pptx.*",
+    "openpyxl",
     "openpyxl.*",
+    "faster_whisper",
     "faster_whisper.*",
+    "onnxruntime",
     "onnxruntime.*",
+    "send2trash",
+    "send2trash.*",
 ]
 ignore_missing_imports = true
 

@@ -1,0 +1,25 @@
+{
+  "recipe_name": "screenshot_to_folder",
+  "description": "Capture screen, save to target folder, and record in artifact registry",
+  "required_slots": ["folder"],
+  "steps": [
+    {
+      "step_id": "capture_screen",
+      "tool_name": "operator_capture_screenshot",
+      "description": "Capture desktop display to PNG file in designated folder",
+      "risk_tier": "T1",
+      "args_template": {"folder": "{folder}"},
+      "verification_check": "image_saved",
+      "on_failure": "abort"
+    },
+    {
+      "step_id": "register_artifact",
+      "tool_name": "operator_register_artifact",
+      "description": "Record screenshot into SQLite artifact registry",
+      "risk_tier": "T0",
+      "args_template": {"path": "{screenshot_path}", "workflow_id": "{workflow_id}"},
+      "verification_check": "artifact_recorded",
+      "on_failure": "continue"
+    }
+  ]
+}

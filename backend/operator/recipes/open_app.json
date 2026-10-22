@@ -1,0 +1,16 @@
+{
+  "recipe_name": "open_app",
+  "description": "Open an allowlisted desktop application",
+  "required_slots": ["app"],
+  "steps": [
+    {
+      "step_id": "launch",
+      "tool_name": "operator_launch_app",
+      "description": "Launch designated allowlisted desktop application",
+      "risk_tier": "T1",
+      "args_template": {"app_name": "{app}"},
+      "verification_check": "process_running",
+      "on_failure": "abort"
+    }
+  ]
+}

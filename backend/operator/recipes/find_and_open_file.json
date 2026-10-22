@@ -1,0 +1,25 @@
+{
+  "recipe_name": "find_and_open_file",
+  "description": "Search for a file within allowlisted user scopes and open it with the default viewer",
+  "required_slots": ["file_name"],
+  "steps": [
+    {
+      "step_id": "search_file",
+      "tool_name": "operator_find_file",
+      "description": "Search for file across allowlisted user locations",
+      "risk_tier": "T0",
+      "args_template": {"file_name": "{file_name}"},
+      "verification_check": "file_found",
+      "on_failure": "abort"
+    },
+    {
+      "step_id": "open_file",
+      "tool_name": "operator_open_file",
+      "description": "Open discovered file in default Windows handler",
+      "risk_tier": "T1",
+      "args_template": {"path": "{found_path}"},
+      "verification_check": "viewer_launched",
+      "on_failure": "abort"
+    }
+  ]
+}

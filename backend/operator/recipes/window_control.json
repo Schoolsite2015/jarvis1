@@ -1,0 +1,16 @@
+{
+  "recipe_name": "window_control",
+  "description": "Control desktop window state (focus, minimize, maximize, snap left/right, close)",
+  "required_slots": ["window_action"],
+  "steps": [
+    {
+      "step_id": "control_window",
+      "tool_name": "operator_window_action",
+      "description": "Perform window state manipulation",
+      "risk_tier": "T1",
+      "args_template": {"action": "{window_action}", "app": "{app}"},
+      "verification_check": "window_state_verified",
+      "on_failure": "abort"
+    }
+  ]
+}
