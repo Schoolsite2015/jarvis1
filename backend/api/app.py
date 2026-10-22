@@ -18,6 +18,13 @@ from backend.api.websocket import router as ws_router
 from backend.api.websocket import ws_manager
 from backend.core.config import get_settings
 from backend.core.logging import get_logger, setup_logging
+from backend.operator.engine import operator_engine
+from backend.operator.models import (
+    OperatorCommandRequest,
+    OperatorContactCreate,
+    OperatorFollowUpDoneRequest,
+    TrustGrantCreate,
+)
 from backend.security.auth import AuthSecurityMiddleware
 from backend.security.confirmation import confirmation_broker
 from backend.security.hotkey import global_hotkey_manager
@@ -27,6 +34,13 @@ from backend.storage.database import db
 from backend.storage.memories import SensitiveDataRefusalError, memory_manager
 from backend.storage.migration_data import migrator
 from backend.storage.migrations import MigrationRunner
+from backend.storage.operator import (
+    artifact_registry,
+    contact_manager,
+    trust_grant_manager,
+    whatsapp_tracker,
+    workflow_run_store,
+)
 from backend.storage.tasks import task_manager
 
 logger = get_logger("api")
@@ -65,6 +79,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # Start autonomous scheduler engine
     from backend.scheduler.engine import scheduler_engine
+
     await scheduler_engine.start()
 
     yield
@@ -1534,6 +1549,83 @@ def create_app() -> FastAPI:
         """Trigger an immediate proactive state scan and deliver insights to the HUD."""
         notified = await proactive_engine.run_proactive_sweep_and_notify()
         return {"success": True, "notifications_delivered": notified}
+
+    # ==========================================
+    # 5. Desktop Operator Endpoints (Phase 10B)
+    # ==========================================
+    @app.get("/operator/contacts")
+    async def list_operator_contacts() -> list[dict[str, Any]]:
+        """List allowlisted contacts for WhatsApp and external communications."""
+        contacts = await contact_manager.list_contacts()
+        return [c.model_dump() for c in contacts]
+
+    @app.post("/operator/contacts")
+    async def add_operator_contact(req: OperatorContactCreate) -> dict[str, Any]:
+        """Add or update an allowlisted contact."""
+        c = await contact_manager.add_contact(
+            name=req.name,
+            phone_e164=req.phone_e164,
+            aliases=req.aliases,
+            notes=req.notes,
+        )
+        return c.model_dump()
+
+    @app.delete("/operator/contacts/{contact_id}")
+    async def delete_operator_contact(contact_id: str) -> dict[str, Any]:
+        """Remove a contact from the allowlist."""
+        deleted = await contact_manager.delete_contact(contact_id)
+        return {"success": deleted}
+
+    @app.get("/operator/grants")
+    async def list_trust_grants() -> list[dict[str, Any]]:
+        """List active Turbo+ time-limited scoped trust grants."""
+        grants = await trust_grant_manager.list_active_grants()
+        return [g.model_dump() for g in grants]
+
+    @app.post("/operator/grants")
+    async def create_trust_grant(req: TrustGrantCreate) -> dict[str, Any]:
+        """Create a new Turbo+ scoped trust grant (max 8 hours)."""
+        g = await trust_grant_manager.create_grant(
+            scope_type=req.scope_type,
+            scope_target=req.scope_target,
+            duration_hours=req.duration_hours,
+            max_tier=req.max_tier,
+        )
+        return g.model_dump()
+
+    @app.post("/operator/grants/{grant_id}/revoke")
+    async def revoke_trust_grant(grant_id: str) -> dict[str, Any]:
+        """Revoke an active trust grant immediately."""
+        revoked = await trust_grant_manager.revoke_grant(grant_id)
+        return {"success": revoked}
+
+    @app.get("/operator/artifacts")
+    async def list_operator_artifacts(status: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+        """List files and resources created by JARVIS in the artifact registry."""
+        arts = await artifact_registry.list_artifacts(status=status, limit=limit)
+        return [a.model_dump() for a in arts]
+
+    @app.get("/operator/workflows")
+    async def list_operator_workflows(limit: int = 30) -> list[dict[str, Any]]:
+        """List recent desktop operator workflow execution states."""
+        runs = await workflow_run_store.list_runs(limit=limit)
+        return [r.model_dump() for r in runs]
+
+    @app.post("/operator/command")
+    async def execute_operator_command(req: OperatorCommandRequest) -> dict[str, Any]:
+        """Execute or preview a natural-language desktop operator command."""
+        return await operator_engine.handle_user_command(req.prompt)
+
+    @app.post("/operator/follow-up/done")
+    async def signal_follow_up_done(req: OperatorFollowUpDoneRequest) -> dict[str, Any]:
+        """Signal that user is done reviewing linked file; triggers T4 delete confirmation."""
+        return await operator_engine.handle_user_done_and_request_delete(req.run_id)
+
+    @app.get("/operator/whatsapp/limits")
+    async def get_whatsapp_limits() -> dict[str, Any]:
+        """Get current hourly and daily WhatsApp message send counters."""
+        info = await whatsapp_tracker.get_rate_limit_info()
+        return info.model_dump()
 
     return app
 

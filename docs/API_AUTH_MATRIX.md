@@ -63,6 +63,17 @@
 | `POST` | `/monitors/check` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `POST` | `/monitors/create` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `GET` | `/monitors/list` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `GET` | `/operator/artifacts` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `POST` | `/operator/command` | **YES (Bearer Token)** | `application/json` | `T1 - T4 (Dynamic per Recipe)` | Evaluated via Trust Grant / ConfirmationBroker |
+| `GET` | `/operator/contacts` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `POST` | `/operator/contacts` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `DELETE` | `/operator/contacts/{contact_id}` | **YES (Bearer Token)** | `N/A` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
+| `POST` | `/operator/follow-up/done` | **YES (Bearer Token)** | `application/json` | `T4 (Destructive / High Impact)` | Always Required (Broker / Confirmation Modal) |
+| `GET` | `/operator/grants` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `POST` | `/operator/grants` | **YES (Bearer Token)** | `application/json` | `T2 (State Modification)` | Preview / Confirmation Required (unless trusted scope) |
+| `POST` | `/operator/grants/{grant_id}/revoke` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `GET` | `/operator/whatsapp/limits` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `GET` | `/operator/workflows` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `POST` | `/research/deep` | **YES (Bearer Token)** | `application/json` | `T3 (External Outbound Web)` | Always Required (Broker / Confirmation Modal) |
 | `POST` | `/research/fetch` | **YES (Bearer Token)** | `application/json` | `T3 (External Outbound Web)` | Always Required (Broker / Confirmation Modal) |
 | `POST` | `/research/search` | **YES (Bearer Token)** | `application/json` | `T3 (External Outbound Web)` | Always Required (Broker / Confirmation Modal) |
@@ -124,3 +135,5 @@
 | `model_benchmark` | Client -> Server | Required | T1 | Real token generation benchmark on local hardware |
 | `autonomy_update` | Client -> Server | Required | T2 | Modifies runtime security posture (Ask-Everything / Balanced / Turbo) |
 | `voice_toggle` | Client -> Server | Required | T1 | Synthesizer mute / unmute state |
+| `operator_command` | Client -> Server | Required | T1 - T4 | Desktop Operator natural language command execution |
+| `operator_follow_up` | Client -> Server | Required | T4 | Signals completion of file review; triggers T4 deletion approval |

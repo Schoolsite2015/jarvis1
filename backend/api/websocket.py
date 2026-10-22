@@ -916,6 +916,24 @@ async def websocket_endpoint(
                         }
                     )
 
+            elif msg_type == "operator_command":
+                from backend.operator.engine import operator_engine
+                prompt = str(message.get("prompt", "")).strip()
+                op_result = await operator_engine.handle_user_command(prompt)
+                await ws_manager.send_json(
+                    websocket,
+                    {"type": "operator_command_result", "result": op_result},
+                )
+
+            elif msg_type == "operator_follow_up":
+                from backend.operator.engine import operator_engine
+                run_id = str(message.get("run_id", "")).strip()
+                follow_up_result = await operator_engine.handle_user_done_and_request_delete(run_id)
+                await ws_manager.send_json(
+                    websocket,
+                    {"type": "operator_follow_up_result", "result": follow_up_result},
+                )
+
             else:
                 logger.debug("Unhandled WebSocket message type: %s", msg_type)
 
