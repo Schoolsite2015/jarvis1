@@ -92,4 +92,15 @@ JARVIS follows a zero-compromise security model:
 - **FORBIDDEN**: Credential extraction, stealth recording, or auth bypass is permanently blocked.
 - **Global Kill Switch**: Halts all automation immediately.
 
-See [docs/PERMISSIONS.md](docs/PERMISSIONS.md) and [AGENTS.md](AGENTS.md) for full specifications.
+See [docs/PERMISSIONS.md](docs/PERMISSIONS.md), [docs/OPERATOR.md](docs/OPERATOR.md), and [AGENTS.md](AGENTS.md) for full specifications.
+
+---
+
+## 6. Desktop Operator Workflows (Phase 10B)
+Natural-language control over local Windows applications and tasks using English and Hinglish directives:
+- **Declarative Recipes**: 8 JSON recipes (`whatsapp_send`, `notepad_write_save`, `create_file`, `window_control`, `open_app`, `reminder_follow_up_delete`, `find_and_open_file`, `screenshot_to_folder`).
+- **Turbo+ Scoped Trust Grants**: Time-limited grants scoped to specific directories or applications (capped at T2).
+- **WhatsApp Integration**: URI-based dispatch, contact allowlist, strict rate limits (10/hr, 40/day), and non-bypassable T3 confirmation.
+- **Temporary File Lifecycle**: "Check later, then ask before deleting" lifecycle with T4 confirmation and safe Recycle Bin deletion via `send2trash`.
+- **Security Blocklist**: Hardcoded refusal to interact with password managers, UAC dialogs, or secret/PIN inputs.
+

@@ -34,3 +34,10 @@
 - **Universal API Bearer Auth**: All REST endpoints (except minimal `/health`) require `Authorization: Bearer <token>` using a 32-byte secret stored outside the repo.
 - **Tainted Turn Demotion**: If an agent turn ingests external web content, search results, or uploaded documents, it is tagged `tainted=True`. Tainted turns demote all T1 actions to require explicit confirmation broker tickets before execution.
 - **Confirmation Broker**: Standalone broker issues time-bounded approval tickets. Once approved, the ticket ID must be presented to execute T2+ operations. Unapproved execution attempts are refused.
+
+## 5. Phase 10B Desktop Operator & Turbo+ Scoped Trust Grants
+- **Turbo+ Scoped Trust Grants**: Users can grant temporary execution privileges to specific target folders (e.g. `C:\Users\pc\Desktop`) or specific applications.
+- **Strict Tier Cap**: Trust grants can only auto-allow actions up to tier **T2**.
+- **Non-Bypassable T3 / T4 Policy**: Sending messages externally (WhatsApp via T3) and deleting files (moving to Recycle Bin via T4) **CANNOT** be auto-approved by trust grants or Turbo mode. They always mandate an explicit human confirmation ticket with full preview.
+- **Security Blocklist**: Native automation refuses to target password managers (Bitwarden, KeePass, 1Password, etc.), elevation dialogs (UAC), or UI controls identified as masked passwords, PINs, or secrets.
+- **WhatsApp Rate Limiting**: Database-enforced hard ceiling of 10 messages/hour and 40 messages/day, plus a 10-second cooldown between sends. Only allowlisted contacts can be targeted.

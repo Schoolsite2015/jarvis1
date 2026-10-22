@@ -91,3 +91,6 @@ Agents must refuse and never implement:
 6. **No Unsolicited Integrations**: No third-party services, cloud APIs, or external CLIs may be integrated without explicit user request.
 7. **Mandatory Pre-Commit Test Pipeline**: Every phase must execute `scripts\test.ps1` (with Python 3.11 check, secret scan, ruff, mypy, pytest, and vitest) before any commit.
 8. **Parallel HUD Ship Rule**: Every UI-facing subsystem ships with its corresponding HUD panel and integration tests in the same phase.
+9. **Desktop Operator Non-Bypassable Tiers**: T3 external actions (such as WhatsApp message dispatches) and T4 destructive actions (such as Recycle Bin file deletions) must never be bypassed by trust grants, Turbo+ mode, or autonomous agent routines. They strictly require explicit confirmation tickets via ConfirmationBroker showing exact recipient/target and content.
+10. **Protected Window & Password Shielding**: UI automation must reject password managers, credential dialogs (UAC), and masked password fields.
+11. **Independent Verification on Automation**: Every operator recipe step must verify its post-condition (disk check, hash check, window check) before marking completion.
