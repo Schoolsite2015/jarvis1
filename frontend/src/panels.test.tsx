@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { ApprovalQueuePanel } from "./components/ApprovalQueuePanel";
 import { AuditViewerPanel } from "./components/AuditViewerPanel";
 import { AllowlistEditorPanel } from "./components/AllowlistEditorPanel";
@@ -12,6 +12,7 @@ import { ComputerUsePanel } from "./components/ComputerUsePanel";
 import { RemindersSchedulerPanel } from "./components/RemindersSchedulerPanel";
 import { BriefingPanel } from "./components/BriefingPanel";
 import { StudentDashboardPanel } from "./components/StudentDashboardPanel";
+import { HomeApprovalCard } from "./components/HomeApprovalCard";
 import App from "./App";
 
 describe("Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite", () => {
@@ -275,43 +276,34 @@ describe("Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite", ()
     expect(screen.getByText("Save Button")).toBeInTheDocument();
   });
 
-  it("navigates seamlessly across tactical tabs in App", () => {
+  it("navigates seamlessly across primary sections in App", () => {
     render(<App />);
 
-    // Click ALLOWLIST tab
-    const allowlistTab = screen.getByRole("button", { name: /ALLOWLIST/i });
-    fireEvent.click(allowlistTab);
-    expect(screen.getByText(/Security Allowlist Manager/i)).toBeInTheDocument();
+    // Click TASKS section
+    const tasksBtn = screen.getByRole("button", { name: /TASKS/i });
+    fireEvent.click(tasksBtn);
+    expect(screen.getByText(/Reminders & Scheduler/i)).toBeInTheDocument();
 
-    // Click RESEARCH tab
-    const researchTab = screen.getByRole("button", { name: /RESEARCH/i });
-    fireEvent.click(researchTab);
+    // Click RESEARCH section
+    const researchBtn = screen.getByRole("button", { name: /RESEARCH/i });
+    fireEvent.click(researchBtn);
     expect(screen.getByText(/Web Research Engine/i)).toBeInTheDocument();
 
-    // Click MEMORIES tab
-    const memoriesTab = screen.getByRole("button", { name: /MEMORIES/i });
-    fireEvent.click(memoriesTab);
+    // Click MEMORY & FILES section
+    const memoriesBtn = screen.getByRole("button", { name: /MEMORY & FILES/i });
+    fireEvent.click(memoriesBtn);
     expect(screen.getByText(/Long-Term Neural Memory/i)).toBeInTheDocument();
 
-    // Click COCKPIT to return
-    const cockpitTab = screen.getByRole("button", { name: /COCKPIT/i });
-    fireEvent.click(cockpitTab);
-    expect(screen.getByText("COMMAND CONSOLE & STREAM")).toBeInTheDocument();
+    // Click SETTINGS section
+    const nav = screen.getByRole("navigation");
+    const settingsBtn = within(nav).getByRole("button", { name: "SETTINGS" });
+    fireEvent.click(settingsBtn);
+    expect(screen.getByText(/System Configuration & Settings/i)).toBeInTheDocument();
 
-    // Click SCHEDULER tab
-    const schedulerTab = screen.getByRole("button", { name: /SCHEDULER/i });
-    fireEvent.click(schedulerTab);
-    expect(screen.getByText(/Autonomous Scheduler & Routines/i)).toBeInTheDocument();
-
-    // Click BRIEFING tab
-    const briefingTab = screen.getByRole("button", { name: /BRIEFING/i });
-    fireEvent.click(briefingTab);
-    expect(screen.getByText(/Operational Briefing & Summary/i)).toBeInTheDocument();
-
-    // Click STUDENT LIFE tab
-    const studentTab = screen.getByRole("button", { name: /STUDENT LIFE/i });
-    fireEvent.click(studentTab);
-    expect(screen.getByText(/Student Life & Academic Tracker/i)).toBeInTheDocument();
+    // Click HOME to return
+    const homeBtn = within(nav).getByRole("button", { name: "HOME" });
+    fireEvent.click(homeBtn);
+    expect(screen.getByPlaceholderText(/Message JARVIS or enter directive/i)).toBeInTheDocument();
   });
 
   it("renders RemindersSchedulerPanel and interacts with controls", async () => {
@@ -336,5 +328,43 @@ describe("Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite", ()
     expect(screen.getByRole("button", { name: /Due This Week/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Export ICS/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Import ICS/i })).toBeInTheDocument();
+  });
+
+  it("renders HomeApprovalCard with risk tier badge and handles approve and deny actions", async () => {
+    const onDecide = vi.fn().mockResolvedValue(undefined);
+    const mockApprovals = [
+      {
+        id: "home-appr-1",
+        tool_name: "write_file",
+        tier: "T2" as const,
+        preview: { path: "C:\\test\\notes.txt" },
+        human_readable_preview: "Create or overwrite C:\\test\\notes.txt",
+        args_hash: "hash123",
+      },
+    ];
+
+    const { unmount } = render(<HomeApprovalCard approvals={mockApprovals} onDecide={onDecide} />);
+
+    expect(screen.getByText(/Confirmation Required \(1 Pending\)/i)).toBeInTheDocument();
+    expect(screen.getByText("T2")).toBeInTheDocument();
+    expect(screen.getByText("Create or overwrite C:\\test\\notes.txt")).toBeInTheDocument();
+
+    // Click Approve button
+    const approveBtn = screen.getByRole("button", { name: /Approve \(A\)/i });
+    await act(async () => {
+      fireEvent.click(approveBtn);
+    });
+    expect(onDecide).toHaveBeenCalledWith("home-appr-1", "approve");
+
+    unmount();
+
+    // Test Deny on clean render
+    onDecide.mockClear();
+    render(<HomeApprovalCard approvals={mockApprovals} onDecide={onDecide} />);
+    const denyBtn = screen.getByRole("button", { name: /Deny \(D\)/i });
+    await act(async () => {
+      fireEvent.click(denyBtn);
+    });
+    expect(onDecide).toHaveBeenCalledWith("home-appr-1", "deny", expect.any(String));
   });
 });

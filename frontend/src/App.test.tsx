@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import App from "./App";
+import { SetupConnectionCard } from "./components/SetupConnectionCard";
+import { SystemHealthPanel } from "./components/SystemHealthPanel";
 
 // Mock WebSocket for test environment
 class MockWebSocket {
@@ -15,7 +17,7 @@ class MockWebSocket {
     this.url = url;
     setTimeout(() => {
       if (this.onopen) this.onopen();
-    }, 10);
+    }, 5);
   }
 
   send = vi.fn();
@@ -27,77 +29,115 @@ beforeEach(() => {
   global.WebSocket = MockWebSocket;
 });
 
-describe("JARVIS HUD Shell, Brain, Persistence & Voice Stack (Phase 1, 2, 3, 4)", () => {
-  it("renders top branding and Phase 4 information", () => {
+describe("JARVIS HUD Shell UI-1 Architecture & Clean Design", () => {
+  it("renders compact top bar with clean branding, model badge, and kill switch", () => {
     render(<App />);
-    expect(screen.getByText("JARVIS HUD")).toBeInTheDocument();
-    expect(screen.getAllByText(/Phase 4 Voice In \/ Voice Out/i).length).toBeGreaterThanOrEqual(1);
-  });
-
-  it("renders the Core Orb widget with idle state and hold to talk button", () => {
-    render(<App />);
-    expect(screen.getByText("SYSTEM IDLE")).toBeInTheDocument();
-    expect(screen.getByText("HOLD TO TALK")).toBeInTheDocument();
-  });
-
-  it("renders the Global Kill Switch with hotkey cue", () => {
-    render(<App />);
+    const topBar = screen.getByRole("banner");
+    expect(topBar).toHaveTextContent("JARVIS");
+    expect(screen.getByText(/Ollama: Active/i)).toBeInTheDocument();
     expect(screen.getByText(/KILL SWITCH/i)).toBeInTheDocument();
   });
 
-  it("renders the live telemetry status strip", () => {
+  it("renders 6-section slim navigation and navigates between all sections", () => {
     render(<App />);
-    expect(screen.getByText("CPU:")).toBeInTheDocument();
-    expect(screen.getByText("RAM:")).toBeInTheDocument();
-    expect(screen.getByText("INFERENCE:")).toBeInTheDocument();
-    expect(screen.getByText("CPU-ONLY")).toBeInTheDocument();
+
+    // Verify all 6 section buttons exist in primary navigation
+    expect(screen.getByRole("button", { name: "HOME" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "TASKS" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ACTIVITY" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "MEMORY & FILES" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "RESEARCH" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "SETTINGS" })).toBeInTheDocument();
+
+    // 1. Navigate to TASKS
+    fireEvent.click(screen.getByRole("button", { name: "TASKS" }));
+    expect(screen.getByText(/Reminders & Scheduler/i)).toBeInTheDocument();
+
+    // 2. Navigate to ACTIVITY
+    fireEvent.click(screen.getByRole("button", { name: "ACTIVITY" }));
+    expect(screen.getByText(/Approvals Queue/i)).toBeInTheDocument();
+    expect(screen.getByText(/Audit Ledger/i)).toBeInTheDocument();
+
+    // 3. Navigate to MEMORY & FILES
+    fireEvent.click(screen.getByRole("button", { name: "MEMORY & FILES" }));
+    expect(screen.getByText(/Long-Term Neural Memory/i)).toBeInTheDocument();
+
+    // 4. Navigate to RESEARCH
+    fireEvent.click(screen.getByRole("button", { name: "RESEARCH" }));
+    expect(screen.getByText(/Web Research Engine/i)).toBeInTheDocument();
+
+    // 5. Navigate to SETTINGS
+    fireEvent.click(screen.getByRole("button", { name: "SETTINGS" }));
+    expect(screen.getByText(/System Configuration & Settings/i)).toBeInTheDocument();
+
+    // 6. Return to HOME
+    fireEvent.click(screen.getByRole("button", { name: "HOME" }));
+    expect(screen.getByPlaceholderText(/Message JARVIS or enter directive/i)).toBeInTheDocument();
   });
 
-  it("renders the Command Console and input controls with active model badge", () => {
+  it("collapses and expands the Today sidebar on Home", () => {
     render(<App />);
-    expect(screen.getByText("COMMAND CONSOLE & STREAM")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/Enter command or message/i)).toBeInTheDocument();
-    expect(screen.getByText("SEND")).toBeInTheDocument();
-    expect(screen.getAllByText("qwen3:0.6b").length).toBeGreaterThanOrEqual(1);
+    // Today column header is visible initially
+    expect(screen.getByText("Today")).toBeInTheDocument();
+
+    // Click collapse button
+    const collapseBtn = screen.getByLabelText("Collapse Today Column");
+    fireEvent.click(collapseBtn);
+
+    // After collapsing, the expanded header is hidden and the expand button is present
+    expect(screen.queryByText("Daily Briefing")).not.toBeInTheDocument();
+    const expandBtn = screen.getByLabelText("Expand Today Column");
+    expect(expandBtn).toBeInTheDocument();
+
+    // Click expand button to restore
+    fireEvent.click(expandBtn);
+    expect(screen.getByText("Today")).toBeInTheDocument();
   });
 
-  it("renders Audit and Tasks panels with live directive counter", () => {
+  it("renders chat input with small status orb indicator and push-to-talk mic", () => {
     render(<App />);
-    expect(screen.getByText("SECURITY AUDIT STREAM")).toBeInTheDocument();
-    expect(screen.getByText("DIRECTIVES & TASKS")).toBeInTheDocument();
-    expect(screen.getByText("0 PENDING / 0 TOTAL")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/Add new directive or task/i)).toBeInTheDocument();
+    const orbIndicator = screen.getByLabelText(/JARVIS Status:/i);
+    expect(orbIndicator).toBeInTheDocument();
+
+    const micBtn = screen.getByLabelText("Toggle Microphone");
+    expect(micBtn).toBeInTheDocument();
+
+    const input = screen.getByPlaceholderText(/Message JARVIS or enter directive/i);
+    expect(input).toBeInTheDocument();
   });
 
-  it("opens settings drawer and displays local AI brain, persistence, benchmark & voice controls", () => {
-    render(<App />);
-    const settingsBtn = screen.getByLabelText("Settings");
-    fireEvent.click(settingsBtn);
+  it("renders SetupConnectionCard with instructions, copy button, and retry button when disconnected", () => {
+    const onRetry = vi.fn();
+    render(<SetupConnectionCard onRetry={onRetry} />);
 
-    expect(screen.getByText("SYSTEM CONFIGURATION")).toBeInTheDocument();
-    expect(screen.getByText("AUTONOMY MODE")).toBeInTheDocument();
-    expect(screen.getByText("LOCAL AI BRAIN (OLLAMA)")).toBeInTheDocument();
-    expect(screen.getByText("PERSISTENT MEMORY & PRIVACY")).toBeInTheDocument();
-    expect(screen.getByText("SQLITE WAL + FTS5")).toBeInTheDocument();
-    expect(screen.getByText(/RUN BENCHMARK/i)).toBeInTheDocument();
-    
-    // Voice Stack Section
-    expect(screen.getByText("VOICE & SPEECH STACK")).toBeInTheDocument();
-    expect(screen.getByText("ONLINE (CPU / SAPI + STT)")).toBeInTheDocument();
-    expect(screen.getByLabelText("Active TTS Voice")).toBeInTheDocument();
-    expect(screen.getByText("TEST VOICE AUDIO")).toBeInTheDocument();
-    expect(screen.getByText(/Enable Wake Word: "Hey JARVIS"/i)).toBeInTheDocument();
-    expect(screen.getByText("BENCHMARK WAKE CPU")).toBeInTheDocument();
+    expect(screen.getByText(/JARVIS Backend Connection Required/i)).toBeInTheDocument();
+    expect(screen.getByText("scripts\\dev.ps1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Copy scripts\\dev\.ps1 command/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Retry Connection/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Retry Connection/i }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it("cycles core orb states on click for HUD testing", () => {
-    render(<App />);
-    const orb = screen.getByRole("region", { name: /Core Orb Status/i });
-    expect(screen.getByText("SYSTEM IDLE")).toBeInTheDocument();
+  it("SystemHealthPanel displays real metrics when connected and '—' when disconnected", () => {
+    const mockMetrics = {
+      cpu_percent: 24,
+      ram_used_gb: 6.2,
+      ram_total_gb: 16.0,
+      cpu_per_core: [20, 25, 30, 15, 10, 5],
+    };
 
-    // Click to cycle to listening
-    fireEvent.click(orb);
-    // Click to cycle to thinking
-    fireEvent.click(orb);
+    // Connected state
+    const { rerender } = render(
+      <SystemHealthPanel metrics={mockMetrics} connectionStatus="connected" />
+    );
+    expect(screen.getByText("24%")).toBeInTheDocument();
+    expect(screen.getByText("6.2 / 16.0 GB")).toBeInTheDocument();
+
+    // Disconnected state
+    rerender(
+      <SystemHealthPanel metrics={mockMetrics} connectionStatus="disconnected" />
+    );
+    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(1);
   });
 });
