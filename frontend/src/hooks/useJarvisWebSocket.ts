@@ -29,6 +29,7 @@ export function useJarvisWebSocket() {
   const [killSwitchActive, setKillSwitchActive] = useState<boolean>(false);
   const [installedModels, setInstalledModels] = useState<string[]>([]);
   const [activeModel, setActiveModel] = useState<string>("qwen3:0.6b");
+  const [isOllamaOnline, setIsOllamaOnline] = useState<boolean | null>(null);
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
   const [isBenchmarking, setIsBenchmarking] = useState<boolean>(false);
   const [benchmarkResults, setBenchmarkResults] = useState<BenchmarkData[]>([]);
@@ -210,9 +211,14 @@ export function useJarvisWebSocket() {
             if (data.system_metrics) setMetrics(data.system_metrics);
             if (Array.isArray(data.installed_models)) setInstalledModels(data.installed_models);
             if (data.active_model) setActiveModel(data.active_model);
+            if (typeof data.ollama_online === "boolean") setIsOllamaOnline(data.ollama_online);
             if (Array.isArray(data.tasks)) setTasks(data.tasks);
             if (Array.isArray(data.audit_logs)) setAuditLogs(data.audit_logs);
             if (data.voice_stack) setVoiceStackStatus((prev) => ({ ...prev, ...data.voice_stack }));
+            break;
+
+          case "ollama_status":
+            if (typeof data.online === "boolean") setIsOllamaOnline(data.online);
             break;
 
           case "state_change":
@@ -666,6 +672,7 @@ export function useJarvisWebSocket() {
     killSwitchActive,
     installedModels,
     activeModel,
+    isOllamaOnline,
     isStreaming,
     isBenchmarking,
     benchmarkResults,

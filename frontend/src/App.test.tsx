@@ -34,7 +34,7 @@ describe("JARVIS HUD Shell UI-1 Architecture & Clean Design", () => {
     render(<App />);
     const topBar = screen.getByRole("banner");
     expect(topBar).toHaveTextContent("JARVIS");
-    expect(screen.getByText(/Ollama: Active/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ollama:/i)).toBeInTheDocument();
     expect(screen.getByText(/KILL SWITCH/i)).toBeInTheDocument();
   });
 

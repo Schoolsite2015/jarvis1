@@ -30,10 +30,63 @@ if (-not $token -or $token.Length -lt 32) {
 $env:JARVIS_SESSION_TOKEN = $token
 $env:VITE_JARVIS_SESSION_TOKEN = $token
 
+# Helper to test local TCP port connectivity quickly without DNS/ping overhead
+function Test-PortOpen([string]$ip, [int]$port) {
+    try {
+        $tcp = New-Object System.Net.Sockets.TcpClient
+        $tcp.ReceiveTimeout = 500
+        $tcp.SendTimeout = 500
+        $ar = $tcp.BeginConnect($ip, $port, $null, $null)
+        $wh = $ar.AsyncWaitHandle
+        try {
+            if (-not $wh.WaitOne(500, $false)) {
+                $tcp.Close()
+                return $false
+            }
+            $tcp.EndConnect($ar)
+            $tcp.Close()
+            return $true
+        } finally {
+            $wh.Close()
+        }
+    } catch {
+        return $false
+    }
+}
+
+# Auto-detect or start local Ollama daemon
+$ollamaStartedByScript = $false
+$ollamaProcess = $null
+$ollamaUp = Test-PortOpen "127.0.0.1" 11434
+
+if (-not $ollamaUp) {
+    $ollamaExe = (Get-Command "ollama.exe" -ErrorAction SilentlyContinue).Source
+    if (-not $ollamaExe -and (Test-Path "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe")) {
+        $ollamaExe = "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe"
+    }
+    if ($ollamaExe) {
+        Write-Host "Starting local Ollama daemon (ollama serve)..." -ForegroundColor Yellow
+        $ollamaProcess = Start-Process -FilePath $ollamaExe -ArgumentList "serve" -PassThru -WindowStyle Hidden
+        $ollamaStartedByScript = $true
+        for ($i = 0; $i -lt 10; $i++) {
+            Start-Sleep -Milliseconds 500
+            if (Test-PortOpen "127.0.0.1" 11434) {
+                $ollamaUp = $true
+                break
+            }
+        }
+    }
+}
+
 Write-Host "=========================================" -ForegroundColor Cyan
 Write-Host "         STARTING JARVIS DEV ENVIRONMENT " -ForegroundColor Cyan
 Write-Host "  Backend:   http://127.0.0.1:8000       " -ForegroundColor Cyan
 Write-Host "  Frontend:  http://127.0.0.1:5173       " -ForegroundColor Cyan
+if ($ollamaUp) {
+    Write-Host "  Brain:     http://127.0.0.1:11434 [Active]" -ForegroundColor Green
+} else {
+    Write-Host "  Brain:     Ollama Offline (run 'ollama serve')" -ForegroundColor Yellow
+}
 Write-Host "  Auth:      Per-install token active    " -ForegroundColor Green
 Write-Host "=========================================" -ForegroundColor Cyan
 
@@ -64,6 +117,10 @@ try {
     if ($frontendProcess -and -not $frontendProcess.HasExited) {
         taskkill /F /T /PID $frontendProcess.Id 2>$null | Out-Null
         Stop-Process -Id $frontendProcess.Id -Force -ErrorAction SilentlyContinue
+    }
+    if ($ollamaStartedByScript -and $ollamaProcess -and -not $ollamaProcess.HasExited) {
+        taskkill /F /T /PID $ollamaProcess.Id 2>$null | Out-Null
+        Stop-Process -Id $ollamaProcess.Id -Force -ErrorAction SilentlyContinue
     }
     Write-Host "All processes stopped." -ForegroundColor Green
     Pop-Location

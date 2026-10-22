@@ -56,6 +56,7 @@ export const App: React.FC = () => {
     killSwitchActive,
     installedModels,
     activeModel,
+    isOllamaOnline,
     isStreaming,
     isBenchmarking,
     benchmarkResults,
@@ -393,11 +394,35 @@ export const App: React.FC = () => {
             <span>{activeModel}</span>
           </button>
 
-          {/* Ollama Status */}
-          <div className="hidden sm:flex items-center space-x-1 text-[11px] text-steelMuted px-2 py-0.5 rounded bg-black/40 border border-white/5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span>Ollama: Active [CPU-Only]</span>
-          </div>
+          {/* Ollama Real-Time Status Badge */}
+          <button
+            onClick={() => setActiveSection("settings")}
+            className="hidden sm:flex items-center space-x-1 text-[11px] px-2 py-0.5 rounded bg-black/40 border border-white/5 hover:border-cyanGlow/30 transition cursor-pointer"
+            title={
+              isOllamaOnline === true
+                ? "Local Ollama Brain is reachable (CPU-Only)"
+                : isOllamaOnline === false
+                ? "Ollama Offline: Run 'ollama serve' or configure in Settings"
+                : "Checking Ollama connectivity..."
+            }
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                isOllamaOnline === true
+                  ? "bg-emerald-400"
+                  : isOllamaOnline === false
+                  ? "bg-crimsonCore animate-pulse"
+                  : "bg-steelMuted"
+              }`}
+            />
+            <span className={isOllamaOnline === false ? "text-crimsonCore font-semibold" : "text-steelMuted"}>
+              {isOllamaOnline === true
+                ? "Ollama: Online [CPU-Only]"
+                : isOllamaOnline === false
+                ? "Ollama: Offline"
+                : "Ollama: Checking..."}
+            </span>
+          </button>
 
           {/* Mic Status */}
           <div className="hidden md:flex items-center space-x-1 text-[11px] text-steelMuted px-2 py-0.5 rounded bg-black/40 border border-white/5">
