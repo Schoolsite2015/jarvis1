@@ -72,7 +72,7 @@ export const MemoryManagerPanel: React.FC<MemoryManagerPanelProps> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowWipeModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1 rounded bg-crimsonCore/20 border border-crimsonCore/50 text-crimsonCore hover:bg-crimsonCore/30 text-xs font-bold transition cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1 rounded bg-red-700 border border-red-500 text-white hover:bg-red-600 text-xs font-bold transition cursor-pointer shadow-[0_0_10px_rgba(185,28,28,0.4)]"
           >
             <Trash2 className="w-3.5 h-3.5" />
             TRUE WIPE (T4)
@@ -115,6 +115,7 @@ export const MemoryManagerPanel: React.FC<MemoryManagerPanelProps> = ({
         {/* Category Filter */}
         <div className="col-span-3">
           <select
+            aria-label="Filter memories by category"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
             className="w-full bg-black/60 border border-cyanGlow/30 rounded px-2 py-1.5 text-cyanGlow text-xs focus:outline-none"

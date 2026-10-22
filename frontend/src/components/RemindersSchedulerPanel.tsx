@@ -156,7 +156,9 @@ export const RemindersSchedulerPanel: React.FC = () => {
           <button
             onClick={loadData}
             disabled={loading}
-            className="p-1.5 rounded bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition"
+            aria-label="Refresh schedules"
+            title="Refresh schedules"
+            className="p-1.5 rounded bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
           </button>
@@ -216,10 +218,10 @@ export const RemindersSchedulerPanel: React.FC = () => {
       {/* Jobs List */}
       <div className="space-y-3">
         {jobs.length === 0 ? (
-          <div className="text-center py-12 text-slate-500 border border-dashed border-slate-800 rounded-xl">
-            <Bell className="w-10 h-10 mx-auto mb-2 opacity-30" />
-            <p className="text-sm">No scheduled routines or reminders active.</p>
-            <p className="text-xs text-slate-600 mt-1">Create one using the button above.</p>
+          <div className="text-center py-12 text-slate-300 border border-dashed border-slate-700 rounded-xl">
+            <Bell className="w-10 h-10 mx-auto mb-2 opacity-50" />
+            <p className="text-sm font-medium">No scheduled routines or reminders active.</p>
+            <p className="text-xs text-slate-400 mt-1">Create one using the button above.</p>
           </div>
         ) : (
           jobs.map((job) => (

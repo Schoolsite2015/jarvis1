@@ -6,13 +6,13 @@
   --cyan-energy: #00E5FF;
   --hero-blue: #0878F9;
   --crimson-accent: #FF3048;
-  --bg-void: #05080D;
-  --bg-panel: #0B111A;
-  --bg-panel-dark: #070D14;
-  --steel-muted: #8295AA;
-  --hud-text: #EAF4FF;
-  --hud-success: #00E6A0;
-  --hud-warning: #FFB547;
+  --bg-void: #0B0F14;
+  --bg-panel: #111822;
+  --bg-panel-dark: #0D131C;
+  --steel-muted: #94A3B8;
+  --hud-text: #F1F5F9;
+  --hud-success: #10B981;
+  --hud-warning: #F59E0B;
 }
 
 * {
@@ -22,144 +22,95 @@
 }
 
 body {
-  background-color: #05080D;
-  color: #EAF4FF;
-  font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #0B0F14;
+  color: #F1F5F9;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  font-size: 14px;
+  line-height: 1.5;
   overflow-x: hidden;
   min-height: 100vh;
   width: 100vw;
   background-image: 
-    radial-gradient(circle at 50% 25%, rgba(8, 120, 249, 0.08) 0%, transparent 60%),
-    linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+    radial-gradient(circle at 50% 20%, rgba(8, 120, 249, 0.05) 0%, transparent 60%),
+    linear-gradient(rgba(0, 229, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 255, 0.015) 1px, transparent 1px);
   background-size: 100% 100%, 32px 32px, 32px 32px;
 }
 
-/* Cinematic Scanline Overlay */
-.hud-scanlines {
-  background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%);
+/* Optional Minimal Scanlines (Disabled by default) */
+.hud-scanlines-active {
+  background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%);
   background-size: 100% 4px;
   pointer-events: none;
 }
 
-/* Custom Technical Scrollbars */
+/* Clean Technical Scrollbars */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-::-webkit-scrollbar-track {
-  background: rgba(7, 13, 20, 0.8);
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(0, 229, 255, 0.35);
-  border-radius: 2px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #00E5FF;
-}
-
-/* Tech Panel Chamfer and Reticle Brackets */
-.hud-panel {
-  position: relative;
-  background: linear-gradient(145deg, rgba(11, 17, 26, 0.95), rgba(7, 13, 20, 0.98));
-  border: 1px solid rgba(0, 229, 255, 0.22);
-  clip-path: polygon(
-    0 10px, 10px 0, 
-    calc(100% - 10px) 0, 100% 10px, 
-    100% calc(100% - 10px), calc(100% - 10px) 100%, 
-    10px 100%, 0 calc(100% - 10px)
-  );
-  box-shadow: 0 0 15px rgba(0, 229, 255, 0.04), inset 0 0 20px rgba(0, 229, 255, 0.02);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.hud-panel:hover {
-  border-color: rgba(0, 229, 255, 0.45);
-  box-shadow: 0 0 22px rgba(0, 229, 255, 0.08), inset 0 0 25px rgba(0, 229, 255, 0.04);
-}
-
-/* Technical Reticle Corner Crosshairs */
-.reticle-corner {
-  position: absolute;
   width: 6px;
   height: 6px;
-  pointer-events: none;
-  z-index: 10;
 }
-.reticle-corner::before, .reticle-corner::after {
-  content: '';
-  position: absolute;
-  background: #00E5FF;
+::-webkit-scrollbar-track {
+  background: rgba(11, 15, 20, 0.8);
 }
-.reticle-tl { top: 3px; left: 3px; }
-.reticle-tl::before { width: 6px; height: 1px; top: 0; left: 0; }
-.reticle-tl::after { width: 1px; height: 6px; top: 0; left: 0; }
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 229, 255, 0.6);
+}
 
-.reticle-br { bottom: 3px; right: 3px; }
-.reticle-br::before { width: 6px; height: 1px; bottom: 0; right: 0; }
-.reticle-br::after { width: 1px; height: 6px; bottom: 0; right: 0; }
+/* Base Panel Styling */
+.hud-panel {
+  position: relative;
+  background-color: #0D131C;
+  border: 1px solid #1E293B;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  transition: border-color 0.15s ease;
+}
+.hud-panel:hover {
+  border-color: rgba(0, 229, 255, 0.35);
+}
 
-/* Concentric Rings & HUD Animation */
+/* Concentric Rings & Animations */
 @keyframes spin-cw {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
-@keyframes spin-ccw {
-  from { transform: rotate(360deg); }
-  to { transform: rotate(0deg); }
-}
 @keyframes pulse-energy {
-  0%, 100% { transform: scale(1); opacity: 0.85; filter: drop-shadow(0 0 15px #00E5FF); }
-  50% { transform: scale(1.06); opacity: 1; filter: drop-shadow(0 0 28px #00E5FF); }
-}
-@keyframes wave-bounce {
-  0%, 100% { height: 4px; }
-  50% { height: 22px; }
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; filter: drop-shadow(0 0 12px #00E5FF); }
 }
 
 .animate-spin-slow {
-  animation: spin-cw 24s linear infinite;
-}
-.animate-spin-reverse {
-  animation: spin-ccw 18s linear infinite;
-}
-.animate-spin-gears {
-  animation: spin-cw 38s linear infinite;
+  animation: spin-cw 20s linear infinite;
 }
 .animate-core-pulse {
-  animation: pulse-energy 3s ease-in-out infinite;
-}
-.audio-bar {
-  animation: wave-bounce 1.2s ease-in-out infinite;
+  animation: pulse-energy 2.5s ease-in-out infinite;
 }
 
-/* Kill Switch Flashing Animation */
-@keyframes killSwitchFlash {
-  0%, 100% { box-shadow: 0 0 12px rgba(255, 48, 72, 0.4); }
-  50% { box-shadow: 0 0 28px rgba(255, 48, 72, 0.9); }
-}
-
-.kill-switch-active {
-  animation: killSwitchFlash 1s infinite;
-}
-
-/* Markdown styling in Chat */
+/* Markdown Content in Chat and Docs */
 .markdown-content p {
   margin: 0.35rem 0;
+  font-size: 14px;
+  line-height: 1.6;
 }
 .markdown-content strong {
   color: #00E5FF;
+  font-weight: 600;
 }
 .markdown-content code {
-  background-color: rgba(0, 229, 255, 0.12);
+  background-color: rgba(0, 229, 255, 0.1);
   padding: 0.15rem 0.4rem;
   border-radius: 4px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   font-size: 0.9em;
   color: #00E5FF;
 }
 .markdown-content pre {
   background-color: #070D14;
-  border: 1px solid rgba(0, 229, 255, 0.25);
+  border: 1px solid #1E293B;
   border-radius: 6px;
   padding: 0.85rem;
   overflow-x: auto;
@@ -168,7 +119,7 @@ body {
 .markdown-content pre code {
   background: transparent;
   padding: 0;
-  color: #EAF4FF;
+  color: #F1F5F9;
 }
 .markdown-content ul {
   padding-left: 1.25rem;

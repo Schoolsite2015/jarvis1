@@ -175,4 +175,12 @@ export const api = {
   // Phase 10: Proactive Suggestions
   getProactiveSuggestions: () => request<any[]>("/scheduler/proactive/suggestions"),
   triggerProactiveSweep: () => request<any>("/scheduler/proactive/sweep", { method: "POST" }),
+
+  // Phase 10.1: Weather Location Settings
+  getWeatherSettings: () => request<any>("/settings/weather"),
+  updateWeatherSettings: (location_name: string, latitude: number, longitude: number) =>
+    request<any>("/settings/weather", {
+      method: "POST",
+      body: JSON.stringify({ location_name, latitude, longitude }),
+    }),
 };

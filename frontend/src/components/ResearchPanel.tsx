@@ -109,6 +109,7 @@ export const ResearchPanel: React.FC<ResearchPanelProps> = ({
             </div>
 
             <select
+              aria-label="Research mode selection"
               value={researchType}
               onChange={(e) => setResearchType(e.target.value as any)}
               className="bg-black/60 border border-cyanGlow/30 rounded px-2.5 py-1.5 text-cyanGlow text-xs focus:outline-none"

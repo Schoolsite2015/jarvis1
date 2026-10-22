@@ -1,36 +1,32 @@
 import React, { useEffect, useState } from "react";
 import {
   Activity,
-  Archive,
-  BookOpen,
   Bot,
   Brain,
   Clock,
-  Globe,
+  Database,
+  FileText,
   GraduationCap,
-  LayoutDashboard,
+  Mic,
   Monitor,
   Settings as SettingsIcon,
-  Shield,
   ShieldAlert,
   Sun,
   Volume2,
   VolumeX,
+  Zap,
 } from "lucide-react";
 import { useJarvisWebSocket } from "./hooks/useJarvisWebSocket";
-import { CoreOrb } from "./components/CoreOrb";
-import { StatusStrip } from "./components/StatusStrip";
 import { KillSwitch } from "./components/KillSwitch";
 import { ChatPanel } from "./components/ChatPanel";
-import { TacticalRadar } from "./components/TacticalRadar";
-import { HardwareTelemetry } from "./components/HardwareTelemetry";
-import { AuditPanel } from "./components/AuditPanel";
-import { TasksPanel } from "./components/TasksPanel";
-import { SettingsDrawer } from "./components/SettingsDrawer";
+import { NavigationSidebar, HudSection } from "./components/NavigationSidebar";
+import { HomeApprovalCard } from "./components/HomeApprovalCard";
+import { ActiveRunCard } from "./components/ActiveRunCard";
+import { TodaySidebar } from "./components/TodaySidebar";
+import { SetupConnectionCard } from "./components/SetupConnectionCard";
 import { NotificationCenter } from "./components/NotificationCenter";
 import { ApprovalQueuePanel } from "./components/ApprovalQueuePanel";
 import { AuditViewerPanel } from "./components/AuditViewerPanel";
-import { AllowlistEditorPanel } from "./components/AllowlistEditorPanel";
 import { MemoryManagerPanel } from "./components/MemoryManagerPanel";
 import { KnowledgeBasePanel } from "./components/KnowledgeBasePanel";
 import { SnapshotsPanel } from "./components/SnapshotsPanel";
@@ -40,32 +36,17 @@ import { ComputerUsePanel } from "./components/ComputerUsePanel";
 import { RemindersSchedulerPanel } from "./components/RemindersSchedulerPanel";
 import { BriefingPanel } from "./components/BriefingPanel";
 import { StudentDashboardPanel } from "./components/StudentDashboardPanel";
+import { SettingsView } from "./components/SettingsView";
 import { api } from "./api/client";
 import {
   AgentExecution,
   AllowlistState,
   ComputerUseStatus,
   MemoryItem,
-  OrbState,
   PageMonitor,
   ResearchQuery,
   SafetySnapshot,
 } from "./types/hud";
-
-type HudTab =
-  | "cockpit"
-  | "scheduler"
-  | "briefing"
-  | "student"
-  | "approvals"
-  | "agent"
-  | "computer_use"
-  | "research"
-  | "memories"
-  | "knowledge"
-  | "snapshots"
-  | "audit"
-  | "allowlist";
 
 export const App: React.FC = () => {
   const {
@@ -84,7 +65,6 @@ export const App: React.FC = () => {
     notifications,
     tasks,
     isRecording,
-    micLevel,
     voiceStackStatus,
     sendUserMessage,
     stopGeneration,
@@ -94,9 +74,6 @@ export const App: React.FC = () => {
     updateAutonomy,
     triggerTestState,
     dismissNotification,
-    createTask,
-    toggleTask,
-    deleteTask,
     startRecording,
     stopRecording,
     selectVoice,
@@ -107,9 +84,15 @@ export const App: React.FC = () => {
     decideApproval,
   } = useJarvisWebSocket();
 
-  const [activeTab, setActiveTab] = useState<HudTab>("cockpit");
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  // Navigation & Sub-Tabs State
+  const [activeSection, setActiveSection] = useState<HudSection>("home");
+  const [tasksSubTab, setTasksSubTab] = useState<"reminders" | "student" | "briefing">("reminders");
+  const [activitySubTab, setActivitySubTab] = useState<"approvals" | "audit" | "agent" | "computer_use" | "operator">("approvals");
+  const [memorySubTab, setMemorySubTab] = useState<"memories" | "knowledge" | "snapshots">("memories");
+
+  // Sidebar Layout State
+  const [isNavCollapsed, setIsNavCollapsed] = useState(false);
+  const [isTodayCollapsed, setIsTodayCollapsed] = useState(false);
 
   // Subsystem Backend States
   const [memories, setMemories] = useState<MemoryItem[]>([]);
@@ -140,26 +123,33 @@ export const App: React.FC = () => {
     open_windows: [],
   });
 
-  // Initial Data Fetching from Hardened Authenticated Endpoints
+  // Today Sidebar Briefing & Assignment State
+  const [todayBriefing, setTodayBriefing] = useState<any>(null);
+  const [dueAssignments, setDueAssignments] = useState<any[]>([]);
+
+  // Authenticated Data Refresh
   const refreshAllData = async () => {
     try {
-      const [al, mems, kStat, snaps, mons, exes, cuStat, cuWins] = await Promise.allSettled([
-        api.getAllowlist(),
-        api.getMemories(),
-        api.getKnowledgeStatus(),
-        api.getSnapshots(),
-        api.getMonitors(),
-        api.getAgentExecutions(),
-        api.getComputerUseStatus(),
-        api.getComputerUseWindows(),
-      ]);
+      const [al, mems, kStat, snaps, mons, exes, cuStat, cuWins, brf, asgns] =
+        await Promise.allSettled([
+          api.getAllowlist(),
+          api.getMemories(),
+          api.getKnowledgeStatus(),
+          api.getSnapshots(),
+          api.getMonitors(),
+          api.getAgentExecutions(),
+          api.getComputerUseStatus(),
+          api.getComputerUseWindows(),
+          api.getMorningBriefing(),
+          api.getDueThisWeek(),
+        ]);
 
       if (al.status === "fulfilled" && al.value) setAllowlist(al.value);
       if (mems.status === "fulfilled" && Array.isArray(mems.value)) setMemories(mems.value);
       if (kStat.status === "fulfilled" && kStat.value) {
         const val = kStat.value;
         setKnowledgeStatus({
-          status: val.status || (val.is_indexing ? "indexing" : (val.is_paused ? "paused" : "idle")),
+          status: val.status || (val.is_indexing ? "indexing" : val.is_paused ? "paused" : "idle"),
           indexed_folders: Array.isArray(val.indexed_folders) ? val.indexed_folders : [],
           total_documents: val.total_documents ?? val.indexed_files ?? 0,
           total_chunks: val.total_chunks ?? 0,
@@ -178,6 +168,12 @@ export const App: React.FC = () => {
       }
       if (cuWins.status === "fulfilled" && Array.isArray(cuWins.value)) {
         setComputerUseStatus((prev) => ({ ...prev, open_windows: cuWins.value }));
+      }
+      if (brf.status === "fulfilled" && brf.value) {
+        setTodayBriefing(brf.value);
+      }
+      if (asgns.status === "fulfilled" && Array.isArray(asgns.value)) {
+        setDueAssignments(asgns.value);
       }
     } catch {
       // Backend maybe offline during initial boot
@@ -330,14 +326,6 @@ export const App: React.FC = () => {
     setComputerUseStatus((prev) => ({ ...prev, ...updated }));
   };
 
-  // Cycle states on orb click: dev-only testing flag, disabled in production
-  const handleOrbCycle = () => {
-    if (!import.meta.env.DEV) return;
-    const states: OrbState[] = ["idle", "listening", "thinking", "speaking", "error"];
-    const nextIdx = (states.indexOf(orbState) + 1) % states.length;
-    triggerTestState(states[nextIdx]);
-  };
-
   const handleMicToggle = () => {
     if (orbState === "listening" || isRecording) {
       stopRecording();
@@ -347,352 +335,160 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleQuickAction = (actionText: string) => {
-    sendUserMessage(actionText);
+  const handleGenerateBriefing = async () => {
+    const res = await api.generateBriefing("morning");
+    setTodayBriefing(res);
   };
 
-  return (
-    <div className="flex flex-col min-h-screen text-xs select-none bg-void text-hudText">
-      {/* Scanlines overlay for filmic Iron Man / Sci-Fi tactile visual */}
-      <div className="fixed inset-0 hud-scanlines z-50 pointer-events-none opacity-40" />
+  const getConnectionDotClass = () => {
+    switch (connectionStatus) {
+      case "connected":
+        return "bg-hudSuccess shadow-[0_0_8px_#00E6A0]";
+      case "connecting":
+        return "bg-amber-400 animate-pulse";
+      default:
+        return "bg-crimsonCore";
+    }
+  };
 
-      {/* BEGIN: TopSystemBar */}
+  const getConnectionLabel = () => {
+    switch (connectionStatus) {
+      case "connected":
+        return "127.0.0.1:8000";
+      case "connecting":
+        return "Connecting...";
+      default:
+        return "Disconnected";
+    }
+  };
+
+  // Find active agent execution
+  const activeAgentRun = agentExecutions.find(
+    (e) => e.status === "executing" || e.status === "planning" || e.status === "paused"
+  );
+
+  return (
+    <div className="flex flex-col h-screen text-xs select-none bg-void text-hudText overflow-hidden font-sans">
+      {/* 1. TOP COMPACT SYSTEM BAR (~40px) */}
       <header
-        className="w-full bg-panelDark/95 border-b border-cyanGlow/25 px-5 py-2.5 flex items-center justify-between sticky top-0 z-40 backdrop-blur-md"
+        className="h-10 bg-panelDark/95 border-b border-cyanGlow/20 px-4 flex items-center justify-between shrink-0 z-40 backdrop-blur-md font-mono"
         data-purpose="top-hud-bar"
       >
-        {/* Branding & Shield Crest */}
-        <div className="flex items-center space-x-3.5">
-          <div className="relative w-8 h-8 flex items-center justify-center shrink-0">
-            <svg
-              className="w-8 h-8 text-cyanGlow filter drop-shadow-[0_0_8px_rgba(0,229,255,0.7)]"
-              viewBox="0 0 100 100"
-            >
-              <polygon
-                fill="rgba(8,120,249,0.18)"
-                points="50,5 92,26 80,82 50,96 20,82 8,26"
-                stroke="#00E5FF"
-                strokeLinejoin="round"
-                strokeWidth="3"
-              />
-              <polygon
-                fill="none"
-                points="50,18 78,34 68,74 50,83 32,74 22,34"
-                stroke="#FF3048"
-                strokeWidth="2.5"
-              />
-              <path
-                d="M42,35 L58,35 L58,45 L44,57 L58,57 L58,67 L40,67"
-                fill="none"
-                stroke="#00E5FF"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="3"
-              />
-            </svg>
+        {/* Brand & Connection Dot */}
+        <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2">
+            <h1 className="text-sm font-bold tracking-widest text-white m-0">JARVIS</h1>
+            <div className="flex items-center space-x-1.5 px-2 py-0.5 rounded bg-black/50 border border-white/10 text-[11px]">
+              <span className={`inline-block w-2 h-2 rounded-full ${getConnectionDotClass()}`} />
+              <span className="text-steelMuted font-medium">{getConnectionLabel()}</span>
+            </div>
           </div>
 
-          <div>
-            <div className="flex items-baseline space-x-2">
-              <h1 className="text-base font-bold tracking-widest text-white font-mono flex items-center gap-2">
-                JARVIS HUD
-                <span className="text-cyanGlow font-black text-sm">J.A.R.V.I.S.</span>
-                <span className="inline-block w-2 h-2 rounded-full bg-cyanGlow animate-ping" />
-              </h1>
-              <span className="text-xs tracking-widest uppercase text-cyanGlow font-mono font-semibold">
-                TACTICAL OPERATING SYSTEM // V4.2 PROT
-              </span>
-            </div>
-            <p className="text-xs text-steelMuted tracking-wider font-mono">
-              Operating Interface • Phase 4 Voice In / Voice Out • Phase 9.5 Hardened Core
-            </p>
+          {/* Model Badge */}
+          <button
+            onClick={() => setActiveSection("settings")}
+            className="px-2 py-0.5 rounded bg-cyanGlow/10 border border-cyanGlow/30 text-cyanGlow hover:bg-cyanGlow/20 text-[11px] font-semibold transition cursor-pointer flex items-center gap-1"
+            title="Active Model (Click to configure in Settings)"
+          >
+            <span>{activeModel}</span>
+          </button>
+
+          {/* Ollama Status */}
+          <div className="hidden sm:flex items-center space-x-1 text-[11px] text-steelMuted px-2 py-0.5 rounded bg-black/40 border border-white/5">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            <span>Ollama: Active [CPU-Only]</span>
+          </div>
+
+          {/* Mic Status */}
+          <div className="hidden md:flex items-center space-x-1 text-[11px] text-steelMuted px-2 py-0.5 rounded bg-black/40 border border-white/5">
+            <Mic size={12} className={isRecording ? "text-crimsonCore animate-pulse" : "text-cyanGlow"} />
+            <span>{isRecording ? "Listening" : voiceStackStatus?.is_muted ? "Muted" : "Ready"}</span>
           </div>
         </div>
 
-        {/* Operating Mode Selector, Audio FX, Settings & Kill Switch */}
-        <div className="flex items-center space-x-3.5 font-mono">
-          <div className="inline-flex p-0.5 rounded border border-cyanGlow/30 bg-black/60 text-xs" id="mode-selector">
-            <button
-              onClick={() => updateAutonomy("Balanced")}
-              className={`px-3 py-1 rounded font-bold transition-all cursor-pointer ${
-                autonomyLevel === "Balanced"
-                  ? "bg-cyanGlow text-black shadow-[0_0_10px_rgba(0,229,255,0.4)]"
-                  : "text-steelMuted hover:text-white"
-              }`}
+        {/* Right Action Controls: Turbo Chip, Settings & Kill Switch */}
+        <div className="flex items-center space-x-2.5">
+          {/* Turbo Chip (Rendered ONLY when Turbo is active) */}
+          {autonomyLevel === "Turbo" && (
+            <div
+              className="px-2.5 py-0.5 rounded border border-crimsonCore/60 bg-crimsonCore/20 text-crimsonCore text-[11px] font-bold shadow-[0_0_10px_rgba(255,48,72,0.3)] animate-pulse flex items-center gap-1"
+              title="Turbo Mode Active: T1/T2 actions permitted within allowlisted paths."
             >
-              LOCAL
-            </button>
-            <button
-              onClick={() => updateAutonomy("Ask-Everything")}
-              className={`px-3 py-1 rounded font-bold transition-all cursor-pointer ${
-                autonomyLevel === "Ask-Everything"
-                  ? "bg-heroBlue text-white shadow-[0_0_10px_rgba(8,120,249,0.5)]"
-                  : "text-steelMuted hover:text-white"
-              }`}
-            >
-              ONLINE
-            </button>
-            <button
-              onClick={() => updateAutonomy("Turbo")}
-              className={`px-3 py-1 rounded font-bold transition-all flex items-center gap-1 cursor-pointer ${
-                autonomyLevel === "Turbo"
-                  ? "bg-crimsonCore text-white shadow-[0_0_12px_rgba(255,48,72,0.6)]"
-                  : "text-steelMuted hover:text-cyanGlow"
-              }`}
-            >
-              <span>⬡ TURBO</span>
-            </button>
-          </div>
+              <span>⬡ TURBO ACTIVE</span>
+            </div>
+          )}
 
+          {/* Audio Synthesizer Mute Toggle */}
           <button
-            onClick={() => {
-              const next = !soundEnabled;
-              setSoundEnabled(next);
-              setMuted(!next);
-            }}
-            className="p-2 rounded border border-cyanGlow/30 bg-black/50 text-cyanGlow hover:border-cyanGlow transition cursor-pointer"
+            onClick={() => setMuted(!voiceStackStatus?.is_muted)}
+            className="p-1.5 rounded border border-cyanGlow/30 bg-black/50 text-cyanGlow hover:border-cyanGlow transition cursor-pointer"
             title="Toggle Voice Synthesizer Audio"
+            aria-label="Toggle Voice Audio"
           >
-            {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} className="text-steelMuted" />}
+            {voiceStackStatus?.is_muted ? <VolumeX size={14} className="text-steelMuted" /> : <Volume2 size={14} />}
           </button>
 
+          {/* Settings Shortcut */}
           <button
-            onClick={() => setIsSettingsOpen(true)}
-            className="p-2 rounded border border-cyanGlow/30 bg-black/50 text-cyanGlow hover:border-cyanGlow transition cursor-pointer flex items-center justify-center"
-            title="Open Configuration Drawer"
+            onClick={() => setActiveSection("settings")}
+            className={`p-1.5 rounded border transition cursor-pointer ${
+              activeSection === "settings"
+                ? "border-cyanGlow bg-cyanGlow/20 text-cyanGlow"
+                : "border-cyanGlow/30 bg-black/50 text-steelMuted hover:text-white"
+            }`}
+            title="Open Settings"
             aria-label="Settings"
           >
-            <SettingsIcon size={16} />
+            <SettingsIcon size={14} />
           </button>
 
+          {/* Compact Kill Switch */}
           <KillSwitch active={killSwitchActive} onToggle={toggleKillSwitch} />
         </div>
       </header>
 
-      {/* Floating Pending Approval Alert Pill */}
-      {pendingApprovals.length > 0 && activeTab !== "approvals" && (
-        <aside aria-label="Action Approvals Required" className="fixed top-16 right-6 z-50 animate-bounce">
-          <button
-            onClick={() => setActiveTab("approvals")}
-            className="flex items-center gap-2 px-4 py-2 rounded-full bg-crimsonCore/90 text-white font-mono font-bold text-xs shadow-[0_0_16px_rgba(255,48,72,0.8)] border border-white cursor-pointer"
-          >
-            <ShieldAlert className="w-4 h-4 animate-spin" />
-            <span>{pendingApprovals.length} ACTION(S) AWAITING APPROVAL</span>
-          </button>
-        </aside>
-      )}
-
-      {/* Tactical Subsystem Navigation Bar */}
-      <nav aria-label="Tactical Subsystem Navigation" className="w-full bg-black/70 border-b border-cyanGlow/20 px-4 py-1.5 flex items-center space-x-1 font-mono text-xs overflow-x-auto">
-        <button
-          onClick={() => setActiveTab("cockpit")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-            activeTab === "cockpit"
-              ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_8px_rgba(0,229,255,0.3)] font-bold"
-              : "text-steelMuted hover:text-white"
-          }`}
-        >
-          <LayoutDashboard className="w-3.5 h-3.5" />
-          <span>COCKPIT</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("scheduler")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-            activeTab === "scheduler"
-              ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_8px_rgba(0,229,255,0.3)] font-bold"
-              : "text-steelMuted hover:text-white"
-          }`}
-        >
-          <Clock className="w-3.5 h-3.5" />
-          <span>SCHEDULER</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("briefing")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-            activeTab === "briefing"
-              ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_8px_rgba(0,229,255,0.3)] font-bold"
-              : "text-steelMuted hover:text-white"
-          }`}
-        >
-          <Sun className="w-3.5 h-3.5" />
-          <span>BRIEFING</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("student")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-            activeTab === "student"
-              ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_8px_rgba(0,229,255,0.3)] font-bold"
-              : "text-steelMuted hover:text-white"
-          }`}
-        >
-          <GraduationCap className="w-3.5 h-3.5" />
-          <span>STUDENT LIFE</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("approvals")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer relative ${
-            activeTab === "approvals"
-              ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_8px_rgba(0,229,255,0.3)] font-bold"
-              : "text-steelMuted hover:text-white"
-          }`}
-        >
-          <ShieldAlert className="w-3.5 h-3.5" />
-          <span>APPROVALS</span>
-          {pendingApprovals.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-full bg-crimsonCore text-white text-[10px] font-bold">
-              {pendingApprovals.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveTab("agent")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-            activeTab === "agent"
-              ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_8px_rgba(0,229,255,0.3)] font-bold"
-              : "text-steelMuted hover:text-white"
-          }`}
-        >
-          <Bot className="w-3.5 h-3.5" />
-          <span>AGENT LOOP</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("computer_use")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-            activeTab === "computer_use"
-              ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_8px_rgba(0,229,255,0.3)] font-bold"
-              : "text-steelMuted hover:text-white"
-          }`}
-        >
-          <Monitor className="w-3.5 h-3.5" />
-          <span>COMPUTER USE</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("research")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-            activeTab === "research"
-              ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_8px_rgba(0,229,255,0.3)] font-bold"
-              : "text-steelMuted hover:text-white"
-          }`}
-        >
-          <Globe className="w-3.5 h-3.5" />
-          <span>RESEARCH</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("memories")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-            activeTab === "memories"
-              ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_8px_rgba(0,229,255,0.3)] font-bold"
-              : "text-steelMuted hover:text-white"
-          }`}
-        >
-          <Brain className="w-3.5 h-3.5" />
-          <span>MEMORIES</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("knowledge")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-            activeTab === "knowledge"
-              ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_8px_rgba(0,229,255,0.3)] font-bold"
-              : "text-steelMuted hover:text-white"
-          }`}
-        >
-          <BookOpen className="w-3.5 h-3.5" />
-          <span>KNOWLEDGE</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("snapshots")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-            activeTab === "snapshots"
-              ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_8px_rgba(0,229,255,0.3)] font-bold"
-              : "text-steelMuted hover:text-white"
-          }`}
-        >
-          <Archive className="w-3.5 h-3.5" />
-          <span>SNAPSHOTS</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("audit")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-            activeTab === "audit"
-              ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_8px_rgba(0,229,255,0.3)] font-bold"
-              : "text-steelMuted hover:text-white"
-          }`}
-        >
-          <Activity className="w-3.5 h-3.5" />
-          <span>AUDIT LEDGER</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("allowlist")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-            activeTab === "allowlist"
-              ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_8px_rgba(0,229,255,0.3)] font-bold"
-              : "text-steelMuted hover:text-white"
-          }`}
-        >
-          <Shield className="w-3.5 h-3.5" />
-          <span>ALLOWLIST</span>
-        </button>
-      </nav>
-
-      {/* Main Content Area */}
-      <main className="flex-1 p-3 flex flex-col space-y-3 overflow-hidden">
-        {/* Live System Telemetry Strip */}
-        <StatusStrip
-          connectionStatus={connectionStatus}
-          metrics={metrics}
-          autonomyLevel={autonomyLevel}
-          onOpenSettings={() => setIsSettingsOpen(true)}
+      {/* 2. MAIN WORKSPACE WITH SLIM LEFT NAVIGATION */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* Slim Left Navigation Sidebar */}
+        <NavigationSidebar
+          activeSection={activeSection}
+          onSelectSection={(sec) => setActiveSection(sec)}
+          pendingApprovalsCount={pendingApprovals.length}
+          isCollapsed={isNavCollapsed}
+          onToggleCollapse={() => setIsNavCollapsed(!isNavCollapsed)}
         />
 
-        {/* View Routing */}
-        <div className="flex-1 overflow-hidden">
-          {activeTab === "cockpit" && (
-            <div className="h-full grid grid-cols-12 gap-3.5 overflow-hidden">
-              {/* LEFT COLUMN: ARC REACTOR, AUDIT & TASKS */}
-              <aside
-                className="col-span-12 xl:col-span-3 flex flex-col space-y-3 overflow-y-auto pr-0.5 h-full"
-                data-purpose="left-tactical-column"
-              >
-                <CoreOrb
-                  state={orbState}
-                  onStateCycle={handleOrbCycle}
-                  isRecording={isRecording}
-                  micLevel={micLevel}
-                  onStartRecording={startRecording}
-                  onStopRecording={stopRecording}
-                />
-                <AuditPanel entries={auditLogs} />
-                <TasksPanel
-                  tasks={tasks}
-                  onCreateTask={createTask}
-                  onToggleTask={toggleTask}
-                  onDeleteTask={deleteTask}
-                />
-              </aside>
+        {/* Central Workspace Container */}
+        <main className="flex-1 flex overflow-hidden p-3 bg-void">
+          {/* SECTION 1: HOME */}
+          {activeSection === "home" && (
+            <div className="flex-1 flex overflow-hidden gap-3">
+              {/* Center Column: Chat & Stream */}
+              <div className="flex-1 flex flex-col space-y-2.5 overflow-hidden">
+                {/* Prominent Pending Approval Card at the top */}
+                {pendingApprovals.length > 0 && (
+                  <HomeApprovalCard
+                    approvals={pendingApprovals}
+                    onDecide={async (id, decision, reason) => {
+                      await decideApproval(id, decision, reason);
+                      refreshAllData();
+                    }}
+                  />
+                )}
 
-              {/* CENTER COLUMN: TACTICAL RADAR & CHAT */}
-              <section
-                className="col-span-12 xl:col-span-6 flex flex-col space-y-3 h-full overflow-hidden"
-                data-purpose="center-command-column"
-              >
-                <TacticalRadar
-                  onQuickAction={handleQuickAction}
-                  activeModel={activeModel}
-                  onSelectModel={selectModel}
-                  installedModels={installedModels}
-                />
+                {/* Active Agent Run Progress Card */}
+                {(activeAgentRun || computerUseStatus.recent_actions.length > 0) && (
+                  <ActiveRunCard
+                    activeAgent={activeAgentRun}
+                    computerUseStatus={computerUseStatus}
+                    onPauseAgent={handlePauseAgent}
+                    onResumeAgent={handleResumeAgent}
+                    onCancelAgent={handleCancelAgent}
+                    onEmergencyStopCU={handleEmergencyStopComputerUse}
+                  />
+                )}
+
+                {/* Primary Chat Stream & Input */}
                 <ChatPanel
                   messages={messages}
                   onSendMessage={sendUserMessage}
@@ -702,135 +498,317 @@ export const App: React.FC = () => {
                   isStreaming={isStreaming}
                   onStopGeneration={stopGeneration}
                   activeModel={activeModel}
+                  orbState={orbState}
                 />
-              </section>
+              </div>
 
-              {/* RIGHT COLUMN: HARDWARE MATRIX */}
-              <aside
-                className="col-span-12 xl:col-span-3 flex flex-col space-y-3 overflow-y-auto pl-0.5 h-full"
-                data-purpose="right-telemetry-column"
-              >
-                <HardwareTelemetry
-                  metrics={metrics}
-                  activeModel={activeModel}
-                  onRunBenchmark={() => runBenchmark(activeModel)}
-                  isBenchmarking={isBenchmarking}
-                />
-              </aside>
+              {/* Right Column: Collapsible Today Sidebar */}
+              <TodaySidebar
+                tasks={tasks}
+                assignments={dueAssignments}
+                briefing={todayBriefing}
+                onGenerateBriefing={handleGenerateBriefing}
+                onNavigateSection={(sec, subTab) => {
+                  setActiveSection(sec as HudSection);
+                  if (sec === "tasks" && subTab) setTasksSubTab(subTab as any);
+                  if (sec === "activity" && subTab) setActivitySubTab(subTab as any);
+                }}
+                isCollapsed={isTodayCollapsed}
+                onToggleCollapse={() => setIsTodayCollapsed(!isTodayCollapsed)}
+              />
             </div>
           )}
 
-          {activeTab === "scheduler" && <RemindersSchedulerPanel />}
+          {/* SECTION 2: TASKS */}
+          {activeSection === "tasks" && (
+            <div className="flex-1 flex flex-col space-y-3 overflow-hidden">
+              {/* Segmented Control Bar */}
+              <div className="flex items-center gap-2 border-b border-cyanGlow/20 pb-2.5 font-mono text-xs">
+                <button
+                  onClick={() => setTasksSubTab("reminders")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
+                    tasksSubTab === "reminders"
+                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
+                      : "text-steelMuted hover:text-white"
+                  }`}
+                >
+                  <Clock size={14} />
+                  <span>Reminders &amp; Scheduler</span>
+                </button>
+                <button
+                  onClick={() => setTasksSubTab("student")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
+                    tasksSubTab === "student"
+                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
+                      : "text-steelMuted hover:text-white"
+                  }`}
+                >
+                  <GraduationCap size={14} />
+                  <span>Student Life</span>
+                </button>
+                <button
+                  onClick={() => setTasksSubTab("briefing")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
+                    tasksSubTab === "briefing"
+                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
+                      : "text-steelMuted hover:text-white"
+                  }`}
+                >
+                  <Sun size={14} />
+                  <span>Briefings</span>
+                </button>
+              </div>
 
-          {activeTab === "briefing" && <BriefingPanel />}
-
-          {activeTab === "student" && <StudentDashboardPanel />}
-
-          {activeTab === "approvals" && (
-            <ApprovalQueuePanel
-              approvals={pendingApprovals}
-              onDecide={async (id, decision, reason) => {
-                decideApproval(id, decision, reason);
-              }}
-            />
+              {/* Sub-Tab Views */}
+              <div className="flex-1 overflow-hidden">
+                {tasksSubTab === "reminders" && <RemindersSchedulerPanel />}
+                {tasksSubTab === "student" && <StudentDashboardPanel />}
+                {tasksSubTab === "briefing" && <BriefingPanel />}
+              </div>
+            </div>
           )}
 
-          {activeTab === "agent" && (
-            <AgentExecutionPanel
-              executions={agentExecutions}
-              onExecuteGoal={handleExecuteAgentGoal}
-              onPause={handlePauseAgent}
-              onResume={handleResumeAgent}
-              onCancel={handleCancelAgent}
-              onRetry={handleRetryAgent}
-            />
+          {/* SECTION 3: ACTIVITY */}
+          {activeSection === "activity" && (
+            <div className="flex-1 flex flex-col space-y-3 overflow-hidden">
+              {/* Segmented Control Bar */}
+              <div className="flex items-center gap-2 border-b border-cyanGlow/20 pb-2.5 font-mono text-xs overflow-x-auto">
+                <button
+                  onClick={() => setActivitySubTab("approvals")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer relative ${
+                    activitySubTab === "approvals"
+                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
+                      : "text-steelMuted hover:text-white"
+                  }`}
+                >
+                  <ShieldAlert size={14} />
+                  <span>Approvals Queue</span>
+                  {pendingApprovals.length > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full bg-crimsonCore text-white text-[10px] font-bold">
+                      {pendingApprovals.length}
+                    </span>
+                  )}
+                </button>
+                <button
+                  onClick={() => setActivitySubTab("audit")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
+                    activitySubTab === "audit"
+                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
+                      : "text-steelMuted hover:text-white"
+                  }`}
+                >
+                  <Activity size={14} />
+                  <span>Audit Ledger</span>
+                </button>
+                <button
+                  onClick={() => setActivitySubTab("agent")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
+                    activitySubTab === "agent"
+                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
+                      : "text-steelMuted hover:text-white"
+                  }`}
+                >
+                  <Bot size={14} />
+                  <span>Agent Loop</span>
+                </button>
+                <button
+                  onClick={() => setActivitySubTab("computer_use")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
+                    activitySubTab === "computer_use"
+                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
+                      : "text-steelMuted hover:text-white"
+                  }`}
+                >
+                  <Monitor size={14} />
+                  <span>Computer Use</span>
+                </button>
+                <button
+                  onClick={() => setActivitySubTab("operator")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
+                    activitySubTab === "operator"
+                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
+                      : "text-steelMuted hover:text-white"
+                  }`}
+                >
+                  <Zap size={14} />
+                  <span>Operator Workflows</span>
+                </button>
+              </div>
+
+              {/* Sub-Tab Views */}
+              <div className="flex-1 overflow-hidden">
+                {activitySubTab === "approvals" && (
+                  <ApprovalQueuePanel
+                    approvals={pendingApprovals}
+                    onDecide={async (id, decision, reason) => {
+                      await decideApproval(id, decision, reason);
+                      refreshAllData();
+                    }}
+                  />
+                )}
+                {activitySubTab === "audit" && <AuditViewerPanel entries={auditLogs} />}
+                {activitySubTab === "agent" && (
+                  <AgentExecutionPanel
+                    executions={agentExecutions}
+                    onExecuteGoal={handleExecuteAgentGoal}
+                    onPause={handlePauseAgent}
+                    onResume={handleResumeAgent}
+                    onCancel={handleCancelAgent}
+                    onRetry={handleRetryAgent}
+                  />
+                )}
+                {activitySubTab === "computer_use" && (
+                  <ComputerUsePanel
+                    status={computerUseStatus}
+                    onEmergencyStop={handleEmergencyStopComputerUse}
+                    onTriggerScreenshot={handleCaptureScreenshot}
+                  />
+                )}
+                {activitySubTab === "operator" && (
+                  <div className="flex flex-col items-center justify-center h-full p-8 text-center font-mono space-y-3 bg-panelDark/80 border border-cyanGlow/25 rounded-lg">
+                    <Bot className="w-12 h-12 text-cyanGlow/40" />
+                    <h3 className="text-base font-bold text-white uppercase tracking-wider">
+                      Phase 11: Desktop Operator Workflows
+                    </h3>
+                    <p className="text-sm text-steelMuted max-w-md leading-relaxed">
+                      Reserved workspace for autonomous multi-step desktop workflows. Subsystem engine will be initialized in Phase 11 with human-in-the-loop confirmation.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
           )}
 
-          {activeTab === "computer_use" && (
-            <ComputerUsePanel
-              status={computerUseStatus}
-              onEmergencyStop={handleEmergencyStopComputerUse}
-              onTriggerScreenshot={handleCaptureScreenshot}
-            />
+          {/* SECTION 4: MEMORY & FILES */}
+          {activeSection === "memory" && (
+            <div className="flex-1 flex flex-col space-y-3 overflow-hidden">
+              {/* Segmented Control Bar */}
+              <div className="flex items-center gap-2 border-b border-cyanGlow/20 pb-2.5 font-mono text-xs">
+                <button
+                  onClick={() => setMemorySubTab("memories")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
+                    memorySubTab === "memories"
+                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
+                      : "text-steelMuted hover:text-white"
+                  }`}
+                >
+                  <Brain size={14} />
+                  <span>Memories</span>
+                </button>
+                <button
+                  onClick={() => setMemorySubTab("knowledge")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
+                    memorySubTab === "knowledge"
+                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
+                      : "text-steelMuted hover:text-white"
+                  }`}
+                >
+                  <FileText size={14} />
+                  <span>Knowledge Base</span>
+                </button>
+                <button
+                  onClick={() => setMemorySubTab("snapshots")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
+                    memorySubTab === "snapshots"
+                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
+                      : "text-steelMuted hover:text-white"
+                  }`}
+                >
+                  <Database size={14} />
+                  <span>Snapshots</span>
+                </button>
+              </div>
+
+              {/* Sub-Tab Views */}
+              <div className="flex-1 overflow-hidden">
+                {memorySubTab === "memories" && (
+                  <MemoryManagerPanel
+                    memories={memories}
+                    onCreateMemory={handleCreateMemory}
+                    onDeleteMemory={handleDeleteMemory}
+                    onWipeData={handleWipeData}
+                  />
+                )}
+                {memorySubTab === "knowledge" && (
+                  <KnowledgeBasePanel
+                    status={knowledgeStatus}
+                    onIndexFolder={handleIndexKnowledge}
+                    onPause={handlePauseKnowledge}
+                    onResume={handleResumeKnowledge}
+                  />
+                )}
+                {memorySubTab === "snapshots" && (
+                  <SnapshotsPanel
+                    snapshots={snapshots}
+                    onRestoreSnapshot={handleRestoreSnapshot}
+                  />
+                )}
+              </div>
+            </div>
           )}
 
-          {activeTab === "research" && (
-            <ResearchPanel
-              queries={researchQueries}
-              monitors={pageMonitors}
-              onExecuteSearch={handleExecuteSearch}
-              onCreateMonitor={handleCreateMonitor}
-            />
+          {/* SECTION 5: RESEARCH */}
+          {activeSection === "research" && (
+            <div className="flex-1 overflow-hidden">
+              <ResearchPanel
+                queries={researchQueries}
+                monitors={pageMonitors}
+                onExecuteSearch={handleExecuteSearch}
+                onCreateMonitor={handleCreateMonitor}
+              />
+            </div>
           )}
 
-          {activeTab === "memories" && (
-            <MemoryManagerPanel
-              memories={memories}
-              onCreateMemory={handleCreateMemory}
-              onDeleteMemory={handleDeleteMemory}
-              onWipeData={handleWipeData}
-            />
+          {/* SECTION 6: SETTINGS */}
+          {activeSection === "settings" && (
+            <div className="flex-1 overflow-hidden">
+              <SettingsView
+                autonomyLevel={autonomyLevel}
+                onAutonomyChange={updateAutonomy}
+                installedModels={installedModels}
+                activeModel={activeModel}
+                onSelectModel={selectModel}
+                isBenchmarking={isBenchmarking}
+                benchmarkResults={benchmarkResults}
+                onRunBenchmark={runBenchmark}
+                voiceStackStatus={voiceStackStatus}
+                onSelectVoice={selectVoice}
+                onSetSpeechRate={setSpeechRate}
+                onSetMuted={setMuted}
+                onToggleWakeWord={toggleWakeWord}
+                metrics={metrics}
+                connectionStatus={connectionStatus}
+                allowlist={allowlist}
+                onAddApp={handleAddApp}
+                onRemoveApp={handleRemoveApp}
+                onAddFolder={handleAddFolder}
+                onRemoveFolder={handleRemoveFolder}
+                onAddDomain={handleAddDomain}
+                onRemoveDomain={handleRemoveDomain}
+                onWipeData={handleWipeData}
+              />
+            </div>
           )}
+        </main>
+      </div>
 
-          {activeTab === "knowledge" && (
-            <KnowledgeBasePanel
-              status={knowledgeStatus}
-              onIndexFolder={handleIndexKnowledge}
-              onPause={handlePauseKnowledge}
-              onResume={handleResumeKnowledge}
-            />
-          )}
+      {/* 3. DISCONNECTED SETUP MODAL CARD */}
+      {connectionStatus === "disconnected" && (
+        <SetupConnectionCard
+          onRetry={() => window.location.reload()}
+          isConnecting={false}
+        />
+      )}
 
-          {activeTab === "snapshots" && (
-            <SnapshotsPanel
-              snapshots={snapshots}
-              onRestoreSnapshot={handleRestoreSnapshot}
-            />
-          )}
-
-          {activeTab === "audit" && <AuditViewerPanel entries={auditLogs} />}
-
-          {activeTab === "allowlist" && (
-            <AllowlistEditorPanel
-              allowlist={allowlist}
-              onAddApp={handleAddApp}
-              onRemoveApp={handleRemoveApp}
-              onAddFolder={handleAddFolder}
-              onRemoveFolder={handleRemoveFolder}
-              onAddDomain={handleAddDomain}
-              onRemoveDomain={handleRemoveDomain}
-            />
-          )}
-        </div>
-      </main>
-
-      {/* Floating Notifications */}
+      {/* 4. DEDUPLICATED TOAST NOTIFICATIONS */}
       <aside aria-label="System Notifications">
         <NotificationCenter
           notifications={notifications}
           onDismiss={dismissNotification}
         />
       </aside>
-
-      {/* Settings Drawer */}
-      <SettingsDrawer
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        autonomyLevel={autonomyLevel}
-        onAutonomyChange={updateAutonomy}
-        installedModels={installedModels}
-        activeModel={activeModel}
-        onSelectModel={selectModel}
-        isBenchmarking={isBenchmarking}
-        benchmarkResults={benchmarkResults}
-        onRunBenchmark={runBenchmark}
-        voiceStackStatus={voiceStackStatus}
-        onSelectVoice={selectVoice}
-        onSetSpeechRate={setSpeechRate}
-        onSetMuted={setMuted}
-        onToggleWakeWord={toggleWakeWord}
-      />
     </div>
   );
 };
+
 export default App;
