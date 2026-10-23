@@ -25,4 +25,59 @@ describe("Frontend Network Isolation (A8 Security Guarantee)", () => {
     expect(html).not.toContain("cdn.tailwindcss.com");
     expect(html).not.toContain("fonts.googleapis.com");
   });
+
+  it("proves session token NEVER lands in localStorage or on window object", async () => {
+    const { setSessionToken, getSessionToken, clearSessionToken } = await import("./api/client");
+
+    // Clean slate
+    localStorage.clear();
+    sessionStorage.clear();
+    delete (window as any).__JARVIS_SESSION_TOKEN;
+
+    const testSecret = "sec_test_token_12345678901234567890123456789012";
+    setSessionToken(testSecret);
+
+    // 1. Must be retrievable via memory / sessionStorage
+    expect(getSessionToken()).toBe(testSecret);
+
+    // 2. Strict negative guarantee: NEVER in localStorage
+    expect(localStorage.getItem("jarvis_session_token")).toBeNull();
+    expect(localStorage.getItem("token")).toBeNull();
+    expect(localStorage.length).toBe(0);
+
+    // 3. Strict negative guarantee: NEVER on window.__JARVIS_SESSION_TOKEN or any window token property
+    expect((window as any).__JARVIS_SESSION_TOKEN).toBeUndefined();
+    expect((window as any).jarvis_session_token).toBeUndefined();
+
+    // 4. Clear token wipes it from memory and sessionStorage
+    clearSessionToken();
+    expect(sessionStorage.getItem("jarvis_session_token")).toBeNull();
+
+    // 5. Static AST / source check: Ensure no file in frontend/src writes token to localStorage or window
+    const srcDir = path.resolve(__dirname);
+    const readFilesRecursively = (dir: string): string[] => {
+      let results: string[] = [];
+      const list = fs.readdirSync(dir);
+      for (const file of list) {
+        const fullPath = path.join(dir, file);
+        const stat = fs.statSync(fullPath);
+        if (stat && stat.isDirectory()) {
+          results = results.concat(readFilesRecursively(fullPath));
+        } else if (file.endsWith(".ts") || file.endsWith(".tsx")) {
+          results.push(fullPath);
+        }
+      }
+      return results;
+    };
+
+    const allFiles = readFilesRecursively(srcDir);
+    for (const f of allFiles) {
+      if (f.endsWith("network-isolation.test.ts")) continue;
+      const content = fs.readFileSync(f, "utf-8");
+      expect(content).not.toContain("localStorage.setItem('jarvis_session_token'");
+      expect(content).not.toContain('localStorage.setItem("jarvis_session_token"');
+      expect(content).not.toContain("__JARVIS_SESSION_TOKEN =");
+      expect(content).not.toContain(".__JARVIS_SESSION_TOKEN");
+    }
+  });
 });

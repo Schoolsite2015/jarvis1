@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { ShieldAlert, Terminal, RefreshCw, Key, Eye, EyeOff, Copy, Check } from "lucide-react";
-import { getSessionToken } from "../api/client";
+import { getSessionToken, setSessionToken } from "../api/client";
 
 interface SetupConnectionCardProps {
   onRetry: () => void;
@@ -21,8 +21,7 @@ export const SetupConnectionCard: React.FC<SetupConnectionCardProps> = ({
     e.preventDefault();
     const clean = tokenInput.trim();
     if (clean) {
-      localStorage.setItem("jarvis_session_token", clean);
-      (window as any).__JARVIS_SESSION_TOKEN = clean;
+      setSessionToken(clean);
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 2000);
       onRetry();

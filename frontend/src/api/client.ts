@@ -1,10 +1,44 @@
-const BASE_URL = "http://127.0.0.1:8000";
+export function getBaseUrl(): string {
+  if (typeof window !== "undefined" && window.sessionStorage) {
+    const port = window.sessionStorage.getItem("jarvis_api_port");
+    if (port && /^\d+$/.test(port)) {
+      return `http://127.0.0.1:${port}`;
+    }
+  }
+  return (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000").trim();
+}
+
+let inMemorySessionToken = "";
+
+export function setSessionToken(token: string): void {
+  const clean = (token || "").trim();
+  inMemorySessionToken = clean;
+  if (typeof window !== "undefined" && window.sessionStorage) {
+    if (clean) {
+      window.sessionStorage.setItem("jarvis_session_token", clean);
+    } else {
+      window.sessionStorage.removeItem("jarvis_session_token");
+    }
+  }
+}
+
+export function clearSessionToken(): void {
+  inMemorySessionToken = "";
+  if (typeof window !== "undefined" && window.sessionStorage) {
+    window.sessionStorage.removeItem("jarvis_session_token");
+  }
+}
 
 export function getSessionToken(): string {
-  if (typeof window !== "undefined") {
-    if ((window as any).__JARVIS_SESSION_TOKEN) return (window as any).__JARVIS_SESSION_TOKEN;
-    const stored = localStorage.getItem("jarvis_session_token");
-    if (stored) return stored.trim();
+  if (inMemorySessionToken) {
+    return inMemorySessionToken;
+  }
+  if (typeof window !== "undefined" && window.sessionStorage) {
+    const stored = window.sessionStorage.getItem("jarvis_session_token");
+    if (stored) {
+      inMemorySessionToken = stored.trim();
+      return inMemorySessionToken;
+    }
   }
   return (import.meta.env.VITE_JARVIS_SESSION_TOKEN || "").trim();
 }
@@ -19,7 +53,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await fetch(`${getBaseUrl()}${path}`, {
     ...options,
     headers,
   });

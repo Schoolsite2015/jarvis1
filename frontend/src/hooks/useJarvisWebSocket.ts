@@ -10,17 +10,17 @@ import {
   TaskItem,
   VoiceStackStatus,
 } from "../types/hud";
+import { getSessionToken, clearSessionToken } from "../api/client";
 
-function getSessionToken(): string {
-  if (typeof window !== "undefined") {
-    if ((window as any).__JARVIS_SESSION_TOKEN) return (window as any).__JARVIS_SESSION_TOKEN;
-    const stored = localStorage.getItem("jarvis_session_token");
-    if (stored) return stored.trim();
+export function getWsUrl(): string {
+  if (typeof window !== "undefined" && window.sessionStorage) {
+    const port = window.sessionStorage.getItem("jarvis_api_port");
+    if (port && /^\d+$/.test(port)) {
+      return `ws://127.0.0.1:${port}/ws`;
+    }
   }
-  return (import.meta.env.VITE_JARVIS_SESSION_TOKEN || "").trim();
+  return (import.meta.env.VITE_WS_URL || "ws://127.0.0.1:8000/ws").trim();
 }
-
-const WS_URL = "ws://127.0.0.1:8000/ws";
 
 export function useJarvisWebSocket() {
   const [connectionStatus, setConnectionStatus] = useState<"connected" | "connecting" | "disconnected">("connecting");
@@ -163,7 +163,7 @@ export function useJarvisWebSocket() {
     }
 
     setConnectionStatus("connecting");
-    const ws = new WebSocket(WS_URL, ["jarvis-token", token]);
+    const ws = new WebSocket(getWsUrl(), ["jarvis-token", token]);
     wsRef.current = ws;
 
     ws.onopen = () => {
@@ -723,5 +723,10 @@ export function useJarvisWebSocket() {
     decideApproval,
     activeOperatorRun,
     setActiveOperatorRun,
+    disconnect: () => {
+      clearSessionToken();
+      if (wsRef.current) wsRef.current.close();
+      setConnectionStatus("disconnected");
+    },
   };
 }
