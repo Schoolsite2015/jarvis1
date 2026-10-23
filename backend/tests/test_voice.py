@@ -228,3 +228,54 @@ async def test_echo_and_self_transcription_prevention() -> None:
     assert normal_res["forward_to_brain"] is True
     assert normal_res["reason"] == "normal"
     assert normal_res["transcript"] == "Open calculator"
+
+
+def test_voice_approval_exact_readback_and_echo_gating() -> None:
+    """Verify exact action read-back in spoken confirmation and strict echo gating."""
+    import time
+    coordinator = VoiceDialogueCoordinator(echo_cooldown_seconds=1.0)
+
+    # 1. WhatsApp confirmation read-back
+    prompt_wa = coordinator.build_spoken_confirmation(
+        tier="T3",
+        action="whatsapp_message",
+        target="Priya",
+        details={"recipient": "Priya", "phone": "+919876543210", "message": "I will arrive at 6 PM"},
+    )
+    assert "Priya" in prompt_wa
+    assert "+919876543210" in prompt_wa
+    assert "I will arrive at 6 PM" in prompt_wa
+    assert "Say yes to approve or no to cancel" in prompt_wa
+
+    # 2. Echo Gating: While JARVIS is speaking, affirmative reply MUST be rejected
+    coordinator.on_tts_start("session-test-1")
+    assert coordinator.is_jarvis_speaking is True
+    res_speaking = coordinator.evaluate_spoken_response("yes proceed")
+    assert res_speaking == "echo_gated"
+    assert coordinator.pending_confirmation is not None
+
+    # 3. Echo Gating: Immediately after TTS finishes (cooldown active), affirmative reply MUST still be rejected
+    coordinator.on_tts_finish("session-test-1")
+    assert coordinator.is_jarvis_speaking is False
+    res_cooldown = coordinator.evaluate_spoken_response("yes, do it")
+    assert res_cooldown == "echo_gated"
+    assert coordinator.pending_confirmation is not None
+
+    # 4. After cooldown expires, affirmative reply is approved
+    time.sleep(1.05)
+    res_approved = coordinator.evaluate_spoken_response("yes proceed")
+    assert res_approved == "approved"
+    assert coordinator.pending_confirmation is None
+
+    # 5. Destructive delete confirmation read-back and denial
+    prompt_del = coordinator.build_spoken_confirmation(
+        tier="T4",
+        action="recycle_file",
+        target="C:\\Users\\pc\\Desktop\\notes.txt",
+    )
+    assert "notes.txt" in prompt_del
+    assert "Windows Recycle Bin" in prompt_del
+    time.sleep(0.1)
+    res_denied = coordinator.evaluate_spoken_response("no, cancel that")
+    assert res_denied == "denied"
+    assert coordinator.pending_confirmation is None
