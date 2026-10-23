@@ -315,4 +315,22 @@ async def test_operator_launch_app_allowlist_resolution(monkeypatch: pytest.Monk
     assert mock_popen.called
 
 
+@pytest.mark.asyncio
+async def test_operator_launch_spotify_song(monkeypatch: pytest.MonkeyPatch):
+    """Verify Spotify launch triggers URI search for designated song."""
+    from unittest.mock import MagicMock
+    mock_startfile = MagicMock()
+    monkeypatch.setattr("os.startfile", mock_startfile)
+
+    engine = OperatorEngine()
+    slots = {"app": "Spotify", "message": "husn"}
+    run_state = MagicMock()
+    res = await engine._run_step_tool("operator_launch_app", slots, run_state)
+    assert res["launched"] is True
+    assert res["app"] == "Spotify"
+    assert res["uri"] == "spotify:search:husn"
+    mock_startfile.assert_called_once_with("spotify:search:husn")
+
+
+
 

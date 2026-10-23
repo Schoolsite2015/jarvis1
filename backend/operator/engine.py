@@ -420,6 +420,20 @@ class OperatorEngine:
             app = slots.get("app", "calc")
             url = slots.get("url")
             import subprocess
+            import urllib.parse
+
+            if app.lower() == "spotify":
+                song = slots.get("message") or slots.get("content")
+                if song:
+                    encoded = urllib.parse.quote(song.strip())
+                    uri = f"spotify:search:{encoded}"
+                else:
+                    uri = "spotify:"
+                try:
+                    os.startfile(uri)
+                    return {"launched": True, "app": "Spotify", "uri": uri, "query": song}
+                except Exception as e:
+                    return {"launched": False, "app": "Spotify", "error": str(e)}
 
             from backend.tools.allowlist import allowlist_manager
             exe = allowlist_manager.validate_executable(app)

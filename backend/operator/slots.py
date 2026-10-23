@@ -191,7 +191,20 @@ def extract_slots(text: str) -> ExtractedSlots:
         )
 
     # 8. OPEN APP & WEB URLS
-    # e.g.: "Open Chrome and open YouTube", "Open YouTube", "Open Calculator", "Calculator kholo"
+    # e.g.: "Open Chrome and open YouTube", "Open YouTube", "Open Spotify and play husn", "Open Calculator"
+    if "spotify" in norm or "sptoify" in norm or "spotfy" in norm:
+        song_query = None
+        m_play = re.search(r"(?:play|chalao|bajao|search)\s+(.*)", raw, re.IGNORECASE)
+        if m_play:
+            song_query = m_play.group(1).strip()
+        return ExtractedSlots(
+            action=OperatorAction.OPEN_APP,
+            app="Spotify",
+            message=song_query,
+            raw_prompt=raw,
+            confidence=0.95,
+        )
+
     target_url = None
     if "youtube" in norm or "yt" in norm:
         target_url = "https://www.youtube.com"
@@ -431,8 +444,8 @@ def _extract_app_name(norm: str) -> str | None:
         "explorer",
     ]
     for app in known_apps:
-        if app in norm:
-            return app.capitalize()
+        if app in norm or (app == "spotify" and ("sptoify" in norm or "spotfy" in norm)):
+            return "Spotify" if "spot" in app else app.capitalize()
     return None
 
 

@@ -564,6 +564,9 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
                 reply_text = op_result.get("message") or "Workflow executed successfully."
             elif status == "unsupported":
                 reply_text = op_result.get("message") or "That operator workflow is not supported."
+            elif status == "failed":
+                err_msg = op_result.get("error") or op_result.get("message") or "Execution failed"
+                reply_text = f"Action could not be completed: {err_msg}."
             else:
                 reply_text = f"Operator action initiated ({status})."
 

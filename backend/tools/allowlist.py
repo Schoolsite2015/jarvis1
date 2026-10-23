@@ -26,6 +26,7 @@ class AllowlistManager:
             "edge": ["msedge.exe", r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"],
             "brave": ["brave.exe", r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe"],
             "whatsapp": ["whatsapp.exe"],
+            "spotify": ["spotify.exe", "spotify:"],
         }
 
         # Standard allowlisted directory roots (canonicalized)
@@ -39,7 +40,7 @@ class AllowlistManager:
         }
 
         # Allowlisted URL schemes and domains
-        self.allowlisted_schemes = {"http", "https"}
+        self.allowlisted_schemes = {"http", "https", "spotify"}
         self.allowlisted_domains: set[str] = {
             "python.org",
             "wikipedia.org",
