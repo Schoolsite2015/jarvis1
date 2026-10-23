@@ -90,6 +90,22 @@ if ($ollamaUp) {
 Write-Host "  Auth:      Per-install token active    " -ForegroundColor Green
 Write-Host "=========================================" -ForegroundColor Cyan
 
+# Pre-flight: Clean up any stale orphaned processes holding ports 8000 or 5173
+foreach ($p in @(8000, 5173)) {
+    $conns = Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue
+    if ($conns) {
+        foreach ($conn in $conns) {
+            $procId = $conn.OwningProcess
+            if ($procId -gt 4) {
+                Write-Host "Releasing busy port $p from previous process (PID $procId)..." -ForegroundColor Yellow
+                taskkill /F /T /PID $procId 2>$null | Out-Null
+                Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+                Start-Sleep -Milliseconds 400
+            }
+        }
+    }
+}
+
 # Start Backend Process
 $backendProcess = Start-Process -FilePath $venvPython -ArgumentList "-m uvicorn backend.api.app:app --host 127.0.0.1 --port 8000 --reload" -WorkingDirectory $root -PassThru
 
@@ -103,8 +119,12 @@ Write-Host "Press Ctrl+C or stop processes to exit." -ForegroundColor Yellow
 try {
     while ($true) {
         Start-Sleep -Seconds 2
-        if ($backendProcess.HasExited -or $frontendProcess.HasExited) {
-            Write-Warning "One of the services terminated unexpectedly."
+        if ($backendProcess.HasExited) {
+            Write-Warning "Backend service (PID $($backendProcess.Id)) terminated unexpectedly (exit code: $($backendProcess.ExitCode))."
+            break
+        }
+        if ($frontendProcess.HasExited) {
+            Write-Warning "Frontend service (PID $($frontendProcess.Id)) terminated unexpectedly (exit code: $($frontendProcess.ExitCode))."
             break
         }
     }
