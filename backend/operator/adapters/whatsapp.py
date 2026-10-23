@@ -200,12 +200,14 @@ class WhatsAppAdapter:
 
             # 1. Bring WhatsApp window to foreground if it is not currently active
             user32 = ctypes.windll.user32
+            target_hwnd = None
+            focus_call_ok = False
             elems = findwindows.find_elements(title_re=".*WhatsApp.*", backend=self._backend)
             if elems:
                 try:
                     target_hwnd = elems[0].handle
                     user32.ShowWindow(target_hwnd, 9)  # SW_RESTORE
-                    user32.SetForegroundWindow(target_hwnd)
+                    focus_call_ok = bool(user32.SetForegroundWindow(target_hwnd))
                     time.sleep(0.5)
                 except Exception as focus_err:
                     logger.debug("Focus activation note for WhatsApp: %s", focus_err)
@@ -228,23 +230,25 @@ class WhatsAppAdapter:
                     fg_proc = ""
 
             is_wa_foreground = (
-                "whatsapp" in fg_title.lower() or "whatsapp" in fg_proc
+                (target_hwnd and fg_hwnd == target_hwnd)
+                or ("whatsapp" in fg_title.lower() or "whatsapp" in fg_proc)
             )
 
-            # If foreground window is not WhatsApp, NEVER blind send
+            # Detect Windows blocking foreground focus or WhatsApp window missing
             if not is_wa_foreground:
-                # Check if any WhatsApp window exists at all
-                elems = findwindows.find_elements(title_re=".*WhatsApp.*", backend=self._backend)
-                if elems:
+                if target_hwnd:
                     sent_status = "fallback_manual_send"
                     verification_note = (
-                        f"Refused blind send: WhatsApp is not the active foreground window "
-                        f"(active: '{fg_title}' [{fg_proc}]). Prefilled chat left open for manual Send."
+                        f"Windows blocked foreground focus to WhatsApp (active window: '{fg_title}' [{fg_proc}], "
+                        f"SetForegroundWindow returned {focus_call_ok}). "
+                        f"Refused blind send; chat remains prefilled for manual Send."
                     )
                 else:
                     sent_status = "fallback_manual_send"
-                    verification_note = "WhatsApp window not found; chat remains prefilled via URI for manual Send."
-                logger.warning("WhatsApp send check failed: %s", verification_note)
+                    verification_note = (
+                        "WhatsApp desktop window not detected; chat remains prefilled via URI for manual Send."
+                    )
+                logger.warning("WhatsApp send check aborted: %s", verification_note)
             else:
                 # 2. Inspect UIA elements of active WhatsApp window
                 app = Application(backend=self._backend).connect(handle=fg_hwnd)
@@ -258,7 +262,7 @@ class WhatsAppAdapter:
                     or (clean_phone_digits and clean_phone_digits in full_text)
                     or "whatsapp" in fg_title.lower()
                 )
-                compose_matched = message.strip() in full_text or len(full_text) > 0
+                compose_matched = message.strip() in full_text
 
                 # If recipient header or compose box cannot be verified by UIA:
                 # NEVER blind send. Suppress Enter key and fallback to prefilled manual send

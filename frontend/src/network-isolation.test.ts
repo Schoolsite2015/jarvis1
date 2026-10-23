@@ -80,4 +80,35 @@ describe("Frontend Network Isolation (A8 Security Guarantee)", () => {
       expect(content).not.toContain(".__JARVIS_SESSION_TOKEN");
     }
   });
+
+  it("proves jarvis_api_port sessionStorage override is ignored in production builds", async () => {
+    const { getBaseUrl, isPortOverrideAllowed } = await import("./api/client");
+    const { getWsUrl } = await import("./hooks/useJarvisWebSocket");
+
+    sessionStorage.setItem("jarvis_api_port", "9999");
+
+    // 1. In test environment, override is permitted
+    expect(isPortOverrideAllowed()).toBe(true);
+    expect(getBaseUrl()).toBe("http://127.0.0.1:9999");
+    expect(getWsUrl()).toBe("ws://127.0.0.1:9999/ws");
+
+    // 2. Simulate production build environment
+    const origProd = import.meta.env.PROD;
+    const origMode = import.meta.env.MODE;
+    try {
+      (import.meta.env as any).PROD = true;
+      (import.meta.env as any).MODE = "production";
+
+      // Production must strictly ignore the sessionStorage port override
+      expect(isPortOverrideAllowed()).toBe(false);
+      expect(getBaseUrl()).not.toContain("9999");
+      expect(getBaseUrl()).toBe("http://127.0.0.1:8000");
+      expect(getWsUrl()).not.toContain("9999");
+      expect(getWsUrl()).toBe("ws://127.0.0.1:8000/ws");
+    } finally {
+      (import.meta.env as any).PROD = origProd;
+      (import.meta.env as any).MODE = origMode;
+      sessionStorage.removeItem("jarvis_api_port");
+    }
+  });
 });

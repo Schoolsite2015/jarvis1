@@ -10,10 +10,10 @@ import {
   TaskItem,
   VoiceStackStatus,
 } from "../types/hud";
-import { getSessionToken, clearSessionToken } from "../api/client";
+import { getSessionToken, clearSessionToken, isPortOverrideAllowed } from "../api/client";
 
 export function getWsUrl(): string {
-  if (typeof window !== "undefined" && window.sessionStorage) {
+  if (isPortOverrideAllowed() && typeof window !== "undefined" && window.sessionStorage) {
     const port = window.sessionStorage.getItem("jarvis_api_port");
     if (port && /^\d+$/.test(port)) {
       return `ws://127.0.0.1:${port}/ws`;
