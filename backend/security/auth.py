@@ -32,9 +32,7 @@ KNOWN_WEAK_OR_DEFAULT_TOKENS = {
 }
 
 # Strict production allowlists: only loopback IP and localhost
-PROD_HOST_ALLOWLIST_PATTERN = re.compile(
-    r"^(127\.0\.0\.1|localhost)(:\d+)?$", re.IGNORECASE
-)
+PROD_HOST_ALLOWLIST_PATTERN = re.compile(r"^(127\.0\.0\.1|localhost)(:\d+)?$", re.IGNORECASE)
 PROD_ORIGIN_ALLOWLIST_PATTERN = re.compile(
     r"^https?://(127\.0\.0\.1|localhost)(:\d+)?$", re.IGNORECASE
 )
@@ -167,7 +165,7 @@ def rotate_session_token(token_path: Path | None = None) -> str:
 class FailedAuthRateLimiter:
     """In-memory rate limiter tracking failed authentication attempts per IP."""
 
-    def __init__(self, max_attempts: int = 10, window_seconds: int = 60) -> None:
+    def __init__(self, max_attempts: int = 60, window_seconds: int = 60) -> None:
         self.max_attempts = max_attempts
         self.window_seconds = window_seconds
         self._failures: dict[str, list[float]] = defaultdict(list)

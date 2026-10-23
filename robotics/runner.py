@@ -39,7 +39,10 @@ def main() -> None:
         sys.stderr.write(f"Initial model load error: {exc}\n")
         sys.stderr.flush()
 
-    for line in sys.stdin:
+    while True:
+        line = sys.stdin.readline()
+        if not line:
+            break
         line = line.strip()
         if not line:
             continue

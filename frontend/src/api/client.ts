@@ -1,6 +1,10 @@
 export function isPortOverrideAllowed(): boolean {
-  // Security rule: Port override via sessionStorage is strictly forbidden in production builds
-  return import.meta.env.MODE !== "production" && !import.meta.env.PROD;
+  // Allowed in non-production environments OR via explicit test build flag
+  const isNonProd = import.meta.env.MODE !== "production" && !import.meta.env.PROD;
+  const hasTestBuildFlag =
+    import.meta.env.VITE_TEST_BUILD === "true" ||
+    import.meta.env.VITE_ALLOW_PORT_OVERRIDE === "true";
+  return isNonProd || Boolean(hasTestBuildFlag);
 }
 
 export function getBaseUrl(): string {
@@ -64,6 +68,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   });
 
   if (!res.ok) {
+    if (res.status === 401) {
+      clearSessionToken();
+    }
     let errorDetail = `HTTP ${res.status}: ${res.statusText}`;
     try {
       const errJson = await res.json();

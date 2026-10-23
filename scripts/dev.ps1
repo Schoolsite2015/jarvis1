@@ -29,6 +29,7 @@ if (-not $token -or $token.Length -lt 32) {
 
 $env:JARVIS_SESSION_TOKEN = $token
 $env:VITE_JARVIS_SESSION_TOKEN = $token
+Set-Content -Path (Join-Path $frontendDir ".env.local") -Value "VITE_JARVIS_SESSION_TOKEN=$token" -Encoding utf8
 
 # Helper to test local TCP port connectivity quickly without DNS/ping overhead
 function Test-PortOpen([string]$ip, [int]$port) {
