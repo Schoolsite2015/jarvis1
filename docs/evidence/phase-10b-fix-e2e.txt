@@ -1,0 +1,92 @@
+=====================================================================
+ JARVIS PHASE 10B REAL VERIFICATION SUITE (THIS PC & PLAYWRIGHT 1366)
+=====================================================================
+Evidence File : C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\evidence\phase-10b-fix-e2e.txt
+Screenshots   : C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots
+
+=======================================================
+ PART A: REAL DESKTOP OPERATOR SCENARIOS ON THIS PC
+=======================================================
+
+--- Scenario 1: notepad_write_save ---
+[1A] Launching Notepad via UIA for English text...
+     Notepad window handle: 2033322
+     Typed and verified via UIA: True
+     Saved file path: C:\Users\pc\Desktop\jarvis_e2e_english.txt
+     Disk Verification: verified=True, size=73 bytes, SHA256=64d2c2df4191c628146d85d2d47324df7778630cb12b6aaba9d993865a07cebe
+
+[1B] Launching Notepad via UIA for Hindi/Unicode text...
+     Notepad window handle: 723148
+     Typed and verified via UIA: True
+     Saved file path: C:\Users\pc\Desktop\jarvis_e2e_hindi.txt
+     Disk Verification: verified=True, size=131 bytes, SHA256=6c78274fbed5dd949a9951908eb16420b714ba70043e39088d88f7790d304987
+
+--- Scenario 2: create_file ---
+     Workflow Status: waiting_approval
+     Resumed & Executed Workflow: completed
+     Disk Verification: verified=True, size=57 bytes, SHA256=39ba921fa158beba4d9abf20ca93c63ea792e1ed341952fcd6d5914bf42992d6
+
+--- Scenario 3: reminder_follow_up_delete & Safety Snapshot Restore ---
+     Resumed Reminder Workflow: waiting_user
+     Workflow Run Initialized: run-2abaf30cb7, Linked Artifact=art-f3d343c809
+     User signals: 'I am done with the file, please delete it'
+     Follow-Up Output: Status=waiting_approval, Tier=T4, ApprovalID=appr-1fb970358734
+     T4 Approval Ticket appr-1fb970358734 APPROVED.
+     Recycle Delete Output: Successfully moved 'jarvis_e2e_reminder_artifact.txt' to the Windows Recycle Bin. A safety snapshot was saved. Say 'undo' to restore.
+     [PASS] File confirmed moved to Windows Recycle Bin. Target exists = False
+     Safety Snapshot Created: ID=snap_1792743584_3f6f51c3
+     Snapshot Restore: Success=True, Restored Path=C:\Users\pc\Desktop\jarvis_e2e_reminder_artifact.txt
+     [PASS] Restored file content verified on disk. SHA256 match = True.
+
+--- Scenario 4: window_control ---
+     Launched Notepad handle: 3606604
+     Minimize Window: {'success': True, 'action': 'minimize', 'window': '*जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट - Notepad'}
+     Maximize Window: {'success': True, 'action': 'maximize', 'window': '*जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट - Notepad'}
+     Snap Left: {'success': True, 'action': 'snap_left', 'window': '*जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट - Notepad'}
+     Close Window: {'success': True, 'action': 'close', 'window': '*जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट - Notepad'}
+
+=======================================================
+ PART B: PLAYWRIGHT E2E SUITE AT 1366x768 & AXE-CORE
+=======================================================
+[PASS] Static Frontend Server running on 127.0.0.1:5173
+[PASS] Backend API ready on 127.0.0.1:8000
+[PASS] Navigated to Home at 1366x768 viewport and verified WebSocket connected.
+
+[TEST 1] Triggering operator command requiring confirmation...
+         Pending Approval Ticket Enqueued: appr-86c0377e4296
+         [PASS] HomeApprovalCard visible on Home.
+         [PASS] Screenshot saved: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\phase-10b-home-preview.png
+         [PASS] Clicked Approve (A). Ticket consumed.
+         [PASS] Screenshot saved: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\phase-10b-home-approved.png
+
+[TEST 2] Testing Deny flow...
+         [PASS] Clicked Deny (D) on ticket appr-b0617e02f2ee. Action cancelled.
+
+[TEST 3] Testing Global Kill Switch engagement...
+         [PASS] Kill Switch engaged. Screenshot saved: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\phase-10b-home-killswitch.png
+         [PASS] Kill Switch disarmed.
+
+[TEST 4] Testing Operator & Integrations in Settings...
+         [PASS] Settings -> Operator panel verified. Screenshot saved: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\phase-10b-settings-operator.png
+
+[TEST 5] Running axe-core accessibility audit across all 6 sections (1366x768)...
+  [PASS] HOME: 0 accessibility violations.
+  [PASS] TASKS: 0 accessibility violations.
+  [PASS] ACTIVITY: 0 accessibility violations.
+  [PASS] MEMORY & FILES: 0 accessibility violations.
+  [PASS] RESEARCH: 0 accessibility violations.
+  [PASS] SETTINGS: 0 accessibility violations.
+[PASS] axe-core audit completely clean: 0 violations across all 6 sections.
+
+=====================================================================
+ FINAL VERIFICATION STATUS
+=====================================================================
+Notepad Write & Save (English) : PASS
+Notepad Write & Save (Hindi)   : PASS
+Create File (Verified Disk)    : PASS
+Reminder Follow-Up Delete      : PASS
+Window Control                 : PASS
+Playwright E2E & Approvals     : PASS
+Kill Switch Halt Engagement    : PASS
+axe-core (0 Violations)        : PASS
+ALL REAL E2E SCENARIOS COMPLETED SUCCESSFULLY.

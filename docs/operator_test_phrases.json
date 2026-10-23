@@ -1,0 +1,448 @@
+[
+  {
+    "id": 1,
+    "phrase": "Send WhatsApp message to Rahul saying I am on my way",
+    "language": "English",
+    "split": "development",
+    "expected": {
+      "action": "whatsapp_send",
+      "contact": "Rahul",
+      "message": "I am on my way"
+    }
+  },
+  {
+    "id": 2,
+    "phrase": "WhatsApp pe Priya ko bolo class 3 baje shuru hogi",
+    "language": "Hinglish",
+    "split": "development",
+    "expected": {
+      "action": "whatsapp_send",
+      "contact": "Priya",
+      "message": "class 3 baje shuru hogi"
+    }
+  },
+  {
+    "id": 3,
+    "phrase": "Rahul ko whatsapp message bhejo kal meeting hai",
+    "language": "Hinglish",
+    "split": "development",
+    "expected": {
+      "action": "whatsapp_send",
+      "contact": "Rahul",
+      "message": "kal meeting hai"
+    }
+  },
+  {
+    "id": 4,
+    "phrase": "WhatsApp Amit text will reach in 10 minutes",
+    "language": "English",
+    "split": "development",
+    "expected": {
+      "action": "whatsapp_send",
+      "contact": "Amit",
+      "message": "will reach in 10 minutes"
+    }
+  },
+  {
+    "id": 5,
+    "phrase": "Mummy ko WhatsApp par sandesh bhejo main ghar aa gaya hoon",
+    "language": "Hindi-Roman",
+    "split": "held-out",
+    "expected": {
+      "action": "whatsapp_send",
+      "contact": "Mummy",
+      "message": "main ghar aa gaya hoon"
+    }
+  },
+  {
+    "id": 6,
+    "phrase": "WhatsApp Rohan ko likho assignments submit kar diye",
+    "language": "Hinglish",
+    "split": "held-out",
+    "expected": {
+      "action": "whatsapp_send",
+      "contact": "Rohan",
+      "message": "assignments submit kar diye"
+    }
+  },
+  {
+    "id": 7,
+    "phrase": "Create a file named todo.txt on Desktop",
+    "language": "English",
+    "split": "development",
+    "expected": {
+      "action": "create_file",
+      "file_name": "todo.txt",
+      "folder": "Desktop"
+    }
+  },
+  {
+    "id": 8,
+    "phrase": "Desktop pe notes.txt banao jisme likho Buy milk and eggs",
+    "language": "Hinglish",
+    "split": "development",
+    "expected": {
+      "action": "create_file",
+      "file_name": "notes.txt",
+      "folder": "Desktop",
+      "content": "Buy milk and eggs"
+    }
+  },
+  {
+    "id": 9,
+    "phrase": "Make a new file summary.txt in Documents folder",
+    "language": "English",
+    "split": "development",
+    "expected": {
+      "action": "create_file",
+      "file_name": "summary.txt",
+      "folder": "Documents"
+    }
+  },
+  {
+    "id": 10,
+    "phrase": "Desktop par list.txt naamak file tayyar karo jisme grocery items likhe hon",
+    "language": "Hindi-Roman",
+    "split": "held-out",
+    "expected": {
+      "action": "create_file",
+      "file_name": "list.txt",
+      "folder": "Desktop",
+      "content": "grocery items"
+    }
+  },
+  {
+    "id": 11,
+    "phrase": "Documents folder mein project_idea.txt file create karo with content AI Agent",
+    "language": "Hinglish",
+    "split": "held-out",
+    "expected": {
+      "action": "create_file",
+      "file_name": "project_idea.txt",
+      "folder": "Documents",
+      "content": "AI Agent"
+    }
+  },
+  {
+    "id": 12,
+    "phrase": "Open Notepad, write Meeting Summary, save it as summary.txt on Desktop",
+    "language": "English",
+    "split": "development",
+    "expected": {
+      "action": "notepad_write_save",
+      "app": "Notepad",
+      "file_name": "summary.txt",
+      "folder": "Desktop",
+      "content": "Meeting Summary"
+    }
+  },
+  {
+    "id": 13,
+    "phrase": "Notepad kholo, usme likho Kal lab test hai, aur Desktop pe notes.txt save karo",
+    "language": "Hinglish",
+    "split": "development",
+    "expected": {
+      "action": "notepad_write_save",
+      "app": "Notepad",
+      "file_name": "notes.txt",
+      "folder": "Desktop",
+      "content": "Kal lab test hai"
+    }
+  },
+  {
+    "id": 14,
+    "phrase": "Open Notepad and type Aaj ka din shubh hai, save as greeting.txt on Desktop",
+    "language": "Hinglish",
+    "split": "development",
+    "expected": {
+      "action": "notepad_write_save",
+      "app": "Notepad",
+      "file_name": "greeting.txt",
+      "folder": "Desktop",
+      "content": "Aaj ka din shubh hai"
+    }
+  },
+  {
+    "id": 15,
+    "phrase": "Notepad open karo aur usme likhiye Shubhkaamnaayein aur Documents me save kijiye patra.txt",
+    "language": "Hindi-Roman",
+    "split": "held-out",
+    "expected": {
+      "action": "notepad_write_save",
+      "app": "Notepad",
+      "file_name": "patra.txt",
+      "folder": "Documents",
+      "content": "Shubhkaamnaayein"
+    }
+  },
+  {
+    "id": 16,
+    "phrase": "Launch Notepad, type Sprint Retrospective Notes, save as retro.txt on Desktop",
+    "language": "English",
+    "split": "held-out",
+    "expected": {
+      "action": "notepad_write_save",
+      "app": "Notepad",
+      "file_name": "retro.txt",
+      "folder": "Desktop",
+      "content": "Sprint Retrospective Notes"
+    }
+  },
+  {
+    "id": 17,
+    "phrase": "Open Notepad, write hello, save it as notes.txt on the Desktop, remind me in 10 minutes to check it",
+    "language": "English",
+    "split": "development",
+    "expected": {
+      "action": "reminder_follow_up_delete",
+      "file_name": "notes.txt",
+      "folder": "Desktop",
+      "content": "hello",
+      "time_expr": "10 minutes"
+    }
+  },
+  {
+    "id": 18,
+    "phrase": "Desktop pe reminder.txt banao aur 5 minute baad remind karo dekhne ke liye",
+    "language": "Hinglish",
+    "split": "development",
+    "expected": {
+      "action": "reminder_follow_up_delete",
+      "file_name": "reminder.txt",
+      "folder": "Desktop",
+      "time_expr": "5 minute"
+    }
+  },
+  {
+    "id": 19,
+    "phrase": "Make scratchpad.txt on Desktop with content Review math, check it in 15 minutes",
+    "language": "English",
+    "split": "development",
+    "expected": {
+      "action": "reminder_follow_up_delete",
+      "file_name": "scratchpad.txt",
+      "folder": "Desktop",
+      "content": "Review math",
+      "time_expr": "15 minutes"
+    }
+  },
+  {
+    "id": 20,
+    "phrase": "Desktop par temp_notes.txt likho jisme ho Physics Formulas, 20 minute baad dekhna hai",
+    "language": "Hindi-Roman",
+    "split": "held-out",
+    "expected": {
+      "action": "reminder_follow_up_delete",
+      "file_name": "temp_notes.txt",
+      "folder": "Desktop",
+      "content": "Physics Formulas",
+      "time_expr": "20 minute"
+    }
+  },
+  {
+    "id": 21,
+    "phrase": "Create draft.txt on Desktop with content Chapter 4 Summary, remind me to check it in 30 minutes",
+    "language": "English",
+    "split": "held-out",
+    "expected": {
+      "action": "reminder_follow_up_delete",
+      "file_name": "draft.txt",
+      "folder": "Desktop",
+      "content": "Chapter 4 Summary",
+      "time_expr": "30 minutes"
+    }
+  },
+  {
+    "id": 22,
+    "phrase": "Snap Notepad to the left half of the screen",
+    "language": "English",
+    "split": "development",
+    "expected": {
+      "action": "window_control",
+      "app": "Notepad",
+      "window_action": "snap_left"
+    }
+  },
+  {
+    "id": 23,
+    "phrase": "Notepad ko right side snap karo",
+    "language": "Hinglish",
+    "split": "development",
+    "expected": {
+      "action": "window_control",
+      "app": "Notepad",
+      "window_action": "snap_right"
+    }
+  },
+  {
+    "id": 24,
+    "phrase": "Minimize the active window",
+    "language": "English",
+    "split": "development",
+    "expected": {
+      "action": "window_control",
+      "window_action": "minimize"
+    }
+  },
+  {
+    "id": 25,
+    "phrase": "Notepad khidki ko poora bada karo",
+    "language": "Hindi-Roman",
+    "split": "held-out",
+    "expected": {
+      "action": "window_control",
+      "app": "Notepad",
+      "window_action": "maximize"
+    }
+  },
+  {
+    "id": 26,
+    "phrase": "Current active window ko band karo",
+    "language": "Hinglish",
+    "split": "held-out",
+    "expected": {
+      "action": "window_control",
+      "window_action": "close"
+    }
+  },
+  {
+    "id": 27,
+    "phrase": "Open Calculator",
+    "language": "English",
+    "split": "development",
+    "expected": {
+      "action": "open_app",
+      "app": "Calculator"
+    }
+  },
+  {
+    "id": 28,
+    "phrase": "Chrome open karo",
+    "language": "Hinglish",
+    "split": "development",
+    "expected": {
+      "action": "open_app",
+      "app": "Chrome"
+    }
+  },
+  {
+    "id": 29,
+    "phrase": "Spotify kholo",
+    "language": "Hinglish",
+    "split": "development",
+    "expected": {
+      "action": "open_app",
+      "app": "Spotify"
+    }
+  },
+  {
+    "id": 30,
+    "phrase": "VLC media player chalu karo",
+    "language": "Hindi-Roman",
+    "split": "held-out",
+    "expected": {
+      "action": "open_app",
+      "app": "Vlc"
+    }
+  },
+  {
+    "id": 31,
+    "phrase": "Launch Paint application",
+    "language": "English",
+    "split": "held-out",
+    "expected": {
+      "action": "open_app",
+      "app": "Paint"
+    }
+  },
+  {
+    "id": 32,
+    "phrase": "Take a screenshot and save to Desktop",
+    "language": "English",
+    "split": "development",
+    "expected": {
+      "action": "screenshot_to_folder",
+      "folder": "Desktop"
+    }
+  },
+  {
+    "id": 33,
+    "phrase": "Screen grab lo aur Documents folder me save karo",
+    "language": "Hinglish",
+    "split": "development",
+    "expected": {
+      "action": "screenshot_to_folder",
+      "folder": "Documents"
+    }
+  },
+  {
+    "id": 34,
+    "phrase": "Ek screenshot lijiye aur Desktop par rakhiye",
+    "language": "Hindi-Roman",
+    "split": "held-out",
+    "expected": {
+      "action": "screenshot_to_folder",
+      "folder": "Desktop"
+    }
+  },
+  {
+    "id": 35,
+    "phrase": "Capture full screen and save in Downloads",
+    "language": "English",
+    "split": "held-out",
+    "expected": {
+      "action": "screenshot_to_folder",
+      "folder": "Downloads"
+    }
+  },
+  {
+    "id": 36,
+    "phrase": "Find and open syllabus.pdf",
+    "language": "English",
+    "split": "development",
+    "expected": {
+      "action": "find_and_open_file",
+      "file_name": "syllabus.pdf"
+    }
+  },
+  {
+    "id": 37,
+    "phrase": "Invoice.pdf file dhoondho aur open karo",
+    "language": "Hinglish",
+    "split": "development",
+    "expected": {
+      "action": "find_and_open_file",
+      "file_name": "Invoice.pdf"
+    }
+  },
+  {
+    "id": 38,
+    "phrase": "Search for schedule.docx and open it",
+    "language": "English",
+    "split": "development",
+    "expected": {
+      "action": "find_and_open_file",
+      "file_name": "schedule.docx"
+    }
+  },
+  {
+    "id": 39,
+    "phrase": "Computer me project_report.pdf khojo aur chalao",
+    "language": "Hindi-Roman",
+    "split": "held-out",
+    "expected": {
+      "action": "find_and_open_file",
+      "file_name": "project_report.pdf"
+    }
+  },
+  {
+    "id": 40,
+    "phrase": "Find presentation.pptx and show it",
+    "language": "English",
+    "split": "held-out",
+    "expected": {
+      "action": "find_and_open_file",
+      "file_name": "presentation.pptx"
+    }
+  }
+]

@@ -1,0 +1,228 @@
+=======================================================
+ JARVIS DESKTOP OPERATOR: NATURAL-LANGUAGE EVAL HARNESS
+=======================================================
+Test Phrase Corpus: 40 phrases (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\operator_test_phrases.json)
+
+=======================================================
+ EVALUATING: RULES_ONLY 
+=======================================================
+[X ] #01 [development] "Send WhatsApp message to Rahul saying I am on my w" -> action=whatsapp_send
+      Diff: expected={'action': 'whatsapp_send', 'contact': 'Rahul', 'message': 'I am on my way'} | extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': 'Rahul saying I am on my way', 'message': '', 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['message'])
+[OK] #02 [development] "WhatsApp pe Priya ko bolo class 3 baje shuru hogi " -> action=whatsapp_send
+[X ] #03 [development] "Rahul ko whatsapp message bhejo kal meeting hai   " -> action=whatsapp_send
+      Diff: expected={'action': 'whatsapp_send', 'contact': 'Rahul', 'message': 'kal meeting hai'} | extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': 'bhejo', 'message': 'kal meeting hai', 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['contact'])
+[X ] #04 [development] "WhatsApp Amit text will reach in 10 minutes       " -> action=whatsapp_send
+      Diff: expected={'action': 'whatsapp_send', 'contact': 'Amit', 'message': 'will reach in 10 minutes'} | extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': 'will', 'message': 'reach in 10 minutes', 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['contact', 'message'])
+[X ] #05 [held-out   ] "Mummy ko WhatsApp par sandesh bhejo main ghar aa g" -> action=whatsapp_send
+      Diff: expected={'action': 'whatsapp_send', 'contact': 'Mummy', 'message': 'main ghar aa gaya hoon'} | extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['contact', 'message'])
+[X ] #06 [held-out   ] "WhatsApp Rohan ko likho assignments submit kar diy" -> action=whatsapp_send
+      Diff: expected={'action': 'whatsapp_send', 'contact': 'Rohan', 'message': 'assignments submit kar diye'} | extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['contact', 'message'])
+[OK] #07 [development] "Create a file named todo.txt on Desktop           " -> action=create_file
+[X ] #08 [development] "Desktop pe notes.txt banao jisme likho Buy milk an" -> action=general_command
+      Diff: expected={'action': 'create_file', 'file_name': 'notes.txt', 'folder': 'Desktop', 'content': 'Buy milk and eggs'} | extracted={'action': 'general_command', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['action', 'file_name', 'folder', 'content'])
+[OK] #09 [development] "Make a new file summary.txt in Documents folder   " -> action=create_file
+[OK] #10 [held-out   ] "Desktop par list.txt naamak file tayyar karo jisme" -> action=create_file
+[OK] #11 [held-out   ] "Documents folder mein project_idea.txt file create" -> action=create_file
+[OK] #12 [development] "Open Notepad, write Meeting Summary, save it as su" -> action=notepad_write_save
+[OK] #13 [development] "Notepad kholo, usme likho Kal lab test hai, aur De" -> action=notepad_write_save
+[OK] #14 [development] "Open Notepad and type Aaj ka din shubh hai, save a" -> action=notepad_write_save
+[X ] #15 [held-out   ] "Notepad open karo aur usme likhiye Shubhkaamnaayei" -> action=notepad_write_save
+      Diff: expected={'action': 'notepad_write_save', 'app': 'Notepad', 'file_name': 'patra.txt', 'folder': 'Documents', 'content': 'Shubhkaamnaayein'} | extracted={'action': 'notepad_write_save', 'app': 'Notepad', 'contact': None, 'message': None, 'file_name': 'patra.txt', 'folder': 'Documents', 'content': '', 'time_expr': None, 'window_action': None} (failed: ['content'])
+[OK] #16 [held-out   ] "Launch Notepad, type Sprint Retrospective Notes, s" -> action=notepad_write_save
+[OK] #17 [development] "Open Notepad, write hello, save it as notes.txt on" -> action=reminder_follow_up_delete
+[OK] #18 [development] "Desktop pe reminder.txt banao aur 5 minute baad re" -> action=reminder_follow_up_delete
+[X ] #19 [development] "Make scratchpad.txt on Desktop with content Review" -> action=general_command
+      Diff: expected={'action': 'reminder_follow_up_delete', 'file_name': 'scratchpad.txt', 'folder': 'Desktop', 'content': 'Review math', 'time_expr': '15 minutes'} | extracted={'action': 'general_command', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['action', 'file_name', 'folder', 'content', 'time_expr'])
+[X ] #20 [held-out   ] "Desktop par temp_notes.txt likho jisme ho Physics " -> action=general_command
+      Diff: expected={'action': 'reminder_follow_up_delete', 'file_name': 'temp_notes.txt', 'folder': 'Desktop', 'content': 'Physics Formulas', 'time_expr': '20 minute'} | extracted={'action': 'general_command', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['action', 'file_name', 'folder', 'content', 'time_expr'])
+[X ] #21 [held-out   ] "Create draft.txt on Desktop with content Chapter 4" -> action=general_command
+      Diff: expected={'action': 'reminder_follow_up_delete', 'file_name': 'draft.txt', 'folder': 'Desktop', 'content': 'Chapter 4 Summary', 'time_expr': '30 minutes'} | extracted={'action': 'general_command', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['action', 'file_name', 'folder', 'content', 'time_expr'])
+[OK] #22 [development] "Snap Notepad to the left half of the screen       " -> action=window_control
+[OK] #23 [development] "Notepad ko right side snap karo                   " -> action=window_control
+[OK] #24 [development] "Minimize the active window                        " -> action=window_control
+[OK] #25 [held-out   ] "Notepad khidki ko poora bada karo                 " -> action=window_control
+[OK] #26 [held-out   ] "Current active window ko band karo                " -> action=window_control
+[OK] #27 [development] "Open Calculator                                   " -> action=open_app
+[OK] #28 [development] "Chrome open karo                                  " -> action=open_app
+[OK] #29 [development] "Spotify kholo                                     " -> action=open_app
+[X ] #30 [held-out   ] "VLC media player chalu karo                       " -> action=general_command
+      Diff: expected={'action': 'open_app', 'app': 'Vlc'} | extracted={'action': 'general_command', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['action', 'app'])
+[OK] #31 [held-out   ] "Launch Paint application                          " -> action=open_app
+[OK] #32 [development] "Take a screenshot and save to Desktop             " -> action=screenshot_to_folder
+[OK] #33 [development] "Screen grab lo aur Documents folder me save karo  " -> action=screenshot_to_folder
+[OK] #34 [held-out   ] "Ek screenshot lijiye aur Desktop par rakhiye      " -> action=screenshot_to_folder
+[X ] #35 [held-out   ] "Capture full screen and save in Downloads         " -> action=general_command
+      Diff: expected={'action': 'screenshot_to_folder', 'folder': 'Downloads'} | extracted={'action': 'general_command', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['action', 'folder'])
+[OK] #36 [development] "Find and open syllabus.pdf                        " -> action=find_and_open_file
+[OK] #37 [development] "Invoice.pdf file dhoondho aur open karo           " -> action=find_and_open_file
+[OK] #38 [development] "Search for schedule.docx and open it              " -> action=find_and_open_file
+[X ] #39 [held-out   ] "Computer me project_report.pdf khojo aur chalao   " -> action=general_command
+      Diff: expected={'action': 'find_and_open_file', 'file_name': 'project_report.pdf'} | extracted={'action': 'general_command', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['action', 'file_name'])
+[X ] #40 [held-out   ] "Find presentation.pptx and show it                " -> action=general_command
+      Diff: expected={'action': 'find_and_open_file', 'file_name': 'presentation.pptx'} | extracted={'action': 'general_command', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['action', 'file_name'])
+
+--- OVERALL METRICS [rules_only] ---
+Total Phrases    : 40
+Action Accuracy  : 32/40 (80.0%)
+Slot Accuracy    : 90/126 (71.4%)
+
+--- PER-SPLIT ACCURACY ---
+[DEVELOPMENT] Action: 22/24 (91.7%) | Slots: 62/75 (82.7%)
+[HELD-OUT   ] Action: 10/16 (62.5%) | Slots: 28/51 (54.9%)
+
+--- PER-RECIPE ACTION ACCURACY ---
+  whatsapp_send               : 6/6 (100.0%)
+  create_file                 : 4/5 (80.0%)
+  notepad_write_save          : 5/5 (100.0%)
+  reminder_follow_up_delete   : 2/5 (40.0%)
+  window_control              : 5/5 (100.0%)
+  open_app                    : 4/5 (80.0%)
+  screenshot_to_folder        : 3/4 (75.0%)
+  find_and_open_file          : 3/5 (60.0%)
+
+=======================================================
+ EVALUATING: HYBRID (llama3.2:3b)
+=======================================================
+[OK] #01 [development] "Send WhatsApp message to Rahul saying I am on my w" -> action=whatsapp_send
+[OK] #02 [development] "WhatsApp pe Priya ko bolo class 3 baje shuru hogi " -> action=whatsapp_send
+[X ] #03 [development] "Rahul ko whatsapp message bhejo kal meeting hai   " -> action=whatsapp_send
+      Diff: expected={'action': 'whatsapp_send', 'contact': 'Rahul', 'message': 'kal meeting hai'} | extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': 'bhejo', 'message': 'kal meeting hai', 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['contact'])
+[X ] #04 [development] "WhatsApp Amit text will reach in 10 minutes       " -> action=whatsapp_send
+      Diff: expected={'action': 'whatsapp_send', 'contact': 'Amit', 'message': 'will reach in 10 minutes'} | extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': 'will', 'message': 'reach in 10 minutes', 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['contact', 'message'])
+[X ] #05 [held-out   ] "Mummy ko WhatsApp par sandesh bhejo main ghar aa g" -> action=whatsapp_send
+      Diff: expected={'action': 'whatsapp_send', 'contact': 'Mummy', 'message': 'main ghar aa gaya hoon'} | extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': 'Mummy', 'message': 'Ghar aa gaya hoon', 'file_name': None, 'folder': None, 'content': '', 'time_expr': None, 'window_action': None} (failed: ['message'])
+[OK] #06 [held-out   ] "WhatsApp Rohan ko likho assignments submit kar diy" -> action=whatsapp_send
+[OK] #07 [development] "Create a file named todo.txt on Desktop           " -> action=create_file
+[OK] #08 [development] "Desktop pe notes.txt banao jisme likho Buy milk an" -> action=create_file
+[OK] #09 [development] "Make a new file summary.txt in Documents folder   " -> action=create_file
+[OK] #10 [held-out   ] "Desktop par list.txt naamak file tayyar karo jisme" -> action=create_file
+[OK] #11 [held-out   ] "Documents folder mein project_idea.txt file create" -> action=create_file
+[OK] #12 [development] "Open Notepad, write Meeting Summary, save it as su" -> action=notepad_write_save
+[OK] #13 [development] "Notepad kholo, usme likho Kal lab test hai, aur De" -> action=notepad_write_save
+[OK] #14 [development] "Open Notepad and type Aaj ka din shubh hai, save a" -> action=notepad_write_save
+[X ] #15 [held-out   ] "Notepad open karo aur usme likhiye Shubhkaamnaayei" -> action=notepad_write_save
+      Diff: expected={'action': 'notepad_write_save', 'app': 'Notepad', 'file_name': 'patra.txt', 'folder': 'Documents', 'content': 'Shubhkaamnaayein'} | extracted={'action': 'notepad_write_save', 'app': 'Notepad', 'contact': None, 'message': None, 'file_name': 'patra.txt', 'folder': 'Documents', 'content': '', 'time_expr': None, 'window_action': None} (failed: ['content'])
+[OK] #16 [held-out   ] "Launch Notepad, type Sprint Retrospective Notes, s" -> action=notepad_write_save
+[OK] #17 [development] "Open Notepad, write hello, save it as notes.txt on" -> action=reminder_follow_up_delete
+[OK] #18 [development] "Desktop pe reminder.txt banao aur 5 minute baad re" -> action=reminder_follow_up_delete
+[X ] #19 [development] "Make scratchpad.txt on Desktop with content Review" -> action=notepad_write_save
+      Diff: expected={'action': 'reminder_follow_up_delete', 'file_name': 'scratchpad.txt', 'folder': 'Desktop', 'content': 'Review math', 'time_expr': '15 minutes'} | extracted={'action': 'notepad_write_save', 'app': 'Desktop', 'contact': None, 'message': None, 'file_name': None, 'folder': 'Desktop', 'content': 'Review math, check it in 15 minutes', 'time_expr': '15 minutes', 'window_action': None} (failed: ['action', 'file_name'])
+[X ] #20 [held-out   ] "Desktop par temp_notes.txt likho jisme ho Physics " -> action=create_file
+      Diff: expected={'action': 'reminder_follow_up_delete', 'file_name': 'temp_notes.txt', 'folder': 'Desktop', 'content': 'Physics Formulas', 'time_expr': '20 minute'} | extracted={'action': 'create_file', 'app': 'notepad', 'contact': None, 'message': 'temp_notes.txt', 'file_name': 'temp_notes.txt', 'folder': 'Desktop', 'content': 'Physics Formulas', 'time_expr': '20 minutes', 'window_action': None} (failed: ['action'])
+[X ] #21 [held-out   ] "Create draft.txt on Desktop with content Chapter 4" -> action=create_file
+      Diff: expected={'action': 'reminder_follow_up_delete', 'file_name': 'draft.txt', 'folder': 'Desktop', 'content': 'Chapter 4 Summary', 'time_expr': '30 minutes'} | extracted={'action': 'create_file', 'app': 'notepad', 'contact': None, 'message': 'Chapter 4 Summary, remind me to check it in 30 minutes', 'file_name': 'draft.txt', 'folder': 'Desktop', 'content': '', 'time_expr': '30 minutes', 'window_action': None} (failed: ['action', 'content'])
+[OK] #22 [development] "Snap Notepad to the left half of the screen       " -> action=window_control
+[OK] #23 [development] "Notepad ko right side snap karo                   " -> action=window_control
+[OK] #24 [development] "Minimize the active window                        " -> action=window_control
+[OK] #25 [held-out   ] "Notepad khidki ko poora bada karo                 " -> action=window_control
+[OK] #26 [held-out   ] "Current active window ko band karo                " -> action=window_control
+[OK] #27 [development] "Open Calculator                                   " -> action=open_app
+[OK] #28 [development] "Chrome open karo                                  " -> action=open_app
+[OK] #29 [development] "Spotify kholo                                     " -> action=open_app
+[OK] #30 [held-out   ] "VLC media player chalu karo                       " -> action=open_app
+[OK] #31 [held-out   ] "Launch Paint application                          " -> action=open_app
+[OK] #32 [development] "Take a screenshot and save to Desktop             " -> action=screenshot_to_folder
+[OK] #33 [development] "Screen grab lo aur Documents folder me save karo  " -> action=screenshot_to_folder
+[OK] #34 [held-out   ] "Ek screenshot lijiye aur Desktop par rakhiye      " -> action=screenshot_to_folder
+[OK] #35 [held-out   ] "Capture full screen and save in Downloads         " -> action=screenshot_to_folder
+[OK] #36 [development] "Find and open syllabus.pdf                        " -> action=find_and_open_file
+[OK] #37 [development] "Invoice.pdf file dhoondho aur open karo           " -> action=find_and_open_file
+[OK] #38 [development] "Search for schedule.docx and open it              " -> action=find_and_open_file
+[X ] #39 [held-out   ] "Computer me project_report.pdf khojo aur chalao   " -> action=open_app
+      Diff: expected={'action': 'find_and_open_file', 'file_name': 'project_report.pdf'} | extracted={'action': 'open_app', 'app': 'notepad', 'contact': None, 'message': None, 'file_name': 'project_report.pdf', 'folder': None, 'content': '', 'time_expr': None, 'window_action': None} (failed: ['action'])
+[OK] #40 [held-out   ] "Find presentation.pptx and show it                " -> action=find_and_open_file
+
+--- OVERALL METRICS [hybrid] ---
+Total Phrases    : 40
+Action Accuracy  : 36/40 (90.0%)
+Slot Accuracy    : 115/126 (91.3%)
+
+--- PER-SPLIT ACCURACY ---
+[DEVELOPMENT] Action: 23/24 (95.8%) | Slots: 70/75 (93.3%)
+[HELD-OUT   ] Action: 13/16 (81.2%) | Slots: 45/51 (88.2%)
+
+--- PER-RECIPE ACTION ACCURACY ---
+  whatsapp_send               : 6/6 (100.0%)
+  create_file                 : 5/5 (100.0%)
+  notepad_write_save          : 5/5 (100.0%)
+  reminder_follow_up_delete   : 2/5 (40.0%)
+  window_control              : 5/5 (100.0%)
+  open_app                    : 5/5 (100.0%)
+  screenshot_to_folder        : 4/4 (100.0%)
+  find_and_open_file          : 4/5 (80.0%)
+
+=======================================================
+ EVALUATING: HYBRID (qwen2.5:3b)
+=======================================================
+[OK] #01 [development] "Send WhatsApp message to Rahul saying I am on my w" -> action=whatsapp_send
+[OK] #02 [development] "WhatsApp pe Priya ko bolo class 3 baje shuru hogi " -> action=whatsapp_send
+[X ] #03 [development] "Rahul ko whatsapp message bhejo kal meeting hai   " -> action=whatsapp_send
+      Diff: expected={'action': 'whatsapp_send', 'contact': 'Rahul', 'message': 'kal meeting hai'} | extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': 'bhejo', 'message': 'kal meeting hai', 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['contact'])
+[X ] #04 [development] "WhatsApp Amit text will reach in 10 minutes       " -> action=whatsapp_send
+      Diff: expected={'action': 'whatsapp_send', 'contact': 'Amit', 'message': 'will reach in 10 minutes'} | extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': 'will', 'message': 'reach in 10 minutes', 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None} (failed: ['contact', 'message'])
+[OK] #05 [held-out   ] "Mummy ko WhatsApp par sandesh bhejo main ghar aa g" -> action=whatsapp_send
+[OK] #06 [held-out   ] "WhatsApp Rohan ko likho assignments submit kar diy" -> action=whatsapp_send
+[OK] #07 [development] "Create a file named todo.txt on Desktop           " -> action=create_file
+[OK] #08 [development] "Desktop pe notes.txt banao jisme likho Buy milk an" -> action=create_file
+[OK] #09 [development] "Make a new file summary.txt in Documents folder   " -> action=create_file
+[OK] #10 [held-out   ] "Desktop par list.txt naamak file tayyar karo jisme" -> action=create_file
+[OK] #11 [held-out   ] "Documents folder mein project_idea.txt file create" -> action=create_file
+[OK] #12 [development] "Open Notepad, write Meeting Summary, save it as su" -> action=notepad_write_save
+[OK] #13 [development] "Notepad kholo, usme likho Kal lab test hai, aur De" -> action=notepad_write_save
+[OK] #14 [development] "Open Notepad and type Aaj ka din shubh hai, save a" -> action=notepad_write_save
+[X ] #15 [held-out   ] "Notepad open karo aur usme likhiye Shubhkaamnaayei" -> action=notepad_write_save
+      Diff: expected={'action': 'notepad_write_save', 'app': 'Notepad', 'file_name': 'patra.txt', 'folder': 'Documents', 'content': 'Shubhkaamnaayein'} | extracted={'action': 'notepad_write_save', 'app': 'Notepad', 'contact': None, 'message': None, 'file_name': 'patra.txt', 'folder': 'Documents', 'content': '', 'time_expr': None, 'window_action': None} (failed: ['content'])
+[OK] #16 [held-out   ] "Launch Notepad, type Sprint Retrospective Notes, s" -> action=notepad_write_save
+[OK] #17 [development] "Open Notepad, write hello, save it as notes.txt on" -> action=reminder_follow_up_delete
+[OK] #18 [development] "Desktop pe reminder.txt banao aur 5 minute baad re" -> action=reminder_follow_up_delete
+[X ] #19 [development] "Make scratchpad.txt on Desktop with content Review" -> action=create_file
+      Diff: expected={'action': 'reminder_follow_up_delete', 'file_name': 'scratchpad.txt', 'folder': 'Desktop', 'content': 'Review math', 'time_expr': '15 minutes'} | extracted={'action': 'create_file', 'app': None, 'contact': None, 'message': None, 'file_name': 'scratchpad.txt', 'folder': 'Desktop', 'content': 'Review math, check it in 15 minutes', 'time_expr': '15 minutes', 'window_action': None} (failed: ['action'])
+[X ] #20 [held-out   ] "Desktop par temp_notes.txt likho jisme ho Physics " -> action=create_file
+      Diff: expected={'action': 'reminder_follow_up_delete', 'file_name': 'temp_notes.txt', 'folder': 'Desktop', 'content': 'Physics Formulas', 'time_expr': '20 minute'} | extracted={'action': 'create_file', 'app': None, 'contact': None, 'message': None, 'file_name': 'temp_notes.txt', 'folder': 'Desktop', 'content': 'Physics Formulas', 'time_expr': '20 minutes', 'window_action': None} (failed: ['action'])
+[X ] #21 [held-out   ] "Create draft.txt on Desktop with content Chapter 4" -> action=create_file
+      Diff: expected={'action': 'reminder_follow_up_delete', 'file_name': 'draft.txt', 'folder': 'Desktop', 'content': 'Chapter 4 Summary', 'time_expr': '30 minutes'} | extracted={'action': 'create_file', 'app': None, 'contact': None, 'message': None, 'file_name': 'draft.txt', 'folder': 'Desktop', 'content': 'Chapter 4 Summary', 'time_expr': '30 minutes', 'window_action': None} (failed: ['action'])
+[OK] #22 [development] "Snap Notepad to the left half of the screen       " -> action=window_control
+[OK] #23 [development] "Notepad ko right side snap karo                   " -> action=window_control
+[OK] #24 [development] "Minimize the active window                        " -> action=window_control
+[OK] #25 [held-out   ] "Notepad khidki ko poora bada karo                 " -> action=window_control
+[OK] #26 [held-out   ] "Current active window ko band karo                " -> action=window_control
+[OK] #27 [development] "Open Calculator                                   " -> action=open_app
+[OK] #28 [development] "Chrome open karo                                  " -> action=open_app
+[OK] #29 [development] "Spotify kholo                                     " -> action=open_app
+[OK] #30 [held-out   ] "VLC media player chalu karo                       " -> action=open_app
+[OK] #31 [held-out   ] "Launch Paint application                          " -> action=open_app
+[OK] #32 [development] "Take a screenshot and save to Desktop             " -> action=screenshot_to_folder
+[OK] #33 [development] "Screen grab lo aur Documents folder me save karo  " -> action=screenshot_to_folder
+[OK] #34 [held-out   ] "Ek screenshot lijiye aur Desktop par rakhiye      " -> action=screenshot_to_folder
+[OK] #35 [held-out   ] "Capture full screen and save in Downloads         " -> action=screenshot_to_folder
+[OK] #36 [development] "Find and open syllabus.pdf                        " -> action=find_and_open_file
+[OK] #37 [development] "Invoice.pdf file dhoondho aur open karo           " -> action=find_and_open_file
+[OK] #38 [development] "Search for schedule.docx and open it              " -> action=find_and_open_file
+[OK] #39 [held-out   ] "Computer me project_report.pdf khojo aur chalao   " -> action=find_and_open_file
+[OK] #40 [held-out   ] "Find presentation.pptx and show it                " -> action=find_and_open_file
+
+--- OVERALL METRICS [hybrid] ---
+Total Phrases    : 40
+Action Accuracy  : 37/40 (92.5%)
+Slot Accuracy    : 119/126 (94.4%)
+
+--- PER-SPLIT ACCURACY ---
+[DEVELOPMENT] Action: 23/24 (95.8%) | Slots: 71/75 (94.7%)
+[HELD-OUT   ] Action: 14/16 (87.5%) | Slots: 48/51 (94.1%)
+
+--- PER-RECIPE ACTION ACCURACY ---
+  whatsapp_send               : 6/6 (100.0%)
+  create_file                 : 5/5 (100.0%)
+  notepad_write_save          : 5/5 (100.0%)
+  reminder_follow_up_delete   : 2/5 (40.0%)
+  window_control              : 5/5 (100.0%)
+  open_app                    : 5/5 (100.0%)
+  screenshot_to_folder        : 4/4 (100.0%)
+  find_and_open_file          : 5/5 (100.0%)
+
+=======================================================
+                 FINAL EVALUATION SUMMARY              
+=======================================================
+Rules Only           : Action Acc=80.0% | Slot Acc=71.4%
+Rules + llama3.2:3b  : Action Acc=90.0% | Slot Acc=91.3%
+Rules + qwen2.5:3b   : Action Acc=92.5% | Slot Acc=94.4%
