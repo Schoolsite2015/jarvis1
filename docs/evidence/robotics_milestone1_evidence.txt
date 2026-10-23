@@ -1,0 +1,45 @@
+﻿python.exe : test_inspect_anchored_model_generates_warning 
+(test_model_inspector.TestModelInspector.test_inspect_anchored_model_generates_warning) ... ok
+At C:\Users\pc\OneDrive\Documents\Desktop\jarvis\scripts\test-robotics.ps1:31 char:11
++ $output = & $roboticsVenv -m unittest discover -s (Join-Path $root "r ...
++           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_inspect_an...warning) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_inspect_humanoid (test_model_inspector.TestModelInspector.test_inspect_humanoid) ... ok
+test_inspect_test_humanoid (test_model_inspector.TestModelInspector.test_inspect_test_humanoid) ... ok
+test_list_presets (test_model_loader.TestModelLoader.test_list_presets) ... ok
+test_load_from_xml_string_valid (test_model_loader.TestModelLoader.test_load_from_xml_string_valid) ... ok
+test_load_malformed_xml_raises_parse_error 
+(test_model_loader.TestModelLoader.test_load_malformed_xml_raises_parse_error) ... ok
+test_load_nonexistent_model_raises_not_found 
+(test_model_loader.TestModelLoader.test_load_nonexistent_model_raises_not_found) ... ok
+test_load_preset_humanoid (test_model_loader.TestModelLoader.test_load_preset_humanoid) ... ok
+test_load_preset_test_humanoid (test_model_loader.TestModelLoader.test_load_preset_test_humanoid) ... ok
+test_encode_rgb_to_png_standalone (test_renderer.TestRenderer.test_encode_rgb_to_png_standalone) ... ok
+test_render_base64_data_url (test_renderer.TestRenderer.test_render_base64_data_url) ... ok
+test_render_png_bytes (test_renderer.TestRenderer.test_render_png_bytes) ... ok
+test_render_rgb_shape_and_dtype (test_renderer.TestRenderer.test_render_rgb_shape_and_dtype) ... ok
+test_action_application_and_clamping 
+(test_simulation_engine.TestSimulationEngine.test_action_application_and_clamping) ... ok
+test_apply_perturbation (test_simulation_engine.TestSimulationEngine.test_apply_perturbation) ... ok
+test_fall_detection_under_gravity_without_control 
+(test_simulation_engine.TestSimulationEngine.test_fall_detection_under_gravity_without_control) ... ok
+test_initial_state_upright (test_simulation_engine.TestSimulationEngine.test_initial_state_upright) ... ok
+test_invalid_action_dimension_raises_error 
+(test_simulation_engine.TestSimulationEngine.test_invalid_action_dimension_raises_error) ... ok
+test_quat_to_euler_identity (test_simulation_engine.TestSimulationEngine.test_quat_to_euler_identity) ... ok
+test_reset_restores_initial_state (test_simulation_engine.TestSimulationEngine.test_reset_restores_initial_state) ... 
+ok
+test_step_advances_simulation (test_simulation_engine.TestSimulationEngine.test_step_advances_simulation) ... ok
+test_step_n_advances_multiple_steps (test_simulation_engine.TestSimulationEngine.test_step_n_advances_multiple_steps) 
+... ok
+test_close_when_not_running_is_safe (test_viewer_manager.TestViewerManager.test_close_when_not_running_is_safe) ... ok
+test_initial_state_not_running (test_viewer_manager.TestViewerManager.test_initial_state_not_running) ... ok
+test_pause_toggle (test_viewer_manager.TestViewerManager.test_pause_toggle) ... ok
+test_set_paused (test_viewer_manager.TestViewerManager.test_set_paused) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.812s
+
+OK

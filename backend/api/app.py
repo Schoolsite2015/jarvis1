@@ -84,6 +84,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     yield
     logger.info("Shutting down JARVIS Core...")
+    from backend.robotics.bridge import robotics_bridge
+
+    robotics_bridge.shutdown()
     await scheduler_engine.stop()
     global_hotkey_manager.stop()
     await ws_manager.broadcast(
@@ -121,6 +124,9 @@ def create_app() -> FastAPI:
     app.add_middleware(AuthSecurityMiddleware)
 
     app.include_router(ws_router)
+    from backend.robotics.router import router as robotics_router
+
+    app.include_router(robotics_router)
 
     # Health & System Status Probes
     @app.get("/health")

@@ -75,6 +75,12 @@ def main() -> None:
             methods = sorted(list(r.methods - {"HEAD", "OPTIONS"}))
             for m in methods:
                 rest_routes.append((m, r.path))
+        elif hasattr(r, "original_router"):
+            for sub_r in r.original_router.routes:
+                if isinstance(sub_r, APIRoute):
+                    methods = sorted(list(sub_r.methods - {"HEAD", "OPTIONS"}))
+                    for m in methods:
+                        rest_routes.append((m, sub_r.path))
 
     rest_routes.sort(key=lambda x: (x[1], x[0]))
 
