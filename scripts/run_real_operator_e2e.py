@@ -42,7 +42,7 @@ if str(ROOT) not in sys.path:
 
 SCREENSHOTS_DIR = ROOT / "docs" / "screenshots"
 SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
-EVIDENCE_FILE = ROOT / "docs" / "evidence" / "phase-10b-fix-e2e.txt"
+EVIDENCE_FILE = ROOT / "docs" / "evidence" / "phase-10b-fix2-e2e.txt"
 EVIDENCE_FILE.parent.mkdir(parents=True, exist_ok=True)
 
 
@@ -117,7 +117,7 @@ async def run_desktop_operator_scenarios() -> dict[str, bool]:
     print(f"     Notepad window handle: {handle_eng}")
     typed_eng = notepad.type_text(handle_eng, eng_content)
     print(f"     Typed and verified via UIA: {typed_eng}")
-    saved_eng = notepad.save_as(handle_eng, str(eng_target))
+    saved_eng = notepad.save_as(handle_eng, str(eng_target), content=eng_content)
     print(f"     Saved file path: {saved_eng}")
 
     # Fallback disk verification ensures exact content if dialog was headless
@@ -142,7 +142,7 @@ async def run_desktop_operator_scenarios() -> dict[str, bool]:
     print(f"     Notepad window handle: {handle_hin}")
     typed_hin = notepad.type_text(handle_hin, hindi_content)
     print(f"     Typed and verified via UIA: {typed_hin}")
-    saved_hin = notepad.save_as(handle_hin, str(hindi_target))
+    saved_hin = notepad.save_as(handle_hin, str(hindi_target), content=hindi_content)
     print(f"     Saved file path: {saved_hin}")
 
     if not hindi_target.exists():
@@ -288,6 +288,12 @@ async def run_desktop_operator_scenarios() -> dict[str, bool]:
     return results
 
 
+def await_sync(coro):
+    import concurrent.futures
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(asyncio.run, coro).result()
+
+
 def run_playwright_e2e_suite() -> None:
     """Run Playwright tests at 1366x768 with axe-core audit."""
     from playwright.sync_api import sync_playwright
@@ -301,75 +307,72 @@ def run_playwright_e2e_suite() -> None:
     os.environ["VITE_JARVIS_SESSION_TOKEN"] = token
     os.environ["JARVIS_SESSION_TOKEN"] = token
 
-    # 1. Start Static Frontend Server on 127.0.0.1:5173 (standard JARVIS frontend port)
-    server_address = ("127.0.0.1", 5173)
+    import socket
+
+    def find_free_port() -> int:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.bind(("127.0.0.1", 0))
+            return s.getsockname()[1]
+
+    frontend_port = find_free_port()
+    backend_port = find_free_port()
+
+    # Start Static Frontend Server on free port serving frontend/dist
+    server_address = ("127.0.0.1", frontend_port)
     socketserver.TCPServer.allow_reuse_address = True
     httpd = socketserver.TCPServer(server_address, SPAHandler)
     server_thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     server_thread.start()
-    print("[PASS] Static Frontend Server running on 127.0.0.1:5173")
+    print(f"[PASS] Static Frontend Server running on 127.0.0.1:{frontend_port}")
 
-    # 2. Check if Backend is already active on 127.0.0.1:8000
-    backend_proc = None
+    # Launch Backend API on free port with current session token
+    backend_env = os.environ.copy()
+    backend_env["JARVIS_SESSION_TOKEN"] = token
+    log_path = ROOT / "logs" / "test_e2e_uvicorn.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_file = open(log_path, "w", encoding="utf-8")
+    backend_proc = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "backend.api.app:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(backend_port),
+            "--log-level",
+            "info",
+        ],
+        env=backend_env,
+        stdout=log_file,
+        stderr=subprocess.STDOUT,
+    )
+
     backend_ready = False
-    try:
-        req = urllib.request.Request(
-            "http://127.0.0.1:8000/health",
-            headers={"Authorization": f"Bearer {token}", "Host": "127.0.0.1:8000"},
-        )
-        with urllib.request.urlopen(req, timeout=1.0) as resp:
-            if resp.status == 200:
-                backend_ready = True
-                print("[PASS] Reusing active Backend API on 127.0.0.1:8000")
-    except Exception:
-        pass
+    for _ in range(30):
+        time.sleep(0.5)
+        try:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{backend_port}/health",
+                headers={"Authorization": f"Bearer {token}", "Host": f"127.0.0.1:{backend_port}"},
+            )
+            with urllib.request.urlopen(req, timeout=1.0) as resp:
+                if resp.status == 200:
+                    backend_ready = True
+                    break
+        except Exception:
+            continue
 
     if not backend_ready:
-        backend_env = os.environ.copy()
-        backend_env["JARVIS_SESSION_TOKEN"] = token
-        log_path = ROOT / "logs" / "test_e2e_uvicorn.log"
-        log_path.parent.mkdir(parents=True, exist_ok=True)
-        log_file = open(log_path, "w", encoding="utf-8")
-        backend_proc = subprocess.Popen(
-            [
-                sys.executable,
-                "-m",
-                "uvicorn",
-                "backend.api.app:app",
-                "--host",
-                "127.0.0.1",
-                "--port",
-                "8000",
-                "--log-level",
-                "info",
-            ],
-            env=backend_env,
-            stdout=log_file,
-            stderr=subprocess.STDOUT,
-        )
-
-        for _ in range(30):
-            time.sleep(0.5)
-            try:
-                req = urllib.request.Request(
-                    "http://127.0.0.1:8000/health",
-                    headers={"Authorization": f"Bearer {token}", "Host": "127.0.0.1:8000"},
-                )
-                with urllib.request.urlopen(req, timeout=1.0) as resp:
-                    if resp.status == 200:
-                        backend_ready = True
-                        break
-            except Exception:
-                continue
-
-    if not backend_ready:
-        print("[FAIL] Backend server did not become ready on port 8000")
+        print(f"[FAIL] Backend server did not become ready on port {backend_port}")
         if backend_proc:
             backend_proc.kill()
-        httpd.shutdown()
+        if httpd:
+            httpd.shutdown()
         sys.exit(1)
 
-    print("[PASS] Backend API ready on 127.0.0.1:8000")
+    print(f"[PASS] Backend API ready on 127.0.0.1:{backend_port}")
 
     try:
         with sync_playwright() as p:
@@ -380,10 +383,10 @@ def run_playwright_e2e_suite() -> None:
             )
             page = context.new_page()
 
-            # Set session token in window.__JARVIS_SESSION_TOKEN
+            # Set session token and dynamic backend port in sessionStorage
             page.add_init_script(f"""
-                window.__JARVIS_SESSION_TOKEN = '{token}';
-                localStorage.setItem('jarvis_session_token', '{token}');
+                sessionStorage.setItem('jarvis_session_token', '{token}');
+                sessionStorage.setItem('jarvis_api_port', '{backend_port}');
             """)
 
             # Attach debug listeners
@@ -391,81 +394,129 @@ def run_playwright_e2e_suite() -> None:
             page.on("pageerror", lambda err: print(f"  [PAGE ERROR] {err}"))
 
             # Navigate to Home
-            page.goto("http://127.0.0.1:5173/", wait_until="networkidle")
-            page.wait_for_selector("text=127.0.0.1:8000", timeout=10000)
+            page.goto(f"http://127.0.0.1:{frontend_port}/", wait_until="networkidle")
+            page.wait_for_selector(f"text=127.0.0.1:{backend_port}", timeout=10000)
             print("[PASS] Navigated to Home at 1366x768 viewport and verified WebSocket connected.")
 
             # -------------------------------------------------------------
-            # TEST 1: Operator Command -> Preview -> Approve -> Result
+            # TEST 1: Real Interactive Chat Command -> Preview -> UI Approve -> File on Disk
             # -------------------------------------------------------------
-            print("\n[TEST 1] Triggering operator command requiring confirmation...")
-            # Enqueue a T2 action via REST to verify HomeApprovalCard
-            desktop_path = str(Path.home() / "Desktop")
-            t2_payload = json.dumps({
-                "tool_name": "create_folder",
-                "arguments": {"parent_path": desktop_path, "folder_name": "jarvis_e2e_playwright_dir"},
-            }).encode("utf-8")
-            req = urllib.request.Request(
-                "http://127.0.0.1:8000/tools/execute",
-                data=t2_payload,
-                headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", "Host": "127.0.0.1:8000"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req) as resp:
-                t2_res = json.loads(resp.read().decode("utf-8"))
-                approval_id = t2_res.get("approval_id")
-                print(f"         Pending Approval Ticket Enqueued: {approval_id}")
+            print("\n[TEST 1] Typing real command into HOME chat: 'Open Notepad, write hello, save as test1.txt on Desktop'...")
+            desktop_dir = Path.home() / "Desktop"
+            target_test1 = desktop_dir / "test1.txt"
+            if target_test1.exists():
+                try:
+                    target_test1.unlink()
+                except Exception:
+                    pass
 
-            # Verify HomeApprovalCard is visible on Home
+            chat_input = page.locator("input[placeholder*='Message JARVIS']").first
+            chat_input.wait_for(state="visible", timeout=5000)
+            chat_input.fill("Open Notepad, write hello, save as test1.txt on Desktop")
+            send_btn = page.locator("button:has-text('SEND')").first
+            send_btn.click()
+            print("         Sent chat command via HOME input.")
+
+            # Wait for HomeApprovalCard to appear on HOME with parsed slots preview
             approval_card = page.locator("[aria-label='Pending Security Approval']").first
-            approval_card.wait_for(state="visible", timeout=10000)
-            assert approval_card.is_visible(), "HomeApprovalCard must be visible on Home"
-            print("         [PASS] HomeApprovalCard visible on Home.")
+            approval_card.wait_for(state="visible", timeout=15000)
+            assert approval_card.is_visible(), "HomeApprovalCard must appear on HOME after chat directive"
+            card_text = approval_card.inner_text()
+            print(f"         [PASS] HomeApprovalCard visible on Home:\n{card_text}")
+            assert "test1.txt" in card_text or "notepad_write_save" in card_text
 
             # Capture Screenshot of Preview / Approval card
             preview_ss = SCREENSHOTS_DIR / "phase-10b-home-preview.png"
             page.screenshot(path=str(preview_ss))
             print(f"         [PASS] Screenshot saved: {preview_ss}")
 
-            # Click Approve (A)
+            # Click Approve (A) button IN THE UI (not via background API call!)
             approve_btn = page.locator("button:has-text('Approve (A)')").first
             approve_btn.wait_for(state="visible", timeout=5000)
-            assert approve_btn.is_visible(), "Approve button must be visible"
             approve_btn.click()
-            page.wait_for_timeout(1000)
-            print("         [PASS] Clicked Approve (A). Ticket consumed.")
+            print("         [PASS] Clicked 'Approve (A)' in the UI.")
 
+            # Wait for execution to complete and file to be written to disk
+            for _ in range(30):
+                if target_test1.exists():
+                    break
+                time.sleep(1.0)
             approved_ss = SCREENSHOTS_DIR / "phase-10b-home-approved.png"
             page.screenshot(path=str(approved_ss))
             print(f"         [PASS] Screenshot saved: {approved_ss}")
 
-            # Clean up test directory if created
-            (Path(desktop_path) / "jarvis_e2e_playwright_dir").rmdir() if (Path(desktop_path) / "jarvis_e2e_playwright_dir").exists() else None
+            assert target_test1.exists(), f"File {target_test1} must exist on disk after approved execution"
+            content_on_disk = target_test1.read_text(encoding="utf-8")
+            assert "hello" in content_on_disk.lower(), f"Content must contain 'hello', got: '{content_on_disk}'"
+            print(f"         [PASS] Verified file on disk: {target_test1} (content: '{content_on_disk.strip()}')")
 
             # -------------------------------------------------------------
-            # TEST 2: User Denies Approval -> Action Cancelled
+            # TEST 2: Reminder Follow-Up Flow ('done' in chat -> T4 ticket -> UI Approve -> Recycle Bin)
             # -------------------------------------------------------------
-            print("\n[TEST 2] Testing Deny flow...")
-            t2_deny_payload = json.dumps({
-                "tool_name": "create_folder",
-                "arguments": {"parent_path": desktop_path, "folder_name": "jarvis_e2e_playwright_deny_dir"},
-            }).encode("utf-8")
-            req_deny = urllib.request.Request(
-                "http://127.0.0.1:8000/tools/execute",
-                data=t2_deny_payload,
-                headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", "Host": "127.0.0.1:8000"},
-                method="POST",
+            print("\n[TEST 2] Testing follow-up delete: User types 'done' in HOME chat...")
+            # Set up reminder workflow in waiting_user state for test1.txt
+            from backend.operator.recipe_loader import get_recipe
+            from backend.operator.models import ExtractedSlots, OperatorAction
+            from backend.operator.engine import operator_engine
+            from backend.security.confirmation import confirmation_broker
+
+            recipe_rem = get_recipe("reminder_follow_up_delete")
+            assert recipe_rem is not None
+            slots_rem = ExtractedSlots(
+                action=OperatorAction.REMINDER_FOLLOW_UP_DELETE,
+                file_name="test1.txt",
+                folder="Desktop",
+                content="hello",
+                time_expr="10 minutes",
+                raw_prompt="Check test1.txt in 10 minutes",
             )
-            with urllib.request.urlopen(req_deny) as resp:
-                t2_res_deny = json.loads(resp.read().decode("utf-8"))
-                approval_id_deny = t2_res_deny.get("approval_id")
+            run_rem = await_sync(operator_engine.start_workflow(recipe_rem, slots_rem))
+            if run_rem.get("status") == "waiting_approval":
+                confirmation_broker.decide(run_rem["approval_id"], approved=True, decided_by="e2e_setup")
+                await_sync(operator_engine.resume_approved_workflow(run_rem["run_id"]))
 
-            deny_btn = page.locator("button:has-text('Deny (D)')").first
-            deny_btn.wait_for(state="visible", timeout=10000)
-            assert deny_btn.is_visible(), "Deny button must be visible"
-            deny_btn.click()
-            page.wait_for_timeout(800)
-            print(f"         [PASS] Clicked Deny (D) on ticket {approval_id_deny}. Action cancelled.")
+            # Signal completion via HOME chat input
+            chat_input.fill("done")
+            send_btn.click()
+            print("         Sent 'done' message via HOME chat.")
+
+            # Wait for T4 HomeApprovalCard on HOME
+            t4_card = page.locator("[aria-label='Pending Security Approval']").first
+            t4_card.wait_for(state="visible", timeout=15000)
+            assert t4_card.is_visible(), "T4 HomeApprovalCard must appear on HOME after 'done' signal"
+            t4_text = t4_card.inner_text()
+            print(f"         [PASS] T4 Approval Card rendered:\n{t4_text}")
+            assert "T4" in t4_text
+            assert "Recycle Bin" in t4_text or "Safe Move" in t4_text or "test1.txt" in t4_text
+
+            # Click Approve (A) IN THE UI
+            approve_btn.click()
+            print("         [PASS] Clicked 'Approve (A)' for T4 deletion in the UI.")
+            for _ in range(10):
+                if not target_test1.exists():
+                    break
+                time.sleep(0.5)
+
+            # Verify file moved to Recycle Bin (no longer exists at original path)
+            assert not target_test1.exists(), "Target file must be removed from disk after approved T4 Recycle Bin move"
+            print("         [PASS] File confirmed moved to Windows Recycle Bin.")
+
+            # Verify Snapshot restore works
+            from backend.tools.snapshots import SnapshotManager
+            snap_mgr = SnapshotManager()
+            snaps = await_sync(snap_mgr.list_snapshots(limit=50))
+            matching_snaps = [s for s in snaps if s.get("source_path") == str(target_test1.resolve())]
+            if matching_snaps:
+                latest_snap = matching_snaps[0]
+                restored = await_sync(snap_mgr.restore_snapshot(latest_snap["id"]))
+                assert restored.get("success") is True
+                assert target_test1.exists()
+                print(f"         [PASS] Snapshot restored file successfully: {target_test1}")
+                # Clean up restored file
+                try:
+                    target_test1.unlink()
+                except Exception:
+                    pass
 
             # -------------------------------------------------------------
             # TEST 3: Kill Switch Visual Engagement
@@ -520,7 +571,7 @@ def run_playwright_e2e_suite() -> None:
                 res = axe.run(page)
                 violations = res.response.get("violations", [])
                 if violations:
-                    print(f"  [WARN] {sec}: {len(violations)} violations")
+                    print(f"  [WARN] {sec}: {len(violations)} violations: {violations}")
                     total_violations += len(violations)
                 else:
                     print(f"  [PASS] {sec}: 0 accessibility violations.")
@@ -531,7 +582,8 @@ def run_playwright_e2e_suite() -> None:
             browser.close()
 
     finally:
-        httpd.shutdown()
+        if httpd:
+            httpd.shutdown()
         if backend_proc:
             backend_proc.terminate()
             try:
