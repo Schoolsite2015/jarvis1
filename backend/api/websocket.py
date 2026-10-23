@@ -420,6 +420,90 @@ async def stream_chat_generation(
         active_streaming_tasks.pop(websocket, None)
 
 
+async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: str) -> None:
+    """Route user input (from chat text or voice transcript) to Operator or Brain streaming."""
+    from backend.operator.engine import operator_engine
+    from backend.operator.models import OperatorAction
+    from backend.operator.slots import extract_slots_hybrid
+    from backend.storage.operator import workflow_run_store
+
+    lower_text = user_text.lower().strip()
+
+    # 1. Check if user is signalling completion of a follow-up workflow (e.g. "done", "kaam ho gaya")
+    done_phrases = ["done", "kaam ho gaya", "ho gaya", "hogaya", "finished", "i'm done", "im done", "delete it", "delete file"]
+    is_done_msg = any(lower_text == p or lower_text.startswith(p + " ") or lower_text.endswith(" " + p) for p in done_phrases)
+
+    if is_done_msg:
+        recent_runs = await workflow_run_store.list_runs(limit=5)
+        waiting_run = next((r for r in recent_runs if r.status in ("waiting_user", "waiting_follow_up")), None)
+        if waiting_run:
+            follow_res = await operator_engine.handle_user_done_and_request_delete(waiting_run.id)
+            await ws_manager.broadcast({
+                "type": "operator_follow_up_result",
+                "result": follow_res,
+            })
+            reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
+            if follow_res.get("status") == "waiting_approval":
+                reply_text = (
+                    f"Understood. I have prepared the file removal ticket ({follow_res.get('tier', 'T4')}) "
+                    f"to move the file to the Windows Recycle Bin with a safety snapshot. Please confirm on the approval card."
+                )
+            else:
+                reply_text = follow_res.get("message") or follow_res.get("error") or "Follow-up processed."
+
+            await ws_manager.broadcast({
+                "type": "chat_message",
+                "id": reply_id,
+                "sender": "assistant",
+                "text": reply_text,
+                "timestamp": datetime.now(UTC).isoformat(),
+            })
+            await ws_manager.broadcast({"type": "state_change", "state": "idle"})
+            return
+
+    # 2. Check if intent matches an operator recipe
+    try:
+        slots = await extract_slots_hybrid(user_text)
+        if slots.action != OperatorAction.GENERAL_COMMAND:
+            op_result = await operator_engine.handle_user_command(user_text)
+            await ws_manager.broadcast({
+                "type": "operator_command_result",
+                "result": op_result,
+            })
+            reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
+            status = op_result.get("status")
+            if status == "clarification_needed":
+                reply_text = op_result.get("question") or "Could you clarify what you would like me to do?"
+            elif status == "waiting_approval":
+                recipe = op_result.get("recipe", "operator action")
+                tier = op_result.get("tier", "T2")
+                reply_text = f"I've prepared a plan for `{recipe}` ({tier}). Please review and approve on the confirmation card."
+            elif status == "completed":
+                reply_text = op_result.get("message") or "Workflow executed successfully."
+            elif status == "unsupported":
+                reply_text = op_result.get("message") or "That operator workflow is not supported."
+            else:
+                reply_text = f"Operator action initiated ({status})."
+
+            await ws_manager.broadcast({
+                "type": "chat_message",
+                "id": reply_id,
+                "sender": "assistant",
+                "text": reply_text,
+                "timestamp": datetime.now(UTC).isoformat(),
+            })
+            await ws_manager.broadcast({"type": "state_change", "state": "idle"})
+            return
+    except Exception as e:
+        logger.warning("Operator hybrid intent check failed, falling back to chat generation: %s", e)
+
+    # 3. Default: Fall back to normal LLM generation stream
+    reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
+    await ws_manager.broadcast({"type": "state_change", "state": "thinking"})
+    task = asyncio.create_task(stream_chat_generation(websocket, user_text, reply_id))
+    active_streaming_tasks[websocket] = task
+
+
 @router.websocket("/ws")
 async def websocket_endpoint(
     websocket: WebSocket,
@@ -431,6 +515,8 @@ async def websocket_endpoint(
     # 1. Host allowlist check (blocks DNS rebinding)
     host_pattern = get_host_allowlist_pattern()
     host_header = websocket.headers.get("host", "").split(",")[0].strip()
+    origin_header = websocket.headers.get("origin")
+    logger.info("WS connection attempt: host='%s', origin='%s', proto='%s'", host_header, origin_header, websocket.headers.get("sec-websocket-protocol", ""))
     if not host_header or not host_pattern.match(host_header):
         logger.warning("Rejected WebSocket connection with invalid Host: '%s'", host_header)
         await websocket.close(code=1008, reason="Policy Violation: Invalid Host")
@@ -451,13 +537,15 @@ async def websocket_endpoint(
         client_token = auth_header[7:].strip()
 
     selected_subprotocol: str | None = None
-    if not client_token:
-        ws_proto = websocket.headers.get("sec-websocket-protocol", "")
-        if ws_proto:
-            parts = [p.strip() for p in ws_proto.split(",")]
-            if len(parts) >= 2 and parts[0] == "jarvis-token":
+    ws_proto = websocket.headers.get("sec-websocket-protocol", "")
+    if ws_proto:
+        parts = [p.strip() for p in ws_proto.split(",")]
+        if len(parts) >= 2 and parts[0] == "jarvis-token":
+            if not client_token:
                 client_token = parts[1]
-                selected_subprotocol = "jarvis-token"
+            selected_subprotocol = "jarvis-token"
+        elif "jarvis-token" in parts:
+            selected_subprotocol = "jarvis-token"
 
     if client_token:
         if not verify_session_token(client_token, configured_token):
@@ -688,11 +776,8 @@ async def websocket_endpoint(
                     }
                 )
 
-                reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
-                await ws_manager.broadcast({"type": "state_change", "state": "thinking"})
-
-                # Launch async streaming task
-                task = asyncio.create_task(stream_chat_generation(websocket, user_text, reply_id))
+                # Dispatch turn to operator or LLM stream
+                task = asyncio.create_task(dispatch_user_turn(websocket, user_text, user_msg_id))
                 active_streaming_tasks[websocket] = task
 
             elif msg_type == "get_tasks":
@@ -837,14 +922,9 @@ async def websocket_endpoint(
                                 }
                             )
 
-                            reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
-                            await ws_manager.broadcast(
-                                {"type": "state_change", "state": "thinking"}
-                            )
-
-                            # Launch streaming chat generation
+                            # Dispatch turn to operator or LLM stream
                             task = asyncio.create_task(
-                                stream_chat_generation(websocket, transcript_text, reply_id)
+                                dispatch_user_turn(websocket, transcript_text, user_msg_id)
                             )
                             active_streaming_tasks[websocket] = task
 

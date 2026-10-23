@@ -70,6 +70,13 @@ class ArtifactRegistry:
                 meta_json,
             ),
         )
+        existing = await self.db.fetch_one(
+            "SELECT id FROM operator_artifacts WHERE canonical_path = ?;",
+            (canonical_path,),
+        )
+        if existing and existing.get("id"):
+            artifact_id = str(existing["id"])
+
         logger.info("Recorded artifact %s at %s", artifact_id, canonical_path)
         return OperatorArtifact(
             id=artifact_id,
@@ -289,6 +296,9 @@ class TrustGrantManager:
         created_by: str = "user",
     ) -> TrustGrant:
         """Create a new time-limited scoped trust grant."""
+        from backend.security.confirmation import confirmation_broker
+        from backend.security.permissions import PermissionTier
+
         grant_id = f"grant-{uuid.uuid4().hex[:8]}"
         now = datetime.now(UTC)
         duration_clamped = max(0.1, min(8.0, duration_hours))
@@ -312,6 +322,18 @@ class TrustGrantManager:
             sql,
             (grant_id, scope_type, target_canonical, max_tier, now_iso, expires_iso, created_by),
         )
+
+        # Register in central ConfirmationBroker as single source of truth
+        duration_sec = int(duration_clamped * 3600)
+        tier_enum = PermissionTier(max_tier) if max_tier in ("T1", "T2") else PermissionTier.T2
+        confirmation_broker.add_scoped_trust_grant(
+            scope_type=scope_type,  # type: ignore[arg-type]
+            target=target_canonical,
+            duration_seconds=duration_sec,
+            grant_id=grant_id,
+            max_tier=tier_enum,
+        )
+
         logger.info(
             "Created trust grant %s for %s '%s' (expires in %.1f hrs)",
             grant_id,
@@ -340,37 +362,57 @@ class TrustGrantManager:
         return [self._row_to_grant(r) for r in rows]
 
     async def is_trusted(self, scope_type: str, target: str, required_tier: str) -> bool:
-        """Check whether a target operation is covered by an active trust grant."""
+        """Check whether a target operation is covered by an active trust grant via ConfirmationBroker."""
+        from backend.security.confirmation import confirmation_broker
+        from backend.security.permissions import PermissionTier
+
         # Non-negotiable safety invariant: T3, T4, and FORBIDDEN can NEVER be auto-approved
         if required_tier in ("T3", "T4", "FORBIDDEN"):
             return False
 
-        active_grants = await self.list_active_grants()
-        target_norm = os.path.realpath(os.path.abspath(target)) if scope_type == "folder" else target.lower()
-
-        for g in active_grants:
-            if g.scope_type != scope_type:
-                continue
-
-            if scope_type == "folder":
-                # Check if target resides within granted folder hierarchy
-                grant_norm = os.path.realpath(os.path.abspath(g.scope_target))
-                if target_norm == grant_norm or target_norm.startswith(grant_norm + os.sep):
-                    return True
-            elif scope_type == "app":
-                if g.scope_target.lower() in target_norm:
-                    return True
-        return False
+        tier_enum = PermissionTier(required_tier) if required_tier in ("T0", "T1", "T2") else PermissionTier.T2
+        if scope_type == "folder":
+            return confirmation_broker.check_scoped_trust(tier_enum, "operator_action", {"path": target})
+        else:
+            return confirmation_broker.check_scoped_trust(tier_enum, "operator_action", {"app": target})
 
     async def revoke_grant(self, grant_id: str) -> bool:
-        """Immediately revoke an active trust grant."""
+        """Immediately revoke an active trust grant in SQLite and ConfirmationBroker."""
+        from backend.security.confirmation import confirmation_broker
+
         now_iso = datetime.now(UTC).isoformat()
         await self.db.execute_query(
             "UPDATE trust_grants SET is_revoked = 1, revoked_at = ? WHERE id = ?;",
             (now_iso, grant_id),
         )
+        confirmation_broker.revoke_trust_grant(grant_id)
         logger.info("Revoked trust grant %s", grant_id)
         return True
+
+    async def sync_with_broker(self) -> int:
+        """Load active unexpired grants from SQLite into ConfirmationBroker."""
+        from backend.security.confirmation import confirmation_broker
+        from backend.security.permissions import PermissionTier
+
+        grants = await self.list_active_grants()
+        now = datetime.now(UTC)
+        synced = 0
+        for g in grants:
+            try:
+                exp = datetime.fromisoformat(g.expires_at)
+                remaining_sec = max(1, int((exp - now).total_seconds()))
+                tier = PermissionTier(g.max_tier) if g.max_tier in ("T1", "T2") else PermissionTier.T2
+                confirmation_broker.add_scoped_trust_grant(
+                    scope_type=g.scope_type,
+                    target=g.scope_target,
+                    duration_seconds=remaining_sec,
+                    grant_id=g.id,
+                    max_tier=tier,
+                )
+                synced += 1
+            except Exception as e:
+                logger.warning("Failed syncing grant %s with broker: %s", g.id, e)
+        return synced
 
     def _row_to_grant(self, row: dict[str, Any]) -> TrustGrant:
         return TrustGrant(

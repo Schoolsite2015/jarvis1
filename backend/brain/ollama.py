@@ -74,18 +74,26 @@ class OllamaProvider:
         messages: list[dict[str, str]],
         temperature: float = 0.7,
         num_ctx: int = 4096,
+        max_tokens: int | None = None,
+        format: str | None = None,
     ) -> AsyncGenerator[str, None]:
         """Stream chat tokens asynchronously from Ollama /api/chat."""
         url = f"{self.base_url}/api/chat"
-        payload = {
+        options: dict[str, Any] = {
+            "temperature": temperature,
+            "num_ctx": num_ctx,
+        }
+        if max_tokens is not None:
+            options["num_predict"] = max_tokens
+
+        payload: dict[str, Any] = {
             "model": model,
             "messages": messages,
             "stream": True,
-            "options": {
-                "temperature": temperature,
-                "num_ctx": num_ctx,
-            },
+            "options": options,
         }
+        if format is not None:
+            payload["format"] = format
 
         try:
             async with (
@@ -131,6 +139,7 @@ class OllamaProvider:
         temperature: float = 0.7,
         num_ctx: int = 4096,
         max_tokens: int | None = None,
+        format: str | None = None,
     ) -> "OllamaChatResponse":
         """Non-streaming chat request aggregating tokens."""
         target_model: str = (
@@ -144,6 +153,8 @@ class OllamaProvider:
             messages=messages,
             temperature=temperature,
             num_ctx=num_ctx,
+            max_tokens=max_tokens,
+            format=format,
         ):
             tokens.append(chunk)
         return OllamaChatResponse(

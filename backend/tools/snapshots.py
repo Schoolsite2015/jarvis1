@@ -122,6 +122,7 @@ class SnapshotManager:
             "restored_path": str(src),
             "restored_at": now_iso,
             "status": "restored",
+            "success": True,
         }
 
     async def list_snapshots(self, limit: int = 50) -> list[dict[str, Any]]:

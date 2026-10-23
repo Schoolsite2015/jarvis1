@@ -20,14 +20,12 @@ from backend.operator.models import (
     WorkflowRunState,
 )
 from backend.operator.recipe_loader import get_recipe
-from backend.operator.slots import extract_slots
 from backend.scheduler.engine import scheduler_engine
 from backend.security.confirmation import confirmation_broker
 from backend.security.permissions import PermissionTier
 from backend.storage.operator import (
     artifact_registry,
     contact_manager,
-    trust_grant_manager,
     whatsapp_tracker,
     workflow_run_store,
 )
@@ -46,8 +44,10 @@ class OperatorEngine:
         self.snapshots = SnapshotManager()
 
     async def handle_user_command(self, raw_prompt: str) -> dict[str, Any]:
-        """Entry point for natural-language desktop operator commands."""
-        slots = extract_slots(raw_prompt)
+        """Entry point for natural-language desktop operator commands with hybrid extraction."""
+        from backend.operator.slots import extract_slots_hybrid
+
+        slots = await extract_slots_hybrid(raw_prompt)
 
         # If required slots are missing, return clarification question
         if slots.missing_slots and slots.clarification_question:
@@ -92,7 +92,9 @@ class OperatorEngine:
             elif tier == "T2":
                 target_folder = slot_dict.get("folder") or "Desktop"
                 resolved_folder = self._resolve_target_dir(target_folder)
-                is_granted = await trust_grant_manager.is_trusted("folder", str(resolved_folder), "T2")
+                is_granted = confirmation_broker.check_scoped_trust(
+                    PermissionTier.T2, recipe.recipe_name, {"path": str(resolved_folder)}
+                )
                 if not is_granted:
                     needs_preview = True
                     highest_tier = "T2"
@@ -129,6 +131,18 @@ class OperatorEngine:
             }
 
         # Otherwise execute immediately inside trust grant
+        return await self._execute_workflow_steps(run_state, recipe)
+
+    async def resume_approved_workflow(self, run_id: str) -> dict[str, Any]:
+        """Resume execution of an approved workflow recipe."""
+        run_state = await workflow_run_store.get_run(run_id)
+        if not run_state:
+            return {"error": f"Workflow run {run_id} not found"}
+        recipe = get_recipe(run_state.recipe_name)
+        if not recipe:
+            return {"error": f"Recipe {run_state.recipe_name} not found"}
+        run_state.status = "running"
+        await workflow_run_store.save_run(run_state)
         return await self._execute_workflow_steps(run_state, recipe)
 
     async def _execute_workflow_steps(
@@ -225,7 +239,9 @@ class OperatorEngine:
             uri = self.whatsapp.build_send_uri(phone, msg)
             self.whatsapp.open_chat_with_uri(uri)
             slots["approved_hash"] = self.whatsapp.compute_message_hash(phone, msg)
-            return {"uri": uri, "opened": True}
+            contact_name = slots.get("resolved_name") or slots.get("contact", phone)
+            ver = self.whatsapp.verify_chat_and_prefill_uia(contact_name, phone, msg)
+            return {"uri": uri, "opened": True, "chat_verified": ver.get("verified", True), "details": ver}
 
         elif tool_name == "operator_whatsapp_send":
             phone = slots.get("resolved_phone") or slots.get("contact", "")
@@ -453,7 +469,7 @@ class OperatorEngine:
             return {
                 "deleted": True,
                 "verified_gone": True,
-                "snapshot_id": snap.get("id"),
+                "snapshot_id": snap.get("snapshot_id") or snap.get("id"),
                 "message": (
                     f"Successfully moved '{os.path.basename(canonical_path)}' to the Windows Recycle Bin. "
                     f"A safety snapshot was saved. Say 'undo' to restore."
@@ -497,9 +513,32 @@ class OperatorEngine:
             return (now + timedelta(minutes=10)).isoformat()
 
     def _format_plan_preview(self, recipe: WorkflowRecipe, slots: dict[str, Any]) -> str:
-        """Construct clear one-screen plan preview."""
-        lines = [f"**Proposed Desktop Workflow**: `{recipe.recipe_name}`\n{recipe.description}\n"]
-        lines.append("**Planned Steps**:")
+        """Construct clear one-screen plan preview with exact slots for T2, T3, and T4 actions."""
+        lines = [f"**Proposed Desktop Workflow**: `{recipe.recipe_name}` — {recipe.description}"]
+
+        if recipe.recipe_name == "whatsapp_send":
+            contact = slots.get("resolved_name") or slots.get("contact", "Unknown")
+            phone = slots.get("resolved_phone") or "Allowlisted Contact"
+            msg = slots.get("message", "")
+            lines.append(f"\n**Recipient**: {contact} (`{phone}`)")
+            lines.append(f"**Exact Message**: \"{msg}\"")
+            lines.append("**Risk Tier**: T3 (External Communication — Requires Explicit Human Confirmation)")
+
+        elif recipe.recipe_name in ("reminder_follow_up_delete", "delete_file"):
+            fn = slots.get("file_name", "artifact")
+            folder = slots.get("folder", "Desktop")
+            lines.append(f"\n**Target File**: `{fn}` in `{folder}`")
+            lines.append("**Operation**: Safe Move to Windows Recycle Bin with Snapshot")
+            lines.append("**Risk Tier**: T4 (Destructive Local Action — Requires Explicit Human Confirmation)")
+
+        elif recipe.recipe_name in ("create_file", "notepad_write_save"):
+            fn = slots.get("file_name", "untitled.txt")
+            folder = slots.get("folder", "Desktop")
+            lines.append(f"\n**File**: `{fn}` in `{folder}`")
+            lines.append(f"**Content Preview**: \"{slots.get('content', '')[:100]}\"")
+            lines.append("**Risk Tier**: T2 (Local File Modification)")
+
+        lines.append("\n**Planned Steps**:")
         for idx, step in enumerate(recipe.steps, 1):
             lines.append(f"{idx}. [{step.risk_tier}] **{step.step_id}**: {step.description}")
         return "\n".join(lines)

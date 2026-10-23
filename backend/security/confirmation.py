@@ -68,14 +68,66 @@ class PendingApproval(BaseModel):
 class ScopedTrustGrant(BaseModel):
     """Temporary, time-limited trust grant for specific folders or applications (T2 only)."""
 
-    id: str = Field(default_factory=lambda: uuid.uuid4().hex[:8])
+    id: str = Field(default_factory=lambda: f"grant-{uuid.uuid4().hex[:8]}")
     name: str = ""
     allowed_tools: list[str] = Field(default_factory=list)
     allowed_paths: list[str] = Field(default_factory=list)
     max_tier: PermissionTier = PermissionTier.T2
     scope_type: Literal["folder", "app"] = "folder"
     target: str = ""
+    granted_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     expires_at: float = 0.0  # Epoch timestamp
+    is_revoked: bool = False
+    revoked_at: str | None = None
+
+
+def is_safe_scope_path(raw_path: str) -> tuple[bool, str]:
+    """Validate that path does not attempt path traversal, UNC, symlinks, 8.3 names, or cross-user access."""
+    if not raw_path or not raw_path.strip():
+        return False, "empty_path"
+
+    import os
+    import re
+    from pathlib import Path
+
+    clean = raw_path.strip()
+
+    # 1. Reject directory traversal tokens
+    if ".." in clean or clean.startswith("./") or clean.startswith(".\\") or "/." in clean or "\\." in clean:
+        return False, "path_traversal"
+
+    # 2. Reject UNC paths (\\server\share or //server/share)
+    if clean.startswith("\\\\") or clean.startswith("//"):
+        return False, "unc_path"
+
+    # 3. Reject 8.3 short names (~1, ~2, etc.)
+    if re.search(r"~[0-9]", clean):
+        return False, "short_name_8_3"
+
+    try:
+        p = Path(clean).resolve()
+    except Exception:
+        return False, "unresolvable_path"
+
+    # 4. Reject symlinks / junctions
+    try:
+        if p.is_symlink() or os.path.islink(str(p)):
+            return False, "symlink_or_junction"
+    except Exception:
+        pass
+
+    # 5. Reject cross-user profile access
+    user_prof = os.environ.get("USERPROFILE", "")
+    if user_prof:
+        try:
+            norm_prof = Path(user_prof).resolve()
+            users_parent = norm_prof.parent  # e.g. C:\Users
+            if p.is_relative_to(users_parent) and not p.is_relative_to(norm_prof):
+                return False, "cross_user_profile"
+        except Exception:
+            pass
+
+    return True, str(p)
 
 
 class ConfirmationBroker:
@@ -398,27 +450,61 @@ class ConfirmationBroker:
         )
         return True
 
-    # Scoped Trust Grants (T2 only)
+    # Scoped Trust Grants (T2 and lower only)
     def add_scoped_trust_grant(
         self,
         scope_type: Literal["folder", "app"],
         target: str,
         duration_seconds: int = 300,
+        grant_id: str | None = None,
+        max_tier: PermissionTier = PermissionTier.T2,
     ) -> ScopedTrustGrant:
         """Add a scoped, time-limited trust grant for T2 actions only."""
+        clean_target = target.strip()
+        if max_tier in (PermissionTier.T3, PermissionTier.T4, PermissionTier.FORBIDDEN):
+            raise ValueError(f"Trust grants cannot cover T3, T4, or FORBIDDEN (requested {max_tier.value})")
+        if scope_type == "folder":
+            safe, resolved = is_safe_scope_path(clean_target)
+            if not safe:
+                raise ValueError(f"Unsafe folder path for trust grant ({resolved}): {clean_target}")
+            clean_target = resolved
+
+        now_ts = time.time()
+        effective_max = max_tier if max_tier == PermissionTier.T1 else PermissionTier.T2
         grant = ScopedTrustGrant(
+            id=grant_id or f"grant-{uuid.uuid4().hex[:8]}",
             scope_type=scope_type,
-            target=target.lower().strip(),
-            expires_at=time.time() + duration_seconds,
+            target=clean_target,
+            max_tier=effective_max,
+            granted_at=datetime.now(UTC).isoformat(),
+            expires_at=now_ts + duration_seconds,
         )
         self._trust_grants.append(grant)
         logger.info(
-            "Granted temporary %s trust grant for '%s' (valid for %ds)",
+            "Granted temporary %s trust grant [%s] for '%s' (max %s, valid for %ds)",
             scope_type,
-            target,
+            grant.id,
+            clean_target,
+            effective_max.value,
             duration_seconds,
         )
         return grant
+
+    def revoke_trust_grant(self, grant_id: str) -> bool:
+        """Revoke an active trust grant immediately."""
+        now_iso = datetime.now(UTC).isoformat()
+        for g in self._trust_grants:
+            if g.id == grant_id and not g.is_revoked:
+                g.is_revoked = True
+                g.revoked_at = now_iso
+                logger.info("Revoked trust grant %s in broker", grant_id)
+                return True
+        return False
+
+    def list_active_trust_grants(self) -> list[ScopedTrustGrant]:
+        """Return all non-expired, non-revoked trust grants."""
+        now = time.time()
+        return [g for g in self._trust_grants if not g.is_revoked and g.expires_at > now]
 
     def check_scoped_trust(
         self,
@@ -426,43 +512,71 @@ class ConfirmationBroker:
         tool_name: str,
         arguments: dict[str, Any],
     ) -> bool:
-        """Check if an active scoped trust grant covers this T2 action.
+        """Check if an active scoped trust grant covers this action.
 
-        Strict rule: Turbo and trust grants NEVER cover T3, T4, or FORBIDDEN.
+        Strict invariant: Trust grants and Turbo mode NEVER cover T3, T4, or FORBIDDEN.
         """
-        if tier != PermissionTier.T2:
+        # 1. Hard refusal: T3 (external side-effects), T4 (destructive), and FORBIDDEN never bypass
+        if tier in (PermissionTier.T3, PermissionTier.T4, PermissionTier.FORBIDDEN):
+            logger.info("Trust grant rejected: Action '%s' has tier '%s' which can never be auto-approved.", tool_name, tier.value)
+            return False
+
+        if tier not in (PermissionTier.T1, PermissionTier.T2):
             return False
 
         now = time.time()
-        # Clean expired grants
-        self._trust_grants = [g for g in self._trust_grants if g.expires_at > now]
+        # Clean expired or revoked grants
+        active_grants = [g for g in self._trust_grants if not g.is_revoked and g.expires_at > now]
+        if not active_grants:
+            return False
 
-        target_path = (
-            str(
-                arguments.get("path")
-                or arguments.get("target_path")
-                or arguments.get("source_path")
-                or arguments.get("folder_path")
-                or arguments.get("destination_path")
-                or arguments.get("parent_path")
-                or arguments.get("directory")
-                or ""
-            )
-            .lower()
-            .replace("\\", "/")
-        )
-        target_app = str(arguments.get("app_name") or arguments.get("executable") or "").lower()
+        target_path_raw = str(
+            arguments.get("path")
+            or arguments.get("target_path")
+            or arguments.get("source_path")
+            or arguments.get("folder_path")
+            or arguments.get("destination_path")
+            or arguments.get("parent_path")
+            or arguments.get("directory")
+            or arguments.get("file_path")
+            or ""
+        ).strip()
 
-        for grant in self._trust_grants:
-            norm_grant_target = grant.target.lower().replace("\\", "/")
-            if (
-                grant.scope_type == "folder"
-                and target_path
-                and target_path.startswith(norm_grant_target)
-            ):
-                return True
-            if grant.scope_type == "app" and target_app and norm_grant_target in target_app:
-                return True
+        target_app = str(
+            arguments.get("app_name")
+            or arguments.get("executable")
+            or arguments.get("app")
+            or ""
+        ).strip().lower()
+
+        import os
+        from pathlib import Path
+
+        for grant in active_grants:
+            # Check folder-scoped grants
+            if grant.scope_type == "folder" and target_path_raw:
+                is_safe, resolved_path = is_safe_scope_path(target_path_raw)
+                if not is_safe:
+                    logger.warning("Trust grant bypass attempt blocked: raw='%s' reason='%s'", target_path_raw, resolved_path)
+                    return False
+
+                try:
+                    p = Path(resolved_path)
+                    grant_p = Path(grant.target)
+                    if p == grant_p or p.is_relative_to(grant_p):
+                        logger.info("Action '%s' covered by folder trust grant [%s] '%s'", tool_name, grant.id, grant.target)
+                        return True
+                except Exception as e:
+                    logger.warning("Error checking path containment: %s", e)
+
+            # Check app-scoped grants
+            elif grant.scope_type == "app" and target_app:
+                grant_target_clean = grant.target.lower().strip()
+                app_base = os.path.basename(target_app).lower()
+                # App grant is strictly limited to specific app
+                if target_app == grant_target_clean or app_base == grant_target_clean or f"{target_app}.exe" == grant_target_clean or app_base == f"{grant_target_clean}.exe":
+                    logger.info("Action '%s' covered by app trust grant [%s] '%s'", tool_name, grant.id, grant.target)
+                    return True
 
         return False
 

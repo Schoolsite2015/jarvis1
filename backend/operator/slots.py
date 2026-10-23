@@ -374,3 +374,132 @@ def _extract_app_name(norm: str) -> str | None:
         if app in norm:
             return app.capitalize()
     return None
+
+
+async def extract_slots_hybrid(text: str, model: str = "llama3.2:3b") -> ExtractedSlots:
+    """Hybrid intent and slot extraction: deterministic rules first, with local LLM fallback."""
+    # 1. Deterministic rules
+    rule_res = extract_slots(text)
+
+    # If high confidence and no missing slots, return rule result immediately
+    if rule_res.action != OperatorAction.GENERAL_COMMAND and not rule_res.missing_slots and rule_res.confidence >= 0.85:
+        return rule_res
+
+    # 2. Local LLM fallback
+    from backend.brain.ollama import ollama_provider
+
+    if not await ollama_provider.is_reachable():
+        logger.debug("Ollama offline; returning deterministic rule result.")
+        return rule_res
+
+    system_prompt = (
+        "You are an intent and slot extraction engine for a Windows PC desktop operator.\n"
+        "Analyze the user command (in English, Hinglish, or Roman Hindi) and extract slots as strict JSON.\n"
+        "Allowed actions: whatsapp_send, create_file, notepad_write_save, open_app, window_control, "
+        "reminder_follow_up_delete, find_and_open_file, screenshot_to_folder, general_command.\n"
+        "Allowed window_actions: focus, minimize, maximize, snap_left, snap_right, close.\n"
+        "Output JSON schema:\n"
+        "{\n"
+        '  "action": "...",\n'
+        '  "app": "... or null",\n'
+        '  "contact": "... or null",\n'
+        '  "message": "... or null",\n'
+        '  "file_name": "... or null",\n'
+        '  "folder": "... or null",\n'
+        '  "content": "... or null",\n'
+        '  "time_expr": "... or null",\n'
+        '  "window_action": "... or null"\n'
+        "}\n"
+        "Output ONLY valid JSON."
+    )
+
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": text},
+    ]
+
+    for attempt in range(3):  # initial + max 2 retries
+        try:
+            resp = await ollama_provider.chat(
+                messages=messages,
+                model=model,
+                temperature=0.1,
+                num_ctx=2048,
+                max_tokens=150,
+                format="json",
+            )
+            raw_content = resp.content.strip()
+            # Clean possible markdown fence
+            if raw_content.startswith("```"):
+                import re
+
+                raw_content = re.sub(r"^```(?:json)?\s*", "", raw_content)
+                raw_content = re.sub(r"\s*```$", "", raw_content)
+
+            import json
+
+            data = json.loads(raw_content)
+
+            act_str = str(data.get("action", "")).lower().strip()
+            try:
+                action = OperatorAction(act_str)
+            except ValueError:
+                action = OperatorAction.GENERAL_COMMAND
+
+            missing: list[str] = []
+            clarification: str | None = None
+
+            if action == OperatorAction.WHATSAPP_SEND:
+                if not data.get("contact"):
+                    missing.append("contact")
+                    clarification = "Who would you like to message on WhatsApp?"
+                elif not data.get("message"):
+                    missing.append("message")
+                    clarification = f"What message should I send to {data.get('contact')}?"
+
+            elif action in (
+                OperatorAction.CREATE_FILE,
+                OperatorAction.NOTEPAD_WRITE_SAVE,
+                OperatorAction.REMINDER_FOLLOW_UP_DELETE,
+            ):
+                if not data.get("file_name"):
+                    missing.append("file_name")
+                    clarification = "What name should I give the file?"
+
+            elif action == OperatorAction.FIND_OPEN_FILE and not data.get("file_name"):
+                missing.append("file_name")
+                clarification = "Which file name should I search for?"
+
+            return ExtractedSlots(
+                action=action,
+                app=data.get("app"),
+                contact=data.get("contact"),
+                message=data.get("message"),
+                file_name=data.get("file_name"),
+                folder=data.get("folder")
+                or (
+                    "Desktop"
+                    if action
+                    in (
+                        OperatorAction.CREATE_FILE,
+                        OperatorAction.NOTEPAD_WRITE_SAVE,
+                        OperatorAction.REMINDER_FOLLOW_UP_DELETE,
+                    )
+                    else None
+                ),
+                content=data.get("content") or "",
+                time_expr=data.get("time_expr"),
+                window_action=data.get("window_action"),
+                raw_prompt=text,
+                missing_slots=missing,
+                clarification_question=clarification,
+                confidence=0.92,
+            )
+        except Exception as e:
+            logger.debug("LLM extraction attempt %d failed: %s", attempt + 1, e)
+            messages.append({"role": "assistant", "content": raw_content if "raw_content" in locals() else ""})
+            messages.append(
+                {"role": "user", "content": "Previous output was invalid JSON. Output ONLY valid JSON matching schema."}
+            )
+
+    return rule_res
