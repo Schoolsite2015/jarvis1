@@ -1,5 +1,10 @@
+export function isPortOverrideAllowed(): boolean {
+  // Security rule: Port override via sessionStorage is strictly forbidden in production builds
+  return import.meta.env.MODE !== "production" && !import.meta.env.PROD;
+}
+
 export function getBaseUrl(): string {
-  if (typeof window !== "undefined" && window.sessionStorage) {
+  if (isPortOverrideAllowed() && typeof window !== "undefined" && window.sessionStorage) {
     const port = window.sessionStorage.getItem("jarvis_api_port");
     if (port && /^\d+$/.test(port)) {
       return `http://127.0.0.1:${port}`;
@@ -217,4 +222,24 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ location_name, latitude, longitude }),
     }),
+
+  // Phase R2: Humanoid Robotics Training Studio
+  getRoboticsStatus: () => request<any>("/robotics/status"),
+  listRoboticsModels: () => request<any>("/robotics/models"),
+  inspectRoboticsModel: (modelName: string) => request<any>(`/robotics/models/${modelName}/inspect`),
+  resetRoboticsSimulation: (modelName: string = "unitree_g1", seed?: number) =>
+    request<any>("/robotics/simulation/reset", {
+      method: "POST",
+      body: JSON.stringify({ model_name: modelName, seed }),
+    }),
+  stepRoboticsSimulation: (action?: number[], steps: number = 1) =>
+    request<any>("/robotics/simulation/step", {
+      method: "POST",
+      body: JSON.stringify({ action, steps }),
+    }),
+  getRoboticsSimulationState: () => request<any>("/robotics/simulation/state"),
+  getRoboticsSimulationFrame: (camera?: string) =>
+    request<{ frame_base64: string }>(camera ? `/robotics/simulation/frame?camera=${camera}` : "/robotics/simulation/frame"),
+  launchRoboticsViewer: () => request<{ launched: boolean }>("/robotics/viewer/launch", { method: "POST" }),
+  closeRoboticsViewer: () => request<{ closed: boolean }>("/robotics/viewer/close", { method: "POST" }),
 };

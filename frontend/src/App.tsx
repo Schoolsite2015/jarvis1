@@ -37,6 +37,7 @@ import { RemindersSchedulerPanel } from "./components/RemindersSchedulerPanel";
 import { BriefingPanel } from "./components/BriefingPanel";
 import { StudentDashboardPanel } from "./components/StudentDashboardPanel";
 import { DesktopOperatorPanel } from "./components/DesktopOperatorPanel";
+import { TrainingStudioPanel } from "./components/TrainingStudioPanel";
 import { SettingsView } from "./components/SettingsView";
 import { api, getBaseUrl } from "./api/client";
 import {
@@ -87,6 +88,9 @@ export const App: React.FC = () => {
     activeOperatorRun,
     setActiveOperatorRun,
   } = useJarvisWebSocket();
+
+  // Popout mode check for dedicated standalone windows
+  const isStudioPopout = typeof window !== "undefined" && window.location.search.includes("view=robotics_studio");
 
   // Navigation & Sub-Tabs State
   const [activeSection, setActiveSection] = useState<HudSection>("home");
@@ -372,6 +376,14 @@ export const App: React.FC = () => {
   const activeAgentRun = agentExecutions.find(
     (e) => e.status === "executing" || e.status === "planning" || e.status === "paused"
   );
+
+  if (isStudioPopout) {
+    return (
+      <div className="h-screen w-screen bg-[#080B10] overflow-hidden" data-testid="training-studio-popout">
+        <TrainingStudioPanel isPopout={true} />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-screen text-xs select-none bg-void text-hudText overflow-hidden font-sans">
@@ -782,6 +794,13 @@ export const App: React.FC = () => {
                 onExecuteSearch={handleExecuteSearch}
                 onCreateMonitor={handleCreateMonitor}
               />
+            </div>
+          )}
+
+          {/* SECTION 7: ROBOTICS TRAINING STUDIO */}
+          {activeSection === "robotics" && (
+            <div className="flex-1 overflow-hidden h-full">
+              <TrainingStudioPanel isPopout={false} />
             </div>
           )}
 

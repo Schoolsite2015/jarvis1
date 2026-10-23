@@ -57,6 +57,22 @@ class ModelLoader:
                 description="Lightweight articulated humanoid model with 6 motorized joints for rapid testing.",
                 is_preset=True,
             ),
+            "unitree_g1": RobotModelInfo(
+                name="unitree_g1",
+                file_path=self.assets_dir / "unitree_g1" / "scene.xml",
+                source="Google DeepMind MuJoCo Menagerie (unitree_g1, commit cda5236f)",
+                license="BSD-3-Clause (Unitree Robotics)",
+                description="29-DOF Unitree G1 Humanoid in MuJoCo groundplane simulation scene.",
+                is_preset=True,
+            ),
+            "unitree_g1_raw": RobotModelInfo(
+                name="unitree_g1_raw",
+                file_path=self.assets_dir / "unitree_g1" / "g1.xml",
+                source="Google DeepMind MuJoCo Menagerie (unitree_g1, commit cda5236f)",
+                license="BSD-3-Clause (Unitree Robotics)",
+                description="Raw 29-DOF Unitree G1 Humanoid kinematics and collision model.",
+                is_preset=True,
+            ),
         }
 
     def list_presets(self) -> list[RobotModelInfo]:

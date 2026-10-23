@@ -1,0 +1,31 @@
+﻿=========================================================
+      JARVIS UNITREE G1 THROUGHPUT BENCHMARK (CPU)       
+=========================================================
+Host CPU: Intel Core i5-12400F (6C / 12T)
+Available Free RAM: 3.86 GB
+Guard Cap: Max 10 workers (reserving 2 cores for OS/HUD)
+---------------------------------------------------------
+Workers  | Envs   | Total Envs | Steps/s    | Time (s) | RAM/wrk (MB)
+---------------------------------------------------------
+1        | 1      | 1          | 141.3      | 0.71     | 20.9        
+2        | 1      | 2          | 196.5      | 1.02     | 4.2         
+4        | 1      | 4          | 261.8      | 1.53     | 4.6         
+6        | 1      | 6          | 278.9      | 2.15     | 1.8         
+8        | 1      | 8          | 304.8      | 2.62     | 0.0         
+10       | 1      | 10         | 300.3      | 3.33     | 0.0         
+---------------------------------------------------------
+
+[RECOMMENDATION] Optimal default worker count: 8 workers
+[THROUGHPUT] Peak measured throughput: 304.8 policy steps/sec (50 Hz control)
+
+=== DERIVED TRAINING TIME ESTIMATES (CPU-ONLY) ===
+1. Task 'Stand' (10s upright, push recovery):
+   - Target steps: 600,000 policy steps
+   - Estimated time: 32.8 minutes (1968 seconds)
+   - Assumptions: 8 workers, PPO MLP policy, 50 Hz control rate, decimation 10.
+
+2. Task 'Walk Forward' (0.5 m/s velocity tracking):
+   - Target steps: 2,500,000 policy steps
+   - Estimated time: 2.3 hours (136.7 minutes)
+   - Assumptions: 8 workers, PPO with curriculum learning, CPU-only.
+   - Note: Labeled strictly as estimate. Walking will NOT train instantaneously on CPU.

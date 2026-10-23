@@ -72,12 +72,16 @@ class SimulationEngine:
         custom_assets_dir: Path | str | None = None,
     ) -> None:
         self.loader = ModelLoader(custom_assets_dir=custom_assets_dir)
-        self.fall_height_threshold = fall_height_threshold
+        if "g1" in str(model_identifier).lower():
+            self.fall_height_threshold = 0.45
+        else:
+            self.fall_height_threshold = fall_height_threshold
         self.max_tilt_rad = math.radians(max_tilt_deg)
         self.step_count = 0
 
         self.model, self.model_info = self.loader.load(model_identifier)
         self.data = mujoco.MjData(self.model)
+        self.default_ctrl = np.zeros(self.model.nu, dtype=np.float64)
 
         # Cache torso body ID if present, otherwise default to first non-world body
         self.torso_body_id = 1
@@ -105,6 +109,7 @@ class SimulationEngine:
 
         # Settle forward kinematics
         mujoco.mj_forward(self.model, self.data)
+        self.default_ctrl = np.copy(self.data.ctrl)
 
         return self.get_state()
 
@@ -143,7 +148,7 @@ class SimulationEngine:
                     ctrl_val = np.clip(ctrl_val, low, high)
                 self.data.ctrl[i] = ctrl_val
         else:
-            self.data.ctrl[:] = 0.0
+            self.data.ctrl[:] = self.default_ctrl
 
         # Apply and decrement perturbations
         self.data.xfrc_applied[:] = 0.0

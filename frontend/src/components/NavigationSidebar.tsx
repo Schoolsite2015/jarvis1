@@ -6,11 +6,12 @@ import {
   Database,
   Globe,
   Settings,
+  Bot,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
 
-export type HudSection = "home" | "tasks" | "activity" | "memory" | "research" | "settings";
+export type HudSection = "home" | "tasks" | "activity" | "memory" | "research" | "settings" | "robotics";
 
 interface NavigationSidebarProps {
   activeSection: HudSection;
@@ -53,6 +54,11 @@ export const NavigationSidebar: React.FC<NavigationSidebarProps> = ({
       id: "research",
       label: "RESEARCH",
       icon: <Globe size={18} />,
+    },
+    {
+      id: "robotics",
+      label: "ROBOTICS",
+      icon: <Bot size={18} />,
     },
     {
       id: "settings",

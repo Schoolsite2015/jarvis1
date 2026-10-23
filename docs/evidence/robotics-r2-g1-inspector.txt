@@ -1,0 +1,105 @@
+﻿=== Model Inspection: pelvis ===
+Source: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\robotics\models\assets\unitree_g1\scene.xml
+Timestep: 2.00 ms | Gravity: [0.0, 0.0, -9.81]
+Total Mass: 33.34 kg
+Degrees of Freedom: nv=35, Generalized coords: nq=36
+Kinematics: 31 bodies, 30 joints, 72 geoms
+Actuation: 29 actuators
+Sensors: 4 sensors
+Humanoid Validation: PASS
+
+=== ACTUATORS (Total: 29) ===
+Actuator 0: left_hip_pitch_joint -> Target: left_hip_pitch_joint, Range: [-2.5307, 2.8798], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 1: left_hip_roll_joint -> Target: left_hip_roll_joint, Range: [-0.5236000000000001, 2.9671], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 2: left_hip_yaw_joint -> Target: left_hip_yaw_joint, Range: [-2.7576, 2.7576], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 3: left_knee_joint -> Target: left_knee_joint, Range: [-0.0872670000000002, 2.8798], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 4: left_ankle_pitch_joint -> Target: left_ankle_pitch_joint, Range: [-0.87267, 0.5236], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 5: left_ankle_roll_joint -> Target: left_ankle_roll_joint, Range: [-0.2618, 0.2618], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 6: right_hip_pitch_joint -> Target: right_hip_pitch_joint, Range: [-2.5307, 2.8798], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 7: right_hip_roll_joint -> Target: right_hip_roll_joint, Range: [-2.9671, 0.5236000000000001], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 8: right_hip_yaw_joint -> Target: right_hip_yaw_joint, Range: [-2.7576, 2.7576], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 9: right_knee_joint -> Target: right_knee_joint, Range: [-0.0872670000000002, 2.8798], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 10: right_ankle_pitch_joint -> Target: right_ankle_pitch_joint, Range: [-0.87267, 0.5236], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 11: right_ankle_roll_joint -> Target: right_ankle_roll_joint, Range: [-0.2618, 0.2618], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 12: waist_yaw_joint -> Target: waist_yaw_joint, Range: [-2.618, 2.618], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 13: waist_roll_joint -> Target: waist_roll_joint, Range: [-0.52, 0.52], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 14: waist_pitch_joint -> Target: waist_pitch_joint, Range: [-0.52, 0.52], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 15: left_shoulder_pitch_joint -> Target: left_shoulder_pitch_joint, Range: [-3.0892, 2.6704], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 16: left_shoulder_roll_joint -> Target: left_shoulder_roll_joint, Range: [-1.5882, 2.2515], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 17: left_shoulder_yaw_joint -> Target: left_shoulder_yaw_joint, Range: [-2.618, 2.618], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 18: left_elbow_joint -> Target: left_elbow_joint, Range: [-1.0471999999999997, 2.0944], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 19: left_wrist_roll_joint -> Target: left_wrist_roll_joint, Range: [-1.97222, 1.97222], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 20: left_wrist_pitch_joint -> Target: left_wrist_pitch_joint, Range: [-1.61443, 1.61443], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 21: left_wrist_yaw_joint -> Target: left_wrist_yaw_joint, Range: [-1.61443, 1.61443], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 22: right_shoulder_pitch_joint -> Target: right_shoulder_pitch_joint, Range: [-3.0892, 2.6704], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 23: right_shoulder_roll_joint -> Target: right_shoulder_roll_joint, Range: [-2.2515, 1.5882], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 24: right_shoulder_yaw_joint -> Target: right_shoulder_yaw_joint, Range: [-2.618, 2.618], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 25: right_elbow_joint -> Target: right_elbow_joint, Range: [-1.0471999999999997, 2.0944], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 26: right_wrist_roll_joint -> Target: right_wrist_roll_joint, Range: [-1.97222, 1.97222], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 27: right_wrist_pitch_joint -> Target: right_wrist_pitch_joint, Range: [-1.61443, 1.61443], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+Actuator 28: right_wrist_yaw_joint -> Target: right_wrist_yaw_joint, Range: [-1.61443, 1.61443], Gear: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+=== KEY JOINTS (Total: 30) ===
+Joint 0: floating_base_joint (type: free, limited: False, range: None, damping: 0.0)
+Joint 1: left_hip_pitch_joint (type: hinge, limited: True, range: [-2.5307, 2.8798], damping: 0.0)
+Joint 2: left_hip_roll_joint (type: hinge, limited: True, range: [-0.5236, 2.9671], damping: 0.0)
+Joint 3: left_hip_yaw_joint (type: hinge, limited: True, range: [-2.7576, 2.7576], damping: 0.0)
+Joint 4: left_knee_joint (type: hinge, limited: True, range: [-0.087267, 2.8798], damping: 0.0)
+Joint 5: left_ankle_pitch_joint (type: hinge, limited: True, range: [-0.87267, 0.5236], damping: 0.0)
+Joint 6: left_ankle_roll_joint (type: hinge, limited: True, range: [-0.2618, 0.2618], damping: 0.0)
+Joint 7: right_hip_pitch_joint (type: hinge, limited: True, range: [-2.5307, 2.8798], damping: 0.0)
+Joint 8: right_hip_roll_joint (type: hinge, limited: True, range: [-2.9671, 0.5236], damping: 0.0)
+Joint 9: right_hip_yaw_joint (type: hinge, limited: True, range: [-2.7576, 2.7576], damping: 0.0)
+Joint 10: right_knee_joint (type: hinge, limited: True, range: [-0.087267, 2.8798], damping: 0.0)
+Joint 11: right_ankle_pitch_joint (type: hinge, limited: True, range: [-0.87267, 0.5236], damping: 0.0)
+Joint 12: right_ankle_roll_joint (type: hinge, limited: True, range: [-0.2618, 0.2618], damping: 0.0)
+Joint 13: waist_yaw_joint (type: hinge, limited: True, range: [-2.618, 2.618], damping: 0.0)
+Joint 14: waist_roll_joint (type: hinge, limited: True, range: [-0.52, 0.52], damping: 0.0)
+Joint 15: waist_pitch_joint (type: hinge, limited: True, range: [-0.52, 0.52], damping: 0.0)
+Joint 16: left_shoulder_pitch_joint (type: hinge, limited: True, range: [-3.0892, 2.6704], damping: 0.0)
+Joint 17: left_shoulder_roll_joint (type: hinge, limited: True, range: [-1.5882, 2.2515], damping: 0.0)
+Joint 18: left_shoulder_yaw_joint (type: hinge, limited: True, range: [-2.618, 2.618], damping: 0.0)
+Joint 19: left_elbow_joint (type: hinge, limited: True, range: [-1.0472, 2.0944], damping: 0.0)
+Joint 20: left_wrist_roll_joint (type: hinge, limited: True, range: [-1.97222, 1.97222], damping: 0.0)
+Joint 21: left_wrist_pitch_joint (type: hinge, limited: True, range: [-1.61443, 1.61443], damping: 0.0)
+Joint 22: left_wrist_yaw_joint (type: hinge, limited: True, range: [-1.61443, 1.61443], damping: 0.0)
+Joint 23: right_shoulder_pitch_joint (type: hinge, limited: True, range: [-3.0892, 2.6704], damping: 0.0)
+Joint 24: right_shoulder_roll_joint (type: hinge, limited: True, range: [-2.2515, 1.5882], damping: 0.0)
+Joint 25: right_shoulder_yaw_joint (type: hinge, limited: True, range: [-2.618, 2.618], damping: 0.0)
+Joint 26: right_elbow_joint (type: hinge, limited: True, range: [-1.0472, 2.0944], damping: 0.0)
+Joint 27: right_wrist_roll_joint (type: hinge, limited: True, range: [-1.97222, 1.97222], damping: 0.0)
+Joint 28: right_wrist_pitch_joint (type: hinge, limited: True, range: [-1.61443, 1.61443], damping: 0.0)
+Joint 29: right_wrist_yaw_joint (type: hinge, limited: True, range: [-1.61443, 1.61443], damping: 0.0)
+
+=== BODIES (Total: 31) ===
+Body 0: world (mass: 0.000 kg, parent: 0)
+Body 1: pelvis (mass: 3.813 kg, parent: 0)
+Body 2: left_hip_pitch_link (mass: 1.350 kg, parent: 1)
+Body 3: left_hip_roll_link (mass: 1.520 kg, parent: 2)
+Body 4: left_hip_yaw_link (mass: 1.702 kg, parent: 3)
+Body 5: left_knee_link (mass: 1.932 kg, parent: 4)
+Body 6: left_ankle_pitch_link (mass: 0.074 kg, parent: 5)
+Body 7: left_ankle_roll_link (mass: 0.608 kg, parent: 6)
+Body 8: right_hip_pitch_link (mass: 1.350 kg, parent: 1)
+Body 9: right_hip_roll_link (mass: 1.520 kg, parent: 8)
+Body 10: right_hip_yaw_link (mass: 1.702 kg, parent: 9)
+Body 11: right_knee_link (mass: 1.932 kg, parent: 10)
+Body 12: right_ankle_pitch_link (mass: 0.074 kg, parent: 11)
+Body 13: right_ankle_roll_link (mass: 0.608 kg, parent: 12)
+Body 14: waist_yaw_link (mass: 0.214 kg, parent: 1)
+Body 15: waist_roll_link (mass: 0.086 kg, parent: 14)
+Body 16: torso_link (mass: 7.818 kg, parent: 15)
+Body 17: left_shoulder_pitch_link (mass: 0.718 kg, parent: 16)
+Body 18: left_shoulder_roll_link (mass: 0.643 kg, parent: 17)
+Body 19: left_shoulder_yaw_link (mass: 0.734 kg, parent: 18)
+Body 20: left_elbow_link (mass: 0.600 kg, parent: 19)
+Body 21: left_wrist_roll_link (mass: 0.085 kg, parent: 20)
+Body 22: left_wrist_pitch_link (mass: 0.484 kg, parent: 21)
+Body 23: left_wrist_yaw_link (mass: 0.255 kg, parent: 22)
+Body 24: right_shoulder_pitch_link (mass: 0.718 kg, parent: 16)
+Body 25: right_shoulder_roll_link (mass: 0.643 kg, parent: 24)
+Body 26: right_shoulder_yaw_link (mass: 0.734 kg, parent: 25)
+Body 27: right_elbow_link (mass: 0.600 kg, parent: 26)
+Body 28: right_wrist_roll_link (mass: 0.085 kg, parent: 27)
+Body 29: right_wrist_pitch_link (mass: 0.484 kg, parent: 28)
+Body 30: right_wrist_yaw_link (mass: 0.255 kg, parent: 29)
