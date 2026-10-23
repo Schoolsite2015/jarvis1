@@ -72,7 +72,7 @@ async def check_model_installed(model_name: str) -> bool:
 
 
 def compare_slots(expected: dict[str, Any], extracted: dict[str, Any]) -> dict[str, bool]:
-    """Compare expected slots against extracted slots with case-insensitive containment."""
+    """Compare expected slots against extracted slots with exact string equality."""
     results: dict[str, bool] = {}
     for key, exp_val in expected.items():
         act_val = extracted.get(key)
@@ -82,7 +82,7 @@ def compare_slots(expected: dict[str, Any], extracted: dict[str, Any]) -> dict[s
             if act_val is None:
                 results[key] = False
             else:
-                results[key] = str(exp_val).lower().strip() in str(act_val).lower().strip()
+                results[key] = str(exp_val).lower().strip() == str(act_val).lower().strip()
     return results
 
 
@@ -257,7 +257,7 @@ async def main() -> None:
     held_count = sum(1 for p in phrases if p.get("split") == "held-out")
     user_count = sum(1 for p in phrases if p.get("source") == "user")
 
-    evidence_path = root_dir / "docs" / "evidence" / "phase-10b-fix2-eval-slots.txt"
+    evidence_path = root_dir / "docs" / "evidence" / "phase-10b-fix3-eval-slots.txt"
     evidence_path.parent.mkdir(parents=True, exist_ok=True)
     orig_stdout = sys.stdout
     tee = TeeWriter(str(evidence_path), orig_stdout)

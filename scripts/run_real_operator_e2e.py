@@ -447,8 +447,8 @@ def run_playwright_e2e_suite() -> None:
 
             assert target_test1.exists(), f"File {target_test1} must exist on disk after approved execution"
             content_on_disk = target_test1.read_text(encoding="utf-8")
-            assert "hello" in content_on_disk.lower(), f"Content must contain 'hello', got: '{content_on_disk}'"
-            print(f"         [PASS] Verified file on disk: {target_test1} (content: '{content_on_disk.strip()}')")
+            assert content_on_disk.strip() == "hello", f"Content must exactly equal 'hello', got: '{content_on_disk}'"
+            print(f"         [PASS] Verified exact file content on disk: '{content_on_disk.strip()}' (matches 'hello')")
 
             # -------------------------------------------------------------
             # TEST 2: Reminder Follow-Up Flow ('done' in chat -> T4 ticket -> UI Approve -> Recycle Bin)

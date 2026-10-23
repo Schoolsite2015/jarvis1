@@ -36,7 +36,7 @@ def extract_slots(text: str) -> ExtractedSlots:
         and ("save" in norm or "banao" in norm or "write" in norm or "likho" in norm)
     ):
         file_name = _extract_filename(norm)
-        content = _extract_quoted_or_content(raw) or _extract_content_after_write(raw)
+        content = _extract_notepad_content(raw) or _extract_quoted_or_content(raw)
         folder: str | None = "Desktop" if ("desktop" in norm) else ("Documents" if "documents" in norm else "Downloads")
         time_expr = _extract_time_expr(norm) or "10 minutes"
 
@@ -66,7 +66,7 @@ def extract_slots(text: str) -> ExtractedSlots:
     # or: "Notepad kholo, usme likho Kal test hai, aur Desktop pe notes.txt save karo"
     if ("notepad" in norm or "hotepad" in norm or "notpad" in norm) and ("save" in norm or "likh" in norm or "write" in norm):
         file_name = _extract_filename(norm)
-        content = _extract_content_after_write(raw) or _extract_quoted_or_content(raw)
+        content = _extract_notepad_content(raw) or _extract_quoted_or_content(raw)
         folder = "Desktop" if ("desktop" in norm) else ("Documents" if "documents" in norm else None)
 
         missing = []
@@ -269,19 +269,75 @@ def _extract_quoted_or_content(text: str) -> str | None:
     return m.group(1).strip() if m else None
 
 
-def _extract_content_after_write(text: str) -> str | None:
-    """Extract text payload after write/likho keywords."""
-    patterns = [
-        r"(?:write|likho|likh do|type)\s+(.*?)\s+(?:,|and save|save it|aur save|save karo)",
-        r"(?:write|likho|likh do|type)\s+(.*?)(?:$)",
+def _extract_notepad_content(raw: str) -> str | None:
+    """Extract content text strictly bounded before save/filename/location clauses.
+
+    Supports English, Hinglish, and Roman Hindi patterns, handles internal commas,
+    and respects explicit single/double quotes.
+    """
+    # 1. Prefer explicit quotes (single or double) if not just a filename
+    m_quote = re.search(r"[\"']([^\"']+)[\"']", raw)
+    if m_quote:
+        val = m_quote.group(1).strip()
+        if not re.match(r"^[a-zA-Z0-9_\-]+\.[a-zA-Z0-9]+$", val):
+            return val
+
+    # 2. Hindi syntax: "notepad mein <content> likho"
+    m_hin_pre = re.search(
+        r"(?:notepad\s+(?:mein|me|pe)\s+)(.*?)\s+(?:likho|likh\s*do|type\s*(?:karo|kar\s*do)?)\b",
+        raw,
+        re.IGNORECASE,
+    )
+    if m_hin_pre:
+        candidate = m_hin_pre.group(1).strip()
+        if candidate and candidate.lower() not in ("usme", "isme", "ek", "kuch", "file"):
+            return candidate
+
+    # 3. Post-write keywords: write / likho / likh do / type
+    m_write = re.search(
+        r"(?:write|likho|likh\s*do|type|usme\s+likho|me\s+likho|mein\s+likho)\s+(.+)",
+        raw,
+        re.IGNORECASE,
+    )
+    if not m_write:
+        return None
+
+    tail = m_write.group(1).strip()
+
+    # Termination delimiters (case-insensitive)
+    delimiters = [
+        r"(?:,\s*|\s+)(?:and\s+)?save\s+(?:it\s+)?(?:as|to|on|in)\b",
+        r"(?:,\s*|\s+)(?:and\s+)?save\s+it\b",
+        r"(?:,\s*|\s+)(?:and\s+)?save\s+on\b",
+        r"(?:,\s*|\s+)(?:and\s+)?save\s+in\b",
+        r"(?:,\s*|\s+)(?:and\s+)?save\s+to\b",
+        r"(?:,\s*|\s+)(?:and\s+)?save\s+as\b",
+        r"(?:,\s*|\s+)named\b",
+        r"(?:,\s*|\s+)with\s+name\b",
+        r"(?:,\s*|\s+)in\s+notepad\b",
+        r"(?:,\s*|\s+)aur\s+[a-zA-Z0-9_\-\.]+\s+naam\s+se\b",
+        r"(?:,\s*|\s+)[a-zA-Z0-9_\-\.]+\s+naam\s+se\b",
+        r"(?:,\s*|\s+)aur\s+(?:file\s+)?save\b",
+        r"(?:,\s*|\s+)save\s+(?:karo|kar\s*do)\b",
+        r"(?:,\s*|\s+)desktop\s+pe\s+[a-zA-Z0-9_\-\.]+\s+(?:save|banao)\b",
+        r"(?:,\s*|\s+)Desktop\s+pe\s+[a-zA-Z0-9_\-\.]+\b",
+        r"(?:,\s*|\s+)desktop\s+pe\s+save\b",
+        r"(?:,\s*|\s+)aur\s+desktop\s+pe\b",
     ]
-    for p in patterns:
-        m = re.search(p, text, re.IGNORECASE)
-        if m:
-            val = m.group(1).strip().strip("\"'")
-            if val and not val.startswith("as ") and not val.startswith("named "):
-                return val
-    return None
+
+    earliest_idx = len(tail)
+    for delim in delimiters:
+        m = re.search(delim, tail, re.IGNORECASE)
+        if m and m.start() < earliest_idx:
+            earliest_idx = m.start()
+
+    content = tail[:earliest_idx].strip().strip("\"'").strip(",")
+    return content if content else None
+
+
+def _extract_content_after_write(text: str) -> str | None:
+    """Backward-compatible alias for _extract_notepad_content."""
+    return _extract_notepad_content(text)
 
 
 def _extract_content_after_with(text: str) -> str | None:
