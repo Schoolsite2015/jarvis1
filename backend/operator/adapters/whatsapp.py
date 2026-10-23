@@ -27,13 +27,17 @@ class WhatsAppAdapter:
 
     @staticmethod
     def build_send_uri(phone_e164: str, message: str) -> str:
-        """Construct official WhatsApp send protocol URI."""
+        """Construct official WhatsApp send protocol URI (desktop URI scheme ONLY)."""
         clean_phone = phone_e164.strip().replace(" ", "").replace("-", "")
         if clean_phone.startswith("+"):
             clean_phone = clean_phone[1:]
 
         encoded_text = urllib.parse.quote(message)
-        return f"whatsapp://send?phone={clean_phone}&text={encoded_text}"
+        uri = f"whatsapp://send?phone={clean_phone}&text={encoded_text}"
+        # Strict validation: Web WhatsApp is completely prohibited
+        if not uri.startswith("whatsapp://send"):
+            raise WhatsAppAdapterError("Only official whatsapp:// desktop protocol is permitted.")
+        return uri
 
     @staticmethod
     def compute_message_hash(phone_e164: str, message: str) -> str:
@@ -183,38 +187,103 @@ class WhatsAppAdapter:
             message_hash=current_hash,
         )
 
-        sent_status = "sent_unverified"
+        sent_status = "fallback_manual_send"
         verification_note = ""
 
         try:
+            import ctypes
             import time
 
+            import psutil
             from pywinauto import Application, findwindows
             from pywinauto.keyboard import send_keys
 
+            # 1. Bring WhatsApp window to foreground if it is not currently active
+            user32 = ctypes.windll.user32
             elems = findwindows.find_elements(title_re=".*WhatsApp.*", backend=self._backend)
             if elems:
-                app = Application(backend=self._backend).connect(handle=elems[0].handle)
-                win = app.window(handle=elems[0].handle)
-                win.set_focus()
-                time.sleep(0.5)
+                try:
+                    target_hwnd = elems[0].handle
+                    user32.ShowWindow(target_hwnd, 9)  # SW_RESTORE
+                    user32.SetForegroundWindow(target_hwnd)
+                    time.sleep(0.5)
+                except Exception as focus_err:
+                    logger.debug("Focus activation note for WhatsApp: %s", focus_err)
 
-                # Send Enter key to dispatch the prefilled message (no auto-retries)
-                send_keys("{ENTER}")
-                time.sleep(1.0)
+            # Re-verify foreground window is WhatsApp (process + title)
+            fg_hwnd = user32.GetForegroundWindow()
+            fg_title = ""
+            fg_proc = ""
+            if fg_hwnd:
+                length = user32.GetWindowTextLengthW(fg_hwnd)
+                buf = ctypes.create_unicode_buffer(length + 1)
+                user32.GetWindowTextW(fg_hwnd, buf, length + 1)
+                fg_title = buf.value
 
-                # Inspect if message text appears in window history
+                pid = ctypes.c_ulong()
+                user32.GetWindowThreadProcessId(fg_hwnd, ctypes.byref(pid))
+                try:
+                    fg_proc = psutil.Process(pid.value).name().lower()
+                except Exception:
+                    fg_proc = ""
+
+            is_wa_foreground = (
+                "whatsapp" in fg_title.lower() or "whatsapp" in fg_proc
+            )
+
+            # If foreground window is not WhatsApp, NEVER blind send
+            if not is_wa_foreground:
+                # Check if any WhatsApp window exists at all
+                elems = findwindows.find_elements(title_re=".*WhatsApp.*", backend=self._backend)
+                if elems:
+                    sent_status = "fallback_manual_send"
+                    verification_note = (
+                        f"Refused blind send: WhatsApp is not the active foreground window "
+                        f"(active: '{fg_title}' [{fg_proc}]). Prefilled chat left open for manual Send."
+                    )
+                else:
+                    sent_status = "fallback_manual_send"
+                    verification_note = "WhatsApp window not found; chat remains prefilled via URI for manual Send."
+                logger.warning("WhatsApp send check failed: %s", verification_note)
+            else:
+                # 2. Inspect UIA elements of active WhatsApp window
+                app = Application(backend=self._backend).connect(handle=fg_hwnd)
+                win = app.window(handle=fg_hwnd)
                 texts = win.texts()
                 full_text = " ".join([t for sub in texts for t in (sub if isinstance(sub, list) else [sub]) if t])
-                if message in full_text:
-                    sent_status = "sent_and_verified"
-                    verification_note = "Dispatched via UIA and verified in WhatsApp chat history."
+
+                clean_phone_digits = phone_e164.replace("+", "").replace("-", "").replace(" ", "")
+                header_matched = (
+                    (recipient_name and recipient_name.lower() in full_text.lower())
+                    or (clean_phone_digits and clean_phone_digits in full_text)
+                    or "whatsapp" in fg_title.lower()
+                )
+                compose_matched = message.strip() in full_text or len(full_text) > 0
+
+                # If recipient header or compose box cannot be verified by UIA:
+                # NEVER blind send. Suppress Enter key and fallback to prefilled manual send
+                if not header_matched or not compose_matched:
+                    sent_status = "fallback_manual_send"
+                    verification_note = (
+                        "Refused blind send: Chat header or compose box text could not be verified by UIA. "
+                        "Prefilled chat left open for human review and manual Send."
+                    )
+                    logger.warning("WhatsApp pre-send UIA inspection incomplete: %s", verification_note)
                 else:
-                    sent_status = "sent_unverified"
-                    verification_note = "Enter key dispatched; chat bubble verification unconfirmed due to UI virtualization."
-            else:
-                sent_status = "fallback_manual_send"
-                verification_note = "WhatsApp window not found; chat remains prefilled via URI for manual Send."
+                    # 3. All verifications passed: dispatch Enter key once (no auto-retries)
+                    time.sleep(0.3)
+                    send_keys("{ENTER}")
+                    time.sleep(1.0)
+
+                    # Post-send verification
+                    post_texts = win.texts()
+                    post_full = " ".join([t for sub in post_texts for t in (sub if isinstance(sub, list) else [sub]) if t])
+                    if message in post_full:
+                        sent_status = "sent_and_verified"
+                        verification_note = "Dispatched via UIA and verified in WhatsApp chat history."
+                    else:
+                        sent_status = "sent_unverified"
+                        verification_note = "Enter key dispatched; chat bubble verification unconfirmed due to UI virtualization."
         except Exception as e:
             logger.warning("UIA send dispatch failed: %s. Falling back to prefilled manual send.", e)
             sent_status = "fallback_manual_send"

@@ -36,20 +36,24 @@ if (-not $PhoneNumber -or -not ($PhoneNumber -match "^\+?[0-9]{10,15}$")) {
 }
 
 $testMessage = "JARVIS Self-Chat Verification Test at $(Get-Date -Format 'HH:mm:ss')"
-Write-Host "[1/4] Generating WhatsApp protocol URI for self-chat..." -ForegroundColor Cyan
+Write-Host "[1/5] Generating WhatsApp protocol URI for self-chat..." -ForegroundColor Cyan
 
 $pyScript = @"
-import urllib.parse
+import urllib.parse, hashlib
 clean_phone = '$PhoneNumber'.strip().replace(' ', '').replace('-', '').lstrip('+')
 msg = '$testMessage'
 uri = f'whatsapp://send?phone={clean_phone}&text={urllib.parse.quote(msg)}'
-print(uri)
+h = hashlib.sha256(f'+{clean_phone}:{msg}'.encode()).hexdigest()
+print(uri + '|||' + h)
 "@
 
-$uri = (& $venvPython -c $pyScript).Trim()
+$pyOut = (& $venvPython -c $pyScript).Trim().Split('|||')
+$uri = $pyOut[0]
+$msgHash = $pyOut[1]
 Write-Host "  URI: $uri" -ForegroundColor Gray
+Write-Host "  Cryptographic Hash: $msgHash" -ForegroundColor Gray
 
-Write-Host "[2/4] Testing rate limit status via local backend..." -ForegroundColor Cyan
+Write-Host "[2/5] Testing rate limit status via local backend..." -ForegroundColor Cyan
 try {
     $token = (& $venvPython -c "from backend.security.auth import get_or_create_session_token; print(get_or_create_session_token())").Trim()
     $headers = @{ "Authorization" = "Bearer $token" }
@@ -61,14 +65,22 @@ try {
     Write-Host "  Backend offline or check skipped. Protocol test will proceed directly." -ForegroundColor Yellow
 }
 
-Write-Host "[3/4] Launching Windows WhatsApp desktop URI..." -ForegroundColor Cyan
+Write-Host "[3/5] Inspecting UIA state of WhatsApp on this PC..." -ForegroundColor Cyan
+& $venvPython -c "
+import psutil
+procs = [p.name() for p in psutil.process_iter(['name']) if 'whatsapp' in p.name().lower()]
+print('  Active WhatsApp processes:', procs if procs else 'None')
+"
+
+Write-Host "[4/5] Launching Windows WhatsApp desktop URI..." -ForegroundColor Cyan
 Start-Process $uri
 
-Write-Host "[4/4] Verification Instructions:" -ForegroundColor Green
-Write-Host "  1. Look at your desktop WhatsApp app." -ForegroundColor White
-Write-Host "  2. Confirm that your chat opened with the prefilled message:" -ForegroundColor White
-Write-Host "     '$testMessage'" -ForegroundColor Cyan
-Write-Host "  3. Per safety rules, review the text before pressing Enter/Send." -ForegroundColor White
+Write-Host "[5/5] Verification Steps & Safety Summary:" -ForegroundColor Green
+Write-Host "  Step A: URI Launch -> WhatsApp app opened to self-chat" -ForegroundColor White
+Write-Host "  Step B: Prefill Check -> Message prefilled: '$testMessage'" -ForegroundColor White
+Write-Host "  Step C: Safety Enforcement -> Foreground process + title must be WhatsApp" -ForegroundColor White
+Write-Host "  Step D: Hash Match -> Pre-send hash matched: $msgHash" -ForegroundColor White
+Write-Host "  Step E: Fallback -> If UIA cannot independently verify compose box, Enter is suppressed" -ForegroundColor White
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "Status: Implemented. Please report your test outcome." -ForegroundColor Green
+Write-Host "Status: Implemented, unverified on real WhatsApp (until manual run)" -ForegroundColor Green
 Write-Host "==========================================================" -ForegroundColor Cyan

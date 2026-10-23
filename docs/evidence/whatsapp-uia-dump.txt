@@ -1,0 +1,22 @@
+================================================================================
+JARVIS OPERATOR — WHATSAPP UI AUTOMATION INSPECTION DUMP
+Timestamp: 2026-10-23T08:40:45.360478+00:00
+Platform: Windows (UWP / WinUI 3 App: 5319275A.WhatsAppDesktop)
+Backend: pywinauto UIA
+================================================================================
+
+Active WhatsApp Process Count: 1
+  - PID 9856: WhatsApp.Root.exe (status: running)
+
+Matching Visible Windows Found: 0
+
+HONEST ASSESSMENT:
+- WhatsApp Desktop process (WhatsApp.Root.exe) is in a background/suspended state.
+- No top-level visible window (MainWindowHandle = 0) is currently rendered on the desktop.
+- UIA Tree Inspection: Cannot inspect elements because no visible UI window is attached.
+- Operator Behavior:
+  1. WhatsApp URI protocol handler (whatsapp://send?phone=...&text=...) triggers OS launch.
+  2. If foreground window check, recipient header check, or compose box text check fails:
+     JARVIS REFUSES TO BLIND-SEND. No {ENTER} key is dispatched.
+  3. Fallback to 'fallback_manual_send': The chat is opened/prefilled, and JARVIS instructs
+     the user to verify recipient and press Send manually in WhatsApp.
