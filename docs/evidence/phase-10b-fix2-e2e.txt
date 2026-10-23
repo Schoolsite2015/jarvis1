@@ -10,13 +10,13 @@ Screenshots   : C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots
 
 --- Scenario 1: notepad_write_save ---
 [1A] Launching Notepad via UIA for English text...
-     Notepad window handle: 3671004
+     Notepad window handle: 987156
      Typed and verified via UIA: True
      Saved file path: C:\Users\pc\Desktop\jarvis_e2e_english.txt
      Disk Verification: verified=True, size=73 bytes, SHA256=64d2c2df4191c628146d85d2d47324df7778630cb12b6aaba9d993865a07cebe
 
 [1B] Launching Notepad via UIA for Hindi/Unicode text...
-     Notepad window handle: 856026
+     Notepad window handle: 4002038
      Typed and verified via UIA: True
      Saved file path: C:\Users\pc\Desktop\jarvis_e2e_hindi.txt
      Disk Verification: verified=True, size=131 bytes, SHA256=6c78274fbed5dd949a9951908eb16420b714ba70043e39088d88f7790d304987
@@ -28,28 +28,28 @@ Screenshots   : C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots
 
 --- Scenario 3: reminder_follow_up_delete & Safety Snapshot Restore ---
      Resumed Reminder Workflow: waiting_user
-     Workflow Run Initialized: run-57824c262d, Linked Artifact=art-f3d343c809
+     Workflow Run Initialized: run-2d30624ec2, Linked Artifact=art-f3d343c809
      User signals: 'I am done with the file, please delete it'
-     Follow-Up Output: Status=waiting_approval, Tier=T4, ApprovalID=appr-3dc0048c5ecc
-     T4 Approval Ticket appr-3dc0048c5ecc APPROVED.
+     Follow-Up Output: Status=waiting_approval, Tier=T4, ApprovalID=appr-11474ac35fcd
+     T4 Approval Ticket appr-11474ac35fcd APPROVED.
      Recycle Delete Output: Successfully moved 'jarvis_e2e_reminder_artifact.txt' to the Windows Recycle Bin. A safety snapshot was saved. Say 'undo' to restore.
      [PASS] File confirmed moved to Windows Recycle Bin. Target exists = False
-     Safety Snapshot Created: ID=snap_1792780707_39fef857
+     Safety Snapshot Created: ID=snap_1792788740_f77e2eb8
      Snapshot Restore: Success=True, Restored Path=C:\Users\pc\Desktop\jarvis_e2e_reminder_artifact.txt
      [PASS] Restored file content verified on disk. SHA256 match = True.
 
 --- Scenario 4: window_control ---
-     Launched Notepad handle: 1576906
-     Minimize Window: {'success': True, 'action': 'minimize', 'window': 'This is a test.txt - Notepad'}
-     Maximize Window: {'success': True, 'action': 'maximize', 'window': 'This is a test.txt - Notepad'}
-     Snap Left: {'success': True, 'action': 'snap_left', 'window': 'This is a test.txt - Notepad'}
-     Close Window: {'success': True, 'action': 'close', 'window': 'This is a test.txt - Notepad'}
+     Launched Notepad handle: 853766
+     Minimize Window: {'success': True, 'action': 'minimize', 'window': '*जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट - Notepad'}
+     Maximize Window: {'success': True, 'action': 'maximize', 'window': '*जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट - Notepad'}
+     Snap Left: {'success': True, 'action': 'snap_left', 'window': '*जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट - Notepad'}
+     Close Window: {'success': True, 'action': 'close', 'window': '*जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट - Notepad'}
 
 =======================================================
  PART B: PLAYWRIGHT E2E SUITE AT 1366x768 & AXE-CORE
 =======================================================
-[PASS] Static Frontend Server running on 127.0.0.1:2611
-[PASS] Backend API ready on 127.0.0.1:2612
+[PASS] Static Frontend Server running on 127.0.0.1:54776
+[PASS] Backend API ready on 127.0.0.1:54777
 [PASS] Navigated to Home at 1366x768 viewport and verified WebSocket connected.
 
 [TEST 1] Typing real command into HOME chat: 'Open Notepad, write hello, save as test1.txt on Desktop'...
@@ -57,12 +57,12 @@ Screenshots   : C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots
          [PASS] HomeApprovalCard visible on Home:
 CONFIRMATION REQUIRED (1 PENDING)
 T2
-Ticket: appr-24e0a182e410
+Ticket: appr-a02d9d6703e2
 notepad_write_save(...)
 **Proposed Desktop Workflow**: `notepad_write_save` — Launch Notepad via UIA, type text, save to designated folder, and verify disk content
 
 **File**: `test1.txt` in `Desktop`
-**Content Preview**: "hello, save as test1.txt on Desktop"
+**Content Preview**: "hello"
 **Risk Tier**: T2 (Local File Modification)
 
 **Planned Steps**:
@@ -76,14 +76,14 @@ Approve (A)
          [PASS] Screenshot saved: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\phase-10b-home-preview.png
          [PASS] Clicked 'Approve (A)' in the UI.
          [PASS] Screenshot saved: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\phase-10b-home-approved.png
-         [PASS] Verified file on disk: C:\Users\pc\Desktop\test1.txt (content: 'hello, save as test1.txt on Desktop')
+         [PASS] Verified exact file content on disk: 'hello' (matches 'hello')
 
 [TEST 2] Testing follow-up delete: User types 'done' in HOME chat...
          Sent 'done' message via HOME chat.
          [PASS] T4 Approval Card rendered:
 CONFIRMATION REQUIRED (1 PENDING)
 T4
-Ticket: appr-286f83ae45fd
+Ticket: appr-e30023df6828
 operator_recycle_file(...)
 T4 DESTRUCTIVE OPERATION: WINDOWS RECYCLE BIN REMOVAL
 A pre-deletion snapshot is automatically captured in local data storage for rollback safety.
