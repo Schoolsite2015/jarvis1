@@ -60,6 +60,7 @@ export function useJarvisWebSocket() {
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([]);
   const [notifications, setNotifications] = useState<HudNotification[]>([]);
   const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
+  const [activeOperatorRun, setActiveOperatorRun] = useState<any | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -338,6 +339,19 @@ export function useJarvisWebSocket() {
             if (data.task_id) {
               setTasks((prev) => prev.filter((t) => t.id !== data.task_id));
               addNotification("info", "Task Removed", "Task deleted from persistent storage.");
+            }
+            break;
+
+          case "operator_command_result":
+          case "operator_follow_up_result":
+            if (data.result && data.result.run_id) {
+              setActiveOperatorRun({
+                id: data.result.run_id,
+                recipe_name: data.result.recipe || "operator_action",
+                status: data.result.status || "running",
+                current_step_idx: 0,
+                slots: data.result.slots || {},
+              });
             }
             break;
 
@@ -707,5 +721,7 @@ export function useJarvisWebSocket() {
     toggleWakeWord,
     pendingApprovals,
     decideApproval,
+    activeOperatorRun,
+    setActiveOperatorRun,
   };
 }

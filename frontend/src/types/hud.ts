@@ -123,6 +123,8 @@ export interface PendingApproval {
   tool_name: string;
   tier: "T0" | "T1" | "T2" | "T3" | "T4";
   preview: Record<string, any> | string;
+  parameters?: Record<string, any>;
+  arguments?: Record<string, any>;
   human_readable_preview?: string;
   args_hash?: string;
   created_at?: string;

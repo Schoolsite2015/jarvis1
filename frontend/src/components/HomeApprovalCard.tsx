@@ -86,13 +86,61 @@ export const HomeApprovalCard: React.FC<HomeApprovalCardProps> = ({ approvals, o
         </div>
       </div>
 
-      <div className="p-3 rounded bg-black/70 border border-white/10 space-y-1.5">
-        <div className="text-white text-sm font-medium">
+      <div className="p-3 rounded bg-black/70 border border-white/10 space-y-2">
+        <div className="text-white text-sm font-medium whitespace-pre-wrap leading-relaxed">
           {current.human_readable_preview || `${current.tool_name}(...)`}
         </div>
-        {current.preview && (
-          <div className="text-xs text-steelMuted truncate">
-            Details: {typeof current.preview === "string" ? current.preview : JSON.stringify(current.preview)}
+
+        {/* WhatsApp Specific Structured Callout */}
+        {(current.tool_name.includes("whatsapp") || current.tier === "T3") && current.arguments && (
+          <div className="mt-2 p-2.5 rounded bg-black/90 border border-amber-500/30 text-xs space-y-1">
+            <div className="text-amber-400 font-bold uppercase tracking-wider text-[11px]">
+              T3 Outbound WhatsApp Dispatch:
+            </div>
+            {(current.arguments.contact || current.arguments.resolved_name || current.arguments.phone || current.arguments.resolved_phone) && (
+              <div className="text-white">
+                <span className="text-steelMuted">Recipient:</span>{" "}
+                <span className="font-semibold text-emerald-400">
+                  {current.arguments.resolved_name || current.arguments.contact || "Unknown"}
+                </span>{" "}
+                <span className="text-steelMuted">
+                  ({current.arguments.resolved_phone || current.arguments.phone || "No phone"})
+                </span>
+              </div>
+            )}
+            {current.arguments.message && (
+              <div className="p-1.5 rounded bg-white/5 border border-white/10 text-white italic">
+                "{current.arguments.message}"
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* T4 File Delete Structured Callout */}
+        {(current.tier === "T4" || current.tool_name.includes("delete")) && (
+          <div className="mt-2 p-2.5 rounded bg-black/90 border border-crimsonCore/40 text-xs space-y-1">
+            <div className="text-crimsonCore font-bold uppercase tracking-wider text-[11px]">
+              T4 Destructive Operation: Windows Recycle Bin Removal
+            </div>
+            {(current.arguments?.file_path || current.arguments?.path || current.arguments?.file_name) && (
+              <div className="text-white">
+                <span className="text-steelMuted">Target Path:</span>{" "}
+                <span className="font-mono text-crimsonCore">
+                  {current.arguments.file_path || current.arguments.path || current.arguments.file_name}
+                </span>
+              </div>
+            )}
+            <div className="text-[11px] text-steelMuted">
+              A pre-deletion snapshot is automatically captured in local data storage for rollback safety.
+            </div>
+          </div>
+        )}
+
+        {current.preview && typeof current.preview !== "string" && !current.tool_name.includes("whatsapp") && (
+          <div className="text-xs text-steelMuted">
+            {current.preview.description && (
+              <div className="whitespace-pre-wrap text-steelMuted">{current.preview.description}</div>
+            )}
           </div>
         )}
       </div>

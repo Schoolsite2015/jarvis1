@@ -13,10 +13,12 @@ import {
   AlertTriangle,
   VolumeX,
   Lock,
+  Zap,
 } from "lucide-react";
 import { AutonomyLevel, BenchmarkData, SystemMetrics, VoiceStackStatus } from "../types/hud";
 import { AllowlistEditorPanel } from "./AllowlistEditorPanel";
 import { SystemHealthPanel } from "./SystemHealthPanel";
+import { OperatorSettingsPanel } from "./OperatorSettingsPanel";
 import { api } from "../api/client";
 
 interface SettingsViewProps {
@@ -50,6 +52,7 @@ type SettingsSection =
   | "voice"
   | "autonomy"
   | "allowlists"
+  | "operator"
   | "health"
   | "data"
   | "weather"
@@ -192,6 +195,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     { id: "voice", label: "Voice & Speech", icon: <Volume2 size={16} /> },
     { id: "autonomy", label: "Autonomy & Trust", icon: <Shield size={16} /> },
     { id: "allowlists", label: "Allowlists", icon: <ListFilter size={16} /> },
+    { id: "operator", label: "Operator & Integrations", icon: <Zap size={16} /> },
     { id: "health", label: "System Health", icon: <Activity size={16} /> },
     { id: "data", label: "Data & Privacy", icon: <Database size={16} /> },
     { id: "weather", label: "Weather Location", icon: <CloudSun size={16} /> },
@@ -558,7 +562,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           )}
 
-          {/* 5. SYSTEM HEALTH & DIAGNOSTICS */}
+          {/* 5. OPERATOR & INTEGRATIONS */}
+          {activeSection === "operator" && (
+            <div className="h-full">
+              <OperatorSettingsPanel />
+            </div>
+          )}
+
+          {/* 6. SYSTEM HEALTH & DIAGNOSTICS */}
           {activeSection === "health" && (
             <div className="space-y-6">
               <SystemHealthPanel

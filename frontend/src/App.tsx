@@ -84,6 +84,8 @@ export const App: React.FC = () => {
     toggleWakeWord,
     pendingApprovals,
     decideApproval,
+    activeOperatorRun,
+    setActiveOperatorRun,
   } = useJarvisWebSocket();
 
   // Navigation & Sub-Tabs State
@@ -502,15 +504,17 @@ export const App: React.FC = () => {
                   />
                 )}
 
-                {/* Active Agent Run Progress Card */}
-                {(activeAgentRun || computerUseStatus.recent_actions.length > 0) && (
+                {/* Active Agent or Operator Run Progress Card */}
+                {(activeAgentRun || computerUseStatus.recent_actions.length > 0 || activeOperatorRun) && (
                   <ActiveRunCard
                     activeAgent={activeAgentRun}
                     computerUseStatus={computerUseStatus}
+                    activeOperatorRun={activeOperatorRun}
                     onPauseAgent={handlePauseAgent}
                     onResumeAgent={handleResumeAgent}
                     onCancelAgent={handleCancelAgent}
                     onEmergencyStopCU={handleEmergencyStopComputerUse}
+                    onCancelOperatorRun={() => setActiveOperatorRun(null)}
                   />
                 )}
 

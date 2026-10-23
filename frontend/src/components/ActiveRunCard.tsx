@@ -1,28 +1,42 @@
 import React from "react";
-import { Bot, Monitor, Pause, Play, X, ShieldAlert } from "lucide-react";
+import { Bot, Monitor, Pause, Play, X, ShieldAlert, Zap } from "lucide-react";
 import { AgentExecution, ComputerUseStatus } from "../types/hud";
+
+export interface ActiveOperatorRun {
+  id: string;
+  recipe_name: string;
+  status: string;
+  current_step_idx: number;
+  total_steps?: number;
+  slots?: Record<string, any>;
+}
 
 interface ActiveRunCardProps {
   activeAgent?: AgentExecution;
   computerUseStatus?: ComputerUseStatus;
+  activeOperatorRun?: ActiveOperatorRun | null;
   onPauseAgent?: (id: string) => void;
   onResumeAgent?: (id: string) => void;
   onCancelAgent?: (id: string) => void;
   onEmergencyStopCU?: () => void;
+  onCancelOperatorRun?: (id: string) => void;
 }
 
 export const ActiveRunCard: React.FC<ActiveRunCardProps> = ({
   activeAgent,
   computerUseStatus,
+  activeOperatorRun,
   onPauseAgent,
   onResumeAgent,
   onCancelAgent,
   onEmergencyStopCU,
+  onCancelOperatorRun,
 }) => {
   const isAgentActive = activeAgent && (activeAgent.status === "executing" || activeAgent.status === "planning" || activeAgent.status === "paused");
   const isCUActive = computerUseStatus && computerUseStatus.recent_actions.length > 0;
+  const isOpActive = activeOperatorRun && (activeOperatorRun.status === "running" || activeOperatorRun.status === "waiting_approval" || activeOperatorRun.status === "waiting_user");
 
-  if (!isAgentActive && !isCUActive) {
+  if (!isAgentActive && !isCUActive && !isOpActive) {
     return null;
   }
 
@@ -34,13 +48,28 @@ export const ActiveRunCard: React.FC<ActiveRunCardProps> = ({
     >
       <div className="flex items-center gap-3 overflow-hidden">
         <div className="p-2 rounded bg-cyanGlow/15 text-cyanGlow shrink-0">
-          {activeAgent ? <Bot size={18} className="animate-pulse" /> : <Monitor size={18} />}
+          {isOpActive ? (
+            <Zap size={18} className="animate-pulse" />
+          ) : activeAgent ? (
+            <Bot size={18} className="animate-pulse" />
+          ) : (
+            <Monitor size={18} />
+          )}
         </div>
         <div className="space-y-0.5 truncate">
           <div className="flex items-center gap-2">
             <span className="font-bold text-white text-xs uppercase tracking-wide">
-              {activeAgent ? "Autonomous Agent Run Active" : "Computer-Use Automation Active"}
+              {isOpActive
+                ? `Operator: ${activeOperatorRun.recipe_name.replace(/_/g, " ")}`
+                : activeAgent
+                ? "Autonomous Agent Run Active"
+                : "Computer-Use Automation Active"}
             </span>
+            {isOpActive && (
+              <span className="px-1.5 py-0.2 rounded bg-cyanGlow/20 text-cyanGlow text-[10px] font-semibold">
+                Step {activeOperatorRun.current_step_idx + 1}/{activeOperatorRun.total_steps || "—"} ({activeOperatorRun.status})
+              </span>
+            )}
             {activeAgent && (
               <span className="px-1.5 py-0.2 rounded bg-cyanGlow/20 text-cyanGlow text-[10px] font-semibold">
                 Step {activeAgent.current_step_index + 1}/{activeAgent.steps?.length || "—"}
@@ -48,7 +77,13 @@ export const ActiveRunCard: React.FC<ActiveRunCardProps> = ({
             )}
           </div>
           <p className="text-steelMuted text-xs truncate">
-            {activeAgent
+            {isOpActive
+              ? activeOperatorRun.slots?.file_name
+                ? `Target file: ${activeOperatorRun.slots.file_name}`
+                : activeOperatorRun.slots?.contact
+                ? `WhatsApp: ${activeOperatorRun.slots.contact}`
+                : `Run ID: ${activeOperatorRun.id}`
+              : activeAgent
               ? activeAgent.goal
               : `Active Strategy: ${computerUseStatus?.active_strategy || "API"}`}
           </p>
@@ -56,6 +91,17 @@ export const ActiveRunCard: React.FC<ActiveRunCardProps> = ({
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
+        {isOpActive && onCancelOperatorRun && (
+          <button
+            type="button"
+            onClick={() => onCancelOperatorRun(activeOperatorRun.id)}
+            className="px-2.5 py-1 rounded bg-crimsonCore/20 border border-crimsonCore/40 text-crimsonCore hover:bg-crimsonCore/30 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+          >
+            <X size={12} />
+            <span>Cancel</span>
+          </button>
+        )}
+
         {activeAgent && (
           <>
             {activeAgent.status === "paused" ? (
