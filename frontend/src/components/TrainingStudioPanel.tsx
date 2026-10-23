@@ -24,6 +24,7 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
   const [pushMagnitude, setPushMagnitude] = useState<number>(0.0);
   const [statusMessage, setStatusMessage] = useState<string>("PD hold active");
   const [nativeViewerActive, setNativeViewerActive] = useState<boolean>(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   const pollIntervalRef = useRef<number | null>(null);
 
@@ -33,6 +34,7 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
       const frameData = await api.getRoboticsSimulationFrame();
       if (frameData?.frame_base64) {
         setFrameBase64(frameData.frame_base64);
+        setFetchError(null);
       }
       const state = await api.getRoboticsSimulationState();
       if (state) {
@@ -44,8 +46,9 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
           setFallCount((prev) => prev + 1);
         }
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed fetching robotics preview frame:", err);
+      setFetchError(err?.message || "Connection refused");
     }
   };
 
@@ -190,6 +193,14 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
               className="max-h-full max-w-full object-contain select-none"
               data-testid="g1-viewport-image"
             />
+          ) : fetchError ? (
+            <div className="flex flex-col items-center gap-3 text-red-400 p-6 text-center max-w-md">
+              <ShieldAlert size={48} className="text-red-400" />
+              <p className="font-mono text-sm font-bold">BACKEND SERVICE DISCONNECTED</p>
+              <p className="font-mono text-xs text-slate-400 leading-relaxed">
+                The robotics backend is not reachable ({fetchError}). Please run <code className="text-cyan-300">.\scripts\dev.ps1</code> in your project terminal and keep it running.
+              </p>
+            </div>
           ) : (
             <div className="flex flex-col items-center gap-3 text-slate-500">
               <Bot size={48} className="animate-spin text-cyan-500/50" />
