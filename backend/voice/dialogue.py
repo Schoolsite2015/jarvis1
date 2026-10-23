@@ -56,7 +56,16 @@ class VoiceDialogueCoordinator:
 
         # JARVIS is speaking: check if user is saying a barge-in keyword
         lower = clean.lower()
-        barge_in_words = {"stop", "cancel", "hold on", "wait", "pause", "be quiet", "shut up", "halt"}
+        barge_in_words = {
+            "stop",
+            "cancel",
+            "hold on",
+            "wait",
+            "pause",
+            "be quiet",
+            "shut up",
+            "halt",
+        }
         if any(w in lower for w in barge_in_words):
             self.handle_barge_in()
             return {"forward_to_brain": False, "reason": "barge_in", "transcript": clean}
@@ -114,7 +123,9 @@ class VoiceDialogueCoordinator:
 
         # Echo gating: if JARVIS is actively speaking, or recently finished, reject
         if self.is_jarvis_speaking:
-            logger.warning("Spoken confirmation rejected: echo gate blocked while JARVIS is actively speaking")
+            logger.warning(
+                "Spoken confirmation rejected: echo gate blocked while JARVIS is actively speaking"
+            )
             return "echo_gated"
 
         time_since_tts = time.monotonic() - self.last_tts_finish_time

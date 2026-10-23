@@ -25,7 +25,9 @@ async def authenticated_client() -> AsyncGenerator[AsyncClient, None]:
     }
     app = create_app()
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://127.0.0.1:8000", headers=headers) as ac:
+    async with AsyncClient(
+        transport=transport, base_url="http://127.0.0.1:8000", headers=headers
+    ) as ac:
         yield ac
 
     robotics_bridge.shutdown()
@@ -64,7 +66,9 @@ async def test_robotics_inspect_model(authenticated_client: AsyncClient) -> None
 @pytest.mark.asyncio
 async def test_robotics_simulation_reset_and_step(authenticated_client: AsyncClient) -> None:
     # Reset
-    reset_res = await authenticated_client.post("/robotics/simulation/reset", json={"model_name": "humanoid"})
+    reset_res = await authenticated_client.post(
+        "/robotics/simulation/reset", json={"model_name": "humanoid"}
+    )
     assert reset_res.status_code == 200
     state = reset_res.json()
     assert state["step_count"] == 0

@@ -123,7 +123,9 @@ class IcsCalendarProvider(CalendarProvider):
         """Remove ASCII control characters except tab, newline, and carriage return."""
         return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text)
 
-    def import_from_ics(self, ics_content: str, turn_id: str = "current_turn") -> list[CalendarEvent]:
+    def import_from_ics(
+        self, ics_content: str, turn_id: str = "current_turn"
+    ) -> list[CalendarEvent]:
         """Parse an RFC 5545 iCalendar string into normalized CalendarEvent instances.
 
         Enforces strict size limits, event count caps, strips control characters,
@@ -136,7 +138,9 @@ class IcsCalendarProvider(CalendarProvider):
             )
 
         events: list[CalendarEvent] = []
-        raw_events = re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", ics_content, re.DOTALL | re.IGNORECASE)
+        raw_events = re.findall(
+            r"BEGIN:VEVENT(.*?)END:VEVENT", ics_content, re.DOTALL | re.IGNORECASE
+        )
 
         if len(raw_events) > self.MAX_EVENTS_COUNT:
             raise ValueError(
@@ -152,7 +156,11 @@ class IcsCalendarProvider(CalendarProvider):
             loc_match = re.search(r"LOCATION:(.*?)(?:\r?\n|$)", block, re.IGNORECASE)
 
             raw_uid = uid_match.group(1).strip() if uid_match else f"ics-{uuid.uuid4().hex[:8]}"
-            raw_title = self._unescape_text(summary_match.group(1).strip()) if summary_match else "Imported Event"
+            raw_title = (
+                self._unescape_text(summary_match.group(1).strip())
+                if summary_match
+                else "Imported Event"
+            )
             raw_desc = self._unescape_text(desc_match.group(1).strip()) if desc_match else ""
             raw_loc = self._unescape_text(loc_match.group(1).strip()) if loc_match else ""
 
@@ -162,11 +170,19 @@ class IcsCalendarProvider(CalendarProvider):
             clean_loc = self._strip_control_characters(raw_loc)
 
             # Neutralize potential tool-calls or prompt injections in external calendar strings
-            safe_title = escape_injection_payloads(neutralize_untrusted_content(clean_title, source="ics_import"))
-            safe_desc = escape_injection_payloads(neutralize_untrusted_content(clean_desc, source="ics_import"))
-            safe_loc = escape_injection_payloads(neutralize_untrusted_content(clean_loc, source="ics_import"))
+            safe_title = escape_injection_payloads(
+                neutralize_untrusted_content(clean_title, source="ics_import")
+            )
+            safe_desc = escape_injection_payloads(
+                neutralize_untrusted_content(clean_desc, source="ics_import")
+            )
+            safe_loc = escape_injection_payloads(
+                neutralize_untrusted_content(clean_loc, source="ics_import")
+            )
 
-            start_raw = start_match.group(1).strip() if start_match else datetime.now(UTC).isoformat()
+            start_raw = (
+                start_match.group(1).strip() if start_match else datetime.now(UTC).isoformat()
+            )
             end_raw = end_match.group(1).strip() if end_match else start_raw
 
             start_iso = self._parse_ics_date(start_raw)
@@ -211,10 +227,14 @@ class IcsCalendarProvider(CalendarProvider):
         return datetime.now(UTC).isoformat()
 
     def _escape_text(self, text: str) -> str:
-        return text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+        return (
+            text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+        )
 
     def _unescape_text(self, text: str) -> str:
-        return text.replace("\\n", "\n").replace("\\,", ",").replace("\\;", ";").replace("\\\\", "\\")
+        return (
+            text.replace("\\n", "\n").replace("\\,", ",").replace("\\;", ";").replace("\\\\", "\\")
+        )
 
 
 ics_provider = IcsCalendarProvider()

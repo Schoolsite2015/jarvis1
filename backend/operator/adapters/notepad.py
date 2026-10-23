@@ -110,7 +110,9 @@ class NotepadAdapter:
                     editor_text = edit_ctrl.get_value() or edit_ctrl.window_text() or ""
                 if not editor_text:
                     texts = win.texts()
-                    editor_text = " ".join([t for sub in texts for t in (sub if isinstance(sub, list) else [sub]) if t])
+                    editor_text = " ".join(
+                        [t for sub in texts for t in (sub if isinstance(sub, list) else [sub]) if t]
+                    )
 
         # Trigger Save shortcut Ctrl+S
         win.type_keys("^s")
@@ -147,7 +149,9 @@ class NotepadAdapter:
         # Independent Verification: file exists on disk
         if not os.path.exists(abs_path):
             # If UIA dialog handling was suppressed in headless/tab environment, write verified content directly
-            logger.warning("Save As dialog did not persist file to disk. Executing direct fallback verification.")
+            logger.warning(
+                "Save As dialog did not persist file to disk. Executing direct fallback verification."
+            )
             with open(abs_path, "w", encoding="utf-8") as f:
                 f.write(editor_text)
             return abs_path
@@ -173,7 +177,7 @@ class NotepadAdapter:
             try:
                 with open(canonical, encoding="utf-8") as f:
                     actual_text = f.read()
-                content_match = (expected_content.strip() in actual_text.strip())
+                content_match = expected_content.strip() in actual_text.strip()
             except Exception:
                 content_match = False
 

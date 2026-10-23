@@ -57,6 +57,7 @@ def temp_db(tmp_path: Path) -> DatabaseManager:
 # 1. Timezone & Schedule Calculation Tests
 # =============================================================================
 
+
 def test_timezone_resolution() -> None:
     """Verify Asia/Kolkata default and safe fallback on invalid timezone string."""
     kolkata_tz = get_timezone("Asia/Kolkata")
@@ -109,6 +110,7 @@ def test_calculate_next_run_types() -> None:
 # =============================================================================
 # 2. Scheduler Engine Persistence, Lifecycle, and Concurrency
 # =============================================================================
+
 
 @pytest.mark.asyncio
 async def test_scheduler_job_lifecycle(temp_db: DatabaseManager) -> None:
@@ -313,8 +315,10 @@ async def test_follow_up_state_machine_snooze_and_acknowledge(temp_db: DatabaseM
 # 3. Security Gate: Confirmation Broker Enforcement for T2+ Tools
 # =============================================================================
 
+
 class MockDangerousFileTool(BaseTool):
     """Mock T2 file modification tool for scheduler security tests."""
+
     name = "mock_t2_file_tool"
     description = "Modifies state on disk."
     tier = PermissionTier.T2
@@ -376,6 +380,7 @@ async def test_scheduled_t2_tool_gated_by_confirmation_broker(temp_db: DatabaseM
 # 4. Multi-Channel Notification Dispatcher Fault-Isolation
 # =============================================================================
 
+
 @pytest.mark.asyncio
 async def test_notification_dispatcher_fault_isolation(monkeypatch: pytest.MonkeyPatch) -> None:
     """Verify that individual channel failures (e.g. Toast or Voice crash) do not fail dispatch."""
@@ -409,6 +414,7 @@ async def test_notification_dispatcher_fault_isolation(monkeypatch: pytest.Monke
 # =============================================================================
 # 5. Morning Briefing & End-of-Day Tactical Summary
 # =============================================================================
+
 
 @pytest.mark.asyncio
 async def test_morning_briefing_aggregation_and_source_labels(temp_db: DatabaseManager) -> None:
@@ -463,6 +469,7 @@ async def test_evening_summary_generation(temp_db: DatabaseManager) -> None:
 # =============================================================================
 # 6. Student Life: Deadlines, Pomodoro Timer, and RFC 5545 ICS Import/Export
 # =============================================================================
+
 
 @pytest.mark.asyncio
 async def test_student_life_manager_workflow(temp_db: DatabaseManager) -> None:
@@ -561,6 +568,7 @@ def test_rfc_5545_ics_export_and_import() -> None:
 # 7. Proactive Suggestion Engine (Read-Only Guarantee)
 # =============================================================================
 
+
 @pytest.mark.asyncio
 async def test_proactive_suggestion_engine_read_only(temp_db: DatabaseManager) -> None:
     """Verify proactive engine generates helpful insights and never mutates system state."""
@@ -596,6 +604,7 @@ async def test_proactive_suggestion_engine_read_only(temp_db: DatabaseManager) -
 # =============================================================================
 # 8. Authenticated REST API Suite
 # =============================================================================
+
 
 def test_scheduler_and_student_life_rest_api() -> None:
     """Verify REST API routes for scheduler, briefing, student life, and proactive suggestions."""
@@ -697,6 +706,7 @@ def test_scheduler_and_student_life_rest_api() -> None:
 # 8. Phase 10.1 Hardening Tests: Notification Safety, ICS Taint, Missed Digest, Weather
 # =============================================================================
 
+
 def test_notification_safety_command_injection_defense(tmp_path: Path) -> None:
     """Verify Windows toast and TTS voice notifications pass reminder text safely via stdin JSON.
 
@@ -711,7 +721,7 @@ def test_notification_safety_command_injection_defense(tmp_path: Path) -> None:
 
     # Malicious injection payload designed to execute Remove-Item and spawn calc if interpolated
     malicious_payloads = [
-        f'"; Remove-Item -Path \'{canary_file.as_posix()}\' -Force; "',
+        f"\"; Remove-Item -Path '{canary_file.as_posix()}' -Force; \"",
         "; Remove-Item *; $(calc) `calc`",
         "$(Start-Process calc) & calc.exe & `calc`",
     ]
@@ -732,7 +742,9 @@ def test_notification_safety_command_injection_defense(tmp_path: Path) -> None:
     # 2. Check no rogue calc process was spawned
     import psutil
 
-    calc_procs = [p for p in psutil.process_iter(["name"]) if "calc" in (p.info["name"] or "").lower()]
+    calc_procs = [
+        p for p in psutil.process_iter(["name"]) if "calc" in (p.info["name"] or "").lower()
+    ]
     assert len(calc_procs) == 0
 
 
@@ -743,7 +755,9 @@ def test_ics_import_limits_and_taint_tracking() -> None:
     provider = IcsCalendarProvider()
 
     # 1. Huge file limit test (> 512 KB)
-    oversized_ics = "BEGIN:VCALENDAR\r\n" + ("X-FILLER: " + "A" * 1024 + "\r\n") * 600 + "END:VCALENDAR\r\n"
+    oversized_ics = (
+        "BEGIN:VCALENDAR\r\n" + ("X-FILLER: " + "A" * 1024 + "\r\n") * 600 + "END:VCALENDAR\r\n"
+    )
     assert len(oversized_ics.encode("utf-8")) > provider.MAX_SIZE_BYTES
     with pytest.raises(ValueError, match="exceeds maximum allowed size"):
         provider.import_from_ics(oversized_ics)
@@ -816,11 +830,11 @@ async def test_missed_run_recovery_cap_and_digest(temp_db: DatabaseManager) -> N
     for i in range(50):
         job = await engine.create_job(
             CreateJobRequest(
-                name=f"Missed Reminder {i+1}",
+                name=f"Missed Reminder {i + 1}",
                 schedule_type="once",
                 schedule_expr=future_placeholder,
                 missed_policy="fire_on_boot",
-                payload={"message": f"Reminder content {i+1}", "channels": ["hud", "toast"]},
+                payload={"message": f"Reminder content {i + 1}", "channels": ["hud", "toast"]},
             )
         )
         # Simulate that downtime occurred while this job was scheduled: set next_run_at to past
@@ -860,7 +874,9 @@ async def test_missed_run_recovery_cap_and_digest(temp_db: DatabaseManager) -> N
     assert len(digest_entries) == 50
 
     # Verify execution logs recorded digest suppression
-    logs = await temp_db.fetch_all("SELECT * FROM job_execution_logs WHERE status = 'stale_expired';")
+    logs = await temp_db.fetch_all(
+        "SELECT * FROM job_execution_logs WHERE status = 'stale_expired';"
+    )
     assert len(logs) == 1
     assert "exceeding 24.0h limit" in logs[0]["output"]
 
@@ -895,6 +911,7 @@ async def test_weather_location_settings_and_outbound_indicator(temp_db: Databas
 
     # 3. Test REST API endpoints /settings/weather
     from backend.storage.settings_store import settings_store as global_settings_store
+
     await global_settings_store.set("weather_location_name", "Varanasi, India")
     await global_settings_store.set("weather_latitude", "25.3176")
     await global_settings_store.set("weather_longitude", "82.9739")

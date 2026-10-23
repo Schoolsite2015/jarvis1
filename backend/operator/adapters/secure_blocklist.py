@@ -40,6 +40,7 @@ BLOCKED_PROCESS_NAMES = [
 
 class SecurityBlocklistError(RuntimeError):
     """Raised when an operation targets a protected or sensitive window/control."""
+
     pass
 
 
@@ -50,7 +51,9 @@ def is_window_blocked(window_title: str, process_name: str = "") -> bool:
 
     for blocked in BLOCKED_WINDOW_TITLES:
         if blocked in title_lower:
-            logger.warning("Target window title '%s' matched security blocklist '%s'", window_title, blocked)
+            logger.warning(
+                "Target window title '%s' matched security blocklist '%s'", window_title, blocked
+            )
             return True
 
     for blocked_proc in BLOCKED_PROCESS_NAMES:
@@ -72,7 +75,9 @@ def is_control_password_field(control_info: dict[str, Any]) -> bool:
     return bool("pin" in name or "otp" in name or "secret" in auto_id)
 
 
-def assert_safe_target(window_title: str, process_name: str = "", control_info: dict[str, Any] | None = None) -> None:
+def assert_safe_target(
+    window_title: str, process_name: str = "", control_info: dict[str, Any] | None = None
+) -> None:
     """Raise SecurityBlocklistError if target is prohibited."""
     if is_window_blocked(window_title, process_name):
         raise SecurityBlocklistError(

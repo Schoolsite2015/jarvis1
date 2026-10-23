@@ -37,7 +37,11 @@ def extract_slots(text: str) -> ExtractedSlots:
     ):
         file_name = _extract_filename(norm)
         content = _extract_notepad_content(raw) or _extract_quoted_or_content(raw)
-        folder: str | None = "Desktop" if ("desktop" in norm) else ("Documents" if "documents" in norm else "Downloads")
+        folder: str | None = (
+            "Desktop"
+            if ("desktop" in norm)
+            else ("Documents" if "documents" in norm else "Downloads")
+        )
         time_expr = _extract_time_expr(norm) or "10 minutes"
 
         missing = []
@@ -64,14 +68,22 @@ def extract_slots(text: str) -> ExtractedSlots:
     # 2. NOTEPAD WRITE AND SAVE (Explicit Notepad request)
     # e.g.: "Open Notepad, write Meeting Summary, save it as summary.txt on the Desktop"
     # or: "Notepad kholo, usme likho Kal test hai, aur Desktop pe notes.txt save karo"
-    if ("notepad" in norm or "hotepad" in norm or "notpad" in norm) and ("save" in norm or "likh" in norm or "write" in norm):
+    if ("notepad" in norm or "hotepad" in norm or "notpad" in norm) and (
+        "save" in norm or "likh" in norm or "write" in norm
+    ):
         file_name = _extract_filename(norm)
         content = _extract_notepad_content(raw) or _extract_quoted_or_content(raw)
-        folder = "Desktop" if ("desktop" in norm) else ("Documents" if "documents" in norm else None)
+        folder = (
+            "Desktop" if ("desktop" in norm) else ("Documents" if "documents" in norm else None)
+        )
 
         missing = []
         if not file_name:
-            if content and len(content.split()) <= 2 and re.match(r"^[a-zA-Z0-9_\-]+$", content.strip()):
+            if (
+                content
+                and len(content.split()) <= 2
+                and re.match(r"^[a-zA-Z0-9_\-]+$", content.strip())
+            ):
                 file_name = f"{content.strip().lower()}.txt"
                 clarification = None
             else:
@@ -138,7 +150,17 @@ def extract_slots(text: str) -> ExtractedSlots:
     ):
         file_name = _extract_filename(norm)
         content = _extract_content_after_with(raw) or _extract_quoted_or_content(raw) or ""
-        folder = "Desktop" if ("desktop" in norm) else ("Documents" if "documents" in norm else "Downloads" if "downloads" in norm else "Desktop")
+        folder = (
+            "Desktop"
+            if ("desktop" in norm)
+            else (
+                "Documents"
+                if "documents" in norm
+                else "Downloads"
+                if "downloads" in norm
+                else "Desktop"
+            )
+        )
 
         missing = []
         clarification = None
@@ -165,7 +187,11 @@ def extract_slots(text: str) -> ExtractedSlots:
 
     # 6. SCREENSHOT TO FOLDER
     if "screenshot" in norm or "screen grab" in norm:
-        folder = "Desktop" if "desktop" in norm else ("Documents" if "documents" in norm else "Downloads")
+        folder = (
+            "Desktop"
+            if "desktop" in norm
+            else ("Documents" if "documents" in norm else "Downloads")
+        )
         return ExtractedSlots(
             action=OperatorAction.SCREENSHOT_TO_FOLDER,
             folder=folder,
@@ -177,7 +203,9 @@ def extract_slots(text: str) -> ExtractedSlots:
     if (
         ("find" in norm or "search" in norm or "dhoondh" in norm)
         and ("file" in norm or "." in norm)
-        and not any(w in norm for w in ("youtube", "yt", "google", "web", "duckduckgo", "bing", "internet"))
+        and not any(
+            w in norm for w in ("youtube", "yt", "google", "web", "duckduckgo", "bing", "internet")
+        )
     ):
         fn = _extract_filename(norm) or _extract_quoted_or_content(raw)
         missing = []
@@ -196,7 +224,13 @@ def extract_slots(text: str) -> ExtractedSlots:
 
     # 8. SYSTEM VOLUME & MUTE CONTROL
     # e.g.: "Set volume to 50%", "Mute volume", "Unmute", "Volume 30 karo", "Awaaz kam karo"
-    if ("volume" in norm or "awaaz" in norm or norm.startswith("mute") or "mute karo" in norm or "unmute" in norm) and not ("notepad" in norm or "whatsapp" in norm):
+    if (
+        "volume" in norm
+        or "awaaz" in norm
+        or norm.startswith("mute")
+        or "mute karo" in norm
+        or "unmute" in norm
+    ) and not ("notepad" in norm or "whatsapp" in norm):
         m_lvl = re.search(r"(\d{1,3})", norm)
         if m_lvl:
             return ExtractedSlots(
@@ -223,7 +257,9 @@ def extract_slots(text: str) -> ExtractedSlots:
     # 9. YOUTUBE IN JARVIS BROWSER (Visible headed Chromium with separate profile)
     # e.g.: "search YouTube for lofi beats and open the first result", "open YouTube and play husn",
     # "youtube pe lofi songs chalao", "youtube kholo aur romantic songs chalao"
-    if ("youtube" in norm or "yt" in norm) and any(kw in norm for kw in ("play", "search", "chalao", "bajao", "first result")):
+    if ("youtube" in norm or "yt" in norm) and any(
+        kw in norm for kw in ("play", "search", "chalao", "bajao", "first result")
+    ):
         yt_query = None
         # Hinglish patterns
         m_hin_yt = re.search(
@@ -231,7 +267,11 @@ def extract_slots(text: str) -> ExtractedSlots:
             raw,
             re.IGNORECASE,
         )
-        if m_hin_yt and m_hin_yt.group(1).strip() and m_hin_yt.group(1).strip().lower() not in ("youtube", "yt"):
+        if (
+            m_hin_yt
+            and m_hin_yt.group(1).strip()
+            and m_hin_yt.group(1).strip().lower() not in ("youtube", "yt")
+        ):
             yt_query = m_hin_yt.group(1).strip()
 
         # English patterns
@@ -241,7 +281,11 @@ def extract_slots(text: str) -> ExtractedSlots:
                 raw,
                 re.IGNORECASE,
             )
-            if m_eng_yt and m_eng_yt.group(1).strip() and m_eng_yt.group(1).strip().lower() not in ("youtube", "yt"):
+            if (
+                m_eng_yt
+                and m_eng_yt.group(1).strip()
+                and m_eng_yt.group(1).strip().lower() not in ("youtube", "yt")
+            ):
                 yt_query = m_eng_yt.group(1).strip()
 
         if yt_query:
@@ -254,8 +298,14 @@ def extract_slots(text: str) -> ExtractedSlots:
 
     # 10. WEB SEARCH & ALLOWLISTED BROWSER URL
     # e.g.: "Search Google for python docs", "Search DuckDuckGo for fast inference", "google pe weather search karo"
-    if ("search" in norm or "dhoondo" in norm or "search karo" in norm) and any(se in norm for se in ("google", "web", "duckduckgo", "bing", "internet")):
-        m_q = re.search(r"(?:for|pe)\s+(.*?)(?:\s+on\s+(?:google|web|duckduckgo|bing)|\s+search\s+karo|$)", raw, re.IGNORECASE)
+    if ("search" in norm or "dhoondo" in norm or "search karo" in norm) and any(
+        se in norm for se in ("google", "web", "duckduckgo", "bing", "internet")
+    ):
+        m_q = re.search(
+            r"(?:for|pe)\s+(.*?)(?:\s+on\s+(?:google|web|duckduckgo|bing)|\s+search\s+karo|$)",
+            raw,
+            re.IGNORECASE,
+        )
         q = m_q.group(1).strip() if m_q else ""
         browser = "Edge" if "edge" in norm else ("Brave" if "brave" in norm else "Chrome")
         if q:
@@ -306,7 +356,11 @@ def extract_slots(text: str) -> ExtractedSlots:
         target_url = "https://www.google.com"
 
     if target_url:
-        browser_app = "Chrome" if ("chrome" in norm or not ("edge" in norm or "brave" in norm)) else ("Edge" if "edge" in norm else "Brave")
+        browser_app = (
+            "Chrome"
+            if ("chrome" in norm or not ("edge" in norm or "brave" in norm))
+            else ("Edge" if "edge" in norm else "Brave")
+        )
         return ExtractedSlots(
             action=OperatorAction.OPEN_APP,
             app=browser_app,
@@ -440,7 +494,9 @@ def _extract_content_after_with(text: str) -> str | None:
 
 def _extract_time_expr(text: str) -> str | None:
     """Extract reminder time duration like 'in 10 minutes', '5 min baad'."""
-    m_hin = re.search(r"(\d+)\s*(?:minute|min|minutes|mins|ghante|hour|hours)\s*(?:baad|mein|me)", text)
+    m_hin = re.search(
+        r"(\d+)\s*(?:minute|min|minutes|mins|ghante|hour|hours)\s*(?:baad|mein|me)", text
+    )
     if m_hin:
         return f"{m_hin.group(1)} minutes"
     m = re.search(r"(?:in\s+)?(\d+\s*(?:minutes?|mins?|hours?|hrs?|seconds?|secs?))", text)
@@ -458,17 +514,27 @@ def _extract_whatsapp_slots(raw: str, norm: str) -> tuple[str | None, str | None
     message: str | None = None
 
     # Colon format 1: "send [whatsapp] message to <contact>: <message>"
-    m_col = re.search(r"send\s+(?:whatsapp\s+)?(?:a\s+)?message\s+to\s+([a-zA-Z0-9_\-\+\s]+?)\s*:\s*(.*)", raw, re.IGNORECASE)
+    m_col = re.search(
+        r"send\s+(?:whatsapp\s+)?(?:a\s+)?message\s+to\s+([a-zA-Z0-9_\-\+\s]+?)\s*:\s*(.*)",
+        raw,
+        re.IGNORECASE,
+    )
     if m_col:
         return m_col.group(1).strip(), m_col.group(2).strip()
 
     # Colon format 2: "message to <contact>: <message>"
-    m_col2 = re.search(r"(?:message|text)\s+to\s+([a-zA-Z0-9_\-\+\s]+?)\s*:\s*(.*)", raw, re.IGNORECASE)
+    m_col2 = re.search(
+        r"(?:message|text)\s+to\s+([a-zA-Z0-9_\-\+\s]+?)\s*:\s*(.*)", raw, re.IGNORECASE
+    )
     if m_col2:
         return m_col2.group(1).strip(), m_col2.group(2).strip()
 
     # Hinglish Pattern 1: "<person> ko bolo ki <message>" or "<person> ko bolo <message>"
-    m_hin1 = re.search(r"([a-zA-Z0-9_\-\+]+)\s+ko\s+(?:bolo|kaho|message karo|whatsapp karo)(?:\s+ki)?\s+(.*)", raw, re.IGNORECASE)
+    m_hin1 = re.search(
+        r"([a-zA-Z0-9_\-\+]+)\s+ko\s+(?:bolo|kaho|message karo|whatsapp karo)(?:\s+ki)?\s+(.*)",
+        raw,
+        re.IGNORECASE,
+    )
     if m_hin1:
         c = m_hin1.group(1).strip()
         if c.lower() not in ("whatsapp", "wa"):
@@ -477,14 +543,20 @@ def _extract_whatsapp_slots(raw: str, norm: str) -> tuple[str | None, str | None
 
     # Hinglish Pattern 2: "Whatsapp kholo aur <person> ko bolo ki <message>"
     if not contact:
-        m_hin2 = re.search(r"(?:whatsapp|wa).*?([a-zA-Z0-9_\-\+]+)\s+ko\s+(?:bolo|bhejo|message bhejo)(?:\s+ki)?\s+(.*)", raw, re.IGNORECASE)
+        m_hin2 = re.search(
+            r"(?:whatsapp|wa).*?([a-zA-Z0-9_\-\+]+)\s+ko\s+(?:bolo|bhejo|message bhejo)(?:\s+ki)?\s+(.*)",
+            raw,
+            re.IGNORECASE,
+        )
         if m_hin2:
             contact = m_hin2.group(1).strip()
             message = m_hin2.group(2).strip()
 
     # English Pattern 1: "send <message> to <person>"
     if not contact:
-        m_eng1 = re.search(r"send\s+(.*?)\s+to\s+([a-zA-Z0-9_\-\+\s]+)(?:$|on whatsapp)", raw, re.IGNORECASE)
+        m_eng1 = re.search(
+            r"send\s+(.*?)\s+to\s+([a-zA-Z0-9_\-\+\s]+)(?:$|on whatsapp)", raw, re.IGNORECASE
+        )
         if m_eng1:
             message = m_eng1.group(1).strip()
             contact = m_eng1.group(2).strip()
@@ -494,14 +566,22 @@ def _extract_whatsapp_slots(raw: str, norm: str) -> tuple[str | None, str | None
 
     # English Pattern 2: "send <person> a message saying <message>"
     if not contact:
-        m_eng2 = re.search(r"send\s+([a-zA-Z0-9_\-\+]+)\s+(?:a\s+)?(?:whatsapp\s+)?message(?:\s+saying|\s*:)?\s+(.*)", raw, re.IGNORECASE)
+        m_eng2 = re.search(
+            r"send\s+([a-zA-Z0-9_\-\+]+)\s+(?:a\s+)?(?:whatsapp\s+)?message(?:\s+saying|\s*:)?\s+(.*)",
+            raw,
+            re.IGNORECASE,
+        )
         if m_eng2:
             contact = m_eng2.group(1).strip()
             message = m_eng2.group(2).strip()
 
     # English Pattern 3: "message to <person>: <message>"
     if not contact:
-        m_eng3 = re.search(r"(?:message|text)\s+(?:to\s+)?([a-zA-Z0-9_\-\+]+)(?:\s*:|\s+saying|\s+that)?\s+(.*)", raw, re.IGNORECASE)
+        m_eng3 = re.search(
+            r"(?:message|text)\s+(?:to\s+)?([a-zA-Z0-9_\-\+]+)(?:\s*:|\s+saying|\s+that)?\s+(.*)",
+            raw,
+            re.IGNORECASE,
+        )
         if m_eng3:
             contact = m_eng3.group(1).strip()
             message = m_eng3.group(2).strip()
@@ -607,7 +687,11 @@ async def extract_slots_hybrid(text: str, model: str = "llama3.2:3b") -> Extract
     rule_res = extract_slots(text)
 
     # If high confidence and no missing slots, return rule result immediately
-    if rule_res.action != OperatorAction.GENERAL_COMMAND and not rule_res.missing_slots and rule_res.confidence >= 0.85:
+    if (
+        rule_res.action != OperatorAction.GENERAL_COMMAND
+        and not rule_res.missing_slots
+        and rule_res.confidence >= 0.85
+    ):
         return rule_res
 
     # 2. Local LLM fallback
@@ -722,9 +806,14 @@ async def extract_slots_hybrid(text: str, model: str = "llama3.2:3b") -> Extract
             )
         except Exception as e:
             logger.debug("LLM extraction attempt %d failed: %s", attempt + 1, e)
-            messages.append({"role": "assistant", "content": raw_content if "raw_content" in locals() else ""})
             messages.append(
-                {"role": "user", "content": "Previous output was invalid JSON. Output ONLY valid JSON matching schema."}
+                {"role": "assistant", "content": raw_content if "raw_content" in locals() else ""}
+            )
+            messages.append(
+                {
+                    "role": "user",
+                    "content": "Previous output was invalid JSON. Output ONLY valid JSON matching schema.",
+                }
             )
 
     return rule_res

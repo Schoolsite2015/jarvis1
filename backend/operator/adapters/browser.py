@@ -6,6 +6,7 @@ and strict safety boundaries (halting immediately on login, captcha, or payment)
 """
 
 import asyncio
+import contextlib
 import os
 import subprocess
 import urllib.parse
@@ -13,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from backend.core.logging import get_logger
-from backend.tools.allowlist import allowlist_manager, SecurityValidationError
+from backend.tools.allowlist import SecurityValidationError, allowlist_manager
 
 logger = get_logger("operator.browser")
 
@@ -54,6 +55,7 @@ SENSITIVE_SELECTORS = [
 
 class BrowserSafetyError(RuntimeError):
     """Raised when automation encounters a sensitive boundary (login, captcha, payment)."""
+
     pass
 
 
@@ -164,7 +166,9 @@ class JarvisBrowserAdapter:
         if os.environ.get("JARVIS_TEST_MODE") == "1":
             headless = True
 
-        logger.info("Opening JARVIS Browser for YouTube: query='%s', headless=%s", clean_query, headless)
+        logger.info(
+            "Opening JARVIS Browser for YouTube: query='%s', headless=%s", clean_query, headless
+        )
 
         with sync_playwright() as p:
             # Separate isolated profile: never touches user's personal browser data
@@ -196,14 +200,12 @@ class JarvisBrowserAdapter:
 
                 # 3. Dismiss cookie dialogs if present
                 for btn_text in ["Accept all", "Reject all", "I agree", "Accept"]:
-                    try:
+                    with contextlib.suppress(Exception):
                         btn = page.query_selector(f'button:has-text("{btn_text}")')
                         if btn and btn.is_visible():
                             btn.click(timeout=2000)
                             page.wait_for_timeout(1000)
                             break
-                    except Exception:
-                        pass
 
                 # 4. Find first video result
                 # YouTube video link selector: a#video-title
@@ -238,10 +240,8 @@ class JarvisBrowserAdapter:
                         }
 
                     # Wait for video player
-                    try:
+                    with contextlib.suppress(Exception):
                         page.wait_for_selector(".html5-video-player, #movie_player", timeout=8000)
-                    except Exception:
-                        pass
 
                     return {
                         "status": "playing",

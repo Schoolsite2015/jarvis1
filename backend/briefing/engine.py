@@ -23,7 +23,9 @@ logger = get_logger("briefing.engine")
 class BriefingEngine:
     """Synthesizes structured, source-attributed morning briefings and evening summaries."""
 
-    def __init__(self, db_manager: DatabaseManager | None = None, default_city: str = "Varanasi, India") -> None:
+    def __init__(
+        self, db_manager: DatabaseManager | None = None, default_city: str = "Varanasi, India"
+    ) -> None:
         self.db = db_manager or db
         self.default_city = default_city
         self.weather_tool = GetWeatherTool()
@@ -101,7 +103,7 @@ class BriefingEngine:
 
         sections["telemetry"] = {
             "title": "Hardware & System Status",
-            "content": f"CPU Load: {cpu_pct:.1f}%, RAM Usage: {mem.percent:.1f}% ({round(mem.used/(1024**3), 1)}/{round(mem.total/(1024**3), 1)} GB), Disk: {disk_pct:.1f}%.",
+            "content": f"CPU Load: {cpu_pct:.1f}%, RAM Usage: {mem.percent:.1f}% ({round(mem.used / (1024**3), 1)}/{round(mem.total / (1024**3), 1)} GB), Disk: {disk_pct:.1f}%.",
             "source": "[Source: Windows psutil]",
         }
 
@@ -123,7 +125,9 @@ class BriefingEngine:
         INSERT INTO briefing_logs (id, briefing_type, date_str, content_markdown, sections_json, created_at)
         VALUES (?, 'morning', ?, ?, ?, ?);
         """
-        await self.db.execute_query(sql, (log_id, now_dt.strftime("%Y-%m-%d"), markdown, json.dumps(sections), now_iso))
+        await self.db.execute_query(
+            sql, (log_id, now_dt.strftime("%Y-%m-%d"), markdown, json.dumps(sections), now_iso)
+        )
 
         return {
             "id": log_id,
@@ -199,7 +203,9 @@ class BriefingEngine:
         INSERT INTO briefing_logs (id, briefing_type, date_str, content_markdown, sections_json, created_at)
         VALUES (?, 'evening', ?, ?, ?, ?);
         """
-        await self.db.execute_query(sql, (log_id, now_dt.strftime("%Y-%m-%d"), markdown, json.dumps(sections), now_iso))
+        await self.db.execute_query(
+            sql, (log_id, now_dt.strftime("%Y-%m-%d"), markdown, json.dumps(sections), now_iso)
+        )
 
         return {
             "id": log_id,
@@ -212,7 +218,9 @@ class BriefingEngine:
 
     async def get_latest_briefing(self, briefing_type: str = "morning") -> dict[str, Any] | None:
         """Fetch most recent briefing of specified type from SQLite."""
-        sql = "SELECT * FROM briefing_logs WHERE briefing_type = ? ORDER BY created_at DESC LIMIT 1;"
+        sql = (
+            "SELECT * FROM briefing_logs WHERE briefing_type = ? ORDER BY created_at DESC LIMIT 1;"
+        )
         row = await self.db.fetch_one(sql, (briefing_type,))
         if not row:
             return None

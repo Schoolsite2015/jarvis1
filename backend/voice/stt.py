@@ -89,7 +89,9 @@ class FasterWhisperSTT:
         def _transcribe() -> dict[str, Any]:
             t_start = time.perf_counter()
             lang_target = language or self.default_language
-            lang_param = None if (not lang_target or lang_target.lower() == "auto") else lang_target.lower()
+            lang_param = (
+                None if (not lang_target or lang_target.lower() == "auto") else lang_target.lower()
+            )
 
             segments, info = self._model.transcribe(
                 str(audio_path),

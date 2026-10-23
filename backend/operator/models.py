@@ -34,7 +34,9 @@ class ExtractedSlots(BaseModel):
     folder: str | None = None
     content: str | None = None
     time_expr: str | None = None
-    window_action: Literal["focus", "minimize", "maximize", "snap_left", "snap_right", "close"] | None = None
+    window_action: (
+        Literal["focus", "minimize", "maximize", "snap_left", "snap_right", "close"] | None
+    ) = None
     url: str | None = None
     raw_prompt: str = ""
     missing_slots: list[str] = Field(default_factory=list)
@@ -119,7 +121,15 @@ class WorkflowRecipe(BaseModel):
 class WorkflowRunState(BaseModel):
     id: str
     recipe_name: str
-    status: Literal["running", "waiting_approval", "approved", "waiting_user", "completed", "failed", "cancelled"]
+    status: Literal[
+        "running",
+        "waiting_approval",
+        "approved",
+        "waiting_user",
+        "completed",
+        "failed",
+        "cancelled",
+    ]
     slots: dict[str, Any] = Field(default_factory=dict)
     current_step_idx: int = 0
     step_results: list[dict[str, Any]] = Field(default_factory=list)
@@ -145,4 +155,3 @@ class OperatorCommandRequest(BaseModel):
 
 class OperatorFollowUpDoneRequest(BaseModel):
     run_id: str = Field(..., min_length=1)
-

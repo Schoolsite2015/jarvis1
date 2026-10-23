@@ -575,7 +575,9 @@ class SchedulerEngine:
                 job_id,
             ),
         )
-        logger.info("Snoozed job %s for %d minutes (next: %s)", job_id, duration_minutes, snooze_target)
+        logger.info(
+            "Snoozed job %s for %d minutes (next: %s)", job_id, duration_minutes, snooze_target
+        )
         return await self.get_job(job_id)
 
     async def acknowledge_job(self, job_id: str) -> ScheduledJob | None:

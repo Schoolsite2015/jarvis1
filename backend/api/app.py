@@ -307,7 +307,10 @@ def create_app() -> FastAPI:
         """Fetch current configured weather location coordinates and name."""
         from backend.storage.settings_store import settings_store
 
-        name = await settings_store.get("weather_location_name", "Varanasi, India") or "Varanasi, India"
+        name = (
+            await settings_store.get("weather_location_name", "Varanasi, India")
+            or "Varanasi, India"
+        )
         lat_str = await settings_store.get("weather_latitude", "25.3176") or "25.3176"
         lon_str = await settings_store.get("weather_longitude", "82.9739") or "82.9739"
         return {
@@ -1460,7 +1463,9 @@ def create_app() -> FastAPI:
         due_at: str | None = None
 
     @app.patch("/student/assignments/{asgn_id}")
-    async def update_student_assignment(asgn_id: str, req: UpdateAssignmentRequest) -> dict[str, Any]:
+    async def update_student_assignment(
+        asgn_id: str, req: UpdateAssignmentRequest
+    ) -> dict[str, Any]:
         """Update status, grade, or deadline of an assignment."""
         updated = await student_manager.update_assignment(
             asgn_id,
@@ -1607,7 +1612,9 @@ def create_app() -> FastAPI:
         return {"success": revoked}
 
     @app.get("/operator/artifacts")
-    async def list_operator_artifacts(status: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    async def list_operator_artifacts(
+        status: str | None = None, limit: int = 50
+    ) -> list[dict[str, Any]]:
         """List files and resources created by JARVIS in the artifact registry."""
         arts = await artifact_registry.list_artifacts(status=status, limit=limit)
         return [a.model_dump() for a in arts]

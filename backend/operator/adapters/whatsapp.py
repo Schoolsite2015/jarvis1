@@ -128,12 +128,13 @@ class WhatsAppAdapter:
             app = Application(backend=self._backend).connect(handle=handle)
             win = app.window(handle=handle)
             texts = win.texts()
-            full_text = " ".join([t for sub in texts for t in (sub if isinstance(sub, list) else [sub]) if t])
+            full_text = " ".join(
+                [t for sub in texts for t in (sub if isinstance(sub, list) else [sub]) if t]
+            )
 
             clean_phone_digits = expected_phone.replace("+", "").replace("-", "").replace(" ", "")
-            contact_matched = (
-                expected_contact_name.lower() in full_text.lower()
-                or (clean_phone_digits and clean_phone_digits in full_text)
+            contact_matched = expected_contact_name.lower() in full_text.lower() or (
+                clean_phone_digits and clean_phone_digits in full_text
             )
 
             return {
@@ -173,7 +174,9 @@ class WhatsAppAdapter:
         """
         current_hash = self.compute_message_hash(phone_e164, message)
         if current_hash != approved_hash:
-            raise WhatsAppAdapterError("Approved payload hash does not match current message content. Tampering blocked.")
+            raise WhatsAppAdapterError(
+                "Approved payload hash does not match current message content. Tampering blocked."
+            )
 
         # Rate limit re-check before attempted send
         rate_info = await whatsapp_tracker.get_rate_limit_info()
@@ -229,9 +232,8 @@ class WhatsAppAdapter:
                 except Exception:
                     fg_proc = ""
 
-            is_wa_foreground = (
-                (target_hwnd and fg_hwnd == target_hwnd)
-                or ("whatsapp" in fg_title.lower() or "whatsapp" in fg_proc)
+            is_wa_foreground = (target_hwnd and fg_hwnd == target_hwnd) or (
+                "whatsapp" in fg_title.lower() or "whatsapp" in fg_proc
             )
 
             # Detect Windows blocking foreground focus or WhatsApp window missing
@@ -245,16 +247,16 @@ class WhatsAppAdapter:
                     )
                 else:
                     sent_status = "fallback_manual_send"
-                    verification_note = (
-                        "WhatsApp desktop window not detected; chat remains prefilled via URI for manual Send."
-                    )
+                    verification_note = "WhatsApp desktop window not detected; chat remains prefilled via URI for manual Send."
                 logger.warning("WhatsApp send check aborted: %s", verification_note)
             else:
                 # 2. Inspect UIA elements of active WhatsApp window
                 app = Application(backend=self._backend).connect(handle=fg_hwnd)
                 win = app.window(handle=fg_hwnd)
                 texts = win.texts()
-                full_text = " ".join([t for sub in texts for t in (sub if isinstance(sub, list) else [sub]) if t])
+                full_text = " ".join(
+                    [t for sub in texts for t in (sub if isinstance(sub, list) else [sub]) if t]
+                )
 
                 clean_phone_digits = phone_e164.replace("+", "").replace("-", "").replace(" ", "")
                 header_matched = (
@@ -272,7 +274,9 @@ class WhatsAppAdapter:
                         "Refused blind send: Chat header or compose box text could not be verified by UIA. "
                         "Prefilled chat left open for human review and manual Send."
                     )
-                    logger.warning("WhatsApp pre-send UIA inspection incomplete: %s", verification_note)
+                    logger.warning(
+                        "WhatsApp pre-send UIA inspection incomplete: %s", verification_note
+                    )
                 else:
                     # 3. All verifications passed: dispatch Enter key once (no auto-retries)
                     time.sleep(0.3)
@@ -281,19 +285,32 @@ class WhatsAppAdapter:
 
                     # Post-send verification
                     post_texts = win.texts()
-                    post_full = " ".join([t for sub in post_texts for t in (sub if isinstance(sub, list) else [sub]) if t])
+                    post_full = " ".join(
+                        [
+                            t
+                            for sub in post_texts
+                            for t in (sub if isinstance(sub, list) else [sub])
+                            if t
+                        ]
+                    )
                     if message in post_full:
                         sent_status = "sent_and_verified"
-                        verification_note = "Dispatched via UIA and verified in WhatsApp chat history."
+                        verification_note = (
+                            "Dispatched via UIA and verified in WhatsApp chat history."
+                        )
                     else:
                         sent_status = "sent_unverified"
                         verification_note = "Enter key dispatched; chat bubble verification unconfirmed due to UI virtualization."
         except Exception as e:
-            logger.warning("UIA send dispatch failed: %s. Falling back to prefilled manual send.", e)
+            logger.warning(
+                "UIA send dispatch failed: %s. Falling back to prefilled manual send.", e
+            )
             sent_status = "fallback_manual_send"
             verification_note = f"Prefilled chat left open for manual Send. Automation error: {e}"
 
-        logger.info("WhatsApp send executed for %s (%s): %s", recipient_name, phone_e164, sent_status)
+        logger.info(
+            "WhatsApp send executed for %s (%s): %s", recipient_name, phone_e164, sent_status
+        )
         return {
             "sent": True,
             "recipient": recipient_name or phone_e164,

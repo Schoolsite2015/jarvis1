@@ -29,9 +29,10 @@ def test_websocket_query_string_token_rejected(client: TestClient):
     """Verify that tokens passed in URL query strings are rejected per spec §A1 with 1008."""
     token = get_settings().security.session_token
     # Connecting with query string token but no Bearer header or first-message auth must fail
-    with pytest.raises(WebSocketDisconnect) as exc_info, client.websocket_connect(
-        f"/ws?token={token}"
-    ) as ws:
+    with (
+        pytest.raises(WebSocketDisconnect) as exc_info,
+        client.websocket_connect(f"/ws?token={token}") as ws,
+    ):
         # Send an unauthenticated ping without first-message auth
         ws.send_json({"type": "ping"})
         ws.receive_json()
@@ -41,9 +42,7 @@ def test_websocket_query_string_token_rejected(client: TestClient):
 def test_websocket_authenticated_ack(client: TestClient):
     """Verify that an authorized connection receives connection_ack."""
     token = get_settings().security.session_token
-    with client.websocket_connect(
-        "/ws", headers={"Authorization": f"Bearer {token}"}
-    ) as ws:
+    with client.websocket_connect("/ws", headers={"Authorization": f"Bearer {token}"}) as ws:
         ack = ws.receive_json()
         assert ack["type"] == "connection_ack"
         assert ack["status"] == "authenticated"
@@ -54,9 +53,7 @@ def test_websocket_authenticated_ack(client: TestClient):
 def test_websocket_subprotocol_auth(client: TestClient):
     """Verify that connecting with Sec-WebSocket-Protocol ['jarvis-token', token] succeeds."""
     token = get_settings().security.session_token
-    with client.websocket_connect(
-        "/ws", subprotocols=["jarvis-token", token]
-    ) as ws:
+    with client.websocket_connect("/ws", subprotocols=["jarvis-token", token]) as ws:
         ack = ws.receive_json()
         assert ack["type"] == "connection_ack"
         assert ack["status"] == "authenticated"
@@ -65,9 +62,7 @@ def test_websocket_subprotocol_auth(client: TestClient):
 def test_websocket_ping_pong(client: TestClient):
     """Verify ping-pong heartbeat over WebSocket."""
     token = get_settings().security.session_token
-    with client.websocket_connect(
-        "/ws", headers={"Authorization": f"Bearer {token}"}
-    ) as ws:
+    with client.websocket_connect("/ws", headers={"Authorization": f"Bearer {token}"}) as ws:
         ws.receive_json()  # Consume connection_ack
         ws.send_json({"type": "ping"})
         pong = ws.receive_json()
@@ -78,9 +73,7 @@ def test_websocket_ping_pong(client: TestClient):
 def test_websocket_kill_switch_toggle(client: TestClient):
     """Verify emergency kill switch toggle over WebSocket."""
     token = get_settings().security.session_token
-    with client.websocket_connect(
-        "/ws", headers={"Authorization": f"Bearer {token}"}
-    ) as ws:
+    with client.websocket_connect("/ws", headers={"Authorization": f"Bearer {token}"}) as ws:
         ws.receive_json()  # Consume connection_ack
 
         # Activate kill switch
@@ -114,7 +107,10 @@ def test_websocket_state_transition_and_chat(client: TestClient):
 
     with (
         patch("backend.api.websocket.ollama_provider.is_reachable", return_value=True),
-        patch("backend.api.websocket.ollama_provider.list_models", return_value=[{"name": "test-model"}]),
+        patch(
+            "backend.api.websocket.ollama_provider.list_models",
+            return_value=[{"name": "test-model"}],
+        ),
         patch("backend.api.websocket.ollama_provider.chat_stream", side_effect=mock_stream),
         client.websocket_connect("/ws", headers={"Authorization": f"Bearer {token}"}) as ws,
     ):

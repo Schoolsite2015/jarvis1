@@ -233,6 +233,7 @@ async def test_echo_and_self_transcription_prevention() -> None:
 def test_voice_approval_exact_readback_and_echo_gating() -> None:
     """Verify exact action read-back in spoken confirmation and strict echo gating."""
     import time
+
     coordinator = VoiceDialogueCoordinator(echo_cooldown_seconds=1.0)
 
     # 1. WhatsApp confirmation read-back
@@ -240,7 +241,11 @@ def test_voice_approval_exact_readback_and_echo_gating() -> None:
         tier="T3",
         action="whatsapp_message",
         target="Priya",
-        details={"recipient": "Priya", "phone": "+919876543210", "message": "I will arrive at 6 PM"},
+        details={
+            "recipient": "Priya",
+            "phone": "+919876543210",
+            "message": "I will arrive at 6 PM",
+        },
     )
     assert "Priya" in prompt_wa
     assert "+919876543210" in prompt_wa

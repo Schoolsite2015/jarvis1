@@ -147,7 +147,9 @@ class StudentManager:
         SET status = ?, grade = ?, priority = ?, due_at = ?, updated_at = ?
         WHERE id = ?;
         """
-        await self.db.execute_query(sql, (new_status, new_grade, new_priority, new_due, now_iso, asgn_id))
+        await self.db.execute_query(
+            sql, (new_status, new_grade, new_priority, new_due, now_iso, asgn_id)
+        )
         return await self.get_assignment(asgn_id)
 
     async def delete_assignment(self, asgn_id: str) -> bool:
@@ -232,7 +234,11 @@ class StudentManager:
 
         now_dt = datetime.now(UTC)
         start_dt = datetime.fromisoformat(str(row["started_at"]).replace("Z", "+00:00"))
-        duration = actual_seconds if actual_seconds is not None else int((now_dt - start_dt).total_seconds())
+        duration = (
+            actual_seconds
+            if actual_seconds is not None
+            else int((now_dt - start_dt).total_seconds())
+        )
         new_status = "completed" if completed else "abandoned"
         now_iso = now_dt.isoformat()
 
@@ -273,7 +279,8 @@ class StudentManager:
                     uid=f"{a['id']}@jarvis.local",
                     title=f"[{a['course']}] {a['title']}",
                     start_time=a["due_at"],
-                    description=a["description"] or f"Type: {a['item_type']}, Priority: {a['priority']}",
+                    description=a["description"]
+                    or f"Type: {a['item_type']}, Priority: {a['priority']}",
                 )
             )
 
@@ -292,7 +299,11 @@ class StudentManager:
                 course = title[1 : title.index("]")].strip()
                 title = title[title.index("]") + 1 :].strip()
 
-            item_type = "exam" if "exam" in title.lower() or "midterm" in title.lower() or "final" in title.lower() else "assignment"
+            item_type = (
+                "exam"
+                if "exam" in title.lower() or "midterm" in title.lower() or "final" in title.lower()
+                else "assignment"
+            )
             await self.create_assignment(
                 course=course,
                 title=title,

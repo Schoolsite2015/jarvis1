@@ -18,7 +18,7 @@ def enable_test_mode(monkeypatch: pytest.MonkeyPatch) -> None:
 def reset_operator_state():
     """Ensure singleton operator engine does not leak state across tests."""
     from backend.operator.engine import operator_engine
+
     operator_engine.pending_clarification = None
     yield
     operator_engine.pending_clarification = None
-

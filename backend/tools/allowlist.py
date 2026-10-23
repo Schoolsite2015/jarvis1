@@ -24,9 +24,20 @@ class AllowlistManager:
             "code": ["code.cmd", "code.exe"],
             "vscode": ["code.cmd", "code.exe"],
             "vs code": ["code.cmd", "code.exe"],
-            "chrome": ["chrome.exe", r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"],
-            "edge": ["msedge.exe", r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"],
-            "brave": ["brave.exe", r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe"],
+            "chrome": [
+                "chrome.exe",
+                r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+            ],
+            "edge": [
+                "msedge.exe",
+                r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+            ],
+            "brave": [
+                "brave.exe",
+                r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe",
+            ],
             "whatsapp": ["whatsapp.exe"],
             "spotify": ["spotify.exe", "spotify:"],
         }
@@ -78,7 +89,9 @@ class AllowlistManager:
             raise SecurityValidationError("At least one executable name or path is required.")
         for exe in executables:
             if ".." in exe or "~" in exe or exe.startswith(r"\\"):
-                raise SecurityValidationError(f"Invalid executable path '{exe}': Path traversal or UNC prohibited.")
+                raise SecurityValidationError(
+                    f"Invalid executable path '{exe}': Path traversal or UNC prohibited."
+                )
         self.allowlisted_apps[norm_name] = executables
 
     def remove_app(self, name: str) -> None:
@@ -91,7 +104,9 @@ class AllowlistManager:
         """Add folder root to allowlist after canonicalization and security checks."""
         path_str = str(folder).strip()
         if ".." in path_str or "~" in path_str or path_str.startswith(r"\\"):
-            raise SecurityValidationError(f"Path traversal or UNC prohibited in folder '{path_str}'.")
+            raise SecurityValidationError(
+                f"Path traversal or UNC prohibited in folder '{path_str}'."
+            )
         resolved = Path(path_str).resolve()
         if not resolved.exists():
             raise SecurityValidationError(f"Directory does not exist: {path_str}")
@@ -109,7 +124,9 @@ class AllowlistManager:
         """Add domain to web navigation allowlist."""
         clean = domain.strip().lower()
         if not clean or "/" in clean or ":" in clean:
-            raise SecurityValidationError(f"Invalid domain format '{domain}'. Provide hostname only.")
+            raise SecurityValidationError(
+                f"Invalid domain format '{domain}'. Provide hostname only."
+            )
         self.allowlisted_domains.add(clean)
 
     def remove_domain(self, domain: str) -> None:

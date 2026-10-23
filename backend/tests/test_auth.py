@@ -169,13 +169,15 @@ def test_multipart_rejected_on_non_upload_routes(auth_client):
             "Authorization": f"Bearer {auth_client.valid_token}",
             "Content-Type": "multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW",
         },
-        content=b"------WebKitFormBoundary7MA4YWxkTrZu0gW\r\nContent-Disposition: form-data; name=\"dummy\"\r\n\r\ntest\r\n------WebKitFormBoundary7MA4YWxkTrZu0gW--\r\n",
+        content=b'------WebKitFormBoundary7MA4YWxkTrZu0gW\r\nContent-Disposition: form-data; name="dummy"\r\n\r\ntest\r\n------WebKitFormBoundary7MA4YWxkTrZu0gW--\r\n',
     )
     assert resp.status_code == 415
     assert "restricted to allowlisted upload endpoints" in resp.json()["detail"]
 
 
-def test_production_mode_rejects_testserver_and_test_host(auth_client, monkeypatch: pytest.MonkeyPatch):
+def test_production_mode_rejects_testserver_and_test_host(
+    auth_client, monkeypatch: pytest.MonkeyPatch
+):
     """In production mode (JARVIS_TEST_MODE != 1), 'testserver' and 'test' are strictly rejected."""
     monkeypatch.delenv("JARVIS_TEST_MODE", raising=False)
 

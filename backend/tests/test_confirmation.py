@@ -157,49 +157,90 @@ def test_unified_trust_grants_security_and_scope_escapes(broker) -> None:
 
     # 1. Attempting to create grant covering T3 or T4 must fail
     with pytest.raises(ValueError, match="cannot cover T3, T4, or FORBIDDEN"):
-        broker.add_scoped_trust_grant("folder", "C:\\sandbox", duration_seconds=60, max_tier=PermissionTier.T3)
+        broker.add_scoped_trust_grant(
+            "folder", "C:\\sandbox", duration_seconds=60, max_tier=PermissionTier.T3
+        )
 
     with pytest.raises(ValueError, match="cannot cover T3, T4, or FORBIDDEN"):
-        broker.add_scoped_trust_grant("folder", "C:\\sandbox", duration_seconds=60, max_tier=PermissionTier.T4)
+        broker.add_scoped_trust_grant(
+            "folder", "C:\\sandbox", duration_seconds=60, max_tier=PermissionTier.T4
+        )
 
     # 2. Add valid T2 folder grant
     desktop_path = str(Path.home() / "Desktop")
-    grant = broker.add_scoped_trust_grant("folder", desktop_path, duration_seconds=1.0, max_tier=PermissionTier.T2)
+    grant = broker.add_scoped_trust_grant(
+        "folder", desktop_path, duration_seconds=1.0, max_tier=PermissionTier.T2
+    )
     assert grant.id.startswith("grant-")
 
     # 3. Valid target file within scope is trusted for T2
     valid_file = str(Path.home() / "Desktop" / "notes.txt")
-    assert broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"path": valid_file}) is True
+    assert (
+        broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"path": valid_file})
+        is True
+    )
 
     # 4. T3 / T4 operations in the same folder are NEVER trusted
-    assert broker.check_scoped_trust(PermissionTier.T3, "whatsapp_message", {"path": valid_file}) is False
-    assert broker.check_scoped_trust(PermissionTier.T4, "recycle_file", {"path": valid_file}) is False
+    assert (
+        broker.check_scoped_trust(PermissionTier.T3, "whatsapp_message", {"path": valid_file})
+        is False
+    )
+    assert (
+        broker.check_scoped_trust(PermissionTier.T4, "recycle_file", {"path": valid_file}) is False
+    )
 
     # 5. Path traversal attempt (..) is rejected
     traversal_path = str(Path.home() / "Desktop" / ".." / "Documents" / "secret.txt")
-    assert broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"path": traversal_path}) is False
+    assert (
+        broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"path": traversal_path})
+        is False
+    )
 
     # 6. UNC path attempt is rejected
     unc_path = "\\\\evil-server\\share\\notes.txt"
-    assert broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"path": unc_path}) is False
+    assert (
+        broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"path": unc_path})
+        is False
+    )
 
     # 7. 8.3 short name attempt is rejected
     short_name_path = "C:\\Users\\pc\\PROGRA~1\\test.txt"
-    assert broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"path": short_name_path}) is False
+    assert (
+        broker.check_scoped_trust(
+            PermissionTier.T2, "notepad_write_save", {"path": short_name_path}
+        )
+        is False
+    )
 
     # 8. Out-of-scope target is rejected
     other_path = str(Path.home() / "Downloads" / "notes.txt")
-    assert broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"path": other_path}) is False
+    assert (
+        broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"path": other_path})
+        is False
+    )
 
     # 9. App scope testing
-    app_grant = broker.add_scoped_trust_grant("app", "notepad", duration_seconds=60, max_tier=PermissionTier.T2)
-    assert broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"app": "notepad"}) is True
-    assert broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"app": "calc"}) is False
+    app_grant = broker.add_scoped_trust_grant(
+        "app", "notepad", duration_seconds=60, max_tier=PermissionTier.T2
+    )
+    assert (
+        broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"app": "notepad"})
+        is True
+    )
+    assert (
+        broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"app": "calc"}) is False
+    )
 
     # 10. Revocation
     broker.revoke_trust_grant(app_grant.id)
-    assert broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"app": "notepad"}) is False
+    assert (
+        broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"app": "notepad"})
+        is False
+    )
 
     # 11. Expiration
     time.sleep(1.05)
-    assert broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"path": valid_file}) is False
+    assert (
+        broker.check_scoped_trust(PermissionTier.T2, "notepad_write_save", {"path": valid_file})
+        is False
+    )

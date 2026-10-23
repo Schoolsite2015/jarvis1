@@ -94,7 +94,13 @@ def is_safe_scope_path(raw_path: str) -> tuple[bool, str]:
     clean = raw_path.strip()
 
     # 1. Reject directory traversal tokens
-    if ".." in clean or clean.startswith("./") or clean.startswith(".\\") or "/." in clean or "\\." in clean:
+    if (
+        ".." in clean
+        or clean.startswith("./")
+        or clean.startswith(".\\")
+        or "/." in clean
+        or "\\." in clean
+    ):
         return False, "path_traversal"
 
     # 2. Reject UNC paths (\\server\share or //server/share)
@@ -271,7 +277,9 @@ class ConfirmationBroker:
             if (
                 tier <= grant.max_tier
                 and (not grant.allowed_tools or tool_name in grant.allowed_tools)
-                and (not grant.allowed_paths or any(path.startswith(p) for p in grant.allowed_paths))
+                and (
+                    not grant.allowed_paths or any(path.startswith(p) for p in grant.allowed_paths)
+                )
             ):
                 return True
         return False
@@ -297,7 +305,11 @@ class ConfirmationBroker:
             if isinstance(human_readable_preview, dict)
             else str(human_readable_preview)
         )
-        preview_dict = preview if isinstance(preview, dict) else (human_readable_preview if isinstance(human_readable_preview, dict) else {})
+        preview_dict = (
+            preview
+            if isinstance(preview, dict)
+            else (human_readable_preview if isinstance(human_readable_preview, dict) else {})
+        )
         approval = PendingApproval(
             tool_name=tool_name,
             arguments=arguments,
@@ -484,7 +496,9 @@ class ConfirmationBroker:
         """Add a scoped, time-limited trust grant for T2 actions only."""
         clean_target = target.strip()
         if max_tier in (PermissionTier.T3, PermissionTier.T4, PermissionTier.FORBIDDEN):
-            raise ValueError(f"Trust grants cannot cover T3, T4, or FORBIDDEN (requested {max_tier.value})")
+            raise ValueError(
+                f"Trust grants cannot cover T3, T4, or FORBIDDEN (requested {max_tier.value})"
+            )
         if scope_type == "folder":
             safe, resolved = is_safe_scope_path(clean_target)
             if not safe:
@@ -540,7 +554,11 @@ class ConfirmationBroker:
         """
         # 1. Hard refusal: T3 (external side-effects), T4 (destructive), and FORBIDDEN never bypass
         if tier in (PermissionTier.T3, PermissionTier.T4, PermissionTier.FORBIDDEN):
-            logger.info("Trust grant rejected: Action '%s' has tier '%s' which can never be auto-approved.", tool_name, tier.value)
+            logger.info(
+                "Trust grant rejected: Action '%s' has tier '%s' which can never be auto-approved.",
+                tool_name,
+                tier.value,
+            )
             return False
 
         if tier not in (PermissionTier.T1, PermissionTier.T2):
@@ -564,12 +582,16 @@ class ConfirmationBroker:
             or ""
         ).strip()
 
-        target_app = str(
-            arguments.get("app_name")
-            or arguments.get("executable")
-            or arguments.get("app")
-            or ""
-        ).strip().lower()
+        target_app = (
+            str(
+                arguments.get("app_name")
+                or arguments.get("executable")
+                or arguments.get("app")
+                or ""
+            )
+            .strip()
+            .lower()
+        )
 
         import os
         from pathlib import Path
@@ -579,14 +601,23 @@ class ConfirmationBroker:
             if grant.scope_type == "folder" and target_path_raw:
                 is_safe, resolved_path = is_safe_scope_path(target_path_raw)
                 if not is_safe:
-                    logger.warning("Trust grant bypass attempt blocked: raw='%s' reason='%s'", target_path_raw, resolved_path)
+                    logger.warning(
+                        "Trust grant bypass attempt blocked: raw='%s' reason='%s'",
+                        target_path_raw,
+                        resolved_path,
+                    )
                     return False
 
                 try:
                     p = Path(resolved_path)
                     grant_p = Path(grant.target)
                     if p == grant_p or p.is_relative_to(grant_p):
-                        logger.info("Action '%s' covered by folder trust grant [%s] '%s'", tool_name, grant.id, grant.target)
+                        logger.info(
+                            "Action '%s' covered by folder trust grant [%s] '%s'",
+                            tool_name,
+                            grant.id,
+                            grant.target,
+                        )
                         return True
                 except Exception as e:
                     logger.warning("Error checking path containment: %s", e)
@@ -596,8 +627,18 @@ class ConfirmationBroker:
                 grant_target_clean = grant.target.lower().strip()
                 app_base = os.path.basename(target_app).lower()
                 # App grant is strictly limited to specific app
-                if target_app == grant_target_clean or app_base == grant_target_clean or f"{target_app}.exe" == grant_target_clean or app_base == f"{grant_target_clean}.exe":
-                    logger.info("Action '%s' covered by app trust grant [%s] '%s'", tool_name, grant.id, grant.target)
+                if (
+                    target_app == grant_target_clean
+                    or app_base == grant_target_clean
+                    or f"{target_app}.exe" == grant_target_clean
+                    or app_base == f"{grant_target_clean}.exe"
+                ):
+                    logger.info(
+                        "Action '%s' covered by app trust grant [%s] '%s'",
+                        tool_name,
+                        grant.id,
+                        grant.target,
+                    )
                     return True
 
         return False

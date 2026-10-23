@@ -206,7 +206,15 @@ class ContactManager:
         """
         await self.db.execute_query(
             sql,
-            (contact_id, name.strip(), aliases_json, phone_e164.strip(), notes.strip(), now_iso, now_iso),
+            (
+                contact_id,
+                name.strip(),
+                aliases_json,
+                phone_e164.strip(),
+                notes.strip(),
+                now_iso,
+                now_iso,
+            ),
         )
         return OperatorContact(
             id=contact_id,
@@ -225,7 +233,9 @@ class ContactManager:
 
     async def get_contact(self, contact_id: str) -> OperatorContact | None:
         """Fetch contact by ID."""
-        row = await self.db.fetch_one("SELECT * FROM operator_contacts WHERE id = ?;", (contact_id,))
+        row = await self.db.fetch_one(
+            "SELECT * FROM operator_contacts WHERE id = ?;", (contact_id,)
+        )
         return self._row_to_contact(row) if row else None
 
     async def resolve_contact(self, query: str) -> OperatorContact | None:
@@ -370,11 +380,19 @@ class TrustGrantManager:
         if required_tier in ("T3", "T4", "FORBIDDEN"):
             return False
 
-        tier_enum = PermissionTier(required_tier) if required_tier in ("T0", "T1", "T2") else PermissionTier.T2
+        tier_enum = (
+            PermissionTier(required_tier)
+            if required_tier in ("T0", "T1", "T2")
+            else PermissionTier.T2
+        )
         if scope_type == "folder":
-            return confirmation_broker.check_scoped_trust(tier_enum, "operator_action", {"path": target})
+            return confirmation_broker.check_scoped_trust(
+                tier_enum, "operator_action", {"path": target}
+            )
         else:
-            return confirmation_broker.check_scoped_trust(tier_enum, "operator_action", {"app": target})
+            return confirmation_broker.check_scoped_trust(
+                tier_enum, "operator_action", {"app": target}
+            )
 
     async def revoke_grant(self, grant_id: str) -> bool:
         """Immediately revoke an active trust grant in SQLite and ConfirmationBroker."""
@@ -401,7 +419,9 @@ class TrustGrantManager:
             try:
                 exp = datetime.fromisoformat(g.expires_at)
                 remaining_sec = max(1, int((exp - now).total_seconds()))
-                tier = PermissionTier(g.max_tier) if g.max_tier in ("T1", "T2") else PermissionTier.T2
+                tier = (
+                    PermissionTier(g.max_tier) if g.max_tier in ("T1", "T2") else PermissionTier.T2
+                )
                 confirmation_broker.add_scoped_trust_grant(
                     scope_type=g.scope_type,
                     target=g.scope_target,
@@ -446,7 +466,9 @@ class WhatsAppTracker:
             (log_id, recipient, phone, message_hash, now_iso),
         )
 
-    async def get_rate_limit_info(self, hourly_limit: int = 10, daily_limit: int = 40) -> WhatsAppRateLimitInfo:
+    async def get_rate_limit_info(
+        self, hourly_limit: int = 10, daily_limit: int = 40
+    ) -> WhatsAppRateLimitInfo:
         """Calculate rate limit counters for 1 hour and 24 hours."""
         now = datetime.now(UTC)
         one_hour_ago = (now - timedelta(hours=1)).isoformat()

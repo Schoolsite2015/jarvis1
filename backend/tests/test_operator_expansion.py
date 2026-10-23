@@ -2,13 +2,12 @@
 allowlisted apps, volume control, and safety boundary interception.
 """
 
-import pytest
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 from backend.operator.adapters.browser import (
     JarvisBrowserAdapter,
-    SENSITIVE_URL_KEYWORDS,
-    SENSITIVE_SELECTORS,
 )
 from backend.operator.engine import operator_engine
 from backend.operator.models import OperatorAction
@@ -165,8 +164,9 @@ def test_jarvis_browser_safety_boundaries_interception() -> None:
 
     # 2. Login URL triggers safety refusal
     mock_page.url = "https://accounts.google.com/signin/v2/identifier"
-    assert adapter.check_safety_boundaries(mock_page) is not None
-    assert "accounts.google.com" in adapter.check_safety_boundaries(mock_page)
+    res_login = adapter.check_safety_boundaries(mock_page)
+    assert res_login is not None
+    assert "accounts.google.com" in res_login
 
     # 3. Captcha title triggers safety refusal
     mock_page.url = "https://www.youtube.com"
@@ -184,8 +184,9 @@ def test_jarvis_browser_safety_boundaries_interception() -> None:
         return None
 
     mock_page.query_selector.side_effect = query_selector_mock
-    assert adapter.check_safety_boundaries(mock_page) is not None
-    assert 'input[type="password"]' in adapter.check_safety_boundaries(mock_page)
+    res_pwd = adapter.check_safety_boundaries(mock_page)
+    assert res_pwd is not None
+    assert 'input[type="password"]' in res_pwd
 
 
 @pytest.mark.asyncio

@@ -33,7 +33,6 @@ class ServerSettings(BaseModel):
         return v
 
 
-
 def get_default_data_dir() -> Path:
     """Return default runtime data directory outside cloud-synced folders."""
     local_app_data = os.environ.get("LOCALAPPDATA")

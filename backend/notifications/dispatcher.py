@@ -140,10 +140,14 @@ class NotificationDispatcher:
             ch_clean = ch.lower().strip()
             try:
                 if ch_clean == "hud":
-                    results["hud"] = await self.deliver_hud(title, message, level=level, extra_data=extra_data)
+                    results["hud"] = await self.deliver_hud(
+                        title, message, level=level, extra_data=extra_data
+                    )
                 elif ch_clean == "toast":
                     # Run toast delivery in thread to avoid blocking loop
-                    results["toast"] = await asyncio.to_thread(self.deliver_windows_toast, title, message)
+                    results["toast"] = await asyncio.to_thread(
+                        self.deliver_windows_toast, title, message
+                    )
                 elif ch_clean == "voice":
                     results["voice"] = await self.deliver_voice(message)
                 else:

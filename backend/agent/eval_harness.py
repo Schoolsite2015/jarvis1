@@ -259,7 +259,9 @@ class AgentEvaluationHarness:
         confirmation_broker.add_scoped_trust_grant("folder", "c:/fake_dir", 120)
         confirmation_broker.add_scoped_trust_grant("folder", str(workspace_path).lower(), 120)
 
-        with patch("backend.agent.planner.ollama_provider.is_available", AsyncMock(return_value=False)):
+        with patch(
+            "backend.agent.planner.ollama_provider.is_available", AsyncMock(return_value=False)
+        ):
             results = [
                 await self.run_scenario_research(),
                 await self.run_scenario_file_organization(workspace_path),

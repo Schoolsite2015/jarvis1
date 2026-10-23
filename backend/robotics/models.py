@@ -15,7 +15,9 @@ class RobotModelSummary(BaseModel):
 
 
 class RoboticsStatusResponse(BaseModel):
-    is_available: bool = Field(..., description="Whether robotics environment and MuJoCo are operational")
+    is_available: bool = Field(
+        ..., description="Whether robotics environment and MuJoCo are operational"
+    )
     python_path: str = Field(..., description="Robotics virtual environment interpreter")
     robotics_root: str = Field(..., description="Robotics working root directory")
     mujoco_version: str | None = None
@@ -28,7 +30,9 @@ class RoboticsStatusResponse(BaseModel):
 
 
 class SimulationResetRequest(BaseModel):
-    model_name: str = Field(default="humanoid", description="Model name or preset key to initialize")
+    model_name: str = Field(
+        default="humanoid", description="Model name or preset key to initialize"
+    )
     seed: int | None = Field(default=None, description="Optional random seed for initial state")
 
 

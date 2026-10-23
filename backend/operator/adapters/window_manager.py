@@ -99,14 +99,19 @@ class WindowManagerAdapter:
             if hasattr(window, "children"):
                 for child in window.children():
                     try:
-                        child_title = child.window_text().lower() if hasattr(child, "window_text") else ""
-                        if any(phrase in child_title for phrase in [
-                            "do you want to save",
-                            "save changes",
-                            "unsaved changes",
-                            "save this file",
-                            "save untitled",
-                        ]):
+                        child_title = (
+                            child.window_text().lower() if hasattr(child, "window_text") else ""
+                        )
+                        if any(
+                            phrase in child_title
+                            for phrase in [
+                                "do you want to save",
+                                "save changes",
+                                "unsaved changes",
+                                "save this file",
+                                "save untitled",
+                            ]
+                        ):
                             return True
                     except Exception:
                         continue
@@ -127,6 +132,7 @@ class WindowManagerAdapter:
         if not target_win:
             # Use active foreground window if none specified
             from pywinauto import Desktop
+
             d = Desktop(backend=self._backend)
             windows = [w for w in d.windows() if w.is_visible() and w.window_text()]
             if windows:

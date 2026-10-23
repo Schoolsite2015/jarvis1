@@ -1,6 +1,5 @@
 """End-to-end prompt injection defense and taint tracking tests."""
 
-
 import pytest
 
 from backend.security.taint import (

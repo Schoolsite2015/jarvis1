@@ -145,7 +145,9 @@ class WindowsSpeechTTS(BaseTTSEngine):
                 )
 
                 cmd = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script]
-                run_res = subprocess.run(cmd, input=payload, capture_output=True, text=True, timeout=10)
+                run_res = subprocess.run(
+                    cmd, input=payload, capture_output=True, text=True, timeout=10
+                )
                 if run_res.returncode != 0:
                     logger.error("PowerShell TTS error: %s", run_res.stderr)
                     return b""

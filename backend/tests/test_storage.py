@@ -239,7 +239,9 @@ async def test_conversation_manager_and_export(temp_db: DatabaseManager):
     assert len(decrypted["messages"]) == 2
 
     # Verify backwards compatibility: legacy export with 100,000 iterations
-    legacy_export = await cm.export_conversation_encrypted(conv["id"], passphrase, iterations=100_000)
+    legacy_export = await cm.export_conversation_encrypted(
+        conv["id"], passphrase, iterations=100_000
+    )
     legacy_decrypted = cm.decrypt_conversation_export(legacy_export, passphrase)
     assert "error" not in legacy_decrypted
     assert legacy_decrypted["conversation"]["title"] == "Terminal Test"

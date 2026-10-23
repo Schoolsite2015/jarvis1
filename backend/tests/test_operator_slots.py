@@ -62,7 +62,6 @@ PHRASE_TEST_CASES = [
         OperatorAction.WHATSAPP_SEND,
         {"contact": "Vicky", "message": "see you tomorrow"},
     ),
-
     # --- Group B: Notepad Write and Save (5 cases) ---
     (
         "Open Notepad, write Meeting notes for today, save it as notes.txt on the Desktop",
@@ -89,7 +88,6 @@ PHRASE_TEST_CASES = [
         OperatorAction.NOTEPAD_WRITE_SAVE,
         {"file_name": "todo.txt", "folder": "Desktop"},
     ),
-
     # --- Group C: The Follow-up Delete Scenario (5 cases) ---
     (
         "Open Notepad, write Project Outline, save it as project.txt on the Desktop, remind me in 15 minutes to check it",
@@ -116,7 +114,6 @@ PHRASE_TEST_CASES = [
         OperatorAction.REMINDER_FOLLOW_UP_DELETE,
         {"file_name": "demo.txt", "time_expr": "30 minutes"},
     ),
-
     # --- Group D: Create File Direct (5 cases) ---
     (
         "Make a file named checklist.txt on the Desktop",
@@ -143,7 +140,6 @@ PHRASE_TEST_CASES = [
         OperatorAction.CREATE_FILE,
         {"file_name": "config.json", "content": "status ok"},
     ),
-
     # --- Group E: Window Control (5 cases) ---
     (
         "Minimize Chrome",
@@ -170,7 +166,6 @@ PHRASE_TEST_CASES = [
         OperatorAction.WINDOW_CONTROL,
         {"window_action": "close", "app": "Calculator"},
     ),
-
     # --- Group F: Open App & Screenshot & Search (5 cases) ---
     (
         "Open Calculator",

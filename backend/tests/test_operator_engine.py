@@ -36,7 +36,9 @@ async def test_engine_create_file_with_trust_grant(tmp_path: Path):
     engine = OperatorEngine()
     # Grant trust for temp directory
     grant_mgr = TrustGrantManager()
-    await grant_mgr.create_grant(scope_type="folder", scope_target=str(tmp_path), duration_hours=1.0)
+    await grant_mgr.create_grant(
+        scope_type="folder", scope_target=str(tmp_path), duration_hours=1.0
+    )
 
     # Execute create_file
     slots = ExtractedSlots(
@@ -46,6 +48,7 @@ async def test_engine_create_file_with_trust_grant(tmp_path: Path):
         content="Automated JARVIS execution under Turbo+ grant",
     )
     from backend.operator.recipe_loader import get_recipe
+
     rec = get_recipe("create_file")
     assert rec is not None
 
@@ -71,10 +74,13 @@ async def test_engine_follow_up_and_recycle_delete(tmp_path: Path):
     engine = OperatorEngine()
     # Grant trust for creation
     grant_mgr = TrustGrantManager()
-    await grant_mgr.create_grant(scope_type="folder", scope_target=str(tmp_path), duration_hours=1.0)
+    await grant_mgr.create_grant(
+        scope_type="folder", scope_target=str(tmp_path), duration_hours=1.0
+    )
 
     # 1. Start reminder_follow_up_delete workflow
     from backend.operator.recipe_loader import get_recipe
+
     rec = get_recipe("reminder_follow_up_delete")
     assert rec is not None
 
@@ -146,7 +152,9 @@ async def test_whatsapp_requires_t3_and_verifies_hash():
         await adapter.execute_send("+919876543211", "Different text", "fake_hash_123")
 
     # 2. Succeed with matching approved hash
-    sent = await adapter.execute_send("+919876543211", "Hey Vicky, test payload", valid_hash, recipient_name="Vicky Sharma")
+    sent = await adapter.execute_send(
+        "+919876543211", "Hey Vicky, test payload", valid_hash, recipient_name="Vicky Sharma"
+    )
     assert sent["sent"] is True
     assert sent["status"] in ("sent_and_verified", "fallback_manual_send")
 
@@ -173,8 +181,18 @@ def test_security_blocklist_refusals():
     assert is_window_blocked("random title", process_name="notepad.exe") is False
 
     # 3. Blocked password fields
-    assert is_control_password_field({"control_type": "Edit", "name": "Password", "auto_id": "txtPass"}) is True
-    assert is_control_password_field({"control_type": "Edit", "name": "Document Content", "auto_id": "txtBody"}) is False
+    assert (
+        is_control_password_field(
+            {"control_type": "Edit", "name": "Password", "auto_id": "txtPass"}
+        )
+        is True
+    )
+    assert (
+        is_control_password_field(
+            {"control_type": "Edit", "name": "Document Content", "auto_id": "txtBody"}
+        )
+        is False
+    )
 
     # 4. Exception assertion
     with pytest.raises(SecurityBlocklistError):
@@ -237,7 +255,9 @@ async def test_window_close_unsaved_changes_requires_t4_confirmation():
     # 3. Verify execution without approval raises safety refusal
     run_state = MagicMock()
     run_state.status = "waiting_approval"
-    with pytest.raises(RuntimeError, match="Closing window '.*' with unsaved changes requires explicit T4"):
+    with pytest.raises(
+        RuntimeError, match="Closing window '.*' with unsaved changes requires explicit T4"
+    ):
         await engine._run_step_tool(
             "operator_window_action",
             {"window_action": "close", "app": "Notepad"},
@@ -248,7 +268,11 @@ async def test_window_close_unsaved_changes_requires_t4_confirmation():
     app_id = res["approval_id"]
     confirmation_broker.decide(app_id, approved=True, decided_by="test_user")
     run_state.status = "approved"
-    engine.window_mgr.execute_window_action.return_value = {"success": True, "action": "close", "window": "*Untitled - Notepad"}
+    engine.window_mgr.execute_window_action.return_value = {
+        "success": True,
+        "action": "close",
+        "window": "*Untitled - Notepad",
+    }
     step_res = await engine._run_step_tool(
         "operator_window_action",
         {"window_action": "close", "app": "Notepad"},
@@ -302,6 +326,7 @@ async def test_operator_raw_phone_number_resolution():
 async def test_operator_launch_app_allowlist_resolution(monkeypatch: pytest.MonkeyPatch):
     """Verify application launch validates executable against real path and does not throw FileNotFoundError."""
     from unittest.mock import MagicMock
+
     mock_popen = MagicMock()
     monkeypatch.setattr("subprocess.Popen", mock_popen)
 
@@ -319,6 +344,7 @@ async def test_operator_launch_app_allowlist_resolution(monkeypatch: pytest.Monk
 async def test_operator_launch_spotify_song(monkeypatch: pytest.MonkeyPatch):
     """Verify Spotify launch triggers URI search for designated song."""
     from unittest.mock import MagicMock
+
     mock_startfile = MagicMock()
     monkeypatch.setattr("os.startfile", mock_startfile)
 
@@ -330,7 +356,3 @@ async def test_operator_launch_spotify_song(monkeypatch: pytest.MonkeyPatch):
     assert res["app"] == "Spotify"
     assert res["uri"] == "spotify:search:husn"
     mock_startfile.assert_called_once_with("spotify:search:husn")
-
-
-
-

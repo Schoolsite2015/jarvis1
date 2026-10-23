@@ -135,13 +135,18 @@ class OperatorEngine:
 
             # Dynamic check: Closing a window with unsaved changes elevates to T4
             if (
-                (recipe.recipe_name == "window_control" and slot_dict.get("window_action") == "close")
-                or (step.tool_name == "operator_window_action" and step.args_template.get("action") == "close")
+                recipe.recipe_name == "window_control" and slot_dict.get("window_action") == "close"
+            ) or (
+                step.tool_name == "operator_window_action"
+                and step.args_template.get("action") == "close"
             ):
                 app_target = slot_dict.get("app")
-                target_win = self.window_mgr.find_window_by_app_or_title(app_target) if app_target else None
+                target_win = (
+                    self.window_mgr.find_window_by_app_or_title(app_target) if app_target else None
+                )
                 if not target_win:
                     from pywinauto import Desktop
+
                     try:
                         d = Desktop(backend=self.window_mgr._backend)
                         wins = [w for w in d.windows() if w.is_visible() and w.window_text()]
@@ -150,7 +155,10 @@ class OperatorEngine:
                     except Exception:
                         pass
                 if target_win and self.window_mgr.has_unsaved_changes(target_win):
-                    logger.warning("Unsaved changes detected in window '%s'; elevating close to T4.", target_win.window_text())
+                    logger.warning(
+                        "Unsaved changes detected in window '%s'; elevating close to T4.",
+                        target_win.window_text(),
+                    )
                     tier = "T4"
                     slot_dict["has_unsaved_changes"] = True
 
@@ -232,11 +240,15 @@ class OperatorEngine:
                 step_result["output"] = res
 
                 # 2. Run independent verification
-                verification = await self._verify_step(step.verification_check, res, slots, run_state)
+                verification = await self._verify_step(
+                    step.verification_check, res, slots, run_state
+                )
                 step_result["verification"] = verification
 
                 if not verification.get("verified", False):
-                    step_result["error"] = verification.get("error", "Independent verification failed")
+                    step_result["error"] = verification.get(
+                        "error", "Independent verification failed"
+                    )
                     run_state.step_results.append(step_result)
                     run_state.status = "failed"
                     run_state.error_message = step_result["error"]
@@ -324,7 +336,12 @@ class OperatorEngine:
             slots["approved_hash"] = self.whatsapp.compute_message_hash(phone, msg)
             contact_name = slots.get("resolved_name") or slots.get("contact", phone)
             ver = self.whatsapp.verify_chat_and_prefill_uia(contact_name, phone, msg)
-            return {"uri": uri, "opened": True, "chat_verified": ver.get("verified", True), "details": ver}
+            return {
+                "uri": uri,
+                "opened": True,
+                "chat_verified": ver.get("verified", True),
+                "details": ver,
+            }
 
         elif tool_name == "operator_whatsapp_send":
             phone = slots.get("resolved_phone") or slots.get("contact", "")
@@ -373,9 +390,16 @@ class OperatorEngine:
             return {"saved_path": saved}
 
         elif tool_name == "operator_register_artifact":
-            path = slots.get("created_path") or slots.get("saved_path") or slots.get("screenshot_path", "")
+            path = (
+                slots.get("created_path")
+                or slots.get("saved_path")
+                or slots.get("screenshot_path", "")
+            )
             if not path or not os.path.exists(path):
-                return {"recorded": False, "error": "Target file does not exist for artifact registration"}
+                return {
+                    "recorded": False,
+                    "error": "Target file does not exist for artifact registration",
+                }
 
             size = os.path.getsize(path)
             disk_info = NotepadAdapter.verify_file_on_disk(path)
@@ -399,6 +423,7 @@ class OperatorEngine:
                 target_win = self.window_mgr.find_window_by_app_or_title(app) if app else None
                 if not target_win:
                     from pywinauto import Desktop
+
                     try:
                         d = Desktop(backend=self.window_mgr._backend)
                         wins = [w for w in d.windows() if w.is_visible() and w.window_text()]
@@ -436,6 +461,7 @@ class OperatorEngine:
                     return {"launched": False, "app": "Spotify", "error": str(e)}
 
             from backend.tools.allowlist import allowlist_manager
+
             exe = allowlist_manager.validate_executable(app)
             cmd_args = [exe]
             if url:
@@ -467,6 +493,7 @@ class OperatorEngine:
         # E. Screenshot Tool
         elif tool_name == "operator_capture_screenshot":
             from backend.computer_use.screen import screen_capturer
+
             folder = slots.get("folder", "Desktop")
             target_dir = self._resolve_target_dir(folder)
             shot_file = target_dir / f"screenshot_{int(datetime.now(UTC).timestamp())}.png"
@@ -479,25 +506,30 @@ class OperatorEngine:
         # F. Browser & Web Search Tools
         elif tool_name == "operator_open_browser_url":
             from backend.operator.adapters.browser import jarvis_browser_adapter
+
             url = slots.get("url", "")
             browser = slots.get("app") or "chrome"
             return jarvis_browser_adapter.open_system_browser_url(url, browser=browser)
 
         elif tool_name == "operator_web_search":
             from backend.operator.adapters.browser import jarvis_browser_adapter
+
             query = slots.get("content") or slots.get("message", "")
             browser = slots.get("app") or "chrome"
             return jarvis_browser_adapter.web_search(query, browser=browser)
 
         elif tool_name == "operator_jarvis_browser_youtube":
             from backend.operator.adapters.browser import jarvis_browser_adapter
+
             query = slots.get("content") or slots.get("message", "")
             return await jarvis_browser_adapter.search_and_play_youtube(query, open_first=True)
 
         # G. Audio / Volume Tools
         elif tool_name == "operator_system_volume":
             import re
+
             from backend.tools.builtin.windows import SystemVolumeTool
+
             vol_tool = SystemVolumeTool()
             raw_act = str(slots.get("content") or slots.get("message") or "get").lower()
             level = None
@@ -539,14 +571,20 @@ class OperatorEngine:
             return {"verified": step_output.get("sent", False)}
 
         elif check_name == "file_exists_on_disk":
-            path = step_output.get("path") or step_output.get("saved_path") or slots.get("created_path", "")
+            path = (
+                step_output.get("path")
+                or step_output.get("saved_path")
+                or slots.get("created_path", "")
+            )
             return NotepadAdapter.verify_file_on_disk(path)
 
         elif check_name == "artifact_recorded":
             return {"verified": step_output.get("recorded", False)}
 
         elif check_name == "window_visible":
-            return {"verified": step_output.get("launched", False) or step_output.get("handle", 0) > 0}
+            return {
+                "verified": step_output.get("launched", False) or step_output.get("handle", 0) > 0
+            }
 
         elif check_name == "editor_has_text":
             return {"verified": step_output.get("typed", False)}
@@ -666,8 +704,12 @@ class OperatorEngine:
         """Convert relative duration string (e.g. '10 minutes', '5 mins') into ISO datetime."""
         import re
         from datetime import timedelta
+
         now = datetime.now(UTC)
-        m = re.search(r"(\d+)\s*(m|min|minute|minutes|h|hr|hour|hours|s|sec|second|seconds)", time_expr.lower())
+        m = re.search(
+            r"(\d+)\s*(m|min|minute|minutes|h|hr|hour|hours|s|sec|second|seconds)",
+            time_expr.lower(),
+        )
         if m:
             num = int(m.group(1))
             unit = m.group(2)
@@ -693,21 +735,25 @@ class OperatorEngine:
             phone = slots.get("resolved_phone") or "Allowlisted Contact"
             msg = slots.get("message", "")
             lines.append(f"\n**Recipient**: {contact} (`{phone}`)")
-            lines.append(f"**Exact Message**: \"{msg}\"")
-            lines.append("**Risk Tier**: T3 (External Communication — Requires Explicit Human Confirmation)")
+            lines.append(f'**Exact Message**: "{msg}"')
+            lines.append(
+                "**Risk Tier**: T3 (External Communication — Requires Explicit Human Confirmation)"
+            )
 
         elif recipe.recipe_name in ("reminder_follow_up_delete", "delete_file"):
             fn = slots.get("file_name", "artifact")
             folder = slots.get("folder", "Desktop")
             lines.append(f"\n**Target File**: `{fn}` in `{folder}`")
             lines.append("**Operation**: Safe Move to Windows Recycle Bin with Snapshot")
-            lines.append("**Risk Tier**: T4 (Destructive Local Action — Requires Explicit Human Confirmation)")
+            lines.append(
+                "**Risk Tier**: T4 (Destructive Local Action — Requires Explicit Human Confirmation)"
+            )
 
         elif recipe.recipe_name in ("create_file", "notepad_write_save"):
             fn = slots.get("file_name", "untitled.txt")
             folder = slots.get("folder", "Desktop")
             lines.append(f"\n**File**: `{fn}` in `{folder}`")
-            lines.append(f"**Content Preview**: \"{slots.get('content', '')[:100]}\"")
+            lines.append(f'**Content Preview**: "{slots.get("content", "")[:100]}"')
             lines.append("**Risk Tier**: T2 (Local File Modification)")
 
         elif recipe.recipe_name == "window_control":
@@ -716,8 +762,12 @@ class OperatorEngine:
             lines.append(f"\n**Target Window/App**: `{app}`")
             lines.append(f"**Action**: `{act}`")
             if act == "close" and slots.get("has_unsaved_changes"):
-                lines.append("**WARNING**: Target window has unsaved changes! Data will be lost if closed.")
-                lines.append("**Risk Tier**: T4 (Destructive Local Action — Requires Explicit Human Confirmation)")
+                lines.append(
+                    "**WARNING**: Target window has unsaved changes! Data will be lost if closed."
+                )
+                lines.append(
+                    "**Risk Tier**: T4 (Destructive Local Action — Requires Explicit Human Confirmation)"
+                )
 
         elif recipe.recipe_name in ("open_browser_url", "web_search"):
             url = slots.get("url") or f"Search: {slots.get('content')}"
@@ -728,15 +778,17 @@ class OperatorEngine:
 
         elif recipe.recipe_name == "jarvis_browser_youtube":
             query = slots.get("content") or slots.get("message", "")
-            lines.append(f"\n**JARVIS Browser Session**: Isolated Chromium profile")
-            lines.append(f"**Target**: YouTube Search and Play")
-            lines.append(f"**Query**: \"{query}\"")
-            lines.append("**Safety Interceptor**: Active (halts automatically on login/captcha/payment)")
+            lines.append("\n**JARVIS Browser Session**: Isolated Chromium profile")
+            lines.append("**Target**: YouTube Search and Play")
+            lines.append(f'**Query**: "{query}"')
+            lines.append(
+                "**Safety Interceptor**: Active (halts automatically on login/captcha/payment)"
+            )
             lines.append("**Risk Tier**: T1 (Low-Risk Local Video Playback)")
 
         elif recipe.recipe_name == "system_volume":
             act = slots.get("content") or slots.get("message", "get")
-            lines.append(f"\n**Target**: Master Audio Output")
+            lines.append("\n**Target**: Master Audio Output")
             lines.append(f"**Action**: `{act}`")
             lines.append("**Risk Tier**: T1 (Low-Risk Local Audio Control)")
 

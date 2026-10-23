@@ -209,7 +209,10 @@ class GetWeatherTool(BaseTool):
         from backend.storage.settings_store import settings_store
 
         if not city:
-            city = await settings_store.get("weather_location_name", "Varanasi, India") or "Varanasi, India"
+            city = (
+                await settings_store.get("weather_location_name", "Varanasi, India")
+                or "Varanasi, India"
+            )
 
         if latitude is None:
             lat_str = await settings_store.get("weather_latitude", "25.3176")
@@ -227,7 +230,9 @@ class GetWeatherTool(BaseTool):
 
         import httpx
 
-        outbound_notice = "[Outbound External Request: Open-Meteo Public API] (this request left your machine)"
+        outbound_notice = (
+            "[Outbound External Request: Open-Meteo Public API] (this request left your machine)"
+        )
 
         try:
             async with httpx.AsyncClient(timeout=4.0) as client:

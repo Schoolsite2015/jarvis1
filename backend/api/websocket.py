@@ -431,24 +431,37 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
 
     # 0a. Check for standalone wake word / greeting
     wake_greetings = {
-        "hey jarvis", "ok jarvis", "okay jarvis", "jarvis", "hello jarvis",
-        "hi jarvis", "arre jarvis", "sun jarvis", "bhai jarvis", "listen jarvis",
+        "hey jarvis",
+        "ok jarvis",
+        "okay jarvis",
+        "jarvis",
+        "hello jarvis",
+        "hi jarvis",
+        "arre jarvis",
+        "sun jarvis",
+        "bhai jarvis",
+        "listen jarvis",
     }
     clean_greeting = re.sub(r"^[,\.\s!]+|[,\.\s!]+$", "", lower_text)
     if clean_greeting in wake_greetings:
         reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
         reply_text = "Yes, I'm listening. How can I help you?"
-        await ws_manager.broadcast({
-            "type": "chat_message",
-            "id": reply_id,
-            "sender": "assistant",
-            "text": reply_text,
-            "timestamp": datetime.now(UTC).isoformat(),
-        })
+        await ws_manager.broadcast(
+            {
+                "type": "chat_message",
+                "id": reply_id,
+                "sender": "assistant",
+                "text": reply_text,
+                "timestamp": datetime.now(UTC).isoformat(),
+            }
+        )
         await ws_manager.broadcast({"type": "state_change", "state": "listening"})
         asyncio.create_task(
             synthesize_and_broadcast_sentence(
-                reply_text, session_id=f"ann-{int(datetime.now(UTC).timestamp())}", sentence_idx=0, reply_id=reply_id
+                reply_text,
+                session_id=f"ann-{int(datetime.now(UTC).timestamp())}",
+                sentence_idx=0,
+                reply_id=reply_id,
             )
         )
         return
@@ -456,21 +469,28 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
     # 0b. Check if user is answering an active operator clarification question
     if operator_engine.has_pending_clarification():
         op_result = await operator_engine.resolve_clarification(user_text)
-        await ws_manager.broadcast({
-            "type": "operator_command_result",
-            "result": op_result,
-        })
+        await ws_manager.broadcast(
+            {
+                "type": "operator_command_result",
+                "result": op_result,
+            }
+        )
         status = op_result.get("status")
         if status == "waiting_approval" and op_result.get("approval_id"):
-            await ws_manager.broadcast({
-                "type": "approval_requested",
-                "approval": {
-                    "id": op_result.get("approval_id"),
-                    "tool_name": op_result.get("recipe", "operator_action"),
-                    "tier": op_result.get("tier", "T2"),
-                    "preview": {"description": op_result.get("preview", ""), "workflow_id": op_result.get("run_id")},
-                },
-            })
+            await ws_manager.broadcast(
+                {
+                    "type": "approval_requested",
+                    "approval": {
+                        "id": op_result.get("approval_id"),
+                        "tool_name": op_result.get("recipe", "operator_action"),
+                        "tier": op_result.get("tier", "T2"),
+                        "preview": {
+                            "description": op_result.get("preview", ""),
+                            "workflow_id": op_result.get("run_id"),
+                        },
+                    },
+                }
+            )
         reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
         if status == "waiting_approval":
             recipe = op_result.get("recipe", "operator action")
@@ -481,39 +501,60 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
         else:
             reply_text = f"Operator action initiated ({status})."
 
-        await ws_manager.broadcast({
-            "type": "chat_message",
-            "id": reply_id,
-            "sender": "assistant",
-            "text": reply_text,
-            "timestamp": datetime.now(UTC).isoformat(),
-        })
+        await ws_manager.broadcast(
+            {
+                "type": "chat_message",
+                "id": reply_id,
+                "sender": "assistant",
+                "text": reply_text,
+                "timestamp": datetime.now(UTC).isoformat(),
+            }
+        )
         await ws_manager.broadcast({"type": "state_change", "state": "idle"})
         return
 
     # 1. Check if user is signalling completion of a follow-up workflow (e.g. "done", "kaam ho gaya")
-    done_phrases = ["done", "kaam ho gaya", "ho gaya", "hogaya", "finished", "i'm done", "im done", "delete it", "delete file"]
-    is_done_msg = any(lower_text == p or lower_text.startswith(p + " ") or lower_text.endswith(" " + p) for p in done_phrases)
+    done_phrases = [
+        "done",
+        "kaam ho gaya",
+        "ho gaya",
+        "hogaya",
+        "finished",
+        "i'm done",
+        "im done",
+        "delete it",
+        "delete file",
+    ]
+    is_done_msg = any(
+        lower_text == p or lower_text.startswith(p + " ") or lower_text.endswith(" " + p)
+        for p in done_phrases
+    )
 
     if is_done_msg:
         recent_runs = await workflow_run_store.list_runs(limit=5)
-        waiting_run = next((r for r in recent_runs if r.status in ("waiting_user", "waiting_follow_up")), None)
+        waiting_run = next(
+            (r for r in recent_runs if r.status in ("waiting_user", "waiting_follow_up")), None
+        )
         if waiting_run:
             follow_res = await operator_engine.handle_user_done_and_request_delete(waiting_run.id)
-            await ws_manager.broadcast({
-                "type": "operator_follow_up_result",
-                "result": follow_res,
-            })
+            await ws_manager.broadcast(
+                {
+                    "type": "operator_follow_up_result",
+                    "result": follow_res,
+                }
+            )
             if follow_res.get("status") == "waiting_approval" and follow_res.get("approval_id"):
-                await ws_manager.broadcast({
-                    "type": "approval_requested",
-                    "approval": {
-                        "id": follow_res.get("approval_id"),
-                        "tool_name": "operator_recycle_file",
-                        "tier": follow_res.get("tier", "T4"),
-                        "preview": {"description": follow_res.get("prompt", "")},
-                    },
-                })
+                await ws_manager.broadcast(
+                    {
+                        "type": "approval_requested",
+                        "approval": {
+                            "id": follow_res.get("approval_id"),
+                            "tool_name": "operator_recycle_file",
+                            "tier": follow_res.get("tier", "T4"),
+                            "preview": {"description": follow_res.get("prompt", "")},
+                        },
+                    }
+                )
             reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
             if follow_res.get("status") == "waiting_approval":
                 reply_text = (
@@ -521,15 +562,19 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
                     f"to move the file to the Windows Recycle Bin with a safety snapshot. Please confirm on the approval card."
                 )
             else:
-                reply_text = follow_res.get("message") or follow_res.get("error") or "Follow-up processed."
+                reply_text = (
+                    follow_res.get("message") or follow_res.get("error") or "Follow-up processed."
+                )
 
-            await ws_manager.broadcast({
-                "type": "chat_message",
-                "id": reply_id,
-                "sender": "assistant",
-                "text": reply_text,
-                "timestamp": datetime.now(UTC).isoformat(),
-            })
+            await ws_manager.broadcast(
+                {
+                    "type": "chat_message",
+                    "id": reply_id,
+                    "sender": "assistant",
+                    "text": reply_text,
+                    "timestamp": datetime.now(UTC).isoformat(),
+                }
+            )
             await ws_manager.broadcast({"type": "state_change", "state": "idle"})
             return
 
@@ -538,24 +583,33 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
         slots = await extract_slots_hybrid(user_text)
         if slots.action != OperatorAction.GENERAL_COMMAND:
             op_result = await operator_engine.handle_user_command(user_text)
-            await ws_manager.broadcast({
-                "type": "operator_command_result",
-                "result": op_result,
-            })
+            await ws_manager.broadcast(
+                {
+                    "type": "operator_command_result",
+                    "result": op_result,
+                }
+            )
             status = op_result.get("status")
             if status == "waiting_approval" and op_result.get("approval_id"):
-                await ws_manager.broadcast({
-                    "type": "approval_requested",
-                    "approval": {
-                        "id": op_result.get("approval_id"),
-                        "tool_name": op_result.get("recipe", "operator_action"),
-                        "tier": op_result.get("tier", "T2"),
-                        "preview": {"description": op_result.get("preview", ""), "workflow_id": op_result.get("run_id")},
-                    },
-                })
+                await ws_manager.broadcast(
+                    {
+                        "type": "approval_requested",
+                        "approval": {
+                            "id": op_result.get("approval_id"),
+                            "tool_name": op_result.get("recipe", "operator_action"),
+                            "tier": op_result.get("tier", "T2"),
+                            "preview": {
+                                "description": op_result.get("preview", ""),
+                                "workflow_id": op_result.get("run_id"),
+                            },
+                        },
+                    }
+                )
             reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
             if status == "clarification_needed":
-                reply_text = op_result.get("question") or "Could you clarify what you would like me to do?"
+                reply_text = (
+                    op_result.get("question") or "Could you clarify what you would like me to do?"
+                )
             elif status == "waiting_approval":
                 recipe = op_result.get("recipe", "operator action")
                 tier = op_result.get("tier", "T2")
@@ -570,17 +624,21 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
             else:
                 reply_text = f"Operator action initiated ({status})."
 
-            await ws_manager.broadcast({
-                "type": "chat_message",
-                "id": reply_id,
-                "sender": "assistant",
-                "text": reply_text,
-                "timestamp": datetime.now(UTC).isoformat(),
-            })
+            await ws_manager.broadcast(
+                {
+                    "type": "chat_message",
+                    "id": reply_id,
+                    "sender": "assistant",
+                    "text": reply_text,
+                    "timestamp": datetime.now(UTC).isoformat(),
+                }
+            )
             await ws_manager.broadcast({"type": "state_change", "state": "idle"})
             return
     except Exception as e:
-        logger.warning("Operator hybrid intent check failed, falling back to chat generation: %s", e)
+        logger.warning(
+            "Operator hybrid intent check failed, falling back to chat generation: %s", e
+        )
 
     # 3. Default: Fall back to normal LLM generation stream
     reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
@@ -601,7 +659,12 @@ async def websocket_endpoint(
     host_pattern = get_host_allowlist_pattern()
     host_header = websocket.headers.get("host", "").split(",")[0].strip()
     origin_header = websocket.headers.get("origin")
-    logger.info("WS connection attempt: host='%s', origin='%s', proto='%s'", host_header, origin_header, websocket.headers.get("sec-websocket-protocol", ""))
+    logger.info(
+        "WS connection attempt: host='%s', origin='%s', proto='%s'",
+        host_header,
+        origin_header,
+        websocket.headers.get("sec-websocket-protocol", ""),
+    )
     if not host_header or not host_pattern.match(host_header):
         logger.warning("Rejected WebSocket connection with invalid Host: '%s'", host_header)
         await websocket.close(code=1008, reason="Policy Violation: Invalid Host")
@@ -960,13 +1023,16 @@ async def websocket_endpoint(
                     # Resume operator workflow or execute delete if this was an operator approval
                     if decision == "approve":
                         from backend.operator.engine import operator_engine
+
                         wf_id = res.preview.get("workflow_id")
                         if wf_id:
                             wf_res = await operator_engine.resume_approved_workflow(wf_id)
-                            await ws_manager.broadcast({
-                                "type": "operator_command_result",
-                                "result": wf_res,
-                            })
+                            await ws_manager.broadcast(
+                                {
+                                    "type": "operator_command_result",
+                                    "result": wf_res,
+                                }
+                            )
 
                             # Announce outcome to user in chat and speech
                             reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
@@ -995,49 +1061,72 @@ async def websocket_endpoint(
                                 err_detail = wf_res.get("error") or "Verification failed"
                                 msg = f"Workflow '{rec}' could not complete: {err_detail}"
 
-                            await ws_manager.broadcast({
-                                "type": "chat_message",
-                                "id": reply_id,
-                                "sender": "assistant",
-                                "text": msg,
-                                "timestamp": datetime.now(UTC).isoformat(),
-                            })
+                            await ws_manager.broadcast(
+                                {
+                                    "type": "chat_message",
+                                    "id": reply_id,
+                                    "sender": "assistant",
+                                    "text": msg,
+                                    "timestamp": datetime.now(UTC).isoformat(),
+                                }
+                            )
                             asyncio.create_task(
                                 synthesize_and_broadcast_sentence(
-                                    msg, session_id=f"ann-{int(datetime.now(UTC).timestamp())}", sentence_idx=0, reply_id=reply_id
+                                    msg,
+                                    session_id=f"ann-{int(datetime.now(UTC).timestamp())}",
+                                    sentence_idx=0,
+                                    reply_id=reply_id,
                                 )
                             )
 
-                        elif res.preview.get("action") == "delete" and res.preview.get("artifact_id"):
-                            del_res = await operator_engine.execute_approved_recycle_delete(res.preview["artifact_id"])
-                            await ws_manager.broadcast({
-                                "type": "operator_follow_up_result",
-                                "result": del_res,
-                            })
+                        elif res.preview.get("action") == "delete" and res.preview.get(
+                            "artifact_id"
+                        ):
+                            del_res = await operator_engine.execute_approved_recycle_delete(
+                                res.preview["artifact_id"]
+                            )
+                            await ws_manager.broadcast(
+                                {
+                                    "type": "operator_follow_up_result",
+                                    "result": del_res,
+                                }
+                            )
                             reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
-                            del_msg = del_res.get("message") or "File moved to Windows Recycle Bin with safety snapshot."
-                            await ws_manager.broadcast({
-                                "type": "chat_message",
-                                "id": reply_id,
-                                "sender": "assistant",
-                                "text": del_msg,
-                                "timestamp": datetime.now(UTC).isoformat(),
-                            })
+                            del_msg = (
+                                del_res.get("message")
+                                or "File moved to Windows Recycle Bin with safety snapshot."
+                            )
+                            await ws_manager.broadcast(
+                                {
+                                    "type": "chat_message",
+                                    "id": reply_id,
+                                    "sender": "assistant",
+                                    "text": del_msg,
+                                    "timestamp": datetime.now(UTC).isoformat(),
+                                }
+                            )
                             asyncio.create_task(
                                 synthesize_and_broadcast_sentence(
-                                    del_msg, session_id=f"ann-{int(datetime.now(UTC).timestamp())}", sentence_idx=0, reply_id=reply_id
+                                    del_msg,
+                                    session_id=f"ann-{int(datetime.now(UTC).timestamp())}",
+                                    sentence_idx=0,
+                                    reply_id=reply_id,
                                 )
                             )
                     elif decision == "deny":
                         reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
-                        deny_msg = f"Action cancelled. Confirmation ticket [{approval_id}] was denied."
-                        await ws_manager.broadcast({
-                            "type": "chat_message",
-                            "id": reply_id,
-                            "sender": "assistant",
-                            "text": deny_msg,
-                            "timestamp": datetime.now(UTC).isoformat(),
-                        })
+                        deny_msg = (
+                            f"Action cancelled. Confirmation ticket [{approval_id}] was denied."
+                        )
+                        await ws_manager.broadcast(
+                            {
+                                "type": "chat_message",
+                                "id": reply_id,
+                                "sender": "assistant",
+                                "text": deny_msg,
+                                "timestamp": datetime.now(UTC).isoformat(),
+                            }
+                        )
                 except Exception as err:
                     await ws_manager.send_json(websocket, {"type": "error", "message": str(err)})
 
@@ -1165,6 +1254,7 @@ async def websocket_endpoint(
 
             elif msg_type == "operator_command":
                 from backend.operator.engine import operator_engine
+
                 prompt = str(message.get("prompt", "")).strip()
                 op_result = await operator_engine.handle_user_command(prompt)
                 await ws_manager.send_json(
@@ -1174,6 +1264,7 @@ async def websocket_endpoint(
 
             elif msg_type == "operator_follow_up":
                 from backend.operator.engine import operator_engine
+
                 run_id = str(message.get("run_id", "")).strip()
                 follow_up_result = await operator_engine.handle_user_done_and_request_delete(run_id)
                 await ws_manager.send_json(
