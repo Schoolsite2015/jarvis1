@@ -1,0 +1,16 @@
+{
+  "recipe_name": "web_search",
+  "description": "Perform web search query using an allowlisted search engine in an approved browser",
+  "required_slots": ["content"],
+  "steps": [
+    {
+      "step_id": "search",
+      "tool_name": "operator_web_search",
+      "description": "Execute web search in approved browser with validated search engine URL",
+      "risk_tier": "T1",
+      "args_template": {"query": "{content}", "browser": "{app}"},
+      "verification_check": "url_launched",
+      "on_failure": "abort"
+    }
+  ]
+}

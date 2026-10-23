@@ -66,18 +66,22 @@ Workflows are defined as declarative JSON schemas under `backend/operator/recipe
 - **`steps`**: Ordered sequence of tool calls with slot parameter mappings.
 - **`verification`**: Explicit post-step checks (e.g., verifying file existence on disk, matching text contents, verifying window states).
 
-### The 8 Built-in Recipes
+### The 12 Declarative Recipes
 
 | Recipe Name | Description | Key Slots | Tools / Verification |
 |---|---|---|---|
-| `whatsapp_send` | Resolves contact, enforces limits, prepares URI, and opens WhatsApp | `contact`, `message` | `operator_prepare_whatsapp_uri`, `operator_open_whatsapp_chat` |
+| `whatsapp_send` | Resolves contact, enforces limits, prepares URI, and opens WhatsApp | `contact`, `message` | `operator_resolve_contact`, `operator_whatsapp_prefill`, `operator_whatsapp_send` |
 | `create_file` | Direct-writes file to allowlisted directory | `file_name`, `folder`, `content` | `operator_create_file` (Disk & hash verification) |
-| `notepad_write_save` | Launches Notepad, types text, and saves file | `file_name`, `folder`, `content` | `operator_open_notepad`, `operator_notepad_type_and_save` |
-| `open_app` | Launches an allowlisted application | `app` | `operator_open_app` (Checks running process) |
-| `window_control` | Controls active window state | `window_action` (focus, minimize, maximize, snap_left, snap_right, close) | `operator_control_window` (Win32 state check) |
+| `notepad_write_save` | Launches Notepad, types text, and saves file | `file_name`, `folder`, `content` | `operator_launch_notepad`, `operator_notepad_type`, `operator_notepad_save_as` |
+| `open_app` | Launches an allowlisted application | `app` | `operator_launch_app` (Checks running process) |
+| `window_control` | Controls active window state / closing | `window_action`, `app` | `operator_window_action` (Checks unsaved changes for close) |
 | `reminder_follow_up_delete` | Creates temporary file, schedules reminder, enters review state | `file_name`, `folder`, `content`, `time_expr` | `operator_create_file` + `operator_schedule_reminder` |
 | `find_and_open_file` | Locates file in common folders and opens it | `file_name` | `operator_find_and_open_file` (Path existence) |
 | `screenshot_to_folder` | Captures desktop screenshot and saves to specified folder | `folder` | `operator_capture_screenshot` (File verification) |
+| `open_browser_url` | Opens an allowlisted URL in an approved browser using argument vectors | `url`, `app` | `operator_open_browser_url` (Process launched check) |
+| `web_search` | Queries an allowlisted search engine (Google/DuckDuckGo/Bing) via argument vectors | `content`, `app` | `operator_web_search` (Process launched check) |
+| `jarvis_browser_youtube` | Searches YouTube and plays video in visible headed Chromium with isolated profile | `content` | `operator_jarvis_browser_youtube` (Safety checks: login/captcha/payment) |
+| `system_volume` | Inspects or sets master endpoint audio volume (0-100) or mute/unmute | `content` | `operator_system_volume` (Endpoint volume check) |
 
 ---
 

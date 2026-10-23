@@ -476,6 +476,43 @@ class OperatorEngine:
                 return {"saved": True, "path": str(path)}
             return {"saved": False, "error": "Screenshot capture unavailable in environment"}
 
+        # F. Browser & Web Search Tools
+        elif tool_name == "operator_open_browser_url":
+            from backend.operator.adapters.browser import jarvis_browser_adapter
+            url = slots.get("url", "")
+            browser = slots.get("app") or "chrome"
+            return jarvis_browser_adapter.open_system_browser_url(url, browser=browser)
+
+        elif tool_name == "operator_web_search":
+            from backend.operator.adapters.browser import jarvis_browser_adapter
+            query = slots.get("content") or slots.get("message", "")
+            browser = slots.get("app") or "chrome"
+            return jarvis_browser_adapter.web_search(query, browser=browser)
+
+        elif tool_name == "operator_jarvis_browser_youtube":
+            from backend.operator.adapters.browser import jarvis_browser_adapter
+            query = slots.get("content") or slots.get("message", "")
+            return await jarvis_browser_adapter.search_and_play_youtube(query, open_first=True)
+
+        # G. Audio / Volume Tools
+        elif tool_name == "operator_system_volume":
+            import re
+            from backend.tools.builtin.windows import SystemVolumeTool
+            vol_tool = SystemVolumeTool()
+            raw_act = str(slots.get("content") or slots.get("message") or "get").lower()
+            level = None
+            m_lvl = re.search(r"\b(\d{1,3})\b", raw_act)
+            if m_lvl:
+                act = "set"
+                level = int(m_lvl.group(1))
+            elif "mute" in raw_act and "unmute" not in raw_act:
+                act = "mute"
+            elif "unmute" in raw_act:
+                act = "unmute"
+            else:
+                act = "get"
+            return await vol_tool.execute(action=act, level=level)
+
         return {"error": f"Tool {tool_name} not implemented"}
 
     async def _verify_step(
@@ -525,6 +562,16 @@ class OperatorEngine:
 
         elif check_name == "image_saved":
             return {"verified": step_output.get("saved", False)}
+
+        elif check_name == "url_launched":
+            return {"verified": step_output.get("launched", False)}
+
+        elif check_name == "youtube_playing":
+            status = step_output.get("status")
+            return {"verified": status in ("playing", "search_results_ready")}
+
+        elif check_name == "volume_adjusted":
+            return {"verified": step_output.get("status") == "success"}
 
         return {"verified": True}
 
@@ -671,6 +718,27 @@ class OperatorEngine:
             if act == "close" and slots.get("has_unsaved_changes"):
                 lines.append("**WARNING**: Target window has unsaved changes! Data will be lost if closed.")
                 lines.append("**Risk Tier**: T4 (Destructive Local Action — Requires Explicit Human Confirmation)")
+
+        elif recipe.recipe_name in ("open_browser_url", "web_search"):
+            url = slots.get("url") or f"Search: {slots.get('content')}"
+            browser = slots.get("app") or "Chrome"
+            lines.append(f"\n**Browser**: `{browser}`")
+            lines.append(f"**Target/Query**: `{url}`")
+            lines.append("**Risk Tier**: T1 (Low-Risk Local Web Navigation)")
+
+        elif recipe.recipe_name == "jarvis_browser_youtube":
+            query = slots.get("content") or slots.get("message", "")
+            lines.append(f"\n**JARVIS Browser Session**: Isolated Chromium profile")
+            lines.append(f"**Target**: YouTube Search and Play")
+            lines.append(f"**Query**: \"{query}\"")
+            lines.append("**Safety Interceptor**: Active (halts automatically on login/captcha/payment)")
+            lines.append("**Risk Tier**: T1 (Low-Risk Local Video Playback)")
+
+        elif recipe.recipe_name == "system_volume":
+            act = slots.get("content") or slots.get("message", "get")
+            lines.append(f"\n**Target**: Master Audio Output")
+            lines.append(f"**Action**: `{act}`")
+            lines.append("**Risk Tier**: T1 (Low-Risk Local Audio Control)")
 
         lines.append("\n**Planned Steps**:")
         for idx, step in enumerate(recipe.steps, 1):

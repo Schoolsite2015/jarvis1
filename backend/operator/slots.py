@@ -174,7 +174,11 @@ def extract_slots(text: str) -> ExtractedSlots:
         )
 
     # 7. FIND AND OPEN FILE
-    if ("find" in norm or "search" in norm or "dhoondh" in norm) and ("file" in norm or "kholo" in norm or "open" in norm):
+    if (
+        ("find" in norm or "search" in norm or "dhoondh" in norm)
+        and ("file" in norm or "." in norm)
+        and not any(w in norm for w in ("youtube", "yt", "google", "web", "duckduckgo", "bing", "internet"))
+    ):
         fn = _extract_filename(norm) or _extract_quoted_or_content(raw)
         missing = []
         clarification = None
@@ -190,7 +194,95 @@ def extract_slots(text: str) -> ExtractedSlots:
             confidence=0.88,
         )
 
-    # 8. OPEN APP & WEB URLS
+    # 8. SYSTEM VOLUME & MUTE CONTROL
+    # e.g.: "Set volume to 50%", "Mute volume", "Unmute", "Volume 30 karo", "Awaaz kam karo"
+    if ("volume" in norm or "awaaz" in norm or norm.startswith("mute") or "mute karo" in norm or "unmute" in norm) and not ("notepad" in norm or "whatsapp" in norm):
+        m_lvl = re.search(r"(\d{1,3})", norm)
+        if m_lvl:
+            return ExtractedSlots(
+                action=OperatorAction.SYSTEM_VOLUME,
+                content=f"set {m_lvl.group(1)}",
+                raw_prompt=raw,
+                confidence=0.95,
+            )
+        elif "unmute" in norm:
+            return ExtractedSlots(
+                action=OperatorAction.SYSTEM_VOLUME,
+                content="unmute",
+                raw_prompt=raw,
+                confidence=0.95,
+            )
+        elif "mute" in norm:
+            return ExtractedSlots(
+                action=OperatorAction.SYSTEM_VOLUME,
+                content="mute",
+                raw_prompt=raw,
+                confidence=0.95,
+            )
+
+    # 9. YOUTUBE IN JARVIS BROWSER (Visible headed Chromium with separate profile)
+    # e.g.: "search YouTube for lofi beats and open the first result", "open YouTube and play husn",
+    # "youtube pe lofi songs chalao", "youtube kholo aur romantic songs chalao"
+    if ("youtube" in norm or "yt" in norm) and any(kw in norm for kw in ("play", "search", "chalao", "bajao", "first result")):
+        yt_query = None
+        # Hinglish patterns
+        m_hin_yt = re.search(
+            r"(?:youtube\s+(?:pe|par)\s+|youtube\s+kholo\s+aur\s+)(.*?)(?:\s+chalao|\s+bajao|\s+search\s+karo|$)",
+            raw,
+            re.IGNORECASE,
+        )
+        if m_hin_yt and m_hin_yt.group(1).strip() and m_hin_yt.group(1).strip().lower() not in ("youtube", "yt"):
+            yt_query = m_hin_yt.group(1).strip()
+
+        # English patterns
+        if not yt_query:
+            m_eng_yt = re.search(
+                r"(?:search\s+youtube\s+for|open\s+youtube\s+and\s+play|play|search\s+for)\s+(.*?)(?:\s+on\s+youtube|\s+and\s+open\s+the\s+first\s+result|$)",
+                raw,
+                re.IGNORECASE,
+            )
+            if m_eng_yt and m_eng_yt.group(1).strip() and m_eng_yt.group(1).strip().lower() not in ("youtube", "yt"):
+                yt_query = m_eng_yt.group(1).strip()
+
+        if yt_query:
+            return ExtractedSlots(
+                action=OperatorAction.JARVIS_BROWSER_YOUTUBE,
+                content=yt_query,
+                raw_prompt=raw,
+                confidence=0.95,
+            )
+
+    # 10. WEB SEARCH & ALLOWLISTED BROWSER URL
+    # e.g.: "Search Google for python docs", "Search DuckDuckGo for fast inference", "google pe weather search karo"
+    if ("search" in norm or "dhoondo" in norm or "search karo" in norm) and any(se in norm for se in ("google", "web", "duckduckgo", "bing", "internet")):
+        m_q = re.search(r"(?:for|pe)\s+(.*?)(?:\s+on\s+(?:google|web|duckduckgo|bing)|\s+search\s+karo|$)", raw, re.IGNORECASE)
+        q = m_q.group(1).strip() if m_q else ""
+        browser = "Edge" if "edge" in norm else ("Brave" if "brave" in norm else "Chrome")
+        if q:
+            return ExtractedSlots(
+                action=OperatorAction.WEB_SEARCH,
+                content=q,
+                app=browser,
+                raw_prompt=raw,
+                confidence=0.92,
+            )
+
+    # Direct URL navigation
+    m_url = re.search(r"(https?://[^\s]+|[a-zA-Z0-9_\-]+\.(?:org|com|edu|gov|io|net)[^\s]*)", raw)
+    if m_url and any(kw in norm for kw in ("open", "kholo", "navigate", "go to")):
+        found_url = m_url.group(1).strip()
+        if not found_url.startswith("http"):
+            found_url = f"https://{found_url}"
+        browser = "Edge" if "edge" in norm else ("Brave" if "brave" in norm else "Chrome")
+        return ExtractedSlots(
+            action=OperatorAction.OPEN_BROWSER_URL,
+            url=found_url,
+            app=browser,
+            raw_prompt=raw,
+            confidence=0.95,
+        )
+
+    # 11. OPEN APP & SPOTIFY
     # e.g.: "Open Chrome and open YouTube", "Open YouTube", "Open Spotify and play husn", "Open Calculator"
     if "spotify" in norm or "sptoify" in norm or "spotfy" in norm:
         song_query = None
@@ -484,24 +576,28 @@ def _extract_window_control(raw: str, norm: str) -> ExtractedSlots | None:
 
 def _extract_app_name(norm: str) -> str | None:
     """Extract well-known app names or target apps."""
-    known_apps = [
-        "notepad",
-        "calculator",
-        "whatsapp",
-        "chrome",
-        "firefox",
-        "edge",
-        "cmd",
-        "powershell",
-        "terminal",
-        "spotify",
-        "vlc",
-        "paint",
-        "explorer",
-    ]
-    for app in known_apps:
-        if app in norm or (app == "spotify" and ("sptoify" in norm or "spotfy" in norm)):
-            return "Spotify" if "spot" in app else app.capitalize()
+    if "vs code" in norm or "vscode" in norm or "code" in norm:
+        return "VS Code"
+    if "calculator" in norm or "calc" in norm:
+        return "Calculator"
+    if "paint" in norm or "mspaint" in norm:
+        return "Paint"
+    if "explorer" in norm or "file explorer" in norm or "files" in norm:
+        return "Explorer"
+    if "notepad" in norm or "notpad" in norm:
+        return "Notepad"
+    if "spotify" in norm or "sptoify" in norm or "spotfy" in norm:
+        return "Spotify"
+    if "chrome" in norm:
+        return "Chrome"
+    if "edge" in norm:
+        return "Edge"
+    if "brave" in norm:
+        return "Brave"
+    if "whatsapp" in norm or "wa" in norm:
+        return "WhatsApp"
+    if "cmd" in norm or "terminal" in norm or "powershell" in norm:
+        return "Terminal"
     return None
 
 

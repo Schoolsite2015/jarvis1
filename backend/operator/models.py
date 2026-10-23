@@ -15,6 +15,10 @@ class OperatorAction(StrEnum):
     REMINDER_FOLLOW_UP_DELETE = "reminder_follow_up_delete"
     FIND_OPEN_FILE = "find_and_open_file"
     SCREENSHOT_TO_FOLDER = "screenshot_to_folder"
+    OPEN_BROWSER_URL = "open_browser_url"
+    WEB_SEARCH = "web_search"
+    JARVIS_BROWSER_YOUTUBE = "jarvis_browser_youtube"
+    SYSTEM_VOLUME = "system_volume"
     GENERAL_COMMAND = "general_command"
 
 

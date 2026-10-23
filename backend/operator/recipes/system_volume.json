@@ -1,0 +1,16 @@
+{
+  "recipe_name": "system_volume",
+  "description": "Adjust system audio volume level or mute/unmute status",
+  "required_slots": ["content"],
+  "steps": [
+    {
+      "step_id": "adjust_volume",
+      "tool_name": "operator_system_volume",
+      "description": "Inspect or modify master audio endpoint volume or mute state",
+      "risk_tier": "T1",
+      "args_template": {"action": "{content}"},
+      "verification_check": "volume_adjusted",
+      "on_failure": "abort"
+    }
+  ]
+}

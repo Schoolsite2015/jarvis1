@@ -1,0 +1,16 @@
+{
+  "recipe_name": "jarvis_browser_youtube",
+  "description": "Search YouTube and play the video in an isolated headed Chromium JARVIS Browser session",
+  "required_slots": ["content"],
+  "steps": [
+    {
+      "step_id": "youtube_play",
+      "tool_name": "operator_jarvis_browser_youtube",
+      "description": "Open headed Chromium with isolated profile, search YouTube, and play first result",
+      "risk_tier": "T1",
+      "args_template": {"query": "{content}"},
+      "verification_check": "youtube_playing",
+      "on_failure": "abort"
+    }
+  ]
+}

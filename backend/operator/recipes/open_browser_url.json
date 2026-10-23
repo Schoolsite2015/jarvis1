@@ -1,0 +1,16 @@
+{
+  "recipe_name": "open_browser_url",
+  "description": "Open an allowlisted domain URL in an approved browser using argument vectors",
+  "required_slots": ["url"],
+  "steps": [
+    {
+      "step_id": "open_url",
+      "tool_name": "operator_open_browser_url",
+      "description": "Launch approved browser with validated target URL",
+      "risk_tier": "T1",
+      "args_template": {"url": "{url}", "browser": "{app}"},
+      "verification_check": "url_launched",
+      "on_failure": "abort"
+    }
+  ]
+}
