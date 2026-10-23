@@ -12,3 +12,13 @@ def enable_test_mode(monkeypatch: pytest.MonkeyPatch) -> None:
     that production rejects test hosts.
     """
     monkeypatch.setenv("JARVIS_TEST_MODE", "1")
+
+
+@pytest.fixture(autouse=True)
+def reset_operator_state():
+    """Ensure singleton operator engine does not leak state across tests."""
+    from backend.operator.engine import operator_engine
+    operator_engine.pending_clarification = None
+    yield
+    operator_engine.pending_clarification = None
+

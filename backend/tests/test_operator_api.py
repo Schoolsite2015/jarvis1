@@ -13,13 +13,17 @@ from backend.core.config import get_settings
 def auth_client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     monkeypatch.setenv("JARVIS_TEST_MODE", "1")
     settings = get_settings()
+    orig_token = settings.security.session_token
     test_token = "valid_test_operator_session_token_1234567890!"
     settings.security.session_token = test_token
 
     app = create_app()
     client = TestClient(app, base_url="http://127.0.0.1:8000")
     client.headers = {"Authorization": f"Bearer {test_token}"}
-    return client
+    try:
+        yield client
+    finally:
+        settings.security.session_token = orig_token
 
 
 def test_operator_contacts_api_lifecycle(auth_client: TestClient):

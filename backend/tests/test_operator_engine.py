@@ -1,6 +1,7 @@
 """Comprehensive tests for Desktop Operator Engine, TrustGrants, and Follow-Up Delete Lifecycle."""
 
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -121,7 +122,11 @@ async def test_engine_follow_up_and_recycle_delete(tmp_path: Path):
 async def test_whatsapp_requires_t3_and_verifies_hash():
     """Verify WhatsApp sends are strictly T3 and require exact approved hash match."""
     from backend.operator.adapters.whatsapp import WhatsAppAdapter, WhatsAppAdapterError
+    from backend.storage.database import db
     from backend.storage.operator import contact_manager
+
+    # Clear rate limit logs for deterministic unit test
+    await db.execute_query("DELETE FROM whatsapp_usage_log;")
 
     # Add test contact
     await contact_manager.add_contact(
@@ -251,5 +256,63 @@ async def test_window_close_unsaved_changes_requires_t4_confirmation():
     )
     assert step_res["success"] is True
     assert step_res["action"] == "close"
+
+
+@pytest.mark.asyncio
+async def test_operator_clarification_resolution_multi_turn():
+    """Verify missing slots trigger clarification and user follow-up answer resumes workflow."""
+    engine = OperatorEngine()
+    slots = ExtractedSlots(
+        action=OperatorAction.NOTEPAD_WRITE_SAVE,
+        content="Meeting Notes from today",
+        folder="Desktop",
+        missing_slots=["file_name"],
+        clarification_question="What should I name the file in Notepad?",
+        raw_prompt="write Meeting Notes from today and save on desktop",
+    )
+    engine.pending_clarification = {
+        "slots": slots,
+        "missing_slots": ["file_name"],
+        "raw_prompt": slots.raw_prompt,
+    }
+    assert engine.has_pending_clarification() is True
+
+    # User replies 'hello.txt'
+    res = await engine.resolve_clarification("hello.txt")
+    assert engine.has_pending_clarification() is False
+    assert res["status"] == "waiting_approval"
+    assert res["recipe"] == "notepad_write_save"
+    assert "hello.txt" in res["preview"]
+    assert "approval_id" in res
+
+
+@pytest.mark.asyncio
+async def test_operator_raw_phone_number_resolution():
+    """Verify raw digits phone number resolves as valid WhatsApp recipient."""
+    engine = OperatorEngine()
+    slots = {"contact": "9151326513"}
+    run_state = MagicMock()
+    res = await engine._run_step_tool("operator_resolve_contact", slots, run_state)
+    assert res["exists"] is True
+    assert res["phone"] == "+9151326513"
+    assert slots["resolved_phone"] == "+9151326513"
+
+
+@pytest.mark.asyncio
+async def test_operator_launch_app_allowlist_resolution(monkeypatch: pytest.MonkeyPatch):
+    """Verify application launch validates executable against real path and does not throw FileNotFoundError."""
+    from unittest.mock import MagicMock
+    mock_popen = MagicMock()
+    monkeypatch.setattr("subprocess.Popen", mock_popen)
+
+    engine = OperatorEngine()
+    slots = {"app": "Chrome", "url": "https://www.youtube.com"}
+    run_state = MagicMock()
+    res = await engine._run_step_tool("operator_launch_app", slots, run_state)
+    assert res["launched"] is True
+    assert "chrome" in res["exe"].lower()
+    assert res["url"] == "https://www.youtube.com"
+    assert mock_popen.called
+
 
 
