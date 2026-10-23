@@ -43,10 +43,11 @@ class PendingApproval(BaseModel):
 
     id: str = Field(default_factory=lambda: f"appr-{uuid.uuid4().hex[:12]}")
     tool_name: str
-    arguments: dict[str, Any]
+    arguments: dict[str, Any] = Field(default_factory=dict)
     tier: PermissionTier
-    human_readable_preview: str
-    args_hash: str
+    human_readable_preview: str = ""
+    preview: dict[str, Any] = Field(default_factory=dict)
+    args_hash: str = ""
     created_at: str
     expires_at: str
     status: ApprovalStatus = ApprovalStatus.PENDING
@@ -146,7 +147,7 @@ class ConfirmationBroker:
         tool_name: str,
         tier: PermissionTier,
         parameters: dict[str, Any] | None = None,
-        preview: str = "",
+        preview: str | dict[str, Any] = "",
         context: dict[str, Any] | None = None,
         trace_id: str = "",
         timeout_seconds: float | None = None,
@@ -155,14 +156,20 @@ class ConfirmationBroker:
     ) -> PendingApproval:
         """Alias for create_request supporting various parameter naming conventions."""
         args = parameters if parameters is not None else (arguments or {})
-        prev = preview or human_readable_preview or f"Execute {tool_name}"
+        prev_dict: dict[str, Any] | None = preview if isinstance(preview, dict) else None
+        prev_str = (
+            preview.get("description", str(preview))
+            if isinstance(preview, dict)
+            else (preview or human_readable_preview or f"Execute {tool_name}")
+        )
         return self.create_request(
             tool_name=tool_name,
             arguments=args,
             tier=tier,
-            human_readable_preview=prev,
+            human_readable_preview=prev_str,
             trace_id=trace_id,
             timeout_seconds=timeout_seconds,
+            preview=prev_dict,
         )
 
     def request_confirmation(
@@ -173,16 +180,28 @@ class ConfirmationBroker:
         human_readable_preview: str = "",
         trace_id: str = "",
         timeout_seconds: float | None = None,
+        parameters: dict[str, Any] | None = None,
+        preview: dict[str, Any] | str | None = None,
         **kwargs: Any,
     ) -> PendingApproval:
         """Alias for creating confirmation request matching ConfirmationBroker interface."""
+        actual_args = arguments if arguments is not None else (parameters or {})
+        preview_dict: dict[str, Any] = {}
+        if isinstance(preview, dict):
+            preview_dict = preview
+            if not human_readable_preview:
+                human_readable_preview = str(preview.get("description", ""))
+        elif isinstance(preview, str) and not human_readable_preview:
+            human_readable_preview = preview
+
         return self.request_approval(
             tool_name=tool_name,
             tier=tier,
-            arguments=arguments,
+            arguments=actual_args,
             human_readable_preview=human_readable_preview,
             trace_id=trace_id,
             timeout_seconds=timeout_seconds,
+            preview=preview_dict,
         )
 
     def decide(
@@ -265,6 +284,7 @@ class ConfirmationBroker:
         human_readable_preview: str | dict[str, Any],
         trace_id: str = "",
         timeout_seconds: float | None = None,
+        preview: dict[str, Any] | None = None,
     ) -> PendingApproval:
         """Create a new pending approval and register an event for async wait."""
         timeout = timeout_seconds or self.default_timeout_sec
@@ -277,11 +297,13 @@ class ConfirmationBroker:
             if isinstance(human_readable_preview, dict)
             else str(human_readable_preview)
         )
+        preview_dict = preview if isinstance(preview, dict) else (human_readable_preview if isinstance(human_readable_preview, dict) else {})
         approval = PendingApproval(
             tool_name=tool_name,
             arguments=arguments,
             tier=tier,
             human_readable_preview=preview_text,
+            preview=preview_dict,
             args_hash=args_hash,
             created_at=now.isoformat(),
             expires_at=expires.isoformat(),

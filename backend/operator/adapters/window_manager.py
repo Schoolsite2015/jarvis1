@@ -70,6 +70,50 @@ class WindowManagerAdapter:
                 continue
         return None
 
+    def has_unsaved_changes(self, window: Any) -> bool:
+        """Detect whether a window contains dirty/unsaved document state.
+
+        Detects asterisk prefixes (e.g. '*Untitled - Notepad', '*notes.txt'),
+        bullet modifiers ('● notes.txt'), '[Modified]', '(Unsaved)',
+        or child save-prompt dialogs.
+        """
+        if not window:
+            return False
+        try:
+            title = ""
+            if hasattr(window, "window_text"):
+                title = window.window_text().strip()
+            elif hasattr(window, "element_info") and window.element_info.name:
+                title = window.element_info.name.strip()
+
+            if title:
+                title_lower = title.lower()
+                # 1. Asterisk prefix or marker in title: '*Untitled - Notepad', '*test.txt'
+                if title.startswith("*") or "* " in title or " *" in title or title.endswith("*"):
+                    return True
+                # 2. Common editor dirty markers: '● file.txt', '[Modified]', '(Unsaved)'
+                if "●" in title or "[modified]" in title_lower or "(unsaved)" in title_lower:
+                    return True
+
+            # 3. Check child dialogs for save confirmation prompts
+            if hasattr(window, "children"):
+                for child in window.children():
+                    try:
+                        child_title = child.window_text().lower() if hasattr(child, "window_text") else ""
+                        if any(phrase in child_title for phrase in [
+                            "do you want to save",
+                            "save changes",
+                            "unsaved changes",
+                            "save this file",
+                            "save untitled",
+                        ]):
+                            return True
+                    except Exception:
+                        continue
+        except Exception as e:
+            logger.debug("Error checking unsaved changes on window: %s", e)
+        return False
+
     def execute_window_action(
         self,
         action: Literal["focus", "minimize", "maximize", "snap_left", "snap_right", "close"],

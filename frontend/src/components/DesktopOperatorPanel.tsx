@@ -14,9 +14,7 @@ import {
   MessageSquare,
   Sparkles,
 } from "lucide-react";
-import { getSessionToken } from "../api/client";
-
-const BASE_URL = "http://127.0.0.1:8000";
+import { getSessionToken, getBaseUrl } from "../api/client";
 
 interface OperatorContact {
   id: string;
@@ -127,11 +125,11 @@ export const DesktopOperatorPanel: React.FC<Props> = ({ token, onSelectApprovalT
   const fetchData = useCallback(async () => {
     try {
       const [cRes, gRes, aRes, wRes, lRes] = await Promise.all([
-        fetch(`${BASE_URL}/operator/contacts`, { headers: authHeaders() }),
-        fetch(`${BASE_URL}/operator/grants`, { headers: authHeaders() }),
-        fetch(`${BASE_URL}/operator/artifacts`, { headers: authHeaders() }),
-        fetch(`${BASE_URL}/operator/workflows`, { headers: authHeaders() }),
-        fetch(`${BASE_URL}/operator/whatsapp/limits`, { headers: authHeaders() }),
+        fetch(`${getBaseUrl()}/operator/contacts`, { headers: authHeaders() }),
+        fetch(`${getBaseUrl()}/operator/grants`, { headers: authHeaders() }),
+        fetch(`${getBaseUrl()}/operator/artifacts`, { headers: authHeaders() }),
+        fetch(`${getBaseUrl()}/operator/workflows`, { headers: authHeaders() }),
+        fetch(`${getBaseUrl()}/operator/whatsapp/limits`, { headers: authHeaders() }),
       ]);
 
       if (!isMountedRef.current) return;
@@ -162,7 +160,7 @@ export const DesktopOperatorPanel: React.FC<Props> = ({ token, onSelectApprovalT
     setExecutionResult(null);
 
     try {
-      const res = await fetch(`${BASE_URL}/operator/command`, {
+      const res = await fetch(`${getBaseUrl()}/operator/command`, {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({ prompt: commandPrompt }),
@@ -184,7 +182,7 @@ export const DesktopOperatorPanel: React.FC<Props> = ({ token, onSelectApprovalT
 
   const handleFollowUpDone = async (runId: string) => {
     try {
-      const res = await fetch(`${BASE_URL}/operator/follow-up/done`, {
+      const res = await fetch(`${getBaseUrl()}/operator/follow-up/done`, {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({ run_id: runId }),
@@ -204,7 +202,7 @@ export const DesktopOperatorPanel: React.FC<Props> = ({ token, onSelectApprovalT
     if (!newGrantTarget.trim()) return;
 
     try {
-      await fetch(`${BASE_URL}/operator/grants`, {
+      await fetch(`${getBaseUrl()}/operator/grants`, {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({
@@ -224,7 +222,7 @@ export const DesktopOperatorPanel: React.FC<Props> = ({ token, onSelectApprovalT
 
   const handleRevokeGrant = async (id: string) => {
     try {
-      await fetch(`${BASE_URL}/operator/grants/${id}/revoke`, {
+      await fetch(`${getBaseUrl()}/operator/grants/${id}/revoke`, {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({}),
@@ -245,7 +243,7 @@ export const DesktopOperatorPanel: React.FC<Props> = ({ token, onSelectApprovalT
       .filter(Boolean);
 
     try {
-      await fetch(`${BASE_URL}/operator/contacts`, {
+      await fetch(`${getBaseUrl()}/operator/contacts`, {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({
@@ -267,7 +265,7 @@ export const DesktopOperatorPanel: React.FC<Props> = ({ token, onSelectApprovalT
 
   const handleDeleteContact = async (id: string) => {
     try {
-      await fetch(`${BASE_URL}/operator/contacts/${id}`, {
+      await fetch(`${getBaseUrl()}/operator/contacts/${id}`, {
         method: "DELETE",
         headers: authHeaders(),
       });

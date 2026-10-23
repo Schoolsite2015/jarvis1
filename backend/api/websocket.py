@@ -442,6 +442,16 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
                 "type": "operator_follow_up_result",
                 "result": follow_res,
             })
+            if follow_res.get("status") == "waiting_approval" and follow_res.get("approval_id"):
+                await ws_manager.broadcast({
+                    "type": "approval_requested",
+                    "approval": {
+                        "id": follow_res.get("approval_id"),
+                        "tool_name": "operator_recycle_file",
+                        "tier": follow_res.get("tier", "T4"),
+                        "preview": {"description": follow_res.get("prompt", "")},
+                    },
+                })
             reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
             if follow_res.get("status") == "waiting_approval":
                 reply_text = (
@@ -470,8 +480,18 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
                 "type": "operator_command_result",
                 "result": op_result,
             })
-            reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
             status = op_result.get("status")
+            if status == "waiting_approval" and op_result.get("approval_id"):
+                await ws_manager.broadcast({
+                    "type": "approval_requested",
+                    "approval": {
+                        "id": op_result.get("approval_id"),
+                        "tool_name": op_result.get("recipe", "operator_action"),
+                        "tier": op_result.get("tier", "T2"),
+                        "preview": {"description": op_result.get("preview", "")},
+                    },
+                })
+            reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
             if status == "clarification_needed":
                 reply_text = op_result.get("question") or "Could you clarify what you would like me to do?"
             elif status == "waiting_approval":
@@ -871,6 +891,23 @@ async def websocket_endpoint(
                             "timestamp": datetime.now(UTC).isoformat(),
                         }
                     )
+
+                    # Resume operator workflow or execute delete if this was an operator approval
+                    if decision == "approve":
+                        from backend.operator.engine import operator_engine
+                        wf_id = res.preview.get("workflow_id")
+                        if wf_id:
+                            wf_res = await operator_engine.resume_approved_workflow(wf_id)
+                            await ws_manager.broadcast({
+                                "type": "operator_command_result",
+                                "result": wf_res,
+                            })
+                        elif res.preview.get("action") == "delete" and res.preview.get("artifact_id"):
+                            del_res = await operator_engine.execute_approved_recycle_delete(res.preview["artifact_id"])
+                            await ws_manager.broadcast({
+                                "type": "operator_follow_up_result",
+                                "result": del_res,
+                            })
                 except Exception as err:
                     await ws_manager.send_json(websocket, {"type": "error", "message": str(err)})
 

@@ -21,6 +21,10 @@ class AllowlistManager:
             "paint": ["mspaint.exe", r"C:\Windows\System32\mspaint.exe"],
             "explorer": ["explorer.exe", r"C:\Windows\explorer.exe"],
             "code": ["code.cmd", "code.exe"],
+            "chrome": ["chrome.exe", r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"],
+            "edge": ["msedge.exe", r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"],
+            "brave": ["brave.exe", r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe"],
+            "whatsapp": ["whatsapp.exe"],
         }
 
         # Standard allowlisted directory roots (canonicalized)
@@ -41,6 +45,10 @@ class AllowlistManager:
             "github.com",
             "huggingface.co",
             "arxiv.org",
+            "youtube.com",
+            "www.youtube.com",
+            "google.com",
+            "www.google.com",
             "127.0.0.1",
             "localhost",
         }

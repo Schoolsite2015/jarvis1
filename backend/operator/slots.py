@@ -15,6 +15,16 @@ logger = get_logger("operator.slots")
 def extract_slots(text: str) -> ExtractedSlots:
     """Parse a user prompt (English or Hinglish) into structured action and slots."""
     raw = text.strip()
+
+    # Strip any leading wake-word / greeting prefix (e.g. "Hey JARVIS", "OK JARVIS", "JARVIS", "Sun JARVIS")
+    cleaned = re.sub(
+        r"^(hey\s+jarvis|ok\s+jarvis|okay\s+jarvis|hello\s+jarvis|hi\s+jarvis|jarvis|sun\s+jarvis|arre\s+jarvis)[,\s:]*",
+        "",
+        raw,
+        flags=re.IGNORECASE,
+    ).strip()
+    if cleaned:
+        raw = cleaned
     norm = raw.lower()
 
     # 1. REMINDER FOLLOW-UP DELETE (Check later then ask to delete)
@@ -176,8 +186,26 @@ def extract_slots(text: str) -> ExtractedSlots:
             confidence=0.88,
         )
 
-    # 8. OPEN APP
-    # e.g.: "Open Calculator", "Calculator kholo", "Launch Spotify", "Notepad open karo"
+    # 8. OPEN APP & WEB URLS
+    # e.g.: "Open Chrome and open YouTube", "Open YouTube", "Open Calculator", "Calculator kholo"
+    target_url = None
+    if "youtube" in norm or "yt" in norm:
+        target_url = "https://www.youtube.com"
+    elif "github" in norm:
+        target_url = "https://github.com"
+    elif "google" in norm and ("open" in norm or "search" in norm):
+        target_url = "https://www.google.com"
+
+    if target_url:
+        browser_app = "Chrome" if ("chrome" in norm or not ("edge" in norm or "brave" in norm)) else ("Edge" if "edge" in norm else "Brave")
+        return ExtractedSlots(
+            action=OperatorAction.OPEN_APP,
+            app=browser_app,
+            url=target_url,
+            raw_prompt=raw,
+            confidence=0.92,
+        )
+
     if (
         norm.startswith("open ")
         or norm.startswith("launch ")

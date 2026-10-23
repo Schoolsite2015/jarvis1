@@ -6,9 +6,7 @@ import {
   MessageSquare,
   Key,
 } from "lucide-react";
-import { getSessionToken } from "../api/client";
-
-const BASE_URL = "http://127.0.0.1:8000";
+import { getSessionToken, getBaseUrl } from "../api/client";
 
 interface OperatorContact {
   id: string;
@@ -65,9 +63,9 @@ export const OperatorSettingsPanel: React.FC = () => {
   const fetchData = useCallback(async () => {
     try {
       const [cRes, gRes, lRes] = await Promise.all([
-        fetch(`${BASE_URL}/operator/contacts`, { headers: authHeaders() }),
-        fetch(`${BASE_URL}/operator/grants`, { headers: authHeaders() }),
-        fetch(`${BASE_URL}/operator/whatsapp/limits`, { headers: authHeaders() }),
+        fetch(`${getBaseUrl()}/operator/contacts`, { headers: authHeaders() }),
+        fetch(`${getBaseUrl()}/operator/grants`, { headers: authHeaders() }),
+        fetch(`${getBaseUrl()}/operator/whatsapp/limits`, { headers: authHeaders() }),
       ]);
       if (cRes.ok) setContacts(await cRes.json());
       if (gRes.ok) setGrants(await gRes.json());
@@ -87,7 +85,7 @@ export const OperatorSettingsPanel: React.FC = () => {
     e.preventDefault();
     if (!newGrantTarget.trim()) return;
     try {
-      await fetch(`${BASE_URL}/operator/grants`, {
+      await fetch(`${getBaseUrl()}/operator/grants`, {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({
@@ -107,7 +105,7 @@ export const OperatorSettingsPanel: React.FC = () => {
 
   const handleRevokeGrant = async (id: string) => {
     try {
-      await fetch(`${BASE_URL}/operator/grants/${id}/revoke`, {
+      await fetch(`${getBaseUrl()}/operator/grants/${id}/revoke`, {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({}),
@@ -127,7 +125,7 @@ export const OperatorSettingsPanel: React.FC = () => {
       .filter(Boolean);
 
     try {
-      await fetch(`${BASE_URL}/operator/contacts`, {
+      await fetch(`${getBaseUrl()}/operator/contacts`, {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({
@@ -149,7 +147,7 @@ export const OperatorSettingsPanel: React.FC = () => {
 
   const handleDeleteContact = async (id: string) => {
     try {
-      await fetch(`${BASE_URL}/operator/contacts/${id}`, {
+      await fetch(`${getBaseUrl()}/operator/contacts/${id}`, {
         method: "DELETE",
         headers: authHeaders(),
       });

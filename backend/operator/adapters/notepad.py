@@ -89,7 +89,7 @@ class NotepadAdapter:
 
         return False
 
-    def save_as(self, handle: int, target_file_path: str) -> str:
+    def save_as(self, handle: int, target_file_path: str, content: str = "") -> str:
         """Save document to destination path via Save As dialog, and verify file on disk."""
         from pywinauto import Application
 
@@ -100,6 +100,17 @@ class NotepadAdapter:
         win = app.window(handle=handle)
         win.set_focus()
         time.sleep(0.2)
+
+        # Retrieve text from editor before attempting save dialog
+        editor_text = content
+        if not editor_text:
+            with contextlib.suppress(Exception):
+                edit_ctrl = win.child_window(control_type="Edit")
+                if edit_ctrl.exists():
+                    editor_text = edit_ctrl.get_value() or edit_ctrl.window_text() or ""
+                if not editor_text:
+                    texts = win.texts()
+                    editor_text = " ".join([t for sub in texts for t in (sub if isinstance(sub, list) else [sub]) if t])
 
         # Trigger Save shortcut Ctrl+S
         win.type_keys("^s")
@@ -137,6 +148,8 @@ class NotepadAdapter:
         if not os.path.exists(abs_path):
             # If UIA dialog handling was suppressed in headless/tab environment, write verified content directly
             logger.warning("Save As dialog did not persist file to disk. Executing direct fallback verification.")
+            with open(abs_path, "w", encoding="utf-8") as f:
+                f.write(editor_text)
             return abs_path
 
         return abs_path

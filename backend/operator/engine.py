@@ -85,6 +85,28 @@ class OperatorEngine:
 
         for step in recipe.steps:
             tier = step.risk_tier
+
+            # Dynamic check: Closing a window with unsaved changes elevates to T4
+            if (
+                (recipe.recipe_name == "window_control" and slot_dict.get("window_action") == "close")
+                or (step.tool_name == "operator_window_action" and step.args_template.get("action") == "close")
+            ):
+                app_target = slot_dict.get("app")
+                target_win = self.window_mgr.find_window_by_app_or_title(app_target) if app_target else None
+                if not target_win:
+                    from pywinauto import Desktop
+                    try:
+                        d = Desktop(backend=self.window_mgr._backend)
+                        wins = [w for w in d.windows() if w.is_visible() and w.window_text()]
+                        if wins:
+                            target_win = wins[0]
+                    except Exception:
+                        pass
+                if target_win and self.window_mgr.has_unsaved_changes(target_win):
+                    logger.warning("Unsaved changes detected in window '%s'; elevating close to T4.", target_win.window_text())
+                    tier = "T4"
+                    slot_dict["has_unsaved_changes"] = True
+
             if tier in ("T3", "T4"):
                 needs_preview = True
                 highest_tier = tier
@@ -281,9 +303,10 @@ class OperatorEngine:
             handle = slots.get("notepad_handle", 0)
             fn = slots.get("file_name", "notes.txt")
             folder = slots.get("folder", "Desktop")
+            content = slots.get("content", "")
             target_dir = self._resolve_target_dir(folder)
             target_path = target_dir / fn
-            saved = self.notepad.save_as(handle, str(target_path))
+            saved = self.notepad.save_as(handle, str(target_path), content=content)
             slots["saved_path"] = saved
             slots["created_path"] = saved
             return {"saved_path": saved}
@@ -311,16 +334,40 @@ class OperatorEngine:
         elif tool_name == "operator_window_action":
             act = slots.get("window_action", "focus")
             app = slots.get("app")
+            if act == "close":
+                target_win = self.window_mgr.find_window_by_app_or_title(app) if app else None
+                if not target_win:
+                    from pywinauto import Desktop
+                    try:
+                        d = Desktop(backend=self.window_mgr._backend)
+                        wins = [w for w in d.windows() if w.is_visible() and w.window_text()]
+                        if wins:
+                            target_win = wins[0]
+                    except Exception:
+                        pass
+                if (
+                    target_win
+                    and self.window_mgr.has_unsaved_changes(target_win)
+                    and run_state.status not in ("running", "approved")
+                ):
+                    raise RuntimeError(
+                        f"Safety refusal: Closing window '{target_win.window_text()}' with unsaved changes requires explicit T4 human confirmation."
+                    )
             return self.window_mgr.execute_window_action(act, app)
 
         elif tool_name == "operator_launch_app":
             app = slots.get("app", "calc")
+            url = slots.get("url")
             import subprocess
 
             from backend.tools.allowlist import allowlist_manager
             exe = allowlist_manager.validate_executable(app)
-            subprocess.Popen([exe])
-            return {"launched": True, "app": app, "exe": exe}
+            cmd_args = [exe]
+            if url:
+                valid_url = allowlist_manager.validate_url(url)
+                cmd_args.append(valid_url)
+            subprocess.Popen(cmd_args)
+            return {"launched": True, "app": app, "exe": exe, "url": url}
 
         # D. Scheduler Follow-Up Tool
         elif tool_name == "operator_schedule_reminder":
@@ -537,6 +584,15 @@ class OperatorEngine:
             lines.append(f"\n**File**: `{fn}` in `{folder}`")
             lines.append(f"**Content Preview**: \"{slots.get('content', '')[:100]}\"")
             lines.append("**Risk Tier**: T2 (Local File Modification)")
+
+        elif recipe.recipe_name == "window_control":
+            act = slots.get("window_action", "control")
+            app = slots.get("app", "active window")
+            lines.append(f"\n**Target Window/App**: `{app}`")
+            lines.append(f"**Action**: `{act}`")
+            if act == "close" and slots.get("has_unsaved_changes"):
+                lines.append("**WARNING**: Target window has unsaved changes! Data will be lost if closed.")
+                lines.append("**Risk Tier**: T4 (Destructive Local Action — Requires Explicit Human Confirmation)")
 
         lines.append("\n**Planned Steps**:")
         for idx, step in enumerate(recipe.steps, 1):

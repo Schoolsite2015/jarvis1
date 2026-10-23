@@ -94,12 +94,12 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               return (
                 <div key={msg.id} className="flex justify-end ml-12">
                   <div className="max-w-[85%] rounded-lg bg-heroBlue/20 border border-heroBlue/40 p-3 space-y-1">
-                    <div className="flex items-center gap-1.5 text-xs text-heroBlue font-bold">
+                    <div className="flex items-center gap-1.5 text-xs text-sky-300 font-bold">
                       <User size={13} />
                       <span>YOU</span>
                     </div>
                     <p className="text-white text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</p>
-                    <div className="text-[10px] text-steelMuted text-right">{timeStr}</div>
+                    <div className="text-[10px] text-slate-300 text-right">{timeStr}</div>
                   </div>
                 </div>
               );
@@ -165,10 +165,11 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               onChange={(e) => setInput(e.target.value)}
               disabled={isKillSwitchActive}
               placeholder="Message JARVIS or enter directive... (Enter to send)"
+              aria-label="Message JARVIS or enter directive"
               autoComplete="off"
               className="w-full bg-black/70 border border-cyanGlow/35 rounded-md py-2.5 pl-3.5 pr-8 text-white font-mono text-sm placeholder-steelMuted/60 focus:outline-none focus:border-cyanGlow focus:ring-1 focus:ring-cyanGlow disabled:opacity-50"
             />
-            <span className="absolute right-3 top-3 text-steelMuted text-xs font-mono">↵</span>
+            <span className="absolute right-3 top-3 text-steelMuted text-xs font-mono" aria-hidden="true">↵</span>
           </div>
 
           {/* Stop / Send Button */}

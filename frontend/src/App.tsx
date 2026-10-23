@@ -38,7 +38,7 @@ import { BriefingPanel } from "./components/BriefingPanel";
 import { StudentDashboardPanel } from "./components/StudentDashboardPanel";
 import { DesktopOperatorPanel } from "./components/DesktopOperatorPanel";
 import { SettingsView } from "./components/SettingsView";
-import { api } from "./api/client";
+import { api, getBaseUrl } from "./api/client";
 import {
   AgentExecution,
   AllowlistState,
@@ -357,8 +357,10 @@ export const App: React.FC = () => {
 
   const getConnectionLabel = () => {
     switch (connectionStatus) {
-      case "connected":
-        return "127.0.0.1:8000";
+      case "connected": {
+        const url = getBaseUrl();
+        return url.replace(/^https?:\/\//, "");
+      }
       case "connecting":
         return "Connecting...";
       default:

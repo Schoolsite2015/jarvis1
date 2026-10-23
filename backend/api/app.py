@@ -112,6 +112,7 @@ def create_app() -> FastAPI:
             f"http://127.0.0.1:{settings.server.frontend_port}",
             f"http://localhost:{settings.server.frontend_port}",
         ],
+        allow_origin_regex=r"^https?://(127\.0\.0\.1|localhost)(:\d+)?$",
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["*"],

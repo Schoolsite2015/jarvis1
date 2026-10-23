@@ -175,3 +175,81 @@ def test_security_blocklist_refusals():
     with pytest.raises(SecurityBlocklistError):
         assert_safe_target("KeePass Password Safe")
 
+
+@pytest.mark.asyncio
+async def test_window_close_unsaved_changes_requires_t4_confirmation():
+    """Verify closing a window with unsaved changes requires explicit T4 human confirmation."""
+    from unittest.mock import MagicMock
+
+    from backend.operator.adapters.window_manager import WindowManagerAdapter
+    from backend.operator.recipe_loader import get_recipe
+    from backend.security.confirmation import confirmation_broker
+
+    wm = WindowManagerAdapter()
+
+    # 1. Test has_unsaved_changes detection
+    dirty_win = MagicMock()
+    dirty_win.window_text.return_value = "*Untitled - Notepad"
+    dirty_win.children.return_value = []
+    assert wm.has_unsaved_changes(dirty_win) is True
+
+    clean_win = MagicMock()
+    clean_win.window_text.return_value = "Untitled - Notepad"
+    clean_win.children.return_value = []
+    assert wm.has_unsaved_changes(clean_win) is False
+
+    dirty_dialog_win = MagicMock()
+    dirty_dialog_win.window_text.return_value = "Notepad"
+    child_prompt = MagicMock()
+    child_prompt.window_text.return_value = "Do you want to save changes to Untitled?"
+    dirty_dialog_win.children.return_value = [child_prompt]
+    assert wm.has_unsaved_changes(dirty_dialog_win) is True
+
+    # 2. Test engine elevation to T4 when closing window with unsaved changes
+    engine = OperatorEngine()
+    engine.window_mgr = MagicMock(spec=WindowManagerAdapter)
+    engine.window_mgr._backend = "uia"
+    engine.window_mgr.find_window_by_app_or_title.return_value = dirty_win
+    engine.window_mgr.has_unsaved_changes.return_value = True
+
+    recipe = get_recipe("window_control")
+    assert recipe is not None
+
+    slots = ExtractedSlots(
+        action=OperatorAction.WINDOW_CONTROL,
+        window_action="close",
+        app="Notepad",
+        raw_prompt="close Notepad",
+    )
+
+    res = await engine.start_workflow(recipe, slots)
+    assert res["status"] == "waiting_approval"
+    assert res["tier"] == "T4", "Closing a dirty window must be promoted to T4"
+    assert "unsaved changes" in res["preview"].lower()
+    assert "T4 (Destructive Local Action" in res["preview"]
+    assert "approval_id" in res
+
+    # 3. Verify execution without approval raises safety refusal
+    run_state = MagicMock()
+    run_state.status = "waiting_approval"
+    with pytest.raises(RuntimeError, match="Closing window '.*' with unsaved changes requires explicit T4"):
+        await engine._run_step_tool(
+            "operator_window_action",
+            {"window_action": "close", "app": "Notepad"},
+            run_state,
+        )
+
+    # 4. Approving ticket allows execution
+    app_id = res["approval_id"]
+    confirmation_broker.decide(app_id, approved=True, decided_by="test_user")
+    run_state.status = "approved"
+    engine.window_mgr.execute_window_action.return_value = {"success": True, "action": "close", "window": "*Untitled - Notepad"}
+    step_res = await engine._run_step_tool(
+        "operator_window_action",
+        {"window_action": "close", "app": "Notepad"},
+        run_state,
+    )
+    assert step_res["success"] is True
+    assert step_res["action"] == "close"
+
+
