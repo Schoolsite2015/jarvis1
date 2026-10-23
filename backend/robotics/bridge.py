@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import subprocess
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -66,6 +67,14 @@ class RoboticsBridge:
             cwd=str(self.repo_root),
             env=env,
         )
+
+        # Continually drain stderr to prevent Windows OS pipe buffer deadlock
+        def _drain_stderr(proc: subprocess.Popen[str]) -> None:
+            if proc.stderr:
+                for err_line in proc.stderr:
+                    logger.debug("[RoboticsWorker STDERR] %s", err_line.strip())
+
+        threading.Thread(target=_drain_stderr, args=(self._proc,), daemon=True).start()
         return self._proc
 
     async def _send_command(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -82,8 +91,7 @@ class RoboticsBridge:
                 proc.stdin.flush()
                 resp_line = proc.stdout.readline()
                 if not resp_line:
-                    err = proc.stderr.read() if proc.stderr else "Unknown EOF"
-                    raise RuntimeError(f"Robotics worker terminated unexpectedly: {err}")
+                    raise RuntimeError("Robotics worker terminated unexpectedly (stdout closed).")
                 return resp_line
 
             raw_resp = await asyncio.to_thread(_write_and_read)
