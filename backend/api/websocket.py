@@ -429,6 +429,68 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
 
     lower_text = user_text.lower().strip()
 
+    # 0a. Check for standalone wake word / greeting
+    wake_greetings = {
+        "hey jarvis", "ok jarvis", "okay jarvis", "jarvis", "hello jarvis",
+        "hi jarvis", "arre jarvis", "sun jarvis", "bhai jarvis", "listen jarvis",
+    }
+    clean_greeting = re.sub(r"^[,\.\s!]+|[,\.\s!]+$", "", lower_text)
+    if clean_greeting in wake_greetings:
+        reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
+        reply_text = "Yes, I'm listening. How can I help you?"
+        await ws_manager.broadcast({
+            "type": "chat_message",
+            "id": reply_id,
+            "sender": "assistant",
+            "text": reply_text,
+            "timestamp": datetime.now(UTC).isoformat(),
+        })
+        await ws_manager.broadcast({"type": "state_change", "state": "listening"})
+        asyncio.create_task(
+            synthesize_and_broadcast_sentence(
+                reply_text, session_id=f"ann-{int(datetime.now(UTC).timestamp())}", sentence_idx=0, reply_id=reply_id
+            )
+        )
+        return
+
+    # 0b. Check if user is answering an active operator clarification question
+    if operator_engine.has_pending_clarification():
+        op_result = await operator_engine.resolve_clarification(user_text)
+        await ws_manager.broadcast({
+            "type": "operator_command_result",
+            "result": op_result,
+        })
+        status = op_result.get("status")
+        if status == "waiting_approval" and op_result.get("approval_id"):
+            await ws_manager.broadcast({
+                "type": "approval_requested",
+                "approval": {
+                    "id": op_result.get("approval_id"),
+                    "tool_name": op_result.get("recipe", "operator_action"),
+                    "tier": op_result.get("tier", "T2"),
+                    "preview": {"description": op_result.get("preview", ""), "workflow_id": op_result.get("run_id")},
+                },
+            })
+        reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
+        if status == "waiting_approval":
+            recipe = op_result.get("recipe", "operator action")
+            tier = op_result.get("tier", "T2")
+            reply_text = f"Thank you. I have prepared the plan for `{recipe}` ({tier}). Please review and approve on the confirmation card."
+        elif status == "completed":
+            reply_text = op_result.get("message") or "Workflow executed successfully."
+        else:
+            reply_text = f"Operator action initiated ({status})."
+
+        await ws_manager.broadcast({
+            "type": "chat_message",
+            "id": reply_id,
+            "sender": "assistant",
+            "text": reply_text,
+            "timestamp": datetime.now(UTC).isoformat(),
+        })
+        await ws_manager.broadcast({"type": "state_change", "state": "idle"})
+        return
+
     # 1. Check if user is signalling completion of a follow-up workflow (e.g. "done", "kaam ho gaya")
     done_phrases = ["done", "kaam ho gaya", "ho gaya", "hogaya", "finished", "i'm done", "im done", "delete it", "delete file"]
     is_done_msg = any(lower_text == p or lower_text.startswith(p + " ") or lower_text.endswith(" " + p) for p in done_phrases)
@@ -488,7 +550,7 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
                         "id": op_result.get("approval_id"),
                         "tool_name": op_result.get("recipe", "operator_action"),
                         "tier": op_result.get("tier", "T2"),
-                        "preview": {"description": op_result.get("preview", "")},
+                        "preview": {"description": op_result.get("preview", ""), "workflow_id": op_result.get("run_id")},
                     },
                 })
             reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
@@ -902,12 +964,77 @@ async def websocket_endpoint(
                                 "type": "operator_command_result",
                                 "result": wf_res,
                             })
+
+                            # Announce outcome to user in chat and speech
+                            reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
+                            st = wf_res.get("status")
+                            rec = wf_res.get("recipe", "operator action")
+                            if st == "completed":
+                                if rec == "whatsapp_send":
+                                    last_step = wf_res.get("results", [])[-1].get("output", {})
+                                    wa_status = last_step.get("status", "")
+                                    recipient = last_step.get("recipient", "recipient")
+                                    if wa_status == "sent_and_verified":
+                                        msg = f"WhatsApp message to {recipient} has been sent and verified."
+                                    elif wa_status == "fallback_manual_send":
+                                        msg = f"WhatsApp chat with {recipient} has been opened and prefilled. Please review and press Send."
+                                    else:
+                                        msg = f"WhatsApp message to {recipient} dispatched ({wa_status})."
+                                elif rec == "notepad_write_save":
+                                    msg = "File written and saved successfully."
+                                elif rec == "open_app":
+                                    msg = "Application opened successfully."
+                                else:
+                                    msg = f"Workflow '{rec}' completed successfully."
+                            elif st == "waiting_user":
+                                msg = f"Workflow '{rec}' is waiting for your review."
+                            else:
+                                err_detail = wf_res.get("error") or "Verification failed"
+                                msg = f"Workflow '{rec}' could not complete: {err_detail}"
+
+                            await ws_manager.broadcast({
+                                "type": "chat_message",
+                                "id": reply_id,
+                                "sender": "assistant",
+                                "text": msg,
+                                "timestamp": datetime.now(UTC).isoformat(),
+                            })
+                            asyncio.create_task(
+                                synthesize_and_broadcast_sentence(
+                                    msg, session_id=f"ann-{int(datetime.now(UTC).timestamp())}", sentence_idx=0, reply_id=reply_id
+                                )
+                            )
+
                         elif res.preview.get("action") == "delete" and res.preview.get("artifact_id"):
                             del_res = await operator_engine.execute_approved_recycle_delete(res.preview["artifact_id"])
                             await ws_manager.broadcast({
                                 "type": "operator_follow_up_result",
                                 "result": del_res,
                             })
+                            reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
+                            del_msg = del_res.get("message") or "File moved to Windows Recycle Bin with safety snapshot."
+                            await ws_manager.broadcast({
+                                "type": "chat_message",
+                                "id": reply_id,
+                                "sender": "assistant",
+                                "text": del_msg,
+                                "timestamp": datetime.now(UTC).isoformat(),
+                            })
+                            asyncio.create_task(
+                                synthesize_and_broadcast_sentence(
+                                    del_msg, session_id=f"ann-{int(datetime.now(UTC).timestamp())}", sentence_idx=0, reply_id=reply_id
+                                )
+                            )
+                    elif decision == "deny":
+                        reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
+                        deny_msg = f"Action cancelled. Confirmation ticket [{approval_id}] was denied."
+                        await ws_manager.broadcast({
+                            "type": "chat_message",
+                            "id": reply_id,
+                            "sender": "assistant",
+                            "text": deny_msg,
+                            "timestamp": datetime.now(UTC).isoformat(),
+                        })
                 except Exception as err:
                     await ws_manager.send_json(websocket, {"type": "error", "message": str(err)})
 

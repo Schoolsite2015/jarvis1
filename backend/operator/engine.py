@@ -42,6 +42,48 @@ class OperatorEngine:
         self.whatsapp = WhatsAppAdapter()
         self.window_mgr = WindowManagerAdapter()
         self.snapshots = SnapshotManager()
+        self.pending_clarification: dict[str, Any] | None = None
+
+    def has_pending_clarification(self) -> bool:
+        """Check if engine is waiting for user answer to a clarification question."""
+        return self.pending_clarification is not None
+
+    async def resolve_clarification(self, answer: str) -> dict[str, Any]:
+        """Fill missing slot from user follow-up answer and execute workflow."""
+        if not self.pending_clarification:
+            return {"status": "error", "message": "No pending clarification"}
+
+        pending = self.pending_clarification
+        self.pending_clarification = None
+        slots: ExtractedSlots = pending["slots"]
+        missing: list[str] = pending["missing_slots"]
+        target_slot = missing[0] if missing else "file_name"
+
+        clean = answer.strip().strip("\"'")
+        if target_slot == "file_name":
+            if "." not in clean:
+                clean += ".txt"
+            slots.file_name = clean
+        elif target_slot == "content":
+            slots.content = clean
+        elif target_slot == "contact":
+            slots.contact = clean
+        elif target_slot == "message":
+            slots.message = clean
+        elif target_slot == "folder":
+            slots.folder = clean
+
+        slots.missing_slots = [m for m in missing if m != target_slot]
+        slots.clarification_question = None
+
+        recipe_name = slots.action.value
+        recipe = get_recipe(recipe_name)
+        if not recipe:
+            return {
+                "status": "unsupported",
+                "message": f"No declarative workflow recipe defined for '{slots.action.value}'.",
+            }
+        return await self.start_workflow(recipe, slots)
 
     async def handle_user_command(self, raw_prompt: str) -> dict[str, Any]:
         """Entry point for natural-language desktop operator commands with hybrid extraction."""
@@ -49,8 +91,13 @@ class OperatorEngine:
 
         slots = await extract_slots_hybrid(raw_prompt)
 
-        # If required slots are missing, return clarification question
+        # If required slots are missing, return clarification question and track state
         if slots.missing_slots and slots.clarification_question:
+            self.pending_clarification = {
+                "slots": slots,
+                "missing_slots": slots.missing_slots,
+                "raw_prompt": raw_prompt,
+            }
             return {
                 "status": "clarification_needed",
                 "action": slots.action.value,
@@ -244,12 +291,26 @@ class OperatorEngine:
         """Dispatch native tool step execution."""
         # A. WhatsApp Tools
         if tool_name == "operator_resolve_contact":
-            contact = await contact_manager.resolve_contact(slots.get("contact", ""))
-            if not contact:
-                return {"exists": False, "contact": slots.get("contact")}
-            slots["resolved_phone"] = contact.phone_e164
-            slots["resolved_name"] = contact.name
-            return {"exists": True, "phone": contact.phone_e164, "name": contact.name}
+            contact_q = slots.get("contact", "")
+            contact = await contact_manager.resolve_contact(contact_q)
+            if contact:
+                slots["resolved_phone"] = contact.phone_e164
+                slots["resolved_name"] = contact.name
+                return {"exists": True, "phone": contact.phone_e164, "name": contact.name}
+
+            # Check if contact is a direct phone number (digits with optional +, spaces, dashes)
+            clean_q = contact_q.strip().replace(" ", "").replace("-", "")
+            if clean_q.startswith("+") or clean_q.isdigit():
+                phone = clean_q if clean_q.startswith("+") else f"+{clean_q}"
+                slots["resolved_phone"] = phone
+                slots["resolved_name"] = phone
+                return {"exists": True, "phone": phone, "name": phone}
+
+            return {
+                "exists": False,
+                "contact": contact_q,
+                "error": f"Contact '{contact_q}' not found in contacts allowlist.",
+            }
 
         elif tool_name == "operator_check_rate_limit":
             rate_info = await whatsapp_tracker.get_rate_limit_info()
@@ -412,7 +473,10 @@ class OperatorEngine:
     ) -> dict[str, Any]:
         """Perform independent verification check for a step."""
         if check_name == "contact_exists":
-            return {"verified": step_output.get("exists", False)}
+            return {
+                "verified": step_output.get("exists", False),
+                "error": step_output.get("error", "Recipient contact not found in allowlist"),
+            }
 
         elif check_name == "can_send":
             return {"verified": step_output.get("can_send", False)}

@@ -18,7 +18,7 @@ def extract_slots(text: str) -> ExtractedSlots:
 
     # Strip any leading wake-word / greeting prefix (e.g. "Hey JARVIS", "OK JARVIS", "JARVIS", "Sun JARVIS")
     cleaned = re.sub(
-        r"^(hey\s+jarvis|ok\s+jarvis|okay\s+jarvis|hello\s+jarvis|hi\s+jarvis|jarvis|sun\s+jarvis|arre\s+jarvis)[,\s:]*",
+        r"^(hey\s+jarvis|ok\s+jarvis|okay\s+jarvis|hello\s+jarvis|hi\s+jarvis|jarvis|sun\s+jarvis|arre\s+jarvis|bhai\s+jarvis|listen\s+jarvis|yo\s+jarvis)[,\s:]*",
         "",
         raw,
         flags=re.IGNORECASE,
@@ -64,15 +64,19 @@ def extract_slots(text: str) -> ExtractedSlots:
     # 2. NOTEPAD WRITE AND SAVE (Explicit Notepad request)
     # e.g.: "Open Notepad, write Meeting Summary, save it as summary.txt on the Desktop"
     # or: "Notepad kholo, usme likho Kal test hai, aur Desktop pe notes.txt save karo"
-    if "notepad" in norm and ("save" in norm or "likh" in norm or "write" in norm):
+    if ("notepad" in norm or "hotepad" in norm or "notpad" in norm) and ("save" in norm or "likh" in norm or "write" in norm):
         file_name = _extract_filename(norm)
         content = _extract_content_after_write(raw) or _extract_quoted_or_content(raw)
         folder = "Desktop" if ("desktop" in norm) else ("Documents" if "documents" in norm else None)
 
         missing = []
         if not file_name:
-            missing.append("file_name")
-            clarification = "What should I name the file in Notepad?"
+            if content and len(content.split()) <= 2 and re.match(r"^[a-zA-Z0-9_\-]+$", content.strip()):
+                file_name = f"{content.strip().lower()}.txt"
+                clarification = None
+            else:
+                missing.append("file_name")
+                clarification = "What should I name the file in Notepad?"
         else:
             clarification = None
 
@@ -341,8 +345,36 @@ def _extract_whatsapp_slots(raw: str, norm: str) -> tuple[str | None, str | None
             contact = m_eng3.group(1).strip()
             message = m_eng3.group(2).strip()
 
-    # Clean punctuation and quotes
+    # English Pattern 4: "write a msg to <person/phone> that <message>" / "send msg to <person> that <message>"
+    if not contact:
+        m_msg_that = re.search(
+            r"(?:write|send|type)?\s*(?:a\s+)?(?:msg|message|text)\s+to\s+([a-zA-Z0-9_\-\+]+)\s+(?:that|saying|ki|:)\s+(.*)",
+            raw,
+            re.IGNORECASE,
+        )
+        if m_msg_that:
+            contact = m_msg_that.group(1).strip()
+            message = m_msg_that.group(2).strip()
+
+    # English Pattern 5: "message <person/phone> that <message>"
+    if not contact:
+        m_msg5 = re.search(
+            r"(?:msg|message|text|whatsapp)\s+([a-zA-Z0-9_\-\+]+)\s+(?:that|saying|ki|:)\s+(.*)",
+            raw,
+            re.IGNORECASE,
+        )
+        if m_msg5:
+            contact = m_msg5.group(1).strip()
+            message = m_msg5.group(2).strip()
+
+    # Clean punctuation, quotes, and compound connectors
     if message:
+        message = re.sub(
+            r"\s+and\s+(?:also\s+)?in\s+(?:notepad|hotepad|calc|chrome).*$",
+            "",
+            message,
+            flags=re.IGNORECASE,
+        ).strip()
         message = message.strip("\"' ")
     return contact, message
 

@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -119,8 +120,18 @@ class AllowlistManager:
                 f"Allowed applications: {', '.join(sorted(self.allowlisted_apps.keys()))}"
             )
 
-        # Return primary binary name
-        return self.allowlisted_apps[normalized][0]
+        # Iterate candidates and prefer an existing absolute path or PATH resolution
+        candidates = self.allowlisted_apps[normalized]
+        for c in candidates:
+            cand_path = Path(c)
+            if cand_path.is_absolute() and cand_path.exists():
+                return str(cand_path.resolve())
+            which_path = shutil.which(c)
+            if which_path:
+                return which_path
+
+        # Fallback to primary configured binary name
+        return candidates[0]
 
     def validate_folder_path(self, folder: str | Path) -> Path:
         """Validate folder path is canonical, non-traversing, and within roots."""
