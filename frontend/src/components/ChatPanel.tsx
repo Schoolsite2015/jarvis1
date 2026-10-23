@@ -67,7 +67,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
       {/* Messages Scroll Area */}
       <div
         ref={scrollRef}
-        className="flex-1 overflow-y-auto space-y-4 pr-2 text-sm"
+        tabIndex={0}
+        role="region"
+        aria-label="Messages stream"
+        className="flex-1 overflow-y-auto space-y-4 pr-2 text-sm focus:outline-none"
         id="command-stream-container"
       >
         {messages.length === 0 ? (

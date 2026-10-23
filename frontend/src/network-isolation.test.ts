@@ -92,12 +92,16 @@ describe("Frontend Network Isolation (A8 Security Guarantee)", () => {
     expect(getBaseUrl()).toBe("http://127.0.0.1:9999");
     expect(getWsUrl()).toBe("ws://127.0.0.1:9999/ws");
 
-    // 2. Simulate production build environment
+    // 2. Simulate production build environment (no test build flag)
     const origProd = import.meta.env.PROD;
     const origMode = import.meta.env.MODE;
+    const origTestBuild = (import.meta.env as any).VITE_TEST_BUILD;
+    const origAllowOverride = (import.meta.env as any).VITE_ALLOW_PORT_OVERRIDE;
     try {
       (import.meta.env as any).PROD = true;
       (import.meta.env as any).MODE = "production";
+      delete (import.meta.env as any).VITE_TEST_BUILD;
+      delete (import.meta.env as any).VITE_ALLOW_PORT_OVERRIDE;
 
       // Production must strictly ignore the sessionStorage port override
       expect(isPortOverrideAllowed()).toBe(false);
@@ -108,6 +112,8 @@ describe("Frontend Network Isolation (A8 Security Guarantee)", () => {
     } finally {
       (import.meta.env as any).PROD = origProd;
       (import.meta.env as any).MODE = origMode;
+      (import.meta.env as any).VITE_TEST_BUILD = origTestBuild;
+      (import.meta.env as any).VITE_ALLOW_PORT_OVERRIDE = origAllowOverride;
       sessionStorage.removeItem("jarvis_api_port");
     }
   });
