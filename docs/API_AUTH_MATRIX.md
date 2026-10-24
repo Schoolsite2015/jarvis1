@@ -85,6 +85,7 @@
 | `POST` | `/robotics/simulation/reset` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `GET` | `/robotics/simulation/state` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `POST` | `/robotics/simulation/step` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
+| `POST` | `/robotics/simulation/perturb` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `GET` | `/robotics/status` | **YES (Bearer Token)** | `N/A` | `T0 (Internal Read-Only)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `POST` | `/robotics/viewer/close` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |
 | `POST` | `/robotics/viewer/launch` | **YES (Bearer Token)** | `application/json` | `T1 (Local Safe Action)` | Auto-Allowed in Balanced mode; Prompt in Ask-Everything |

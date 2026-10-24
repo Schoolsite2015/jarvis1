@@ -11,6 +11,12 @@ class TestSimulationEngine(unittest.TestCase):
     def setUp(self) -> None:
         self.sim = SimulationEngine("test_humanoid")
 
+    def test_default_model_is_unitree_g1(self) -> None:
+        default_engine = SimulationEngine()
+        self.assertTrue("g1" in default_engine.model_info.name.lower() or "unitree_g1" in str(default_engine.model_info.file_path).lower())
+        self.assertEqual(default_engine.model.nu, 29)
+        self.assertEqual(default_engine.model.nq, 36)
+
     def test_initial_state_upright(self) -> None:
         state = self.sim.get_state()
         self.assertIsInstance(state, SimulationState)

@@ -12,8 +12,39 @@ from robotics.simulation.engine import SimulationEngine
 from robotics.simulation.renderer import OffscreenRenderer
 from robotics.simulation.viewer_manager import ViewerManager
 
+# Cache environment versions once at worker startup
+try:
+    import mujoco
+    MUJOCO_VER = mujoco.__version__
+except Exception:
+    MUJOCO_VER = "not_installed"
+
+try:
+    import gymnasium
+    GYMNASIUM_VER = gymnasium.__version__
+except Exception:
+    GYMNASIUM_VER = "not_installed"
+
+try:
+    import stable_baselines3
+    SB3_VER = stable_baselines3.__version__
+except Exception:
+    SB3_VER = "not_installed"
+
+try:
+    import torch
+    TORCH_VER = torch.__version__
+except Exception:
+    TORCH_VER = "not_installed"
+
 
 def main() -> None:
+    try:
+        sys.stdin.reconfigure(line_buffering=True)
+        sys.stdout.reconfigure(line_buffering=True, write_through=True)
+    except Exception:
+        pass
+
     loader = ModelLoader()
     current_model_name = "unitree_g1"
     sim: SimulationEngine | None = None
@@ -47,32 +78,19 @@ def main() -> None:
         if not line:
             continue
 
+        req_id: str | None = None
         try:
             req = json.loads(line)
+            req_id = req.get("id")
             cmd = req.get("cmd")
 
             if cmd == "status":
-                import gymnasium
-                import mujoco
-
-                try:
-                    import stable_baselines3
-                    sb3_ver = stable_baselines3.__version__
-                except ImportError:
-                    sb3_ver = "not_installed"
-
-                try:
-                    import torch
-                    torch_ver = torch.__version__
-                except ImportError:
-                    torch_ver = "not_installed"
-
                 res: dict[str, Any] = {
                     "status": "ok",
-                    "mujoco_version": mujoco.__version__,
-                    "gymnasium_version": gymnasium.__version__,
-                    "sb3_version": sb3_ver,
-                    "torch_version": torch_ver,
+                    "mujoco_version": MUJOCO_VER,
+                    "gymnasium_version": GYMNASIUM_VER,
+                    "sb3_version": SB3_VER,
+                    "torch_version": TORCH_VER,
                     "current_model": current_model_name,
                     "sim_running": sim is not None,
                     "viewer_active": viewer_mgr.is_running,
@@ -141,8 +159,19 @@ def main() -> None:
                 viewer_mgr.close()
                 res = {"status": "ok", "is_running": False}
 
+            elif cmd == "perturb":
+                if sim is None:
+                    sim, renderer = get_or_create_sim("unitree_g1")
+                force = req.get("force_vector", [0.0, 0.0, 0.0])
+                duration = int(req.get("duration_steps", 10))
+                body_id = req.get("body_id")
+                sim.apply_perturbation(force, duration_steps=duration, body_id=body_id)
+                res = {"status": "ok", "message": "perturbation applied"}
+
             elif cmd == "quit":
                 res = {"status": "ok", "message": "terminating"}
+                if req_id is not None:
+                    res["id"] = req_id
                 sys.stdout.write(json.dumps(res) + "\n")
                 sys.stdout.flush()
                 break
@@ -153,6 +182,8 @@ def main() -> None:
         except Exception as exc:  # noqa: BLE001 - Dispatch loop resilience
             res = {"status": "error", "message": str(exc), "error_type": type(exc).__name__}
 
+        if req_id is not None:
+            res["id"] = req_id
         sys.stdout.write(json.dumps(res) + "\n")
         sys.stdout.flush()
 

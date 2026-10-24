@@ -24,14 +24,14 @@ class RoboticsStatusResponse(BaseModel):
     gymnasium_version: str | None = None
     sb3_version: str | None = None
     torch_version: str | None = None
-    current_model: str = "humanoid"
+    current_model: str = "unitree_g1"
     sim_running: bool = False
     viewer_active: bool = False
 
 
 class SimulationResetRequest(BaseModel):
     model_name: str = Field(
-        default="humanoid", description="Model name or preset key to initialize"
+        default="unitree_g1", description="Model name or preset key to initialize"
     )
     seed: int | None = Field(default=None, description="Optional random seed for initial state")
 
@@ -39,6 +39,14 @@ class SimulationResetRequest(BaseModel):
 class SimulationStepRequest(BaseModel):
     action: list[float] | None = Field(default=None, description="Actuator control inputs")
     steps: int = Field(default=1, ge=1, le=1000, description="Number of physics steps to advance")
+
+
+class SimulationPerturbRequest(BaseModel):
+    force_vector: list[float] = Field(
+        default_factory=lambda: [0.0, 0.0, 0.0], description="3D Force vector in Newtons"
+    )
+    duration_steps: int = Field(default=10, ge=1, le=500, description="Duration in physics steps")
+    body_id: int | None = Field(default=None, description="Target body ID, defaults to torso")
 
 
 class SimulationStateResponse(BaseModel):
@@ -54,4 +62,5 @@ class SimulationStateResponse(BaseModel):
     qpos: list[float] | None = None
     qvel: list[float] | None = None
     ctrl: list[float] | None = None
+    body_poses: dict[str, dict[str, list[float]]] | None = None
     frame_base64: str | None = None

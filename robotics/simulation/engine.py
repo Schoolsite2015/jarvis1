@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -55,6 +55,7 @@ class SimulationState:
     qpos: list[float]
     qvel: list[float]
     ctrl: list[float]
+    body_poses: dict[str, dict[str, list[float]]] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         """Convert state snapshot to JSON-serializable dictionary."""
@@ -66,7 +67,7 @@ class SimulationEngine:
 
     def __init__(
         self,
-        model_identifier: str | Path = "humanoid",
+        model_identifier: str | Path = "unitree_g1",
         fall_height_threshold: float = 0.8,
         max_tilt_deg: float = 45.0,
         custom_assets_dir: Path | str | None = None,
@@ -117,14 +118,15 @@ class SimulationEngine:
         self,
         force_vector: list[float] | tuple[float, float, float],
         duration_steps: int = 10,
+        body_id: int | None = None,
         body_name: str | None = None,
     ) -> None:
         """Apply an external 3D impulse force to torso or specified body for N steps."""
-        target_id = self.torso_body_id
+        target_id = body_id if body_id is not None else self.torso_body_id
         if body_name:
-            target_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, body_name)
-            if target_id < 0:
-                target_id = self.torso_body_id
+            named_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, body_name)
+            if named_id >= 0:
+                target_id = named_id
 
         wrench = np.zeros(6, dtype=np.float64)
         wrench[0:3] = np.array(force_vector, dtype=np.float64)
@@ -211,6 +213,16 @@ class SimulationEngine:
         # Active contact count with non-self geoms
         contact_count = int(self.data.ncon)
 
+        # Per-body world Cartesian position and quaternion orientation for 3D physics rendering
+        body_poses: dict[str, dict[str, list[float]]] = {}
+        for i in range(1, self.model.nbody):
+            bname = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_BODY, i)
+            if bname:
+                body_poses[bname] = {
+                    "pos": [round(float(x), 5) for x in self.data.xpos[i]],
+                    "quat": [round(float(x), 5) for x in self.data.xquat[i]],
+                }
+
         return SimulationState(
             step_count=self.step_count,
             sim_time_s=float(self.data.time),
@@ -227,4 +239,5 @@ class SimulationEngine:
             qpos=[float(x) for x in self.data.qpos],
             qvel=[float(x) for x in self.data.qvel],
             ctrl=[float(x) for x in self.data.ctrl],
+            body_poses=body_poses,
         )

@@ -11,6 +11,7 @@ from backend.robotics.bridge import robotics_bridge
 from backend.robotics.models import (
     RoboticsStatusResponse,
     RobotModelSummary,
+    SimulationPerturbRequest,
     SimulationResetRequest,
     SimulationStateResponse,
     SimulationStepRequest,
@@ -61,6 +62,20 @@ async def step_simulation(req: SimulationStepRequest) -> SimulationStateResponse
         return await robotics_bridge.step_simulation(action=req.action, steps=req.steps)
     except Exception as exc:
         logger.exception("Robotics router step error: %s", exc)
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@router.post("/simulation/perturb")
+async def perturb_simulation(req: SimulationPerturbRequest) -> dict[str, Any]:
+    """Apply an impulse force/torque perturbation to the simulated robot."""
+    try:
+        return await robotics_bridge.apply_perturbation(
+            force_vector=req.force_vector,
+            duration_steps=req.duration_steps,
+            body_id=req.body_id,
+        )
+    except Exception as exc:
+        logger.exception("Robotics router perturb error: %s", exc)
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
