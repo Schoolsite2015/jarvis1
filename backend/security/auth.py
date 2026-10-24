@@ -165,7 +165,7 @@ def rotate_session_token(token_path: Path | None = None) -> str:
 class FailedAuthRateLimiter:
     """In-memory rate limiter tracking failed authentication attempts per IP."""
 
-    def __init__(self, max_attempts: int = 60, window_seconds: int = 60) -> None:
+    def __init__(self, max_attempts: int = 10, window_seconds: int = 60) -> None:
         self.max_attempts = max_attempts
         self.window_seconds = window_seconds
         self._failures: dict[str, list[float]] = defaultdict(list)

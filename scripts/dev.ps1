@@ -29,7 +29,13 @@ if (-not $token -or $token.Length -lt 32) {
 
 $env:JARVIS_SESSION_TOKEN = $token
 $env:VITE_JARVIS_SESSION_TOKEN = $token
-Set-Content -Path (Join-Path $frontendDir ".env.local") -Value "VITE_JARVIS_SESSION_TOKEN=$token" -Encoding utf8
+# Security rule: Never write session tokens into OneDrive or cloud-synced folders.
+# If repo is on OneDrive, keep token strictly in memory / process environment.
+if ($root -match "OneDrive") {
+    Write-Host "[SECURITY] Repo is inside OneDrive path; session token maintained strictly in process environment." -ForegroundColor DarkGray
+} else {
+    # If outside OneDrive, ensure no plain-text token files are written unless explicitly configured
+}
 
 # Helper to test local TCP port connectivity quickly without DNS/ping overhead
 function Test-PortOpen([string]$ip, [int]$port) {
@@ -91,20 +97,29 @@ if ($ollamaUp) {
 Write-Host "  Auth:      Per-install token active    " -ForegroundColor Green
 Write-Host "=========================================" -ForegroundColor Cyan
 
-# Pre-flight: Clean up any stale orphaned processes holding ports 8000 or 5173
+# Pre-flight: Detect whether ports 8000 or 5173 are already in use without killing anything
+$busyPorts = @()
 foreach ($p in @(8000, 5173)) {
     $conns = Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue
     if ($conns) {
         foreach ($conn in $conns) {
             $procId = $conn.OwningProcess
             if ($procId -gt 4) {
-                Write-Host "Releasing busy port $p from previous process (PID $procId)..." -ForegroundColor Yellow
-                taskkill /F /T /PID $procId 2>$null | Out-Null
-                Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
-                Start-Sleep -Milliseconds 400
+                $pInfo = Get-Process -Id $procId -ErrorAction SilentlyContinue
+                $cmdLine = (Get-CimInstance Win32_Process -Filter "ProcessId = $procId" -ErrorAction SilentlyContinue).CommandLine
+                Write-Host "`n[PORT CONFLICT] Port $p is currently occupied by process PID $procId ($($pInfo.ProcessName))" -ForegroundColor Red
+                if ($cmdLine) {
+                    Write-Host "  Command Line: $cmdLine" -ForegroundColor Yellow
+                }
+                Write-Host "  To stop this process manually, execute: Stop-Process -Id $procId -Force`n" -ForegroundColor Cyan
+                $busyPorts += $p
             }
         }
     }
+}
+if ($busyPorts.Count -gt 0) {
+    Write-Error "Cannot start JARVIS dev services: required port(s) are already occupied. Terminate the conflicting process(es) above and re-run dev.ps1."
+    exit 1
 }
 
 # Start Backend Process
