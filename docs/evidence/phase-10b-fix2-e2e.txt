@@ -3,22 +3,24 @@
 =====================================================================
 Evidence File : C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\evidence\phase-10b-fix2-e2e.txt
 Screenshots   : C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots
+Isolated Temp : C:\Users\pc\AppData\Local\Temp\jarvis_e2e_workspace_l0r2w8na
 
 =======================================================
  PART A: REAL DESKTOP OPERATOR SCENARIOS ON THIS PC
+ Isolated Test Directory: C:\Users\pc\AppData\Local\Temp\jarvis_e2e_workspace_l0r2w8na
 =======================================================
 
 --- Scenario 1: notepad_write_save ---
 [1A] Launching Notepad via UIA for English text...
-     Notepad window handle: 987156
+     Notepad window handle: 921456
      Typed and verified via UIA: True
-     Saved file path: C:\Users\pc\Desktop\jarvis_e2e_english.txt
+     Saved file path: C:\Users\pc\AppData\Local\Temp\jarvis_e2e_workspace_l0r2w8na\jarvis_e2e_english.txt
      Disk Verification: verified=True, size=73 bytes, SHA256=64d2c2df4191c628146d85d2d47324df7778630cb12b6aaba9d993865a07cebe
 
 [1B] Launching Notepad via UIA for Hindi/Unicode text...
-     Notepad window handle: 4002038
+     Notepad window handle: 462798
      Typed and verified via UIA: True
-     Saved file path: C:\Users\pc\Desktop\jarvis_e2e_hindi.txt
+     Saved file path: C:\Users\pc\AppData\Local\Temp\jarvis_e2e_workspace_l0r2w8na\jarvis_e2e_hindi.txt
      Disk Verification: verified=True, size=131 bytes, SHA256=6c78274fbed5dd949a9951908eb16420b714ba70043e39088d88f7790d304987
 
 --- Scenario 2: create_file ---
@@ -28,28 +30,40 @@ Screenshots   : C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots
 
 --- Scenario 3: reminder_follow_up_delete & Safety Snapshot Restore ---
      Resumed Reminder Workflow: waiting_user
-     Workflow Run Initialized: run-2d30624ec2, Linked Artifact=art-f3d343c809
+     Workflow Run Initialized: run-6d77ad6289, Linked Artifact=art-281f3dd77a
      User signals: 'I am done with the file, please delete it'
-     Follow-Up Output: Status=waiting_approval, Tier=T4, ApprovalID=appr-11474ac35fcd
-     T4 Approval Ticket appr-11474ac35fcd APPROVED.
+     Follow-Up Output: Status=waiting_approval, Tier=T4, ApprovalID=appr-fec215a3c38b
+     T4 Approval Ticket appr-fec215a3c38b APPROVED.
      Recycle Delete Output: Successfully moved 'jarvis_e2e_reminder_artifact.txt' to the Windows Recycle Bin. A safety snapshot was saved. Say 'undo' to restore.
      [PASS] File confirmed moved to Windows Recycle Bin. Target exists = False
-     Safety Snapshot Created: ID=snap_1792788740_f77e2eb8
-     Snapshot Restore: Success=True, Restored Path=C:\Users\pc\Desktop\jarvis_e2e_reminder_artifact.txt
+     Safety Snapshot Created: ID=snap_1792828864_982dfeb0
+     Snapshot Restore: Success=True, Restored Path=C:\Users\pc\AppData\Local\Temp\jarvis_e2e_workspace_l0r2w8na\jarvis_e2e_reminder_artifact.txt
      [PASS] Restored file content verified on disk. SHA256 match = True.
 
 --- Scenario 4: window_control ---
-     Launched Notepad handle: 853766
+     Launched Notepad handle: 1052524
      Minimize Window: {'success': True, 'action': 'minimize', 'window': '*जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट - Notepad'}
      Maximize Window: {'success': True, 'action': 'maximize', 'window': '*जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट - Notepad'}
      Snap Left: {'success': True, 'action': 'snap_left', 'window': '*जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट - Notepad'}
      Close Window: {'success': True, 'action': 'close', 'window': '*जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट - Notepad'}
 
+--- Scenario 5: Browser Recipes & Safety Boundaries ---
+[5A] Testing open_browser_url allowlist validation...
+     Allowlisted URL launched: https://github.com (PID: 10488)
+     [PASS] Unallowlisted domain correctly rejected: Domain 'untrusted-phishing-test-site.com' is not in the approved domain allowlist. Allowed domains: 127.0.0.1, arxiv.org, bing.com, duckduckgo.com, github.com, google.com, huggingface.co, localhost, python.org, wikipedia.org, www.bing.com, www.google.com, www.youtube.com, youtube.com
+
+[5B] Testing web_search execution...
+     Web search launched: https://www.google.com/search?q=python%20docs
+
+[5C] Testing Hinglish YouTube directive & safety stop...
+     Hinglish parsing verified: action=jarvis_browser_youtube, content='lofi songs'
+     [PASS] Safety boundary detection verified: URL matched sensitive keyword 'accounts.google.com': https://accounts.google.com/signin/v2/identifier
+
 =======================================================
  PART B: PLAYWRIGHT E2E SUITE AT 1366x768 & AXE-CORE
 =======================================================
-[PASS] Static Frontend Server running on 127.0.0.1:54776
-[PASS] Backend API ready on 127.0.0.1:54777
+[PASS] Static Frontend Server running on 127.0.0.1:29744
+[PASS] Backend API ready on 127.0.0.1:29745
 [PASS] Navigated to Home at 1366x768 viewport and verified WebSocket connected.
 
 [TEST 1] Typing real command into HOME chat: 'Open Notepad, write hello, save as test1.txt on Desktop'...
@@ -57,7 +71,7 @@ Screenshots   : C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots
          [PASS] HomeApprovalCard visible on Home:
 CONFIRMATION REQUIRED (1 PENDING)
 T2
-Ticket: appr-a02d9d6703e2
+Ticket: appr-9f063b1751e5
 notepad_write_save(...)
 **Proposed Desktop Workflow**: `notepad_write_save` — Launch Notepad via UIA, type text, save to designated folder, and verify disk content
 
@@ -83,22 +97,22 @@ Approve (A)
          [PASS] T4 Approval Card rendered:
 CONFIRMATION REQUIRED (1 PENDING)
 T4
-Ticket: appr-e30023df6828
+Ticket: appr-9e6946bf94d9
 operator_recycle_file(...)
 T4 DESTRUCTIVE OPERATION: WINDOWS RECYCLE BIN REMOVAL
 A pre-deletion snapshot is automatically captured in local data storage for rollback safety.
-Delete file 'test1.txt' from your Desktop?
+Delete file 'test1.txt' from your jarvis_e2e_workspace_l0r2w8na?
 
-- Full Path: `C:\Users\pc\Desktop\test1.txt`
+- Full Path: `C:\Users\pc\AppData\Local\Temp\jarvis_e2e_workspace_l0r2w8na\test1.txt`
 - Size: 5 bytes
-- Created: 2026-10-23T09:06:18.152931+00:00 by JARVIS (Workflow: reminder_follow_up_delete)
+- Created: 2026-10-24T08:01:33.990173+00:00 by JARVIS (Workflow: reminder_follow_up_delete)
 - Reversibility: Will be moved to the Windows Recycle Bin with a safety snapshot.
 Shortcuts: Press A to Approve, D to Deny
 Deny (D)
 Approve (A)
          [PASS] Clicked 'Approve (A)' for T4 deletion in the UI.
          [PASS] File confirmed moved to Windows Recycle Bin.
-         [PASS] Snapshot restored file successfully: C:\Users\pc\Desktop\test1.txt
+         [PASS] Snapshot restored file successfully: C:\Users\pc\AppData\Local\Temp\jarvis_e2e_workspace_l0r2w8na\test1.txt
 
 [TEST 3] Testing Global Kill Switch engagement...
          [PASS] Kill Switch engaged. Screenshot saved: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\phase-10b-home-killswitch.png
@@ -124,6 +138,7 @@ Notepad Write & Save (Hindi)   : PASS
 Create File (Verified Disk)    : PASS
 Reminder Follow-Up Delete      : PASS
 Window Control                 : PASS
+Browser Recipes & Safety Stop  : PASS
 Playwright E2E & Approvals     : PASS
 Kill Switch Halt Engagement    : PASS
 axe-core (0 Violations)        : PASS

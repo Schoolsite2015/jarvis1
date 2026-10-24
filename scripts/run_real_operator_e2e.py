@@ -26,7 +26,10 @@ import sys
 import threading
 import time
 import urllib.request
+import warnings
 from pathlib import Path
+
+warnings.filterwarnings("ignore", category=UserWarning)
 
 # Ensure stdout handles UTF-8 safely
 if hasattr(sys.stdout, "reconfigure"):
@@ -44,6 +47,7 @@ SCREENSHOTS_DIR = ROOT / "docs" / "screenshots"
 SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
 EVIDENCE_FILE = ROOT / "docs" / "evidence" / "phase-10b-fix2-e2e.txt"
 EVIDENCE_FILE.parent.mkdir(parents=True, exist_ok=True)
+FRONTEND_DIR = ROOT / "frontend"
 
 
 class TeeOutput:
@@ -372,6 +376,12 @@ def run_playwright_e2e_suite(test_dir: Path | None = None) -> None:
 
     frontend_port = find_free_port()
     backend_port = find_free_port()
+
+    # Ensure static frontend dist is built
+    if not (FRONTEND_DIR / "dist" / "index.html").exists():
+        build_env = os.environ.copy()
+        build_env["VITE_TEST_BUILD"] = "true"
+        subprocess.run(["cmd.exe", "/c", "npm run build"], cwd=FRONTEND_DIR, env=build_env, check=True)
 
     # Start Static Frontend Server on free port serving frontend/dist
     server_address = ("127.0.0.1", frontend_port)
