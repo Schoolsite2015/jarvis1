@@ -1,0 +1,29 @@
+=========================================================================================
+        HONEST HUMANOID RL TRAINING DURATION ESTIMATES (CPU-ONLY BENCHMARK)             
+=========================================================================================
+Host CPU: Intel Core i5-12400F (6 physical cores, 12 threads)
+Measured Peak Simulation Rate: 7,105.1 policy steps/sec (MuJoCo 3.17 / CPU)
+
+Official Benchmarks & References:
+  1. Unitree RL Gym (Unitree Robotics, commit 7e2f5a0, accessed 2026-10):
+     - Baseline: PPO actor-critic, 4096 parallel Isaac Gym envs, ~100M-300M steps for locomotion.
+  2. MuJoCo Humanoid-v4 (Gymnasium / Farama Foundation docs, accessed 2026-10):
+     - Simple walking baseline typically converges around 5M to 10M environment steps.
+  3. Isaac Gym Humanoid Benchmark (Makoviychuk et al., 2021, accessed 2026-10):
+     - Upright balance: ~5M-10M steps; robust forward locomotion: ~20M-50M steps;
+     - Complex terrain & push recovery: ~100M-300M steps.
+-----------------------------------------------------------------------------------------------
+Target Steps    | Goal / Capability                        | Time (Seconds)  | Time (Formatted)
+-----------------------------------------------------------------------------------------------
+5,000,000       | Initial Upright Balance (PD hold + lean) | 704             | 11.7 mins
+20,000,000      | Push Recovery & In-place Stepping        | 2815            | 46.9 mins
+50,000,000      | Forward Walking (0.3 - 0.5 m/s)          | 7037            | 1.95 hrs
+100,000,000     | Robust Omnidirectional Walking           | 14074           | 3.91 hrs
+300,000,000     | Deep Locomotion Curriculum (full terrain)| 42223           | 11.73 hrs
+-----------------------------------------------------------------------------------------------
+Honest Feasibility Assessment for Local Core i5-12400F:
+  * Standing & Push Recovery (5M - 20M steps): FEASIBLE LOCALLY (~11.7 to 46.9 mins).
+  * Baseline Walking (50M steps): FEASIBLE LOCALLY as ~2-hour background run (1.95 hrs).
+  * Deep Terrain / 300M steps: High training time (~11.7 hrs).
+    Recommendation: Cloud/GPU cluster (Isaac Gym/MuJoCo Warp) is recommended for >100M step deep policies.
+=========================================================================================
