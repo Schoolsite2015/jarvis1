@@ -99,8 +99,8 @@ active_streaming_tasks: dict[WebSocket, asyncio.Task[None]] = {}
 active_robotics_tasks: dict[WebSocket, asyncio.Task[None]] = {}
 
 
-async def stream_robotics_telemetry(ws: WebSocket, rate_hz: int = 20) -> None:
-    """Stream robotics simulation qpos and telemetry at 10-30 Hz to client."""
+async def stream_robotics_telemetry(ws: WebSocket, rate_hz: int = 20, auto_step: bool = True) -> None:
+    """Stream robotics simulation body poses and telemetry at 10-30 Hz to client."""
     from backend.robotics.bridge import robotics_bridge
 
     hz = max(1, min(30, rate_hz))
@@ -111,7 +111,10 @@ async def stream_robotics_telemetry(ws: WebSocket, rate_hz: int = 20) -> None:
                 await asyncio.sleep(1.0)
                 continue
             try:
-                state = await robotics_bridge.get_state()
+                if auto_step:
+                    state = await robotics_bridge.step_simulation(action=None, steps=5)
+                else:
+                    state = await robotics_bridge.get_state()
                 await ws_manager.send_json(
                     ws,
                     {
@@ -1302,13 +1305,21 @@ async def websocket_endpoint(
 
             elif msg_type == "robotics_stream_start":
                 rate_hz = int(message.get("rate_hz", 20))
+                auto_step = bool(message.get("auto_step", True))
                 if websocket in active_robotics_tasks:
                     active_robotics_tasks[websocket].cancel()
-                task = asyncio.create_task(stream_robotics_telemetry(websocket, rate_hz))
+                task = asyncio.create_task(
+                    stream_robotics_telemetry(websocket, rate_hz=rate_hz, auto_step=auto_step)
+                )
                 active_robotics_tasks[websocket] = task
                 await ws_manager.send_json(
                     websocket,
-                    {"type": "robotics_stream_status", "status": "active", "rate_hz": rate_hz},
+                    {
+                        "type": "robotics_stream_status",
+                        "status": "active",
+                        "rate_hz": rate_hz,
+                        "auto_step": auto_step,
+                    },
                 )
 
             elif msg_type == "robotics_stream_stop":

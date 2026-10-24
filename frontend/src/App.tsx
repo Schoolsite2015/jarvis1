@@ -87,6 +87,9 @@ export const App: React.FC = () => {
     decideApproval,
     activeOperatorRun,
     setActiveOperatorRun,
+    roboticsTelemetry,
+    startRoboticsStream,
+    stopRoboticsStream,
   } = useJarvisWebSocket();
 
   // Popout mode check for dedicated standalone windows
@@ -380,7 +383,13 @@ export const App: React.FC = () => {
   if (isStudioPopout) {
     return (
       <div className="h-screen w-screen bg-[#080B10] overflow-hidden" data-testid="training-studio-popout">
-        <TrainingStudioPanel isPopout={true} />
+        <TrainingStudioPanel
+          isPopout={true}
+          telemetryStream={roboticsTelemetry}
+          startStream={startRoboticsStream}
+          stopStream={stopRoboticsStream}
+          connectionStatus={connectionStatus}
+        />
       </div>
     );
   }
@@ -800,7 +809,13 @@ export const App: React.FC = () => {
           {/* SECTION 7: ROBOTICS TRAINING STUDIO */}
           {activeSection === "robotics" && (
             <div className="flex-1 overflow-hidden h-full">
-              <TrainingStudioPanel isPopout={false} />
+              <TrainingStudioPanel
+                isPopout={false}
+                telemetryStream={roboticsTelemetry}
+                startStream={startRoboticsStream}
+                stopStream={stopRoboticsStream}
+                connectionStatus={connectionStatus}
+              />
             </div>
           )}
 

@@ -52,6 +52,10 @@ export function getSessionToken(): string {
   return (import.meta.env.VITE_JARVIS_SESSION_TOKEN || "").trim();
 }
 
+if (typeof window !== "undefined") {
+  (window as any).__JARVIS_GET_TOKEN = getSessionToken;
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {});
   const token = getSessionToken();
@@ -243,6 +247,11 @@ export const api = {
     request<any>("/robotics/simulation/step", {
       method: "POST",
       body: JSON.stringify({ action, steps }),
+    }),
+  perturbRoboticsSimulation: (force_vector: number[], duration_steps: number = 10, body_id?: number) =>
+    request<any>("/robotics/simulation/perturb", {
+      method: "POST",
+      body: JSON.stringify({ force_vector, duration_steps, body_id }),
     }),
   getRoboticsSimulationState: () => request<any>("/robotics/simulation/state"),
   getRoboticsSimulationFrame: (camera?: string) =>

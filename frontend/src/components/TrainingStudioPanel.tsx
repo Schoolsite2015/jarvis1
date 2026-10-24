@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useCallback } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   Bot,
   ExternalLink,
@@ -16,24 +16,32 @@ import { G1ThreeViewport, G1Telemetry } from "./G1ThreeViewport";
 
 interface TrainingStudioPanelProps {
   isPopout?: boolean;
+  telemetryStream?: G1Telemetry | null;
+  startStream?: (rateHz?: number, autoStep?: boolean) => void;
+  stopStream?: () => void;
+  connectionStatus?: string;
 }
 
-export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopout = false }) => {
+export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
+  isPopout = false,
+  telemetryStream = null,
+  startStream,
+  stopStream,
+  connectionStatus = "connected",
+}) => {
   const [telemetry, setTelemetry] = useState<G1Telemetry | null>(null);
   const [frameBase64, setFrameBase64] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"three" | "offscreen">("three");
   const [qualityFps, setQualityFps] = useState<number>(20);
   const [isTabVisible, setIsTabVisible] = useState<boolean>(true);
   const [isPaused, setIsPaused] = useState<boolean>(false);
-  const [pelvisHeight, setPelvisHeight] = useState<number>(0.79);
+  const [pelvisHeight, setPelvisHeight] = useState<number>(0.793);
   const [fallCount, setFallCount] = useState<number>(0);
   const [stepCount, setStepCount] = useState<number>(0);
   const [pushMagnitude, setPushMagnitude] = useState<number>(0.0);
   const [statusMessage, setStatusMessage] = useState<string>("PD hold active");
   const [nativeViewerActive, setNativeViewerActive] = useState<boolean>(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
-
-  const pollIntervalRef = useRef<number | null>(null);
 
   const handleViewModeChange = async (mode: "three" | "offscreen") => {
     setViewMode(mode);
@@ -99,73 +107,57 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
       .catch((err) => console.error("Initial G1 reset error:", err));
   }, []);
 
+  // Sync incoming telemetry from authenticated WebSocket stream
   useEffect(() => {
-    if (pollIntervalRef.current) {
-      clearInterval(pollIntervalRef.current);
-      pollIntervalRef.current = null;
-    }
-
-    // Do not step/poll if paused, hidden, or quality set to OFF (0 FPS)
-    if (isPaused || !isTabVisible || qualityFps === 0) {
-      return;
-    }
-
-    // Interval derived from selected FPS (10 FPS = 100ms, 20 FPS = 50ms)
-    // For offscreen PNG, throttle to at least 1000ms to preserve host CPU
-    const intervalMs = viewMode === "offscreen" ? Math.max(1000, Math.round(1000 / qualityFps)) : Math.round(1000 / qualityFps);
-
-    let isMounted = true;
-    let inFlight = false;
-
-    const tick = async () => {
-      if (!isMounted) return;
-      if (inFlight) {
-        pollIntervalRef.current = window.setTimeout(tick, intervalMs);
-        return;
+    if (telemetryStream) {
+      setTelemetry(telemetryStream);
+      setStepCount(telemetryStream.step_count || 0);
+      if (telemetryStream.torso_pos && telemetryStream.torso_pos.length >= 3) {
+        setPelvisHeight(Number(telemetryStream.torso_pos[2].toFixed(3)));
       }
-      inFlight = true;
-      try {
-        if (viewMode === "three") {
-          // Continuously advance physics simulation (PD hold compliance & balance)
-          const state = await api.stepRoboticsSimulation(undefined, 2);
-          if (isMounted && state) {
-            setTelemetry(state);
-            setStepCount(state.step_count || 0);
-            if (state.torso_pos && state.torso_pos.length >= 3) {
-              setPelvisHeight(Number(state.torso_pos[2].toFixed(3)));
-            }
-            if (state.has_fallen) {
-              setFallCount((prev) => prev + 1);
-              setStatusMessage("Fall detected! Auto-recovering upright...");
-              setTimeout(() => {
-                if (isMounted) api.resetRoboticsSimulation("unitree_g1").catch(() => {});
-              }, 1000);
-            }
-            setFetchError(null);
-          }
-        } else {
-          // Offscreen PNG mode
-          await fetchTelemetry();
-        }
-      } catch {
-        if (isMounted) await fetchTelemetry();
-      } finally {
-        inFlight = false;
-        if (isMounted) {
-          pollIntervalRef.current = window.setTimeout(tick, intervalMs);
-        }
+      if (telemetryStream.has_fallen) {
+        setFallCount((prev) => prev + 1);
+        setStatusMessage("FALL DETECTED — Robot lost upright posture!");
+      } else {
+        setStatusMessage("PD hold active (upright stand)");
+      }
+      setFetchError(null);
+    }
+  }, [telemetryStream]);
+
+  // Manage WebSocket 20 Hz telemetry streaming task
+  useEffect(() => {
+    if (viewMode === "three" && startStream) {
+      if (!isPaused && isTabVisible && qualityFps > 0) {
+        startStream(qualityFps, true);
+      } else if (stopStream) {
+        stopStream();
+      }
+    }
+    return () => {
+      if (stopStream) {
+        stopStream();
       }
     };
+  }, [viewMode, isPaused, isTabVisible, qualityFps, startStream, stopStream]);
 
-    pollIntervalRef.current = window.setTimeout(tick, 10);
+  // Optional offscreen PNG polling only when user switches to offscreen mode
+  useEffect(() => {
+    if (viewMode !== "offscreen" || isPaused || !isTabVisible || qualityFps === 0) {
+      return;
+    }
+    let isMounted = true;
+    const interval = Math.max(1000, Math.round(1000 / qualityFps));
+    const timer = setInterval(() => {
+      if (!isMounted) return;
+      fetchTelemetry();
+    }, interval);
 
     return () => {
       isMounted = false;
-      if (pollIntervalRef.current) {
-        clearTimeout(pollIntervalRef.current);
-      }
+      clearInterval(timer);
     };
-  }, [isPaused, isTabVisible, qualityFps, viewMode, fetchTelemetry]);
+  }, [viewMode, isPaused, isTabVisible, qualityFps, fetchTelemetry]);
 
   const handleStep = async (steps: number = 10) => {
     try {
@@ -182,7 +174,7 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
       await api.resetRoboticsSimulation("unitree_g1");
       await fetchTelemetry();
       setFallCount(0);
-      setStatusMessage("Robot reset to upright stand");
+      setStatusMessage("Robot reset to upright stand (Z=0.793m)");
     } catch (err) {
       console.error("Reset error:", err);
     }
@@ -191,8 +183,8 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
   const handleApplyPush = async () => {
     try {
       setPushMagnitude(0.5);
-      setStatusMessage("Applied +0.5 m/s impulse");
-      await api.stepRoboticsSimulation(undefined, 20);
+      setStatusMessage("Applied physical push impulse (+180 N)");
+      await api.perturbRoboticsSimulation([180.0, 0.0, 0.0], 25);
       await fetchTelemetry();
       setTimeout(() => setPushMagnitude(0.0), 1000);
     } catch (err) {
@@ -246,6 +238,15 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
             </span>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800">
               MENAGERIE (BSD-3)
+            </span>
+            <span
+              className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+                connectionStatus === "connected"
+                  ? "bg-emerald-950/60 text-emerald-300 border-emerald-800"
+                  : "bg-amber-950/60 text-amber-300 border-amber-800"
+              }`}
+            >
+              STREAM: {connectionStatus.toUpperCase()}
             </span>
           </div>
 

@@ -61,6 +61,7 @@ export function useJarvisWebSocket() {
   const [notifications, setNotifications] = useState<HudNotification[]>([]);
   const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
   const [activeOperatorRun, setActiveOperatorRun] = useState<any | null>(null);
+  const [roboticsTelemetry, setRoboticsTelemetry] = useState<any>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -422,6 +423,12 @@ export function useJarvisWebSocket() {
             addNotification("warning", "Core Shutdown", "Backend server initiated graceful shutdown.");
             break;
 
+          case "robotics_telemetry":
+            if (data.data) {
+              setRoboticsTelemetry(data.data);
+            }
+            break;
+
           default:
             break;
         }
@@ -679,6 +686,18 @@ export function useJarvisWebSocket() {
     }
   }, []);
 
+  const startRoboticsStream = useCallback((rateHz: number = 20, autoStep: boolean = true) => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: "robotics_stream_start", rate_hz: rateHz, auto_step: autoStep }));
+    }
+  }, []);
+
+  const stopRoboticsStream = useCallback(() => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: "robotics_stream_stop" }));
+    }
+  }, []);
+
   return {
     connectionStatus,
     orbState,
@@ -723,6 +742,9 @@ export function useJarvisWebSocket() {
     decideApproval,
     activeOperatorRun,
     setActiveOperatorRun,
+    roboticsTelemetry,
+    startRoboticsStream,
+    stopRoboticsStream,
     disconnect: () => {
       clearSessionToken();
       if (wsRef.current) wsRef.current.close();
