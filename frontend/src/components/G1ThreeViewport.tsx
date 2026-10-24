@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import * as THREE from "three";
-import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { ShieldAlert, Sparkles, AlertTriangle } from "lucide-react";
+
+export interface GeomPose {
+  pos: [number, number, number];
+  quat: [number, number, number, number]; // [w, x, y, z] from MuJoCo
+}
 
 export interface BodyPose {
   pos: [number, number, number];
@@ -18,29 +22,32 @@ export interface G1Telemetry {
   qpos?: number[];
   qvel?: number[];
   body_poses?: Record<string, BodyPose>;
+  geom_poses?: Record<string, GeomPose>;
 }
 
-interface GeomSpec {
+interface CompiledGeomSpec {
+  geom_id: number;
+  geom_name: string;
   mesh_name: string;
-  file: string;
-  pos: [number, number, number];
-  quat: [number, number, number, number]; // [w, x, y, z]
-  rgba?: [number, number, number, number];
-}
-
-interface BodySpec {
-  id: number;
-  name: string;
-  geoms: GeomSpec[];
+  body_name: string;
+  vert_num: number;
+  face_num: number;
+  vert_offset: number;
+  face_offset: number;
+  vert_bytes: number;
+  face_bytes: number;
+  rgba: [number, number, number, number];
   init_pos: [number, number, number];
-  init_quat: [number, number, number, number];
+  init_quat: [number, number, number, number]; // [w, x, y, z]
 }
 
-interface G1ModelSpec {
+interface CompiledG1ModelSpec {
   model_name: string;
+  description: string;
   license: string;
-  attribution: string;
-  bodies: BodySpec[];
+  total_visual_geoms: number;
+  total_bin_bytes: number;
+  geoms: CompiledGeomSpec[];
 }
 
 interface G1ThreeViewportProps {
@@ -61,12 +68,12 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
   const sceneRef = useRef<THREE.Scene | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const robotRootRef = useRef<THREE.Group | null>(null);
-  const bodyGroupsRef = useRef<{ [name: string]: THREE.Group }>({});
+  const geomMeshesRef = useRef<Map<number, THREE.Mesh>>(new Map());
 
   const [realFps, setRealFps] = useState<number>(0);
   const [isOrbiting, setIsOrbiting] = useState<boolean>(false);
   const [modelLoaded, setModelLoaded] = useState<boolean>(false);
-  const [loadProgress, setLoadProgress] = useState<string>("Loading meshes...");
+  const [loadProgress, setLoadProgress] = useState<string>("Loading compiled robot meshes...");
 
   // Orbit camera angles
   const orbitRef = useRef({ theta: Math.PI / 4, phi: Math.PI / 3, radius: 2.3 });
@@ -81,6 +88,86 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
     const z = radius * Math.sin(clampedPhi) * Math.sin(theta);
     cameraRef.current.position.set(x, y + 0.6, z);
     cameraRef.current.lookAt(0, 0.75, 0);
+  }, []);
+
+  // Expose dev-only debug hook for scene-graph transform verification
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    (window as any).__G1_SCENE_DEBUG = () => {
+      const getGeomWorldPos = (id: number): [number, number, number] => {
+        const mesh = geomMeshesRef.current.get(id);
+        if (!mesh) return [0, 0, 0];
+        const v = new THREE.Vector3();
+        mesh.getWorldPosition(v);
+        return [Number(v.x.toFixed(4)), Number(v.y.toFixed(4)), Number(v.z.toFixed(4))];
+      };
+
+      // In Three.js world frame, robotRoot has rotation.x = -Math.PI / 2
+      // MuJoCo X (forward) -> Three.js X
+      // MuJoCo Y (left)    -> Three.js -Z
+      // MuJoCo Z (up)      -> Three.js Y
+      const threeToMujoco = ([tx, ty, tz]: [number, number, number]): [number, number, number] => {
+        return [Number(tx.toFixed(4)), Number((-tz).toFixed(4)), Number(ty.toFixed(4))];
+      };
+
+      const p_three = getGeomWorldPos(1);   // pelvis
+      const t_three = getGeomWorldPos(36);  // torso_link
+      const h_three = getGeomWorldPos(40);  // head_link
+      const lh_three = getGeomWorldPos(56); // left_rubber_hand
+      const rh_three = getGeomWorldPos(71); // right_rubber_hand
+      const lf_three = getGeomWorldPos(14); // left_ankle_roll_link
+      const rf_three = getGeomWorldPos(29); // right_ankle_roll_link
+
+      let bbox = { min: [0, 0, 0], max: [0, 0, 0], size: [0, 0, 0], height_m: 0, width_m: 0, depth_m: 0 };
+      if (robotRootRef.current) {
+        const box = new THREE.Box3().setFromObject(robotRootRef.current);
+        const sz = new THREE.Vector3();
+        box.getSize(sz);
+        bbox = {
+          min: [Number(box.min.x.toFixed(3)), Number(box.min.y.toFixed(3)), Number(box.min.z.toFixed(3))],
+          max: [Number(box.max.x.toFixed(3)), Number(box.max.y.toFixed(3)), Number(box.max.z.toFixed(3))],
+          size: [Number(sz.x.toFixed(3)), Number(sz.y.toFixed(3)), Number(sz.z.toFixed(3))],
+          height_m: Number(sz.y.toFixed(3)), // Three.js Y is UP
+          width_m: Number(sz.z.toFixed(3)),  // Three.js Z is lateral
+          depth_m: Number(sz.x.toFixed(3)),  // Three.js X is frontal
+        };
+      }
+
+      return {
+        three_world: {
+          pelvis: p_three,
+          torso: t_three,
+          head: h_three,
+          left_hand: lh_three,
+          right_hand: rh_three,
+          left_foot: lf_three,
+          right_foot: rf_three,
+        },
+        mujoco_world: {
+          pelvis: threeToMujoco(p_three),
+          torso: threeToMujoco(t_three),
+          head: threeToMujoco(h_three),
+          left_hand: threeToMujoco(lh_three),
+          right_hand: threeToMujoco(rh_three),
+          left_foot: threeToMujoco(lf_three),
+          right_foot: threeToMujoco(rf_three),
+        },
+        bounding_box: bbox,
+      };
+    };
+
+    (window as any).__SET_MATCHED_CAMERA = () => {
+      if (!cameraRef.current) return;
+      cameraRef.current.position.set(1.67268, 1.39173, 1.36650);
+      cameraRef.current.lookAt(0, 0.6, 0);
+      cameraRef.current.updateProjectionMatrix();
+    };
+
+    return () => {
+      delete (window as any).__G1_SCENE_DEBUG;
+      delete (window as any).__SET_MATCHED_CAMERA;
+    };
   }, []);
 
   // Initialize Three.js scene once
@@ -130,7 +217,7 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
     scene.add(floor);
 
     // Studio Lighting
-    const ambient = new THREE.AmbientLight(0xffffff, 0.75);
+    const ambient = new THREE.AmbientLight(0xffffff, 0.85);
     scene.add(ambient);
 
     const dirLight = new THREE.DirectionalLight(0xe0f2fe, 1.4);
@@ -140,7 +227,7 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
     dirLight.shadow.mapSize.height = 1024;
     scene.add(dirLight);
 
-    const fillLight = new THREE.DirectionalLight(0x0284c7, 0.5);
+    const fillLight = new THREE.DirectionalLight(0x0284c7, 0.6);
     fillLight.position.set(-2, 2, -2);
     scene.add(fillLight);
 
@@ -150,161 +237,140 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
     robotRootRef.current = robotRoot;
     scene.add(robotRoot);
 
-    // Load authentic Unitree G1 Menagerie model spec and STL meshes
-    const stlLoader = new STLLoader();
-    const geometryCache = new Map<string, THREE.BufferGeometry>();
-
-    // Shared realistic materials
-    const darkLinkMat = new THREE.MeshStandardMaterial({
-      color: 0x242d3d,
-      roughness: 0.45,
-      metalness: 0.75,
-    });
-    const slateLinkMat = new THREE.MeshStandardMaterial({
-      color: 0x3b4a63,
-      roughness: 0.4,
-      metalness: 0.65,
-    });
-    const cyanAccentMat = new THREE.MeshStandardMaterial({
-      color: 0x00d8f6,
-      roughness: 0.25,
-      metalness: 0.5,
-    });
-
     let isDisposed = false;
 
-    fetch("/models/g1/g1_spec.json")
-      .then((res) => res.json())
-      .then(async (spec: G1ModelSpec) => {
+    // Load COMPILED mesh data exported directly from MjModel
+    Promise.all([
+      fetch("/models/g1/g1_compiled_spec.json").then((r) => r.json()),
+      fetch("/models/g1/g1_compiled_meshes.bin").then((r) => r.arrayBuffer()),
+    ])
+      .then(([spec, binBuffer]: [CompiledG1ModelSpec, ArrayBuffer]) => {
         if (isDisposed) return;
-        const groups: { [name: string]: THREE.Group } = {};
+        const geomMap = new Map<number, THREE.Mesh>();
 
-        let loadedCount = 0;
-        const totalGeoms = spec.bodies.reduce((acc, b) => acc + b.geoms.length, 0);
+        for (const geom of spec.geoms) {
+          const vertArray = new Float32Array(binBuffer, geom.vert_offset, geom.vert_num * 3);
+          const faceArray = new Uint32Array(binBuffer, geom.face_offset, geom.face_num * 3);
 
-        for (const body of spec.bodies) {
-          const bodyGroup = new THREE.Group();
-          bodyGroup.name = body.name;
+          const geometry = new THREE.BufferGeometry();
+          geometry.setAttribute("position", new THREE.BufferAttribute(vertArray, 3));
+          geometry.setIndex(new THREE.BufferAttribute(faceArray, 1));
+          geometry.computeVertexNormals();
 
-          // Set initial MuJoCo resting pose
-          if (body.init_pos) {
-            bodyGroup.position.set(body.init_pos[0], body.init_pos[1], body.init_pos[2]);
-          }
-          if (body.init_quat) {
-            bodyGroup.quaternion.set(
-              body.init_quat[1],
-              body.init_quat[2],
-              body.init_quat[3],
-              body.init_quat[0]
-            );
-          }
+          // Standard material with exact geom RGBA
+          const [r, g, b] = geom.rgba;
+          const material = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(r, g, b),
+            roughness: 0.45,
+            metalness: 0.65,
+          });
 
-          robotRoot.add(bodyGroup);
-          groups[body.name] = bodyGroup;
+          const mesh = new THREE.Mesh(geometry, material);
+          mesh.name = `geom_${geom.geom_id}`;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
 
-          // Attach all visual geoms for this body
-          for (const geom of body.geoms) {
-            let geometry = geometryCache.get(geom.file);
-            if (!geometry) {
-              try {
-                geometry = await stlLoader.loadAsync(`/models/g1/${geom.file}`);
-                geometry.computeVertexNormals();
-                geometryCache.set(geom.file, geometry);
-              } catch (loadErr) {
-                console.warn(`Could not load STL mesh ${geom.file}:`, loadErr);
-                continue;
-              }
-            }
+          // Set initial resting world pose from MuJoCo compiled spec
+          mesh.position.set(geom.init_pos[0], geom.init_pos[1], geom.init_pos[2]);
+          // MuJoCo quaternion is [w, x, y, z] -> Three.js is [x, y, z, w]
+          mesh.quaternion.set(
+            geom.init_quat[1],
+            geom.init_quat[2],
+            geom.init_quat[3],
+            geom.init_quat[0]
+          );
 
-            if (isDisposed) return;
-
-            // Pick visual material based on body link role
-            let mat = darkLinkMat;
-            const nameLower = body.name.toLowerCase();
-            if (nameLower.includes("ankle") || nameLower.includes("hand") || nameLower.includes("logo")) {
-              mat = cyanAccentMat;
-            } else if (nameLower.includes("torso") || nameLower.includes("head") || nameLower.includes("knee")) {
-              mat = slateLinkMat;
-            }
-
-            const mesh = new THREE.Mesh(geometry, mat);
-            mesh.position.set(geom.pos[0], geom.pos[1], geom.pos[2]);
-            mesh.quaternion.set(geom.quat[1], geom.quat[2], geom.quat[3], geom.quat[0]);
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
-            bodyGroup.add(mesh);
-
-            loadedCount++;
-            setLoadProgress(`Loading genuine G1 meshes: ${loadedCount} / ${totalGeoms}`);
-          }
+          geomMap.set(geom.geom_id, mesh);
+          robotRoot.add(mesh);
         }
 
-        bodyGroupsRef.current = groups;
+        geomMeshesRef.current = geomMap;
         setModelLoaded(true);
+        setLoadProgress("Model ready");
       })
       .catch((err) => {
-        console.error("Failed to load G1 model spec:", err);
-        setLoadProgress("Failed loading meshes (check public/models/g1)");
+        console.error("Failed to load compiled G1 robot meshes:", err);
+        setLoadProgress("Failed loading meshes");
       });
 
-    // Render loop with client FPS tracking
-    let frameCount = 0;
+    // Resize observer
+    const resizeObserver = new ResizeObserver(() => {
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth || 640;
+      const h = container.clientHeight || 480;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+    resizeObserver.observe(container);
+
+    // Active render loop with FPS counter
+    let animationFrameId: number;
     let lastTime = performance.now();
-    let animId: number;
+    let frameCount = 0;
+    let fpsTimer = performance.now();
 
-    const render = (time: number) => {
-      animId = requestAnimationFrame(render);
-      if (isTabVisible && rendererRef.current && sceneRef.current && cameraRef.current) {
-        rendererRef.current.render(sceneRef.current, cameraRef.current);
+    const renderLoop = (now: number) => {
+      animationFrameId = requestAnimationFrame(renderLoop);
+      if (qualityFps === 0 || !isTabVisible) return;
+
+      const elapsed = now - lastTime;
+      const targetInterval = 1000 / qualityFps;
+      if (elapsed >= targetInterval) {
+        lastTime = now - (elapsed % targetInterval);
+        renderer.render(scene, camera);
+        frameCount++;
       }
-      frameCount++;
-      if (time - lastTime >= 1000) {
-        setRealFps(Math.round((frameCount * 1000) / (time - lastTime)));
+
+      if (now - fpsTimer >= 1000) {
+        setRealFps(frameCount);
         frameCount = 0;
-        lastTime = time;
+        fpsTimer = now;
       }
     };
-    animId = requestAnimationFrame(render);
+    animationFrameId = requestAnimationFrame(renderLoop);
 
-    const handleResize = () => {
-      if (!containerRef.current || !rendererRef.current || !cameraRef.current) return;
-      const w = containerRef.current.clientWidth;
-      const h = containerRef.current.clientHeight;
-      cameraRef.current.aspect = w / h;
-      cameraRef.current.updateProjectionMatrix();
-      rendererRef.current.setSize(w, h);
+    // Attach non-passive wheel listener directly to container DOM element
+    // Resolves: "Unable to preventDefault inside passive event listener invocation"
+    const handleNonPassiveWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      orbitRef.current.radius = Math.max(0.8, Math.min(6.0, orbitRef.current.radius + e.deltaY * 0.002));
+      updateCameraPosition();
     };
-    window.addEventListener("resize", handleResize);
+    container.addEventListener("wheel", handleNonPassiveWheel, { passive: false });
 
     return () => {
       isDisposed = true;
-      cancelAnimationFrame(animId);
-      window.removeEventListener("resize", handleResize);
-      if (renderer.domElement.parentElement) {
-        renderer.domElement.parentElement.removeChild(renderer.domElement);
+      cancelAnimationFrame(animationFrameId);
+      container.removeEventListener("wheel", handleNonPassiveWheel);
+      resizeObserver.disconnect();
+      if (renderer.domElement && container.contains(renderer.domElement)) {
+        container.removeChild(renderer.domElement);
       }
       renderer.dispose();
+      rendererRef.current = null;
+      geomMeshesRef.current.clear();
     };
-  }, [updateCameraPosition, isTabVisible]);
+  }, [updateCameraPosition, qualityFps, isTabVisible]);
 
-  // Update real robot link poses directly from MuJoCo physics (data.xpos / data.xquat)
+  // Update geom poses continuously from MuJoCo physics telemetry
   useEffect(() => {
     if (!telemetry || !modelLoaded) return;
 
-    if (telemetry.body_poses) {
-      const groups = bodyGroupsRef.current;
-      for (const [bodyName, pose] of Object.entries(telemetry.body_poses)) {
-        const grp = groups[bodyName];
-        if (grp && pose.pos && pose.quat) {
-          grp.position.set(pose.pos[0], pose.pos[1], pose.pos[2]);
-          // MuJoCo quaternion order is [w, x, y, z], Three.js expects (x, y, z, w)
-          grp.quaternion.set(pose.quat[1], pose.quat[2], pose.quat[3], pose.quat[0]);
+    if (telemetry.geom_poses) {
+      for (const [gidStr, pose] of Object.entries(telemetry.geom_poses)) {
+        const gid = parseInt(gidStr, 10);
+        const mesh = geomMeshesRef.current.get(gid);
+        if (mesh && pose.pos && pose.quat) {
+          mesh.position.set(pose.pos[0], pose.pos[1], pose.pos[2]);
+          // MuJoCo quaternion [w, x, y, z] -> Three.js quaternion [x, y, z, w]
+          mesh.quaternion.set(pose.quat[1], pose.quat[2], pose.quat[3], pose.quat[0]);
         }
       }
     }
   }, [telemetry, modelLoaded]);
 
-  // Pointer drag for orbit controls
+  // Pointer event handlers for orbit (mouse, trackpad, touch)
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     setIsOrbiting(true);
     pointerStartRef.current = {
@@ -330,12 +396,6 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
     (e.target as HTMLElement).releasePointerCapture(e.pointerId);
   };
 
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    orbitRef.current.radius = Math.max(0.8, Math.min(6.0, orbitRef.current.radius + e.deltaY * 0.002));
-    updateCameraPosition();
-  };
-
   const pelvisHeight = telemetry?.torso_pos?.[2] ?? 0.793;
   const isUpright = telemetry?.is_upright ?? true;
   const hasFallen = telemetry?.has_fallen ?? false;
@@ -343,11 +403,11 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-full min-h-[420px] bg-[#0A0E17] select-none cursor-grab active:cursor-grabbing overflow-hidden"
+      className="relative w-full h-full min-h-[420px] bg-[#0A0E17] select-none cursor-grab active:cursor-grabbing overflow-hidden touch-none"
+      style={{ touchAction: "none", overscrollBehavior: "none" }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      onWheel={handleWheel}
       data-testid="g1-three-viewport"
     >
       {/* Honest Mode Banner (User Non-Negotiable Contract) */}
@@ -368,69 +428,47 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
           >
             {pelvisHeight.toFixed(3)} m
           </span>
-          <span className="text-slate-500">(TARGET: 0.793 m)</span>
+          <span className="text-slate-400 text-[10px]">(TARGET: 0.79 m)</span>
         </div>
 
         {hasFallen && (
-          <div className="flex items-center gap-2 px-3 py-1 rounded bg-red-950/90 border border-red-500 text-red-200 text-xs font-mono font-bold animate-pulse">
+          <div className="flex items-center gap-2 px-2.5 py-1 rounded bg-red-950/80 backdrop-blur border border-red-500/80 text-red-300 text-xs font-mono font-bold animate-pulse">
             <AlertTriangle className="w-4 h-4 text-red-400" />
-            <span>FALL DETECTED — RECOVERY PENDING</span>
+            <span>FALL DETECTED — COLLAPSED (Z &lt; 0.45 m)</span>
           </div>
         )}
       </div>
 
-      {/* Top Right: Status & FPS */}
+      {/* Viewport HUD Controls */}
       <div className="absolute top-3 right-3 flex items-center gap-2 z-10">
-        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-black/70 backdrop-blur border border-cyan-500/30 text-cyan-300 text-xs font-mono">
+        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-black/70 backdrop-blur border border-slate-800 text-slate-300 font-mono text-xs">
           <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-          <span>REAL MENAGERIE 3D</span>
+          <span>{realFps} FPS</span>
         </div>
-        <div className="px-2.5 py-1 rounded bg-black/70 backdrop-blur border border-slate-700 text-slate-300 text-xs font-mono">
-          FPS: <span className="font-bold text-cyan-400">{realFps}</span>
-        </div>
+
+        <select
+          value={qualityFps}
+          onChange={(e) => onQualityChange(Number(e.target.value))}
+          className="bg-black/80 text-slate-300 border border-slate-700/60 rounded px-2 py-1 text-xs font-mono focus:outline-none focus:border-cyan-500"
+          aria-label="Viewport Render Quality"
+        >
+          <option value={20}>20 FPS (Smooth)</option>
+          <option value={10}>10 FPS (Low CPU)</option>
+          <option value={0}>PAUSED</option>
+        </select>
       </div>
 
-      {/* Loading overlay if meshes are loading */}
+      {/* Loading Indicator */}
       {!modelLoaded && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/75 backdrop-blur z-20 pointer-events-none">
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur z-20">
           <div className="w-8 h-8 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin mb-3" />
-          <span className="font-mono text-xs text-cyan-300">{loadProgress}</span>
-          <span className="font-mono text-[10px] text-slate-500 mt-1">DeepMind MuJoCo Menagerie (BSD-3)</span>
+          <span className="font-mono text-xs text-cyan-300 tracking-wide">{loadProgress}</span>
         </div>
       )}
 
-      {/* Bottom Center: Controls Hint */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/60 backdrop-blur border border-slate-800 text-[10px] font-mono text-slate-400 pointer-events-none">
-        Drag to rotate • Scroll to zoom • Genuine Menagerie G1 Meshes (BSD-3)
-      </div>
-
-      {/* Quality FPS control bar */}
-      <div className="absolute bottom-3 right-3 flex items-center gap-1 bg-black/70 backdrop-blur p-1 rounded border border-slate-800 z-10">
-        <button
-          onClick={() => onQualityChange(0)}
-          className={`px-2 py-0.5 rounded text-[10px] font-mono transition-colors ${
-            qualityFps === 0 ? "bg-red-500/20 text-red-300 border border-red-500/40" : "text-slate-400 hover:text-slate-200"
-          }`}
-          title="Pause stream"
-        >
-          PAUSE
-        </button>
-        <button
-          onClick={() => onQualityChange(10)}
-          className={`px-2 py-0.5 rounded text-[10px] font-mono transition-colors ${
-            qualityFps === 10 ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40" : "text-slate-400 hover:text-slate-200"
-          }`}
-        >
-          10 FPS
-        </button>
-        <button
-          onClick={() => onQualityChange(20)}
-          className={`px-2 py-0.5 rounded text-[10px] font-mono transition-colors ${
-            qualityFps === 20 ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40" : "text-slate-400 hover:text-slate-200"
-          }`}
-        >
-          20 FPS
-        </button>
+      {/* Bottom Camera Hint */}
+      <div className="absolute bottom-3 left-3 text-[11px] font-mono text-slate-400 bg-black/60 backdrop-blur px-2.5 py-1 rounded border border-slate-800/80 pointer-events-none">
+        DRAG TO ORBIT • WHEEL / PINCH TO ZOOM
       </div>
     </div>
   );
