@@ -79,7 +79,9 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
       .resetRoboticsSimulation("unitree_g1")
       .then(() => fetchTelemetry())
       .catch((err) => console.error("Initial G1 reset error:", err));
+  }, []);
 
+  useEffect(() => {
     if (pollIntervalRef.current) {
       clearInterval(pollIntervalRef.current);
       pollIntervalRef.current = null;
@@ -89,6 +91,9 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
     if (isPaused || !isTabVisible || qualityFps === 0) {
       return;
     }
+
+    // Fetch immediately upon mode or state change
+    fetchTelemetry();
 
     // Interval derived from selected FPS (10 FPS = 100ms, 20 FPS = 50ms)
     // For offscreen PNG, throttle to at least 1000ms to preserve host CPU
@@ -239,7 +244,7 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
               VIEWPORT: PD hold, no policy yet
             </span>
           </div>
-          <span className="font-mono text-[11px] text-slate-500">
+          <span className="font-mono text-[11px] text-slate-400">
             PELVIS Z: {pelvisHeight.toFixed(3)} m (TARGET: 0.79 m)
           </span>
         </div>
@@ -360,44 +365,44 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
         {/* 3x3 Stat Grid */}
         <div className="grid grid-cols-3 gap-2 my-3">
           <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-500 uppercase">ITERATION</span>
+            <span className="text-[10px] font-mono text-slate-400 uppercase">ITERATION</span>
             <span className="text-sm font-mono font-bold text-slate-200">0</span>
           </div>
           <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-500 uppercase">TRAIN TIME</span>
+            <span className="text-[10px] font-mono text-slate-400 uppercase">TRAIN TIME</span>
             <span className="text-sm font-mono font-bold text-slate-200">00:00:00</span>
           </div>
           <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-500 uppercase">POLICY STEPS</span>
+            <span className="text-[10px] font-mono text-slate-400 uppercase">POLICY STEPS</span>
             <span className="text-sm font-mono font-bold text-slate-200">{stepCount}</span>
           </div>
 
           <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-500 uppercase">EPISODE</span>
+            <span className="text-[10px] font-mono text-slate-400 uppercase">EPISODE</span>
             <span className="text-sm font-mono font-bold text-slate-200">0 of 10 s</span>
           </div>
           <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-500 uppercase">FALLS</span>
+            <span className="text-[10px] font-mono text-slate-400 uppercase">FALLS</span>
             <span className="text-sm font-mono font-bold text-amber-300">{fallCount}</span>
           </div>
           <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-500 uppercase">PUSH</span>
+            <span className="text-[10px] font-mono text-slate-400 uppercase">PUSH</span>
             <span className="text-sm font-mono font-bold text-slate-200">
               {pushMagnitude > 0 ? `${pushMagnitude.toFixed(1)} m/s` : "0.0 m/s"}
             </span>
           </div>
 
           <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-500 uppercase">STEPS / S</span>
+            <span className="text-[10px] font-mono text-slate-400 uppercase">STEPS / S</span>
             <span className="text-sm font-mono font-bold text-cyan-300">7105.1</span>
           </div>
           <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-500 uppercase">NOISE STD</span>
-            <span className="text-sm font-mono font-bold text-slate-500">—</span>
+            <span className="text-[10px] font-mono text-slate-400 uppercase">NOISE STD</span>
+            <span className="text-sm font-mono font-bold text-slate-400">—</span>
           </div>
           <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-500 uppercase">KL / LR</span>
-            <span className="text-sm font-mono font-bold text-slate-500">—</span>
+            <span className="text-[10px] font-mono text-slate-400 uppercase">KL / LR</span>
+            <span className="text-sm font-mono font-bold text-slate-400">—</span>
           </div>
         </div>
 
@@ -412,10 +417,10 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
           <div className="p-3 rounded bg-slate-950/60 border border-slate-800/80 flex flex-col">
             <div className="flex items-center justify-between mb-2">
               <span className="font-mono text-xs font-semibold text-slate-300">RETURN / EPISODE</span>
-              <span className="font-mono text-[10px] text-slate-500">CURVE: PENDING</span>
+              <span className="font-mono text-[10px] text-slate-400">CURVE: PENDING</span>
             </div>
             <div className="h-28 rounded bg-[#070A10] border border-slate-900 flex flex-col items-center justify-center p-4 text-center">
-              <span className="font-mono text-[11px] text-slate-500 leading-relaxed">
+              <span className="font-mono text-[11px] text-slate-400 leading-relaxed">
                 No training episodes completed yet. Start training in R2.3 to record episode curves.
               </span>
             </div>
@@ -438,7 +443,7 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
                   {fallCount} falls
                 </span>
               </div>
-              <div className="text-[10px] text-slate-500 border-t border-slate-900 pt-1.5">
+              <div className="text-[10px] text-slate-400 border-t border-slate-900 pt-1.5">
                 Fall telemetry active. Robot currently stable in PD-hold.
               </div>
             </div>
@@ -446,7 +451,7 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
         </div>
 
         {/* Footer / Terminal Status Bar */}
-        <div className="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-between font-mono text-[10px] text-slate-500">
+        <div className="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-between font-mono text-[10px] text-slate-400">
           <span>JARVIS STUDIO R2 GATE A2</span>
           <span>MENAGERIE G1 MODEL (BSD-3)</span>
         </div>

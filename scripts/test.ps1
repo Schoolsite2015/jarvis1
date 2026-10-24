@@ -44,7 +44,7 @@ Write-Host "`nInstalled Package Manifest:" -ForegroundColor Gray
 & $venvPython -m pip list | Select-String -Pattern "pytest|fastapi|uvicorn|pydantic|httpx|pywinauto|playwright|detect-secrets|ruff|mypy"
 
 # 1. Detect-Secrets Baseline Gate
-Write-Host "`n[1/6] Running detect-secrets security gate..." -ForegroundColor Cyan
+Write-Host "`n[1/7] Running detect-secrets security gate..." -ForegroundColor Cyan
 Push-Location $root
 & $venvDetectSecrets scan --baseline .secrets.baseline
 $secExit = $LASTEXITCODE
@@ -57,7 +57,7 @@ if ($secExit -ne 0) {
 }
 
 # 2. Backend Ruff Linter
-Write-Host "`n[2/6] Checking Python linting with Ruff..." -ForegroundColor Cyan
+Write-Host "`n[2/7] Checking Python linting with Ruff..." -ForegroundColor Cyan
 Write-Host "Executing: $venvRuff check backend --config $backendConfig" -ForegroundColor Gray
 & $venvRuff check (Join-Path $root "backend") --config $backendConfig
 if ($LASTEXITCODE -ne 0) {
@@ -68,7 +68,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # 3. Backend Mypy Type Checker
-Write-Host "`n[3/6] Checking Python types with Mypy..." -ForegroundColor Cyan
+Write-Host "`n[3/7] Checking Python types with Mypy..." -ForegroundColor Cyan
 Write-Host "Executing: $venvMypy backend --config-file $backendConfig" -ForegroundColor Gray
 & $venvMypy (Join-Path $root "backend") --config-file $backendConfig
 if ($LASTEXITCODE -ne 0) {
@@ -79,7 +79,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # 4. Backend Pytest Suite
-Write-Host "`n[4/6] Running Pytest suite..." -ForegroundColor Cyan
+Write-Host "`n[4/7] Running Pytest suite..." -ForegroundColor Cyan
 Write-Host "Executing: $venvPytest -v -c $backendConfig backend\tests" -ForegroundColor Gray
 Push-Location $root
 & $venvPytest -v -c $backendConfig backend\tests
@@ -92,7 +92,7 @@ if ($LASTEXITCODE -ne 0) {
 Pop-Location
 
 # 5. Frontend TypeScript Check
-Write-Host "`n[5/6] Checking Frontend TypeScript types & production build..." -ForegroundColor Cyan
+Write-Host "`n[5/7] Checking Frontend TypeScript types & production build..." -ForegroundColor Cyan
 Push-Location $frontendDir
 npm run build --silent
 if ($LASTEXITCODE -ne 0) {
@@ -104,7 +104,7 @@ if ($LASTEXITCODE -ne 0) {
 Pop-Location
 
 # 6. Frontend Vitest Suite
-Write-Host "`n[6/6] Running Frontend Vitest suite..." -ForegroundColor Cyan
+Write-Host "`n[6/7] Running Frontend Vitest suite..." -ForegroundColor Cyan
 Push-Location $frontendDir
 $vitestBin = Join-Path $frontendDir "node_modules\.bin\vitest.cmd"
 $viteConfig = Join-Path $frontendDir "vite.config.ts"
@@ -118,6 +118,23 @@ if ($LASTEXITCODE -ne 0) {
     $overallSuccess = $false
 } else {
     Write-Host "[PASS] Frontend Vitest suite passed." -ForegroundColor Green
+}
+Pop-Location
+
+# 7. Robotics Unittest Suite
+Write-Host "`n[7/7] Running Isolated Robotics Python test suite..." -ForegroundColor Cyan
+$roboticsPython = "C:\Users\pc\JARVIS\robotics\.venv\Scripts\python.exe"
+if (!(Test-Path $roboticsPython)) {
+    $roboticsPython = $venvPython
+}
+Push-Location $root
+$env:PYTHONPATH = $root
+& $roboticsPython -m unittest discover -s "robotics\tests" -v
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[FAIL] Robotics unittest suite failed." -ForegroundColor Red
+    $overallSuccess = $false
+} else {
+    Write-Host "[PASS] Robotics unittest suite passed." -ForegroundColor Green
 }
 Pop-Location
 

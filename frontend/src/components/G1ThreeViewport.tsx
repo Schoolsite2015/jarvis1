@@ -333,10 +333,10 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
       )}
 
       {qualityFps === 0 && !isPausedByVisibility && (
-        <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2 text-slate-400 z-10">
-          <Eye size={28} className="text-slate-500" />
+        <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2 text-slate-300 z-10">
+          <Eye size={28} className="text-slate-400" />
           <p className="font-mono text-xs font-semibold">3D VIEWPORT PREVIEW DISABLED (0 FPS)</p>
-          <p className="font-mono text-[10px] text-slate-500">Zero GPU/CPU rendering overhead active for maximum training speed.</p>
+          <p className="font-mono text-[10px] text-slate-400">Zero GPU/CPU rendering overhead active for maximum training speed.</p>
         </div>
       )}
 
@@ -394,9 +394,9 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-[10px] text-slate-400">
+        <div className="flex items-center gap-2 font-mono text-[10px] text-slate-300">
           <span>PAYLOAD: ~419 B (qpos JSON)</span>
-          <span className="text-slate-600">|</span>
+          <span className="text-slate-500">|</span>
           <span className="text-cyan-400">492x REDUCTION vs PNG</span>
         </div>
       </div>
