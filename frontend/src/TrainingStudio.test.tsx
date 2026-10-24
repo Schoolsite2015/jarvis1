@@ -56,9 +56,18 @@ describe("Unitree G1 Training Studio Panel (Phase R2 Gate A)", () => {
     render(<TrainingStudioPanel isPopout={false} />);
 
     expect(screen.getByText("WORKERS READY")).toBeInTheDocument();
-    expect(screen.getByText(/8 \/ 8/)).toBeInTheDocument();
-    expect(screen.getByText("304.8")).toBeInTheDocument(); // steps/sec from benchmark
+    expect(screen.getByText(/10 \/ 10/)).toBeInTheDocument();
+    expect(screen.getByText("7105.1")).toBeInTheDocument(); // steps/sec from Gate A2 benchmark
     expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2); // Noise std & KL/LR
+  });
+
+  it("renders interactive Three.js 3D viewport and quality settings", async () => {
+    render(<TrainingStudioPanel isPopout={false} />);
+
+    expect(screen.getByText("THREE.JS 3D")).toBeInTheDocument();
+    expect(screen.getByText("OFFSCREEN PNG")).toBeInTheDocument();
+    expect(screen.getByText("10 FPS")).toBeInTheDocument();
+    expect(screen.getByText("20 FPS")).toBeInTheDocument();
   });
 
   it("renders honest empty-state messages for both charts", async () => {

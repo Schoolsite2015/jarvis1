@@ -144,3 +144,5 @@
 | `model_benchmark` | Client -> Server | Required | T1 | Real token generation benchmark on local hardware |
 | `autonomy_update` | Client -> Server | Required | T2 | Modifies runtime security posture (Ask-Everything / Balanced / Turbo) |
 | `voice_toggle` | Client -> Server | Required | T1 | Synthesizer mute / unmute state |
+| `robotics_stream_start` | Client -> Server | Required | T0 | Requests 10-30 Hz lightweight qpos & telemetry WebSocket stream |
+| `robotics_stream_stop` | Client -> Server | Required | T0 | Stops active robotics WebSocket stream to release CPU |

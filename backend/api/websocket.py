@@ -96,6 +96,34 @@ benchmark_runner = HardwareBenchmark(ollama_provider)
 # In-memory session state
 conversation_history: list[dict[str, str]] = []
 active_streaming_tasks: dict[WebSocket, asyncio.Task[None]] = {}
+active_robotics_tasks: dict[WebSocket, asyncio.Task[None]] = {}
+
+
+async def stream_robotics_telemetry(ws: WebSocket, rate_hz: int = 20) -> None:
+    """Stream robotics simulation qpos and telemetry at 10-30 Hz to client."""
+    from backend.robotics.bridge import robotics_bridge
+
+    hz = max(1, min(30, rate_hz))
+    interval = 1.0 / hz
+    try:
+        while True:
+            if not robotics_bridge.is_configured:
+                await asyncio.sleep(1.0)
+                continue
+            try:
+                state = await robotics_bridge.get_state()
+                await ws_manager.send_json(
+                    ws,
+                    {
+                        "type": "robotics_telemetry",
+                        "data": state.model_dump(),
+                    },
+                )
+            except Exception as err:
+                logger.debug("Telemetry fetch error: %s", err)
+            await asyncio.sleep(interval)
+    except asyncio.CancelledError:
+        pass
 
 
 def get_system_metrics() -> dict[str, Any]:
@@ -1272,6 +1300,26 @@ async def websocket_endpoint(
                     {"type": "operator_follow_up_result", "result": follow_up_result},
                 )
 
+            elif msg_type == "robotics_stream_start":
+                rate_hz = int(message.get("rate_hz", 20))
+                if websocket in active_robotics_tasks:
+                    active_robotics_tasks[websocket].cancel()
+                task = asyncio.create_task(stream_robotics_telemetry(websocket, rate_hz))
+                active_robotics_tasks[websocket] = task
+                await ws_manager.send_json(
+                    websocket,
+                    {"type": "robotics_stream_status", "status": "active", "rate_hz": rate_hz},
+                )
+
+            elif msg_type == "robotics_stream_stop":
+                if websocket in active_robotics_tasks:
+                    active_robotics_tasks[websocket].cancel()
+                    active_robotics_tasks.pop(websocket, None)
+                await ws_manager.send_json(
+                    websocket,
+                    {"type": "robotics_stream_status", "status": "stopped"},
+                )
+
             else:
                 logger.debug("Unhandled WebSocket message type: %s", msg_type)
 
@@ -1279,10 +1327,16 @@ async def websocket_endpoint(
         if websocket in active_streaming_tasks:
             active_streaming_tasks[websocket].cancel()
             active_streaming_tasks.pop(websocket, None)
+        if websocket in active_robotics_tasks:
+            active_robotics_tasks[websocket].cancel()
+            active_robotics_tasks.pop(websocket, None)
         await ws_manager.disconnect(websocket)
     except Exception as exc:
         logger.error("WebSocket unhandled exception: %s", exc)
         if websocket in active_streaming_tasks:
             active_streaming_tasks[websocket].cancel()
             active_streaming_tasks.pop(websocket, None)
+        if websocket in active_robotics_tasks:
+            active_robotics_tasks[websocket].cancel()
+            active_robotics_tasks.pop(websocket, None)
         await ws_manager.disconnect(websocket)

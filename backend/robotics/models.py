@@ -51,4 +51,7 @@ class SimulationStateResponse(BaseModel):
     active_contact_count: int
     kinetic_energy_joules: float
     potential_energy_joules: float
+    qpos: list[float] | None = None
+    qvel: list[float] | None = None
+    ctrl: list[float] | None = None
     frame_base64: str | None = None
