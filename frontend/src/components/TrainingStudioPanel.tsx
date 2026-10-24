@@ -84,12 +84,18 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
     }
   }, [viewMode]);
 
-  // Main polling / streaming tick
+  // Initial simulation reset on mount
   useEffect(() => {
-    // Initial reset
     api
       .resetRoboticsSimulation("unitree_g1")
-      .then(() => fetchTelemetry())
+      .then((state) => {
+        if (state) {
+          setTelemetry(state);
+          if (state.torso_pos && state.torso_pos.length >= 3) {
+            setPelvisHeight(Number(state.torso_pos[2].toFixed(3)));
+          }
+        }
+      })
       .catch((err) => console.error("Initial G1 reset error:", err));
   }, []);
 
@@ -99,20 +105,43 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
       pollIntervalRef.current = null;
     }
 
-    // Do not poll if paused, hidden, or quality set to OFF (0 FPS)
+    // Do not step/poll if paused, hidden, or quality set to OFF (0 FPS)
     if (isPaused || !isTabVisible || qualityFps === 0) {
       return;
     }
-
-    // Fetch immediately upon mode or state change
-    fetchTelemetry();
 
     // Interval derived from selected FPS (10 FPS = 100ms, 20 FPS = 50ms)
     // For offscreen PNG, throttle to at least 1000ms to preserve host CPU
     const intervalMs = viewMode === "offscreen" ? Math.max(1000, Math.round(1000 / qualityFps)) : Math.round(1000 / qualityFps);
 
-    const interval = window.setInterval(() => {
-      fetchTelemetry();
+    const interval = window.setInterval(async () => {
+      try {
+        if (viewMode === "three") {
+          // Continuously advance physics simulation (PD hold compliance & balance)
+          const state = await api.stepRoboticsSimulation(undefined, 2);
+          if (state) {
+            setTelemetry(state);
+            setStepCount(state.step_count || 0);
+            if (state.torso_pos && state.torso_pos.length >= 3) {
+              setPelvisHeight(Number(state.torso_pos[2].toFixed(3)));
+            }
+            if (state.has_fallen) {
+              setFallCount((prev) => prev + 1);
+              setStatusMessage("Fall detected! Auto-recovering upright...");
+              setTimeout(() => {
+                api.resetRoboticsSimulation("unitree_g1").catch(() => {});
+              }, 1000);
+            }
+            setFetchError(null);
+          }
+        } else {
+          // Offscreen PNG mode
+          await fetchTelemetry();
+        }
+      } catch {
+        // Fallback to state check
+        await fetchTelemetry();
+      }
     }, intervalMs);
     pollIntervalRef.current = interval;
 

@@ -142,14 +142,14 @@ class RoboticsBridge:
         res = await self._send_command({"cmd": "list_models"})
         return [RobotModelSummary(**m) for m in res.get("models", [])]
 
-    async def inspect_model(self, model_name: str = "humanoid") -> dict[str, Any]:
+    async def inspect_model(self, model_name: str = "unitree_g1") -> dict[str, Any]:
         """Retrieve full kinematic, limit, and sensor inspection for a model."""
         res = await self._send_command({"cmd": "inspect", "name": model_name})
         report: dict[str, Any] = res.get("report", {})
         return report
 
     async def reset_simulation(
-        self, model_name: str = "humanoid", seed: int | None = None
+        self, model_name: str = "unitree_g1", seed: int | None = None
     ) -> SimulationStateResponse:
         """Reset simulation state with specified model and seed."""
         res = await self._send_command({"cmd": "reset", "model_name": model_name, "seed": seed})

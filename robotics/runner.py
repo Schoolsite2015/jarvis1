@@ -15,12 +15,12 @@ from robotics.simulation.viewer_manager import ViewerManager
 
 def main() -> None:
     loader = ModelLoader()
-    current_model_name = "humanoid"
+    current_model_name = "unitree_g1"
     sim: SimulationEngine | None = None
     renderer: OffscreenRenderer | None = None
     viewer_mgr = ViewerManager()
 
-    def get_or_create_sim(model_name: str = "humanoid") -> tuple[SimulationEngine, OffscreenRenderer]:
+    def get_or_create_sim(model_name: str = "unitree_g1") -> tuple[SimulationEngine, OffscreenRenderer]:
         nonlocal sim, renderer, current_model_name
         if sim is None or current_model_name != model_name:
             if renderer is not None:
@@ -32,9 +32,9 @@ def main() -> None:
         assert renderer is not None
         return sim, renderer
 
-    # Initialize default humanoid simulation
+    # Initialize default Unitree G1 simulation
     try:
-        sim, renderer = get_or_create_sim("humanoid")
+        sim, renderer = get_or_create_sim("unitree_g1")
     except Exception as exc:  # noqa: BLE001 - Worker top-level resilient catch-all
         sys.stderr.write(f"Initial model load error: {exc}\n")
         sys.stderr.flush()
@@ -102,7 +102,7 @@ def main() -> None:
                 res = {"status": "ok", "report": report.to_dict()}
 
             elif cmd == "reset":
-                model_name = req.get("model_name", "humanoid")
+                model_name = req.get("model_name", "unitree_g1")
                 seed = req.get("seed")
                 sim, renderer = get_or_create_sim(model_name)
                 state = sim.reset(seed=seed)
@@ -110,7 +110,7 @@ def main() -> None:
 
             elif cmd == "step":
                 if sim is None:
-                    sim, renderer = get_or_create_sim("humanoid")
+                    sim, renderer = get_or_create_sim("unitree_g1")
                 action = req.get("action")
                 steps = int(req.get("steps", 1))
                 state = sim.step_n(steps, action=action)
@@ -120,20 +120,20 @@ def main() -> None:
 
             elif cmd == "state":
                 if sim is None:
-                    sim, renderer = get_or_create_sim("humanoid")
+                    sim, renderer = get_or_create_sim("unitree_g1")
                 state = sim.get_state()
                 res = {"status": "ok", "state": state.to_dict()}
 
             elif cmd == "render_frame":
                 if sim is None or renderer is None:
-                    sim, renderer = get_or_create_sim("humanoid")
+                    sim, renderer = get_or_create_sim("unitree_g1")
                 camera = req.get("camera")
                 data_url = renderer.render_base64_data_url(sim.data, camera_name=camera)
                 res = {"status": "ok", "frame_base64": data_url}
 
             elif cmd == "launch_viewer":
                 if sim is None:
-                    sim, renderer = get_or_create_sim("humanoid")
+                    sim, renderer = get_or_create_sim("unitree_g1")
                 success = viewer_mgr.launch(sim.model, sim.data)
                 res = {"status": "ok", "launched": success, "is_running": viewer_mgr.is_running}
 

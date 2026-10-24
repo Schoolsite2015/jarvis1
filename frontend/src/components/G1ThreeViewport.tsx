@@ -141,44 +141,79 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
     headMesh.castShadow = true;
     torsoMesh.add(headMesh);
 
-    // Helper to build legs
+    // Arms (Shoulders, Biceps, Forearms, Hands)
+    const createArm = (side: "left" | "right") => {
+      const sign = side === "left" ? 1 : -1;
+      const shoulder = new THREE.Group();
+      shoulder.position.set(sign * 0.17, 0.10, 0);
+      torsoMesh.add(shoulder);
+
+      // Upper arm
+      const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.22), darkMat);
+      upperArm.position.set(0, -0.11, 0);
+      upperArm.castShadow = true;
+      shoulder.add(upperArm);
+
+      // Elbow
+      const elbow = new THREE.Group();
+      elbow.position.set(0, -0.22, 0);
+      shoulder.add(elbow);
+
+      // Forearm
+      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.02, 0.20), slateMat);
+      forearm.position.set(0, -0.10, 0);
+      forearm.castShadow = true;
+      elbow.add(forearm);
+
+      // Hand
+      const hand = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 0.03), cyanMat);
+      hand.position.set(0, -0.22, 0);
+      hand.castShadow = true;
+      elbow.add(hand);
+    };
+    createArm("left");
+    createArm("right");
+
+    // Helper to build legs matched to real G1 kinematic dimensions
+    // Total sole-to-pelvis height: 0.13 (hip) + 0.30 (thigh) + 0.32 (shin) + 0.04 (foot) = 0.79m
     const joints: { [key: string]: THREE.Group } = {};
 
     const createLeg = (side: "left" | "right") => {
       const sign = side === "left" ? 1 : -1;
 
-      // Hip joint
+      // Hip joint (0.13m below pelvis center)
       const hip = new THREE.Group();
-      hip.position.set(sign * 0.08, -0.07, 0);
+      hip.position.set(sign * 0.08, -0.13, 0);
       pelvisMesh.add(hip);
       joints[`${side}_hip`] = hip;
 
-      // Thigh
-      const thighMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.28), darkMat);
-      thighMesh.position.set(0, -0.14, 0);
+      // Thigh (0.30m long)
+      const thighMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.30), darkMat);
+      thighMesh.position.set(0, -0.15, 0);
       thighMesh.castShadow = true;
       hip.add(thighMesh);
 
-      // Knee joint
+      // Knee joint (0.30m below hip)
       const knee = new THREE.Group();
-      knee.position.set(0, -0.28, 0);
+      knee.position.set(0, -0.30, 0);
       hip.add(knee);
       joints[`${side}_knee`] = knee;
 
-      // Shin / Calf
-      const shinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.28), slateMat);
-      shinMesh.position.set(0, -0.14, 0);
+      // Shin / Calf (0.32m long)
+      const shinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.32), slateMat);
+      shinMesh.position.set(0, -0.16, 0);
       shinMesh.castShadow = true;
       knee.add(shinMesh);
 
-      // Ankle & Foot
+      // Ankle & Foot (0.32m below knee)
       const ankle = new THREE.Group();
-      ankle.position.set(0, -0.28, 0);
+      ankle.position.set(0, -0.32, 0);
       knee.add(ankle);
       joints[`${side}_ankle`] = ankle;
 
-      const footMesh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.03, 0.18), cyanMat);
-      footMesh.position.set(0, -0.015, 0.04);
+      // Foot sole (rests flat on Y = 0 ground plane when pelvis is at 0.79m)
+      const footMesh = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.04, 0.20), cyanMat);
+      footMesh.position.set(0, -0.02, 0.04);
       footMesh.castShadow = true;
       ankle.add(footMesh);
     };
