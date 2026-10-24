@@ -68,8 +68,8 @@ def run_e2e_suite() -> bool:
 
     # 1. Start Static Frontend Server on free port
     server_address = ("127.0.0.1", frontend_port)
-    socketserver.TCPServer.allow_reuse_address = True
-    httpd = socketserver.TCPServer(server_address, SPAHandler)
+    socketserver.ThreadingTCPServer.allow_reuse_address = True
+    httpd = socketserver.ThreadingTCPServer(server_address, SPAHandler)
     server_thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     server_thread.start()
     print(f"[PASS] Static Frontend Server running on 127.0.0.1:{frontend_port}")
@@ -79,11 +79,13 @@ def run_e2e_suite() -> bool:
     backend_env["JARVIS_SESSION_TOKEN"] = token
     backend_env.pop("JARVIS_TEST_MODE", None)
     backend_env["PYTHONPATH"] = str(ROOT)
+    backend_env["PYTHONUNBUFFERED"] = "1"
 
     venv_python = ROOT / ".venv" / "Scripts" / "python.exe"
     backend_proc = subprocess.Popen(
         [
             str(venv_python),
+            "-u",
             "-m",
             "uvicorn",
             "backend.api.app:app",
@@ -136,6 +138,8 @@ def run_e2e_suite() -> bool:
                 extra_http_headers={"Authorization": f"Bearer {token}"},
             )
             page = context.new_page()
+            page.on("console", lambda msg: print(f"  [PAGE LOG] {msg.text}"))
+            page.on("pageerror", lambda err: print(f"  [PAGE ERR] {err}"))
 
             # Network isolation listener
             def on_request(req):
@@ -218,37 +222,27 @@ def run_e2e_suite() -> bool:
             # TEST 2: Viewport at 1920x1080 & Offscreen PNG Mode
             # -------------------------------------------------------------
             print("\n[TEST 2: VIEWPORT 1920x1080 & OFFSCREEN PNG VIEWPORT]")
-            context_fhd = browser.new_context(
-                viewport={"width": 1920, "height": 1080},
-                extra_http_headers={"Authorization": f"Bearer {token}"},
-            )
-            page_fhd = context_fhd.new_page()
-            page_fhd.on("request", on_request)
-            page_fhd.add_init_script(f"""
-                sessionStorage.setItem('jarvis_session_token', '{token}');
-                sessionStorage.setItem('jarvis_api_port', '{backend_port}');
-            """)
-            page_fhd.goto(f"http://127.0.0.1:{frontend_port}/?view=robotics_studio", wait_until="domcontentloaded")
-            page_fhd.wait_for_selector("[data-testid='training-studio-panel']", timeout=10000)
+            page.set_viewport_size({"width": 1920, "height": 1080})
+            time.sleep(0.5)
 
             # Switch to Offscreen PNG mode
-            offscreen_toggle = page_fhd.locator("button:has-text('OFFSCREEN PNG')").first
+            offscreen_toggle = page.locator("[data-testid='toggle-view-offscreen']").first
             offscreen_toggle.click()
             time.sleep(1.0)
             print("  [PASS] Switched to OFFSCREEN PNG mode.")
 
             # Verify image element renders
-            img = page_fhd.locator("[data-testid='g1-viewport-image']").first
+            img = page.locator("[data-testid='g1-viewport-image']").first
             img.wait_for(state="visible", timeout=15000)
             print("  [PASS] MuJoCo offscreen rendered frame image visible.")
 
             # Capture 1920x1080 screenshot
             screenshot_1920 = screenshots_dir / "robotics-r2a2-1920x1080.png"
-            page_fhd.screenshot(path=str(screenshot_1920), full_page=True)
+            page.screenshot(path=str(screenshot_1920), full_page=True)
             print(f"  [PASS] Screenshot captured to: {screenshot_1920}")
 
             # Run axe-core on 1920x1080
-            axe_results_fhd = axe.run(page_fhd)
+            axe_results_fhd = axe.run(page)
             violations_fhd = axe_results_fhd.response.get("violations", [])
             serious_critical_fhd = [v for v in violations_fhd if v.get("impact") in ("serious", "critical")]
             if serious_critical_fhd:
@@ -257,6 +251,9 @@ def run_e2e_suite() -> bool:
                 overall_success = False
             else:
                 print("  [PASS] 0 critical or serious accessibility violations at 1920x1080.")
+
+            page.close()
+            context.close()
 
             # -------------------------------------------------------------
             # TEST 3: Network Isolation Check

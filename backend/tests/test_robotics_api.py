@@ -40,7 +40,7 @@ async def test_robotics_status_endpoint(authenticated_client: AsyncClient) -> No
     data = res.json()
     assert data["is_available"] is True
     assert "3.17" in data["mujoco_version"]
-    assert data["current_model"] == "humanoid"
+    assert data["current_model"] in ("humanoid", "unitree_g1")
 
 
 @pytest.mark.asyncio

@@ -114,12 +114,21 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
     // For offscreen PNG, throttle to at least 1000ms to preserve host CPU
     const intervalMs = viewMode === "offscreen" ? Math.max(1000, Math.round(1000 / qualityFps)) : Math.round(1000 / qualityFps);
 
-    const interval = window.setInterval(async () => {
+    let isMounted = true;
+    let inFlight = false;
+
+    const tick = async () => {
+      if (!isMounted) return;
+      if (inFlight) {
+        pollIntervalRef.current = window.setTimeout(tick, intervalMs);
+        return;
+      }
+      inFlight = true;
       try {
         if (viewMode === "three") {
           // Continuously advance physics simulation (PD hold compliance & balance)
           const state = await api.stepRoboticsSimulation(undefined, 2);
-          if (state) {
+          if (isMounted && state) {
             setTelemetry(state);
             setStepCount(state.step_count || 0);
             if (state.torso_pos && state.torso_pos.length >= 3) {
@@ -129,7 +138,7 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
               setFallCount((prev) => prev + 1);
               setStatusMessage("Fall detected! Auto-recovering upright...");
               setTimeout(() => {
-                api.resetRoboticsSimulation("unitree_g1").catch(() => {});
+                if (isMounted) api.resetRoboticsSimulation("unitree_g1").catch(() => {});
               }, 1000);
             }
             setFetchError(null);
@@ -139,15 +148,21 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
           await fetchTelemetry();
         }
       } catch {
-        // Fallback to state check
-        await fetchTelemetry();
+        if (isMounted) await fetchTelemetry();
+      } finally {
+        inFlight = false;
+        if (isMounted) {
+          pollIntervalRef.current = window.setTimeout(tick, intervalMs);
+        }
       }
-    }, intervalMs);
-    pollIntervalRef.current = interval;
+    };
+
+    pollIntervalRef.current = window.setTimeout(tick, 10);
 
     return () => {
+      isMounted = false;
       if (pollIntervalRef.current) {
-        clearInterval(pollIntervalRef.current);
+        clearTimeout(pollIntervalRef.current);
       }
     };
   }, [isPaused, isTabVisible, qualityFps, viewMode, fetchTelemetry]);
@@ -239,6 +254,7 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
             <div className="flex items-center bg-slate-900 p-0.5 rounded border border-slate-800 text-[10px] font-mono">
               <button
                 onClick={() => handleViewModeChange("three")}
+                data-testid="toggle-view-three"
                 className={`px-2 py-0.5 rounded flex items-center gap-1 transition-colors ${
                   viewMode === "three"
                     ? "bg-cyan-500 text-slate-950 font-bold"
@@ -250,6 +266,7 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
               </button>
               <button
                 onClick={() => handleViewModeChange("offscreen")}
+                data-testid="toggle-view-offscreen"
                 className={`px-2 py-0.5 rounded flex items-center gap-1 transition-colors ${
                   viewMode === "offscreen"
                     ? "bg-cyan-500 text-slate-950 font-bold"

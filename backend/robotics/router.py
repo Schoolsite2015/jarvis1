@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -16,6 +17,7 @@ from backend.robotics.models import (
 )
 
 router = APIRouter(prefix="/robotics", tags=["Robotics"])
+logger = logging.getLogger("backend.robotics.router")
 
 
 @router.get("/status", response_model=RoboticsStatusResponse)
@@ -48,6 +50,7 @@ async def reset_simulation(req: SimulationResetRequest) -> SimulationStateRespon
     try:
         return await robotics_bridge.reset_simulation(model_name=req.model_name, seed=req.seed)
     except Exception as exc:
+        logger.exception("Robotics router reset error: %s", exc)
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
@@ -57,6 +60,7 @@ async def step_simulation(req: SimulationStepRequest) -> SimulationStateResponse
     try:
         return await robotics_bridge.step_simulation(action=req.action, steps=req.steps)
     except Exception as exc:
+        logger.exception("Robotics router step error: %s", exc)
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
@@ -66,6 +70,7 @@ async def get_simulation_state() -> SimulationStateResponse:
     try:
         return await robotics_bridge.get_state()
     except Exception as exc:
+        logger.exception("Robotics router state error: %s", exc)
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
@@ -76,6 +81,7 @@ async def get_simulation_frame(camera: str | None = None) -> dict[str, str]:
         data_url = await robotics_bridge.render_frame(camera=camera)
         return {"frame_base64": data_url}
     except Exception as exc:
+        logger.exception("Robotics router frame error: %s", exc)
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 

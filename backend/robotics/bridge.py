@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import os
 import subprocess
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +31,7 @@ class RoboticsBridge:
         self.repo_root = Path(__file__).resolve().parent.parent.parent
         self._proc: subprocess.Popen[str] | None = None
         self._lock = asyncio.Lock()
+        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="robotics_io")
 
     @property
     def is_configured(self) -> bool:
@@ -72,35 +75,46 @@ class RoboticsBridge:
         def _drain_stderr(proc: subprocess.Popen[str]) -> None:
             if proc.stderr:
                 for err_line in proc.stderr:
-                    logger.debug("[RoboticsWorker STDERR] %s", err_line.strip())
+                    logger.info("[RoboticsWorker STDERR] %s", err_line.strip())
 
         threading.Thread(target=_drain_stderr, args=(self._proc,), daemon=True).start()
         return self._proc
 
     async def _send_command(self, payload: dict[str, Any]) -> dict[str, Any]:
-        """Send a JSON command to the worker and await JSON response."""
-        async with self._lock:
-            proc = await asyncio.to_thread(self._ensure_worker)
+        """Send a JSON command to the worker and await JSON response shielded from client aborts."""
+        cmd_name = payload.get("cmd")
+        async def _do_send() -> dict[str, Any]:
+            logger.debug("[Bridge] Waiting for lock: cmd=%s", cmd_name)
+            async with self._lock:
+                logger.debug("[Bridge] Acquired lock: cmd=%s", cmd_name)
+                loop = asyncio.get_running_loop()
+                proc = await loop.run_in_executor(self._executor, self._ensure_worker)
 
-            line_out = json.dumps(payload) + "\n"
+                line_out = json.dumps(payload) + "\n"
 
-            def _write_and_read() -> str:
-                assert proc.stdin is not None
-                assert proc.stdout is not None
-                proc.stdin.write(line_out)
-                proc.stdin.flush()
-                resp_line = proc.stdout.readline()
-                if not resp_line:
-                    raise RuntimeError("Robotics worker terminated unexpectedly (stdout closed).")
-                return resp_line
+                def _write_and_read() -> str:
+                    assert proc.stdin is not None
+                    assert proc.stdout is not None
+                    logger.debug("[Bridge] Writing to worker stdin: cmd=%s", cmd_name)
+                    proc.stdin.write(line_out)
+                    proc.stdin.flush()
+                    logger.debug("[Bridge] Waiting for worker stdout readline: cmd=%s", cmd_name)
+                    resp_line = proc.stdout.readline()
+                    logger.debug("[Bridge] Read worker stdout: cmd=%s, len=%d", cmd_name, len(resp_line))
+                    if not resp_line:
+                        raise RuntimeError("Robotics worker terminated unexpectedly (stdout closed).")
+                    return resp_line
 
-            raw_resp = await asyncio.to_thread(_write_and_read)
-            data: dict[str, Any] = json.loads(raw_resp)
+                raw_resp = await loop.run_in_executor(self._executor, _write_and_read)
+                data: dict[str, Any] = json.loads(raw_resp)
 
-            if data.get("status") == "error":
-                raise RuntimeError(f"Robotics error: {data.get('message')}")
+                if data.get("status") == "error":
+                    raise RuntimeError(f"Robotics error: {data.get('message')}")
 
-            return data
+                logger.debug("[Bridge] Finished cmd=%s successfully", cmd_name)
+                return data
+
+        return await asyncio.shield(_do_send())
 
     async def get_status(self) -> RoboticsStatusResponse:
         """Query robotics runtime status and installed package versions."""
@@ -198,6 +212,9 @@ class RoboticsBridge:
                 pass
             finally:
                 self._proc = None
+        with contextlib.suppress(Exception):
+            self._executor.shutdown(wait=False)
+        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="robotics_io")
 
 
 robotics_bridge = RoboticsBridge()
