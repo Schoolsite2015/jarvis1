@@ -1,0 +1,1024 @@
+{
+  "model_name": "unitree_g1",
+  "description": "Compiled Unitree G1 Menagerie visual mesh assembly exported from MjModel",
+  "license": "BSD-3-Clause (Unitree / DeepMind MuJoCo Menagerie)",
+  "total_visual_geoms": 35,
+  "total_bin_bytes": 19412424,
+  "geoms": [
+    {
+      "geom_id": 1,
+      "geom_name": "geom_1",
+      "mesh_name": "pelvis",
+      "body_name": "pelvis",
+      "vert_num": 10620,
+      "face_num": 21216,
+      "vert_offset": 0,
+      "face_offset": 382320,
+      "vert_bytes": 382320,
+      "face_bytes": 763776,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.0,
+        -0.0,
+        0.71362
+      ],
+      "init_quat": [
+        1.0,
+        8e-05,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "geom_id": 2,
+      "geom_name": "geom_2",
+      "mesh_name": "pelvis_contour_link",
+      "body_name": "pelvis",
+      "vert_num": 18055,
+      "face_num": 36102,
+      "vert_offset": 1146096,
+      "face_offset": 1796076,
+      "vert_bytes": 649980,
+      "face_bytes": 1299672,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        0.00069,
+        2e-05,
+        0.71141
+      ],
+      "init_quat": [
+        0.50612,
+        0.49352,
+        0.49461,
+        0.50561
+      ]
+    },
+    {
+      "geom_id": 4,
+      "geom_name": "geom_4",
+      "mesh_name": "left_hip_pitch_link",
+      "body_name": "left_hip_pitch_link",
+      "vert_num": 1811,
+      "face_num": 3632,
+      "vert_offset": 3095748,
+      "face_offset": 3160944,
+      "vert_bytes": 65196,
+      "face_bytes": 130752,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.00087,
+        0.11156,
+        0.661
+      ],
+      "init_quat": [
+        0.94563,
+        0.31549,
+        -0.04501,
+        0.06494
+      ]
+    },
+    {
+      "geom_id": 6,
+      "geom_name": "geom_6",
+      "mesh_name": "left_hip_roll_link",
+      "body_name": "left_hip_roll_link",
+      "vert_num": 1925,
+      "face_num": 3842,
+      "vert_offset": 3291696,
+      "face_offset": 3360996,
+      "vert_bytes": 69300,
+      "face_bytes": 138312,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        0.04691,
+        0.11609,
+        0.59636
+      ],
+      "init_quat": [
+        0.996,
+        -0.00321,
+        0.08899,
+        -0.00716
+      ]
+    },
+    {
+      "geom_id": 8,
+      "geom_name": "geom_8",
+      "mesh_name": "left_hip_yaw_link",
+      "body_name": "left_hip_yaw_link",
+      "vert_num": 2987,
+      "face_num": 5924,
+      "vert_offset": 3499308,
+      "face_offset": 3606840,
+      "vert_bytes": 107532,
+      "face_bytes": 213264,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        0.03211,
+        0.11329,
+        0.44239
+      ],
+      "init_quat": [
+        0.6805,
+        0.08996,
+        0.11417,
+        0.71819
+      ]
+    },
+    {
+      "geom_id": 10,
+      "geom_name": "geom_10",
+      "mesh_name": "left_knee_link",
+      "body_name": "left_knee_link",
+      "vert_num": 8558,
+      "face_num": 17096,
+      "vert_offset": 3820104,
+      "face_offset": 4128192,
+      "vert_bytes": 308088,
+      "face_bytes": 615456,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        0.01229,
+        0.12133,
+        0.22795
+      ],
+      "init_quat": [
+        0.75849,
+        -0.01382,
+        0.02939,
+        0.65088
+      ]
+    },
+    {
+      "geom_id": 12,
+      "geom_name": "geom_12",
+      "mesh_name": "left_ankle_pitch_link",
+      "body_name": "left_ankle_pitch_link",
+      "vert_num": 714,
+      "face_num": 1422,
+      "vert_offset": 4743648,
+      "face_offset": 4769352,
+      "vert_bytes": 25704,
+      "face_bytes": 51192,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.00411,
+        0.11857,
+        0.04212
+      ],
+      "init_quat": [
+        0.67666,
+        0.2052,
+        0.20525,
+        0.67668
+      ]
+    },
+    {
+      "geom_id": 14,
+      "geom_name": "geom_14",
+      "mesh_name": "left_ankle_roll_link",
+      "body_name": "left_ankle_roll_link",
+      "vert_num": 6543,
+      "face_num": 13066,
+      "vert_offset": 4820544,
+      "face_offset": 5056092,
+      "vert_bytes": 235548,
+      "face_bytes": 470376,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        0.02646,
+        0.11858,
+        0.01903
+      ],
+      "init_quat": [
+        -0.00057,
+        0.73529,
+        -0.00073,
+        0.67776
+      ]
+    },
+    {
+      "geom_id": 19,
+      "geom_name": "geom_19",
+      "mesh_name": "right_hip_pitch_link",
+      "body_name": "right_hip_pitch_link",
+      "vert_num": 1807,
+      "face_num": 3624,
+      "vert_offset": 5526468,
+      "face_offset": 5591520,
+      "vert_bytes": 65052,
+      "face_bytes": 130464,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.00087,
+        -0.11156,
+        0.661
+      ],
+      "init_quat": [
+        0.94562,
+        -0.31551,
+        -0.04502,
+        -0.06497
+      ]
+    },
+    {
+      "geom_id": 21,
+      "geom_name": "geom_21",
+      "mesh_name": "right_hip_roll_link",
+      "body_name": "right_hip_roll_link",
+      "vert_num": 1930,
+      "face_num": 3852,
+      "vert_offset": 5721984,
+      "face_offset": 5791464,
+      "vert_bytes": 69480,
+      "face_bytes": 138672,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        0.04691,
+        -0.11609,
+        0.59636
+      ],
+      "init_quat": [
+        0.996,
+        0.0032,
+        0.08899,
+        0.00696
+      ]
+    },
+    {
+      "geom_id": 23,
+      "geom_name": "geom_23",
+      "mesh_name": "right_hip_yaw_link",
+      "body_name": "right_hip_yaw_link",
+      "vert_num": 2987,
+      "face_num": 5924,
+      "vert_offset": 5930136,
+      "face_offset": 6037668,
+      "vert_bytes": 107532,
+      "face_bytes": 213264,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        0.03211,
+        -0.11329,
+        0.44239
+      ],
+      "init_quat": [
+        0.71822,
+        0.11416,
+        0.08997,
+        0.68046
+      ]
+    },
+    {
+      "geom_id": 25,
+      "geom_name": "geom_25",
+      "mesh_name": "right_knee_link",
+      "body_name": "right_knee_link",
+      "vert_num": 8532,
+      "face_num": 17044,
+      "vert_offset": 6250932,
+      "face_offset": 6558084,
+      "vert_bytes": 307152,
+      "face_bytes": 613584,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        0.01229,
+        -0.12133,
+        0.22795
+      ],
+      "init_quat": [
+        0.65083,
+        0.02938,
+        -0.01382,
+        0.75853
+      ]
+    },
+    {
+      "geom_id": 27,
+      "geom_name": "geom_27",
+      "mesh_name": "right_ankle_pitch_link",
+      "body_name": "right_ankle_pitch_link",
+      "vert_num": 714,
+      "face_num": 1422,
+      "vert_offset": 7171668,
+      "face_offset": 7197372,
+      "vert_bytes": 25704,
+      "face_bytes": 51192,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.00411,
+        -0.11857,
+        0.04212
+      ],
+      "init_quat": [
+        0.67667,
+        0.20523,
+        0.20515,
+        0.67669
+      ]
+    },
+    {
+      "geom_id": 29,
+      "geom_name": "geom_29",
+      "mesh_name": "right_ankle_roll_link",
+      "body_name": "right_ankle_roll_link",
+      "vert_num": 6547,
+      "face_num": 13074,
+      "vert_offset": 7248564,
+      "face_offset": 7484256,
+      "vert_bytes": 235692,
+      "face_bytes": 470664,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        0.02647,
+        -0.11858,
+        0.01903
+      ],
+      "init_quat": [
+        0.00054,
+        0.73529,
+        0.00072,
+        0.67776
+      ]
+    },
+    {
+      "geom_id": 34,
+      "geom_name": "geom_34",
+      "mesh_name": "waist_yaw_link",
+      "body_name": "waist_yaw_link",
+      "vert_num": 6100,
+      "face_num": 12398,
+      "vert_offset": 7954920,
+      "face_offset": 8174520,
+      "vert_bytes": 219600,
+      "face_bytes": 446328,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        0.00382,
+        -3e-05,
+        0.80562
+      ],
+      "init_quat": [
+        0.00053,
+        0.66349,
+        -0.00028,
+        0.74819
+      ]
+    },
+    {
+      "geom_id": 35,
+      "geom_name": "geom_35",
+      "mesh_name": "waist_roll_link",
+      "body_name": "waist_roll_link",
+      "vert_num": 858,
+      "face_num": 1716,
+      "vert_offset": 8620848,
+      "face_offset": 8651736,
+      "vert_bytes": 30888,
+      "face_bytes": 61776,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.00396,
+        0.0,
+        0.834
+      ],
+      "init_quat": [
+        0.49995,
+        0.49996,
+        0.50004,
+        0.50005
+      ]
+    },
+    {
+      "geom_id": 36,
+      "geom_name": "geom_36",
+      "mesh_name": "torso_link",
+      "body_name": "torso_link",
+      "vert_num": 25663,
+      "face_num": 51410,
+      "vert_offset": 8713512,
+      "face_offset": 9637380,
+      "vert_bytes": 923868,
+      "face_bytes": 1850760,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        0.0009,
+        0.00211,
+        0.98151
+      ],
+      "init_quat": [
+        0.99999,
+        0.00189,
+        0.00455,
+        0.0021
+      ]
+    },
+    {
+      "geom_id": 38,
+      "geom_name": "geom_38",
+      "mesh_name": "logo_link",
+      "body_name": "torso_link",
+      "vert_num": 2462,
+      "face_num": 4866,
+      "vert_offset": 11488140,
+      "face_offset": 11576772,
+      "vert_bytes": 88632,
+      "face_bytes": 175176,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.00094,
+        0.00111,
+        1.06146
+      ],
+      "init_quat": [
+        0.02469,
+        0.70804,
+        -0.02449,
+        0.70531
+      ]
+    },
+    {
+      "geom_id": 40,
+      "geom_name": "geom_40",
+      "mesh_name": "head_link",
+      "body_name": "torso_link",
+      "vert_num": 9327,
+      "face_num": 18654,
+      "vert_offset": 11751948,
+      "face_offset": 12087720,
+      "vert_bytes": 335772,
+      "face_bytes": 671544,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        0.00369,
+        2e-05,
+        1.21913
+      ],
+      "init_quat": [
+        0.99974,
+        1e-05,
+        0.02279,
+        5e-05
+      ]
+    },
+    {
+      "geom_id": 42,
+      "geom_name": "geom_42",
+      "mesh_name": "left_shoulder_pitch_link",
+      "body_name": "left_shoulder_pitch_link",
+      "vert_num": 1770,
+      "face_num": 3534,
+      "vert_offset": 12759264,
+      "face_offset": 12822984,
+      "vert_bytes": 63720,
+      "face_bytes": 127224,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.0018,
+        0.13583,
+        1.08291
+      ],
+      "init_quat": [
+        0.6677,
+        0.36971,
+        -0.21912,
+        0.60784
+      ]
+    },
+    {
+      "geom_id": 44,
+      "geom_name": "geom_44",
+      "mesh_name": "left_shoulder_roll_link",
+      "body_name": "left_shoulder_roll_link",
+      "vert_num": 4004,
+      "face_num": 8004,
+      "vert_offset": 12950208,
+      "face_offset": 13094352,
+      "vert_bytes": 144144,
+      "face_bytes": 288144,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.01027,
+        0.15533,
+        1.04473
+      ],
+      "init_quat": [
+        0.6869,
+        0.1691,
+        -0.02682,
+        0.70629
+      ]
+    },
+    {
+      "geom_id": 46,
+      "geom_name": "geom_46",
+      "mesh_name": "left_shoulder_yaw_link",
+      "body_name": "left_shoulder_yaw_link",
+      "vert_num": 2493,
+      "face_num": 4982,
+      "vert_offset": 13382496,
+      "face_offset": 13472244,
+      "vert_bytes": 89748,
+      "face_bytes": 179352,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.02488,
+        0.17219,
+        0.9326
+      ],
+      "init_quat": [
+        0.65645,
+        0.01224,
+        -0.05442,
+        0.7523
+      ]
+    },
+    {
+      "geom_id": 48,
+      "geom_name": "geom_48",
+      "mesh_name": "left_elbow_link",
+      "body_name": "left_elbow_link",
+      "vert_num": 905,
+      "face_num": 1774,
+      "vert_offset": 13651596,
+      "face_offset": 13684176,
+      "vert_bytes": 32580,
+      "face_bytes": 63864,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.02751,
+        0.20216,
+        0.84959
+      ],
+      "init_quat": [
+        0.03787,
+        0.73154,
+        0.67889,
+        -0.0503
+      ]
+    },
+    {
+      "geom_id": 50,
+      "geom_name": "geom_50",
+      "mesh_name": "left_wrist_roll_link",
+      "body_name": "left_wrist_roll_link",
+      "vert_num": 3563,
+      "face_num": 7122,
+      "vert_offset": 13748040,
+      "face_offset": 13876308,
+      "vert_bytes": 128268,
+      "face_bytes": 256392,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.02292,
+        0.20869,
+        0.78464
+      ],
+      "init_quat": [
+        0.64391,
+        0.7637,
+        -0.03099,
+        0.03432
+      ]
+    },
+    {
+      "geom_id": 52,
+      "geom_name": "geom_52",
+      "mesh_name": "left_wrist_pitch_link",
+      "body_name": "left_wrist_pitch_link",
+      "vert_num": 861,
+      "face_num": 1718,
+      "vert_offset": 14132700,
+      "face_offset": 14163696,
+      "vert_bytes": 30996,
+      "face_bytes": 61848,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.01957,
+        0.21668,
+        0.74319
+      ],
+      "init_quat": [
+        -0.11654,
+        0.92412,
+        -0.36382,
+        -0.00787
+      ]
+    },
+    {
+      "geom_id": 54,
+      "geom_name": "geom_54",
+      "mesh_name": "left_wrist_yaw_link",
+      "body_name": "left_wrist_yaw_link",
+      "vert_num": 3188,
+      "face_num": 6372,
+      "vert_offset": 14225544,
+      "face_offset": 14340312,
+      "vert_bytes": 114768,
+      "face_bytes": 229392,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.01509,
+        0.22683,
+        0.70095
+      ],
+      "init_quat": [
+        0.44823,
+        0.53461,
+        0.38628,
+        0.60338
+      ]
+    },
+    {
+      "geom_id": 56,
+      "geom_name": "geom_56",
+      "mesh_name": "left_rubber_hand",
+      "body_name": "left_wrist_yaw_link",
+      "vert_num": 22876,
+      "face_num": 45748,
+      "vert_offset": 14569704,
+      "face_offset": 15310920,
+      "vert_bytes": 741216,
+      "face_bytes": 1481760,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.00413,
+        0.2395,
+        0.61694
+      ],
+      "init_quat": [
+        0.0422,
+        0.7238,
+        0.68872,
+        0.00027
+      ]
+    },
+    {
+      "geom_id": 57,
+      "geom_name": "geom_57",
+      "mesh_name": "right_shoulder_pitch_link",
+      "body_name": "right_shoulder_pitch_link",
+      "vert_num": 1770,
+      "face_num": 3534,
+      "vert_offset": 16792680,
+      "face_offset": 16856400,
+      "vert_bytes": 63720,
+      "face_bytes": 127224,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.00179,
+        -0.13582,
+        1.08291
+      ],
+      "init_quat": [
+        0.6077,
+        -0.21896,
+        0.36983,
+        0.66782
+      ]
+    },
+    {
+      "geom_id": 59,
+      "geom_name": "geom_59",
+      "mesh_name": "right_shoulder_roll_link",
+      "body_name": "right_shoulder_roll_link",
+      "vert_num": 4020,
+      "face_num": 8036,
+      "vert_offset": 16983624,
+      "face_offset": 17128344,
+      "vert_bytes": 144720,
+      "face_bytes": 289296,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.01027,
+        -0.15532,
+        1.04473
+      ],
+      "init_quat": [
+        0.70633,
+        -0.02684,
+        0.16909,
+        0.68687
+      ]
+    },
+    {
+      "geom_id": 61,
+      "geom_name": "geom_61",
+      "mesh_name": "right_shoulder_yaw_link",
+      "body_name": "right_shoulder_yaw_link",
+      "vert_num": 2501,
+      "face_num": 4998,
+      "vert_offset": 17417640,
+      "face_offset": 17507676,
+      "vert_bytes": 90036,
+      "face_bytes": 179928,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.02488,
+        -0.17218,
+        0.9326
+      ],
+      "init_quat": [
+        0.75226,
+        -0.05445,
+        0.01224,
+        0.6565
+      ]
+    },
+    {
+      "geom_id": 63,
+      "geom_name": "geom_63",
+      "mesh_name": "right_elbow_link",
+      "body_name": "right_elbow_link",
+      "vert_num": 889,
+      "face_num": 1774,
+      "vert_offset": 17687604,
+      "face_offset": 17719608,
+      "vert_bytes": 32004,
+      "face_bytes": 63864,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.02751,
+        -0.20215,
+        0.84959
+      ],
+      "init_quat": [
+        -0.05029,
+        0.67886,
+        0.73157,
+        0.03785
+      ]
+    },
+    {
+      "geom_id": 65,
+      "geom_name": "geom_65",
+      "mesh_name": "right_wrist_roll_link",
+      "body_name": "right_wrist_roll_link",
+      "vert_num": 3562,
+      "face_num": 7120,
+      "vert_offset": 17783472,
+      "face_offset": 17911704,
+      "vert_bytes": 128232,
+      "face_bytes": 256320,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.02292,
+        -0.20868,
+        0.78464
+      ],
+      "init_quat": [
+        0.7637,
+        0.64392,
+        -0.03435,
+        0.03099
+      ]
+    },
+    {
+      "geom_id": 67,
+      "geom_name": "geom_67",
+      "mesh_name": "right_wrist_pitch_link",
+      "body_name": "right_wrist_pitch_link",
+      "vert_num": 797,
+      "face_num": 1590,
+      "vert_offset": 18168024,
+      "face_offset": 18196716,
+      "vert_bytes": 28692,
+      "face_bytes": 57240,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.01957,
+        -0.21667,
+        0.74319
+      ],
+      "init_quat": [
+        0.11644,
+        0.91988,
+        0.37441,
+        -0.00921
+      ]
+    },
+    {
+      "geom_id": 69,
+      "geom_name": "geom_69",
+      "mesh_name": "right_wrist_yaw_link",
+      "body_name": "right_wrist_yaw_link",
+      "vert_num": 3425,
+      "face_num": 6828,
+      "vert_offset": 18253956,
+      "face_offset": 18377256,
+      "vert_bytes": 123300,
+      "face_bytes": 245808,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.01508,
+        -0.22682,
+        0.70095
+      ],
+      "init_quat": [
+        0.60341,
+        0.38623,
+        0.53454,
+        0.44832
+      ]
+    },
+    {
+      "geom_id": 71,
+      "geom_name": "geom_71",
+      "mesh_name": "right_rubber_hand",
+      "body_name": "right_wrist_yaw_link",
+      "vert_num": 21928,
+      "face_num": 43852,
+      "vert_offset": 18623064,
+      "face_offset": 18886200,
+      "vert_bytes": 263136,
+      "face_bytes": 526224,
+      "rgba": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "init_pos": [
+        -0.00413,
+        -0.23949,
+        0.61694
+      ],
+      "init_quat": [
+        0.00027,
+        0.68873,
+        0.72379,
+        0.0422
+      ]
+    }
+  ]
+}

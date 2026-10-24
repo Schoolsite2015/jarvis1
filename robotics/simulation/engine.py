@@ -56,6 +56,7 @@ class SimulationState:
     qvel: list[float]
     ctrl: list[float]
     body_poses: dict[str, dict[str, list[float]]] = field(default_factory=dict)
+    geom_poses: dict[str, dict[str, list[float]]] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         """Convert state snapshot to JSON-serializable dictionary."""
@@ -132,8 +133,8 @@ class SimulationEngine:
         wrench[0:3] = np.array(force_vector, dtype=np.float64)
         self._active_perturbations[target_id] = (wrench, max(1, duration_steps))
 
-    def step(self, action: np.ndarray | list[float] | None = None) -> SimulationState:
-        """Apply control actuators and step physics forward by one timestep."""
+    def _advance_physics(self, action: np.ndarray | list[float] | None = None) -> None:
+        """Advance one physics timestep without computing full state snapshot."""
         if action is not None:
             act_array = np.asarray(action, dtype=np.float64)
             if act_array.shape[0] != self.model.nu:
@@ -168,15 +169,18 @@ class SimulationEngine:
         mujoco.mj_step(self.model, self.data)
         self.step_count += 1
 
+    def step(self, action: np.ndarray | list[float] | None = None) -> SimulationState:
+        """Apply control actuators and step physics forward by one timestep."""
+        self._advance_physics(action)
         return self.get_state()
 
     def step_n(
         self, n_steps: int, action: np.ndarray | list[float] | None = None
     ) -> SimulationState:
-        """Step physics forward by multiple timesteps consecutively."""
+        """Step physics forward by multiple timesteps consecutively, snapshotting state at end."""
         for _ in range(max(1, n_steps)):
-            state = self.step(action)
-        return state
+            self._advance_physics(action)
+        return self.get_state()
 
     def get_state(self) -> SimulationState:
         """Compute and return current physical and kinematic state metrics."""
@@ -223,6 +227,18 @@ class SimulationEngine:
                     "quat": [round(float(x), 5) for x in self.data.xquat[i]],
                 }
 
+        # Per-geom world Cartesian position and quaternion for compiled visual meshes
+        geom_poses: dict[str, dict[str, list[float]]] = {}
+        for i in range(self.model.ngeom):
+            if self.model.geom_group[i] == 2 and self.model.geom_type[i] == mujoco.mjtGeom.mjGEOM_MESH:
+                mat = np.ascontiguousarray(self.data.geom_xmat[i], dtype=np.float64)
+                quat = np.zeros(4, dtype=np.float64)
+                mujoco.mju_mat2Quat(quat, mat)
+                geom_poses[str(i)] = {
+                    "pos": [round(float(x), 5) for x in self.data.geom_xpos[i]],
+                    "quat": [round(float(x), 5) for x in quat],
+                }
+
         return SimulationState(
             step_count=self.step_count,
             sim_time_s=float(self.data.time),
@@ -240,4 +256,5 @@ class SimulationEngine:
             qvel=[float(x) for x in self.data.qvel],
             ctrl=[float(x) for x in self.data.ctrl],
             body_poses=body_poses,
+            geom_poses=geom_poses,
         )

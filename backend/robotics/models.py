@@ -63,4 +63,5 @@ class SimulationStateResponse(BaseModel):
     qvel: list[float] | None = None
     ctrl: list[float] | None = None
     body_poses: dict[str, dict[str, list[float]]] | None = None
+    geom_poses: dict[str, dict[str, list[float]]] | None = None
     frame_base64: str | None = None
