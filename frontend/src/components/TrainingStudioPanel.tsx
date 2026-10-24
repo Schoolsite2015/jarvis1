@@ -35,7 +35,19 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
 
   const pollIntervalRef = useRef<number | null>(null);
 
-  // Monitor document visibility to prevent CPU starvation in background tabs
+  const handleViewModeChange = async (mode: "three" | "offscreen") => {
+    setViewMode(mode);
+    if (mode === "offscreen") {
+      try {
+        const frameData = await api.getRoboticsSimulationFrame();
+        if (frameData?.frame_base64) {
+          setFrameBase64(frameData.frame_base64);
+        }
+      } catch (e) {
+        console.warn("Failed loading initial offscreen frame:", e);
+      }
+    }
+  };
   useEffect(() => {
     const handleVisibilityChange = () => {
       setIsTabVisible(document.visibilityState === "visible");
@@ -197,7 +209,7 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
             {/* View Mode Toggle: Three.js vs Offscreen PNG */}
             <div className="flex items-center bg-slate-900 p-0.5 rounded border border-slate-800 text-[10px] font-mono">
               <button
-                onClick={() => setViewMode("three")}
+                onClick={() => handleViewModeChange("three")}
                 className={`px-2 py-0.5 rounded flex items-center gap-1 transition-colors ${
                   viewMode === "three"
                     ? "bg-cyan-500 text-slate-950 font-bold"
@@ -208,7 +220,7 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({ isPopo
                 THREE.JS 3D
               </button>
               <button
-                onClick={() => setViewMode("offscreen")}
+                onClick={() => handleViewModeChange("offscreen")}
                 className={`px-2 py-0.5 rounded flex items-center gap-1 transition-colors ${
                   viewMode === "offscreen"
                     ? "bg-cyan-500 text-slate-950 font-bold"

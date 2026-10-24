@@ -54,15 +54,25 @@ def main() -> None:
             if cmd == "status":
                 import gymnasium
                 import mujoco
-                import stable_baselines3
-                import torch
+
+                try:
+                    import stable_baselines3
+                    sb3_ver = stable_baselines3.__version__
+                except ImportError:
+                    sb3_ver = "not_installed"
+
+                try:
+                    import torch
+                    torch_ver = torch.__version__
+                except ImportError:
+                    torch_ver = "not_installed"
 
                 res: dict[str, Any] = {
                     "status": "ok",
                     "mujoco_version": mujoco.__version__,
                     "gymnasium_version": gymnasium.__version__,
-                    "sb3_version": stable_baselines3.__version__,
-                    "torch_version": torch.__version__,
+                    "sb3_version": sb3_ver,
+                    "torch_version": torch_ver,
                     "current_model": current_model_name,
                     "sim_running": sim is not None,
                     "viewer_active": viewer_mgr.is_running,

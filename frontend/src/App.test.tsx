@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import App from "./App";
 import { SetupConnectionCard } from "./components/SetupConnectionCard";
 import { SystemHealthPanel } from "./components/SystemHealthPanel";
+import { setSessionToken, clearSessionToken } from "./api/client";
 
 // Mock WebSocket for test environment
 class MockWebSocket {
@@ -12,29 +13,51 @@ class MockWebSocket {
   onclose: (() => void) | null = null;
   onmessage: ((event: { data: string }) => void) | null = null;
   onerror: ((err: unknown) => void) | null = null;
+  private timer1: any = null;
+  private timer2: any = null;
 
   constructor(url: string) {
     this.url = url;
-    setTimeout(() => {
+    this.timer1 = setTimeout(() => {
       if (this.onopen) this.onopen();
+      this.timer2 = setTimeout(() => {
+        if (this.onmessage) {
+          this.onmessage({
+            data: JSON.stringify({
+              type: "connection_ack",
+              ollama_online: true,
+              installed_models: ["qwen3:0.6b"],
+              active_model: "qwen3:0.6b",
+            }),
+          });
+        }
+      }, 5);
     }, 5);
   }
 
   send = vi.fn();
-  close = vi.fn();
+  close = vi.fn(() => {
+    if (this.timer1) clearTimeout(this.timer1);
+    if (this.timer2) clearTimeout(this.timer2);
+  });
 }
 
 beforeEach(() => {
+  setSessionToken("test-session-token");
   // @ts-expect-error Mocking global WebSocket
   global.WebSocket = MockWebSocket;
 });
 
+afterEach(() => {
+  clearSessionToken();
+});
+
 describe("JARVIS HUD Shell UI-1 Architecture & Clean Design", () => {
-  it("renders compact top bar with clean branding, model badge, and kill switch", () => {
+  it("renders compact top bar with clean branding, model badge, and kill switch", async () => {
     render(<App />);
     const topBar = screen.getByRole("banner");
     expect(topBar).toHaveTextContent("JARVIS");
-    expect(screen.getByText(/Ollama:/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Ollama: Online/i)).toBeInTheDocument();
     expect(screen.getByText(/KILL SWITCH/i)).toBeInTheDocument();
   });
 

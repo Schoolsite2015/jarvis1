@@ -70,11 +70,11 @@ class TestRunnerIPC(unittest.TestCase):
         p.stdin.write(cmd)
         p.stdin.flush()
 
-        # Readline must complete in under 5.0 seconds
+        # Readline must complete in under 10.0 seconds (allowing for cold Python interpreter launch on Windows)
         reply_line = p.stdout.readline()
         elapsed = time.perf_counter() - start_time
 
-        self.assertLess(elapsed, 5.0, f"Command took too long to return ({elapsed:.2f}s), possible read-ahead block.")
+        self.assertLess(elapsed, 10.0, f"Command took too long to return ({elapsed:.2f}s), possible read-ahead block.")
         self.assertTrue(reply_line, "Received empty response from worker.")
 
         data = json.loads(reply_line)

@@ -96,14 +96,20 @@ class G1Env(gym.Env):
         config: G1EnvConfig | None = None,
         model_identifier: str = "unitree_g1",
         render_mode: str | None = None,
+        model: mujoco.MjModel | None = None,
+        model_info: Any = None,
     ) -> None:
         super().__init__()
         self.config = config or G1EnvConfig()
         self.render_mode = render_mode
 
-        # Load MuJoCo Model
-        loader = ModelLoader()
-        self.model, self.model_info = loader.load(model_identifier)
+        # Load MuJoCo Model or reuse shared model instance
+        if model is not None:
+            self.model = model
+            self.model_info = model_info
+        else:
+            loader = ModelLoader()
+            self.model, self.model_info = loader.load(model_identifier)
         self.data = mujoco.MjData(self.model)
 
         # Cache key body and joint indices
