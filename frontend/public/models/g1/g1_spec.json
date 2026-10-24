@@ -1,0 +1,1252 @@
+{
+  "model_name": "Unitree G1 Humanoid",
+  "license": "BSD-3-Clause",
+  "attribution": "Unitree Robotics & DeepMind MuJoCo Menagerie",
+  "bodies": [
+    {
+      "id": 1,
+      "name": "pelvis",
+      "geoms": [
+        {
+          "mesh_name": "pelvis",
+          "file": "pelvis.STL",
+          "pos": [
+            -0.0,
+            -1e-06,
+            -0.076377
+          ],
+          "quat": [
+            1.0,
+            8e-05,
+            0.0,
+            4e-06
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "mesh_name": "pelvis_contour_link",
+          "file": "pelvis_contour_link.STL",
+          "pos": [
+            0.000687,
+            2.4e-05,
+            -0.078594
+          ],
+          "quat": [
+            0.506121,
+            0.493518,
+            0.494612,
+            0.505609
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.0,
+        0.0,
+        0.793
+      ],
+      "init_quat": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 2,
+      "name": "left_hip_pitch_link",
+      "geoms": [
+        {
+          "mesh_name": "left_hip_pitch_link",
+          "file": "left_hip_pitch_link.STL",
+          "pos": [
+            -0.000867,
+            0.047111,
+            -0.026296
+          ],
+          "quat": [
+            0.945633,
+            0.315493,
+            -0.045009,
+            0.064942
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.0,
+        0.06445,
+        0.6903
+      ],
+      "init_quat": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 3,
+      "name": "left_hip_roll_link",
+      "geoms": [
+        {
+          "mesh_name": "left_hip_roll_link",
+          "file": "left_hip_roll_link.STL",
+          "pos": [
+            0.035674,
+            -0.000364,
+            -0.067714
+          ],
+          "quat": [
+            0.984423,
+            -0.003824,
+            0.175642,
+            -0.006853
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.0,
+        0.11645,
+        0.65984
+      ],
+      "init_quat": [
+        0.99618,
+        0.0,
+        -0.08734,
+        0.0
+      ]
+    },
+    {
+      "id": 4,
+      "name": "left_hip_yaw_link",
+      "geoms": [
+        {
+          "mesh_name": "left_hip_yaw_link",
+          "file": "left_hip_yaw_link.STL",
+          "pos": [
+            -0.030698,
+            -0.003158,
+            -0.092639
+          ],
+          "quat": [
+            0.667927,
+            0.152344,
+            0.173167,
+            0.707586
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.04622,
+        0.11645,
+        0.54196
+      ],
+      "init_quat": [
+        0.99618,
+        0.0,
+        -0.08734,
+        0.0
+      ]
+    },
+    {
+      "id": 5,
+      "name": "left_knee_link",
+      "geoms": [
+        {
+          "mesh_name": "left_knee_link",
+          "file": "left_knee_link.STL",
+          "pos": [
+            0.01229,
+            0.002729,
+            -0.122752
+          ],
+          "quat": [
+            0.758488,
+            -0.013823,
+            0.029389,
+            0.650877
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        -0.0,
+        0.1186,
+        0.3537
+      ],
+      "init_quat": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 6,
+      "name": "left_ankle_pitch_link",
+      "geoms": [
+        {
+          "mesh_name": "left_ankle_pitch_link",
+          "file": "left_ankle_pitch_link.STL",
+          "pos": [
+            -0.004106,
+            5.9e-05,
+            -0.008574
+          ],
+          "quat": [
+            0.676662,
+            0.205202,
+            0.205248,
+            0.676679
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        -0.0,
+        0.11851,
+        0.05369
+      ],
+      "init_quat": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 7,
+      "name": "left_ankle_roll_link",
+      "geoms": [
+        {
+          "mesh_name": "left_ankle_roll_link",
+          "file": "left_ankle_roll_link.STL",
+          "pos": [
+            0.026464,
+            7.4e-05,
+            -0.014106
+          ],
+          "quat": [
+            -0.000572,
+            0.735286,
+            -0.000727,
+            0.677757
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        -0.0,
+        0.11851,
+        0.03614
+      ],
+      "init_quat": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 8,
+      "name": "right_hip_pitch_link",
+      "geoms": [
+        {
+          "mesh_name": "right_hip_pitch_link",
+          "file": "right_hip_pitch_link.STL",
+          "pos": [
+            -0.000866,
+            -0.04711,
+            -0.026297
+          ],
+          "quat": [
+            0.945624,
+            -0.315513,
+            -0.04502,
+            -0.064969
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.0,
+        -0.06445,
+        0.6903
+      ],
+      "init_quat": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 9,
+      "name": "right_hip_roll_link",
+      "geoms": [
+        {
+          "mesh_name": "right_hip_roll_link",
+          "file": "right_hip_roll_link.STL",
+          "pos": [
+            0.035674,
+            0.000362,
+            -0.067713
+          ],
+          "quat": [
+            0.984424,
+            0.003791,
+            0.175644,
+            0.006655
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.0,
+        -0.11645,
+        0.65984
+      ],
+      "init_quat": [
+        0.99618,
+        0.0,
+        -0.08734,
+        0.0
+      ]
+    },
+    {
+      "id": 10,
+      "name": "right_hip_yaw_link",
+      "geoms": [
+        {
+          "mesh_name": "right_hip_yaw_link",
+          "file": "right_hip_yaw_link.STL",
+          "pos": [
+            -0.0307,
+            0.003159,
+            -0.09264
+          ],
+          "quat": [
+            0.707622,
+            0.173154,
+            0.152355,
+            0.66789
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.04622,
+        -0.11645,
+        0.54196
+      ],
+      "init_quat": [
+        0.99618,
+        0.0,
+        -0.08734,
+        0.0
+      ]
+    },
+    {
+      "id": 11,
+      "name": "right_knee_link",
+      "geoms": [
+        {
+          "mesh_name": "right_knee_link",
+          "file": "right_knee_link.STL",
+          "pos": [
+            0.012291,
+            -0.002728,
+            -0.122755
+          ],
+          "quat": [
+            0.650834,
+            0.02938,
+            -0.013819,
+            0.758526
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        -0.0,
+        -0.1186,
+        0.3537
+      ],
+      "init_quat": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 12,
+      "name": "right_ankle_pitch_link",
+      "geoms": [
+        {
+          "mesh_name": "right_ankle_pitch_link",
+          "file": "right_ankle_pitch_link.STL",
+          "pos": [
+            -0.004107,
+            -5.9e-05,
+            -0.008573
+          ],
+          "quat": [
+            0.676673,
+            0.205228,
+            0.205151,
+            0.676689
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        -0.0,
+        -0.11851,
+        0.05369
+      ],
+      "init_quat": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 13,
+      "name": "right_ankle_roll_link",
+      "geoms": [
+        {
+          "mesh_name": "right_ankle_roll_link",
+          "file": "right_ankle_roll_link.STL",
+          "pos": [
+            0.026469,
+            -7.3e-05,
+            -0.014106
+          ],
+          "quat": [
+            0.000543,
+            0.735287,
+            0.000719,
+            0.677755
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        -0.0,
+        -0.11851,
+        0.03614
+      ],
+      "init_quat": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 14,
+      "name": "waist_yaw_link",
+      "geoms": [
+        {
+          "mesh_name": "waist_yaw_link",
+          "file": "waist_yaw_link_rev_1_0.STL",
+          "pos": [
+            0.003822,
+            -3.1e-05,
+            0.015615
+          ],
+          "quat": [
+            0.000526,
+            0.663489,
+            -0.00028,
+            0.748186
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.0,
+        0.0,
+        0.793
+      ],
+      "init_quat": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 15,
+      "name": "waist_roll_link",
+      "geoms": [
+        {
+          "mesh_name": "waist_roll_link",
+          "file": "waist_roll_link_rev_1_0.STL",
+          "pos": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "quat": [
+            0.499949,
+            0.499956,
+            0.500042,
+            0.500054
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        -0.00396,
+        0.0,
+        0.837
+      ],
+      "init_quat": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 16,
+      "name": "torso_link",
+      "geoms": [
+        {
+          "mesh_name": "torso_link",
+          "file": "torso_link_rev_1_0.STL",
+          "pos": [
+            0.00486,
+            0.00211,
+            0.147513
+          ],
+          "quat": [
+            0.999986,
+            0.001888,
+            0.004552,
+            0.002097
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "mesh_name": "logo_link",
+          "file": "logo_link.STL",
+          "pos": [
+            0.003019,
+            0.001113,
+            0.22746
+          ],
+          "quat": [
+            0.024694,
+            0.708044,
+            -0.024486,
+            0.705312
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "mesh_name": "head_link",
+          "file": "head_link.STL",
+          "pos": [
+            0.007651,
+            2.5e-05,
+            0.385132
+          ],
+          "quat": [
+            0.99974,
+            1.3e-05,
+            0.022794,
+            5.5e-05
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        -0.00396,
+        0.0,
+        0.837
+      ],
+      "init_quat": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 17,
+      "name": "left_shoulder_pitch_link",
+      "geoms": [
+        {
+          "mesh_name": "left_shoulder_pitch_link",
+          "file": "left_shoulder_pitch_link.STL",
+          "pos": [
+            -2.5e-05,
+            0.034542,
+            -0.008909
+          ],
+          "quat": [
+            0.695831,
+            0.20867,
+            -0.202827,
+            0.65661
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        -1e-05,
+        0.10022,
+        1.08478
+      ],
+      "init_quat": [
+        0.99026,
+        0.1392,
+        1e-05,
+        -0.0001
+      ]
+    },
+    {
+      "id": 18,
+      "name": "left_shoulder_roll_link",
+      "geoms": [
+        {
+          "mesh_name": "left_shoulder_roll_link",
+          "file": "left_shoulder_roll_link.STL",
+          "pos": [
+            3.1e-05,
+            0.007747,
+            -0.037506
+          ],
+          "quat": [
+            0.706728,
+            0.029288,
+            -0.026852,
+            0.706369
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.0,
+        0.14056,
+        1.08196
+      ],
+      "init_quat": [
+        1.0,
+        3e-05,
+        3e-05,
+        -0.0001
+      ]
+    },
+    {
+      "id": 19,
+      "name": "left_shoulder_yaw_link",
+      "geoms": [
+        {
+          "mesh_name": "left_shoulder_yaw_link",
+          "file": "left_shoulder_yaw_link.STL",
+          "pos": [
+            0.00805,
+            -0.004202,
+            -0.04821
+          ],
+          "quat": [
+            0.659095,
+            -0.127992,
+            -0.04383,
+            0.739791
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        -0.0,
+        0.14681,
+        0.97876
+      ],
+      "init_quat": [
+        1.0,
+        3e-05,
+        3e-05,
+        -0.0001
+      ]
+    },
+    {
+      "id": 20,
+      "name": "left_elbow_link",
+      "geoms": [
+        {
+          "mesh_name": "left_elbow_link",
+          "file": "left_elbow_link.STL",
+          "pos": [
+            0.053574,
+            0.008584,
+            -0.008538
+          ],
+          "quat": [
+            0.52961,
+            0.619007,
+            0.416619,
+            0.403449
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.01577,
+        0.14681,
+        0.89824
+      ],
+      "init_quat": [
+        1.0,
+        3e-05,
+        3e-05,
+        -0.0001
+      ]
+    },
+    {
+      "id": 21,
+      "name": "left_wrist_roll_link",
+      "geoms": [
+        {
+          "mesh_name": "left_wrist_roll_link",
+          "file": "left_wrist_roll_link.STL",
+          "pos": [
+            0.018658,
+            6e-06,
+            -0.0
+          ],
+          "quat": [
+            0.508103,
+            0.491858,
+            -0.508034,
+            0.49174
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.11577,
+        0.14868,
+        0.88824
+      ],
+      "init_quat": [
+        1.0,
+        3e-05,
+        3e-05,
+        -0.0001
+      ]
+    },
+    {
+      "id": 22,
+      "name": "left_wrist_pitch_link",
+      "geoms": [
+        {
+          "mesh_name": "left_wrist_pitch_link",
+          "file": "left_wrist_pitch_link.STL",
+          "pos": [
+            0.023,
+            -0.000517,
+            -0.000518
+          ],
+          "quat": [
+            -0.266172,
+            0.666186,
+            -0.257987,
+            0.647141
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.15377,
+        0.14867,
+        0.88824
+      ],
+      "init_quat": [
+        1.0,
+        3e-05,
+        3e-05,
+        -0.0001
+      ]
+    },
+    {
+      "id": 23,
+      "name": "left_wrist_yaw_link",
+      "geoms": [
+        {
+          "mesh_name": "left_wrist_yaw_link",
+          "file": "left_wrist_yaw_link.STL",
+          "pos": [
+            0.020643,
+            0.000903,
+            3e-06
+          ],
+          "quat": [
+            0.669802,
+            -0.013703,
+            -0.013859,
+            0.742284
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "mesh_name": "left_rubber_hand",
+          "file": "left_rubber_hand.STL",
+          "pos": [
+            0.10613,
+            -0.003685,
+            0.0031
+          ],
+          "quat": [
+            0.542568,
+            0.579854,
+            0.425009,
+            0.434462
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.19977,
+        0.14866,
+        0.88823
+      ],
+      "init_quat": [
+        1.0,
+        3e-05,
+        3e-05,
+        -0.0001
+      ]
+    },
+    {
+      "id": 24,
+      "name": "right_shoulder_pitch_link",
+      "geoms": [
+        {
+          "mesh_name": "right_shoulder_pitch_link",
+          "file": "right_shoulder_pitch_link.STL",
+          "pos": [
+            -2.4e-05,
+            -0.034543,
+            -0.008909
+          ],
+          "quat": [
+            0.656455,
+            -0.2027,
+            0.208792,
+            0.695978
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        -1e-05,
+        -0.10021,
+        1.08478
+      ],
+      "init_quat": [
+        0.99026,
+        -0.1392,
+        1e-05,
+        0.0001
+      ]
+    },
+    {
+      "id": 25,
+      "name": "right_shoulder_roll_link",
+      "geoms": [
+        {
+          "mesh_name": "right_shoulder_roll_link",
+          "file": "right_shoulder_roll_link.STL",
+          "pos": [
+            3.1e-05,
+            -0.007747,
+            -0.037506
+          ],
+          "quat": [
+            0.706406,
+            -0.026861,
+            0.029275,
+            0.706691
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.0,
+        -0.14055,
+        1.08196
+      ],
+      "init_quat": [
+        1.0,
+        -3e-05,
+        3e-05,
+        0.0001
+      ]
+    },
+    {
+      "id": 26,
+      "name": "right_shoulder_yaw_link",
+      "geoms": [
+        {
+          "mesh_name": "right_shoulder_yaw_link",
+          "file": "right_shoulder_yaw_link.STL",
+          "pos": [
+            0.00805,
+            0.004203,
+            -0.04821
+          ],
+          "quat": [
+            0.739753,
+            -0.043874,
+            -0.127992,
+            0.659135
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        -0.0,
+        -0.1468,
+        0.97876
+      ],
+      "init_quat": [
+        1.0,
+        -3e-05,
+        3e-05,
+        0.0001
+      ]
+    },
+    {
+      "id": 27,
+      "name": "right_elbow_link",
+      "geoms": [
+        {
+          "mesh_name": "right_elbow_link",
+          "file": "right_elbow_link.STL",
+          "pos": [
+            0.053574,
+            -0.008582,
+            -0.008537
+          ],
+          "quat": [
+            0.403481,
+            0.416603,
+            0.619021,
+            0.529582
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.01577,
+        -0.1468,
+        0.89824
+      ],
+      "init_quat": [
+        1.0,
+        -3e-05,
+        3e-05,
+        0.0001
+      ]
+    },
+    {
+      "id": 28,
+      "name": "right_wrist_roll_link",
+      "geoms": [
+        {
+          "mesh_name": "right_wrist_roll_link",
+          "file": "right_wrist_roll_link.STL",
+          "pos": [
+            0.018658,
+            -6e-06,
+            -0.0
+          ],
+          "quat": [
+            0.49183,
+            0.508108,
+            -0.491757,
+            0.50804
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.11577,
+        -0.14867,
+        0.88824
+      ],
+      "init_quat": [
+        1.0,
+        -3e-05,
+        3e-05,
+        0.0001
+      ]
+    },
+    {
+      "id": 29,
+      "name": "right_wrist_pitch_link",
+      "geoms": [
+        {
+          "mesh_name": "right_wrist_pitch_link",
+          "file": "right_wrist_pitch_link.STL",
+          "pos": [
+            0.023,
+            0.000517,
+            -0.000518
+          ],
+          "quat": [
+            0.273591,
+            0.663181,
+            0.265622,
+            0.644037
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.15377,
+        -0.14866,
+        0.88824
+      ],
+      "init_quat": [
+        1.0,
+        -3e-05,
+        3e-05,
+        0.0001
+      ]
+    },
+    {
+      "id": 30,
+      "name": "right_wrist_yaw_link",
+      "geoms": [
+        {
+          "mesh_name": "right_wrist_yaw_link",
+          "file": "right_wrist_yaw_link.STL",
+          "pos": [
+            0.020642,
+            -0.000902,
+            5e-06
+          ],
+          "quat": [
+            0.742259,
+            -0.013951,
+            -0.01379,
+            0.669826
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "mesh_name": "right_rubber_hand",
+          "file": "right_rubber_hand.STL",
+          "pos": [
+            0.106128,
+            0.003684,
+            0.0031
+          ],
+          "quat": [
+            0.434458,
+            0.425019,
+            0.579848,
+            0.54257
+          ],
+          "rgba": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      ],
+      "init_pos": [
+        0.19977,
+        -0.14865,
+        0.88823
+      ],
+      "init_quat": [
+        1.0,
+        -3e-05,
+        3e-05,
+        0.0001
+      ]
+    }
+  ]
+}

@@ -1,6 +1,12 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import * as THREE from "three";
-import { Eye, Pause, ShieldAlert, Sparkles } from "lucide-react";
+import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
+import { ShieldAlert, Sparkles, AlertTriangle } from "lucide-react";
+
+export interface BodyPose {
+  pos: [number, number, number];
+  quat: [number, number, number, number]; // [w, x, y, z] from MuJoCo
+}
 
 export interface G1Telemetry {
   step_count?: number;
@@ -11,6 +17,30 @@ export interface G1Telemetry {
   has_fallen?: boolean;
   qpos?: number[];
   qvel?: number[];
+  body_poses?: Record<string, BodyPose>;
+}
+
+interface GeomSpec {
+  mesh_name: string;
+  file: string;
+  pos: [number, number, number];
+  quat: [number, number, number, number]; // [w, x, y, z]
+  rgba?: [number, number, number, number];
+}
+
+interface BodySpec {
+  id: number;
+  name: string;
+  geoms: GeomSpec[];
+  init_pos: [number, number, number];
+  init_quat: [number, number, number, number];
+}
+
+interface G1ModelSpec {
+  model_name: string;
+  license: string;
+  attribution: string;
+  bodies: BodySpec[];
 }
 
 interface G1ThreeViewportProps {
@@ -31,13 +61,15 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
   const sceneRef = useRef<THREE.Scene | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const robotRootRef = useRef<THREE.Group | null>(null);
-  const legJointsRef = useRef<{ [key: string]: THREE.Group }>({});
+  const bodyGroupsRef = useRef<{ [name: string]: THREE.Group }>({});
 
   const [realFps, setRealFps] = useState<number>(0);
   const [isOrbiting, setIsOrbiting] = useState<boolean>(false);
+  const [modelLoaded, setModelLoaded] = useState<boolean>(false);
+  const [loadProgress, setLoadProgress] = useState<string>("Loading meshes...");
 
   // Orbit camera angles
-  const orbitRef = useRef({ theta: Math.PI / 4, phi: Math.PI / 3, radius: 2.2 });
+  const orbitRef = useRef({ theta: Math.PI / 4, phi: Math.PI / 3, radius: 2.3 });
   const pointerStartRef = useRef({ x: 0, y: 0, theta: 0, phi: 0 });
 
   const updateCameraPosition = useCallback(() => {
@@ -47,7 +79,7 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
     const x = radius * Math.sin(clampedPhi) * Math.cos(theta);
     const y = radius * Math.cos(clampedPhi);
     const z = radius * Math.sin(clampedPhi) * Math.sin(theta);
-    cameraRef.current.position.set(x, y + 0.5, z);
+    cameraRef.current.position.set(x, y + 0.6, z);
     cameraRef.current.lookAt(0, 0.75, 0);
   }, []);
 
@@ -72,7 +104,7 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
       renderer.setSize(width, height);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
       container.appendChild(renderer.domElement);
       rendererRef.current = renderer;
     } catch (e) {
@@ -85,7 +117,7 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
     grid.position.y = 0;
     scene.add(grid);
 
-    // Subtle floor plane to catch shadows
+    // Floor plane to catch real shadows
     const floorGeo = new THREE.PlaneGeometry(10, 10);
     const floorMat = new THREE.MeshStandardMaterial({
       color: 0x070b12,
@@ -98,138 +130,131 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
     scene.add(floor);
 
     // Studio Lighting
-    const ambient = new THREE.AmbientLight(0xffffff, 0.7);
+    const ambient = new THREE.AmbientLight(0xffffff, 0.75);
     scene.add(ambient);
 
-    const dirLight = new THREE.DirectionalLight(0xe0f2fe, 1.2);
+    const dirLight = new THREE.DirectionalLight(0xe0f2fe, 1.4);
     dirLight.position.set(2, 4, 3);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 1024;
     dirLight.shadow.mapSize.height = 1024;
     scene.add(dirLight);
 
-    const fillLight = new THREE.DirectionalLight(0x0284c7, 0.4);
+    const fillLight = new THREE.DirectionalLight(0x0284c7, 0.5);
     fillLight.position.set(-2, 2, -2);
     scene.add(fillLight);
 
-    // Build Articulated Unitree G1 Humanoid Skeleton
+    // Robot Root Group with Z-up coordinate alignment (MuJoCo frame to Three.js)
     const robotRoot = new THREE.Group();
+    robotRoot.rotation.x = -Math.PI / 2;
     robotRootRef.current = robotRoot;
     scene.add(robotRoot);
 
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.8 });
-    const cyanMat = new THREE.MeshStandardMaterial({ color: 0x00f0ff, roughness: 0.2, metalness: 0.5 });
-    const slateMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6, metalness: 0.4 });
+    // Load authentic Unitree G1 Menagerie model spec and STL meshes
+    const stlLoader = new STLLoader();
+    const geometryCache = new Map<string, THREE.BufferGeometry>();
 
-    // Pelvis
-    const pelvisGeo = new THREE.BoxGeometry(0.22, 0.14, 0.16);
-    const pelvisMesh = new THREE.Mesh(pelvisGeo, darkMat);
-    pelvisMesh.castShadow = true;
-    robotRoot.add(pelvisMesh);
+    // Shared realistic materials
+    const darkLinkMat = new THREE.MeshStandardMaterial({
+      color: 0x242d3d,
+      roughness: 0.45,
+      metalness: 0.75,
+    });
+    const slateLinkMat = new THREE.MeshStandardMaterial({
+      color: 0x3b4a63,
+      roughness: 0.4,
+      metalness: 0.65,
+    });
+    const cyanAccentMat = new THREE.MeshStandardMaterial({
+      color: 0x00d8f6,
+      roughness: 0.25,
+      metalness: 0.5,
+    });
 
-    // Torso & Chest
-    const torsoGeo = new THREE.BoxGeometry(0.24, 0.28, 0.18);
-    const torsoMesh = new THREE.Mesh(torsoGeo, slateMat);
-    torsoMesh.position.set(0, 0.22, 0);
-    torsoMesh.castShadow = true;
-    pelvisMesh.add(torsoMesh);
+    let isDisposed = false;
 
-    // Head
-    const headGeo = new THREE.BoxGeometry(0.14, 0.16, 0.14);
-    const headMesh = new THREE.Mesh(headGeo, cyanMat);
-    headMesh.position.set(0, 0.24, 0);
-    headMesh.castShadow = true;
-    torsoMesh.add(headMesh);
+    fetch("/models/g1/g1_spec.json")
+      .then((res) => res.json())
+      .then(async (spec: G1ModelSpec) => {
+        if (isDisposed) return;
+        const groups: { [name: string]: THREE.Group } = {};
 
-    // Arms (Shoulders, Biceps, Forearms, Hands)
-    const createArm = (side: "left" | "right") => {
-      const sign = side === "left" ? 1 : -1;
-      const shoulder = new THREE.Group();
-      shoulder.position.set(sign * 0.17, 0.10, 0);
-      torsoMesh.add(shoulder);
+        let loadedCount = 0;
+        const totalGeoms = spec.bodies.reduce((acc, b) => acc + b.geoms.length, 0);
 
-      // Upper arm
-      const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.22), darkMat);
-      upperArm.position.set(0, -0.11, 0);
-      upperArm.castShadow = true;
-      shoulder.add(upperArm);
+        for (const body of spec.bodies) {
+          const bodyGroup = new THREE.Group();
+          bodyGroup.name = body.name;
 
-      // Elbow
-      const elbow = new THREE.Group();
-      elbow.position.set(0, -0.22, 0);
-      shoulder.add(elbow);
+          // Set initial MuJoCo resting pose
+          if (body.init_pos) {
+            bodyGroup.position.set(body.init_pos[0], body.init_pos[1], body.init_pos[2]);
+          }
+          if (body.init_quat) {
+            bodyGroup.quaternion.set(
+              body.init_quat[1],
+              body.init_quat[2],
+              body.init_quat[3],
+              body.init_quat[0]
+            );
+          }
 
-      // Forearm
-      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.02, 0.20), slateMat);
-      forearm.position.set(0, -0.10, 0);
-      forearm.castShadow = true;
-      elbow.add(forearm);
+          robotRoot.add(bodyGroup);
+          groups[body.name] = bodyGroup;
 
-      // Hand
-      const hand = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 0.03), cyanMat);
-      hand.position.set(0, -0.22, 0);
-      hand.castShadow = true;
-      elbow.add(hand);
-    };
-    createArm("left");
-    createArm("right");
+          // Attach all visual geoms for this body
+          for (const geom of body.geoms) {
+            let geometry = geometryCache.get(geom.file);
+            if (!geometry) {
+              try {
+                geometry = await stlLoader.loadAsync(`/models/g1/${geom.file}`);
+                geometry.computeVertexNormals();
+                geometryCache.set(geom.file, geometry);
+              } catch (loadErr) {
+                console.warn(`Could not load STL mesh ${geom.file}:`, loadErr);
+                continue;
+              }
+            }
 
-    // Helper to build legs matched to real G1 kinematic dimensions
-    // Total sole-to-pelvis height: 0.13 (hip) + 0.30 (thigh) + 0.32 (shin) + 0.04 (foot) = 0.79m
-    const joints: { [key: string]: THREE.Group } = {};
+            if (isDisposed) return;
 
-    const createLeg = (side: "left" | "right") => {
-      const sign = side === "left" ? 1 : -1;
+            // Pick visual material based on body link role
+            let mat = darkLinkMat;
+            const nameLower = body.name.toLowerCase();
+            if (nameLower.includes("ankle") || nameLower.includes("hand") || nameLower.includes("logo")) {
+              mat = cyanAccentMat;
+            } else if (nameLower.includes("torso") || nameLower.includes("head") || nameLower.includes("knee")) {
+              mat = slateLinkMat;
+            }
 
-      // Hip joint (0.13m below pelvis center)
-      const hip = new THREE.Group();
-      hip.position.set(sign * 0.08, -0.13, 0);
-      pelvisMesh.add(hip);
-      joints[`${side}_hip`] = hip;
+            const mesh = new THREE.Mesh(geometry, mat);
+            mesh.position.set(geom.pos[0], geom.pos[1], geom.pos[2]);
+            mesh.quaternion.set(geom.quat[1], geom.quat[2], geom.quat[3], geom.quat[0]);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            bodyGroup.add(mesh);
 
-      // Thigh (0.30m long)
-      const thighMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.30), darkMat);
-      thighMesh.position.set(0, -0.15, 0);
-      thighMesh.castShadow = true;
-      hip.add(thighMesh);
+            loadedCount++;
+            setLoadProgress(`Loading genuine G1 meshes: ${loadedCount} / ${totalGeoms}`);
+          }
+        }
 
-      // Knee joint (0.30m below hip)
-      const knee = new THREE.Group();
-      knee.position.set(0, -0.30, 0);
-      hip.add(knee);
-      joints[`${side}_knee`] = knee;
+        bodyGroupsRef.current = groups;
+        setModelLoaded(true);
+      })
+      .catch((err) => {
+        console.error("Failed to load G1 model spec:", err);
+        setLoadProgress("Failed loading meshes (check public/models/g1)");
+      });
 
-      // Shin / Calf (0.32m long)
-      const shinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.32), slateMat);
-      shinMesh.position.set(0, -0.16, 0);
-      shinMesh.castShadow = true;
-      knee.add(shinMesh);
-
-      // Ankle & Foot (0.32m below knee)
-      const ankle = new THREE.Group();
-      ankle.position.set(0, -0.32, 0);
-      knee.add(ankle);
-      joints[`${side}_ankle`] = ankle;
-
-      // Foot sole (rests flat on Y = 0 ground plane when pelvis is at 0.79m)
-      const footMesh = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.04, 0.20), cyanMat);
-      footMesh.position.set(0, -0.02, 0.04);
-      footMesh.castShadow = true;
-      ankle.add(footMesh);
-    };
-
-    createLeg("left");
-    createLeg("right");
-    legJointsRef.current = joints;
-
-    // Render loop with FPS measurement
+    // Render loop with client FPS tracking
     let frameCount = 0;
     let lastTime = performance.now();
     let animId: number;
 
     const render = (time: number) => {
       animId = requestAnimationFrame(render);
-      if (rendererRef.current && sceneRef.current && cameraRef.current) {
+      if (isTabVisible && rendererRef.current && sceneRef.current && cameraRef.current) {
         rendererRef.current.render(sceneRef.current, cameraRef.current);
       }
       frameCount++;
@@ -252,6 +277,7 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
     window.addEventListener("resize", handleResize);
 
     return () => {
+      isDisposed = true;
       cancelAnimationFrame(animId);
       window.removeEventListener("resize", handleResize);
       if (renderer.domElement.parentElement) {
@@ -259,54 +285,24 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
       }
       renderer.dispose();
     };
-  }, [updateCameraPosition]);
+  }, [updateCameraPosition, isTabVisible]);
 
-  // Update robot posture from incoming telemetry qpos
+  // Update real robot link poses directly from MuJoCo physics (data.xpos / data.xquat)
   useEffect(() => {
-    if (!telemetry || !robotRootRef.current) return;
-    const { torso_pos, torso_euler_deg, qpos } = telemetry;
+    if (!telemetry || !modelLoaded) return;
 
-    // Root pelvis position and orientation
-    if (torso_pos && torso_pos.length >= 3) {
-      robotRootRef.current.position.set(torso_pos[0], torso_pos[2], -torso_pos[1]);
-    }
-    if (torso_euler_deg && torso_euler_deg.length >= 3) {
-      const rx = THREE.MathUtils.degToRad(torso_euler_deg[0]);
-      const ry = THREE.MathUtils.degToRad(torso_euler_deg[2]);
-      const rz = THREE.MathUtils.degToRad(torso_euler_deg[1]);
-      robotRootRef.current.rotation.set(rx, ry, rz);
-    }
-
-    // Update leg joints if qpos is present (qpos: 12 driven leg actuators at indices 7 to 18)
-    if (qpos && qpos.length >= 19) {
-      const joints = legJointsRef.current;
-      // Left leg
-      if (joints.left_hip) {
-        joints.left_hip.rotation.x = qpos[7] || 0; // hip pitch
-        joints.left_hip.rotation.z = qpos[8] || 0; // hip roll
-        joints.left_hip.rotation.y = qpos[9] || 0; // hip yaw
-      }
-      if (joints.left_knee) {
-        joints.left_knee.rotation.x = -(qpos[10] || 0); // knee
-      }
-      if (joints.left_ankle) {
-        joints.left_ankle.rotation.x = qpos[11] || 0; // ankle pitch
-      }
-
-      // Right leg
-      if (joints.right_hip) {
-        joints.right_hip.rotation.x = qpos[13] || 0;
-        joints.right_hip.rotation.z = qpos[14] || 0;
-        joints.right_hip.rotation.y = qpos[15] || 0;
-      }
-      if (joints.right_knee) {
-        joints.right_knee.rotation.x = -(qpos[16] || 0);
-      }
-      if (joints.right_ankle) {
-        joints.right_ankle.rotation.x = qpos[17] || 0;
+    if (telemetry.body_poses) {
+      const groups = bodyGroupsRef.current;
+      for (const [bodyName, pose] of Object.entries(telemetry.body_poses)) {
+        const grp = groups[bodyName];
+        if (grp && pose.pos && pose.quat) {
+          grp.position.set(pose.pos[0], pose.pos[1], pose.pos[2]);
+          // MuJoCo quaternion order is [w, x, y, z], Three.js expects (x, y, z, w)
+          grp.quaternion.set(pose.quat[1], pose.quat[2], pose.quat[3], pose.quat[0]);
+        }
       }
     }
-  }, [telemetry]);
+  }, [telemetry, modelLoaded]);
 
   // Pointer drag for orbit controls
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -324,116 +320,117 @@ export const G1ThreeViewport: React.FC<G1ThreeViewportProps> = ({
     if (!isOrbiting) return;
     const dx = e.clientX - pointerStartRef.current.x;
     const dy = e.clientY - pointerStartRef.current.y;
-    orbitRef.current.theta = pointerStartRef.current.theta - dx * 0.01;
-    orbitRef.current.phi = pointerStartRef.current.phi - dy * 0.01;
+    orbitRef.current.theta = pointerStartRef.current.theta - dx * 0.008;
+    orbitRef.current.phi = pointerStartRef.current.phi - dy * 0.008;
     updateCameraPosition();
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     setIsOrbiting(false);
-    try {
-      (e.target as HTMLElement).releasePointerCapture(e.pointerId);
-    } catch {}
+    (e.target as HTMLElement).releasePointerCapture(e.pointerId);
   };
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    orbitRef.current.radius = Math.max(1.0, Math.min(6.0, orbitRef.current.radius + e.deltaY * 0.002));
+    e.preventDefault();
+    orbitRef.current.radius = Math.max(0.8, Math.min(6.0, orbitRef.current.radius + e.deltaY * 0.002));
     updateCameraPosition();
   };
 
-  const isPausedByVisibility = !isTabVisible;
+  const pelvisHeight = telemetry?.torso_pos?.[2] ?? 0.793;
+  const isUpright = telemetry?.is_upright ?? true;
+  const hasFallen = telemetry?.has_fallen ?? false;
 
   return (
     <div
-      className="relative w-full h-full flex flex-col bg-[#0A0E17] overflow-hidden select-none"
+      ref={containerRef}
+      className="relative w-full h-full min-h-[420px] bg-[#0A0E17] select-none cursor-grab active:cursor-grabbing overflow-hidden"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onWheel={handleWheel}
       data-testid="g1-three-viewport"
     >
-      {/* 3D WebGL Canvas Container */}
-      <div
-        ref={containerRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onWheel={handleWheel}
-        className="flex-1 w-full h-full cursor-grab active:cursor-grabbing"
-      />
-
-      {/* Visibility / Quality Pause Overlay */}
-      {isPausedByVisibility && (
-        <div className="absolute inset-0 bg-black/75 backdrop-blur-sm flex flex-col items-center justify-center gap-2 text-amber-300 z-20">
-          <Pause size={32} className="animate-pulse" />
-          <p className="font-mono text-xs font-bold tracking-wider">STREAM PAUSED TO CONSERVE CPU</p>
-          <p className="font-mono text-[11px] text-slate-400">Browser tab is hidden; background workers receive 100% CPU quota.</p>
-        </div>
-      )}
-
-      {qualityFps === 0 && !isPausedByVisibility && (
-        <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2 text-slate-300 z-10">
-          <Eye size={28} className="text-slate-400" />
-          <p className="font-mono text-xs font-semibold">3D VIEWPORT PREVIEW DISABLED (0 FPS)</p>
-          <p className="font-mono text-[10px] text-slate-400">Zero GPU/CPU rendering overhead active for maximum training speed.</p>
-        </div>
-      )}
-
-      {/* Top Left Watermarks */}
-      <div className="absolute top-3 left-3 flex flex-col gap-1 z-10 pointer-events-none">
-        <div className="flex items-center gap-2 bg-slate-950/80 border border-cyan-500/30 px-2.5 py-1 rounded backdrop-blur-md">
-          <Sparkles size={12} className="text-cyan-400" />
-          <span className="font-mono text-[11px] font-bold text-cyan-300">THREE.JS INTERACTIVE 3D</span>
-          <span className="font-mono text-[10px] text-slate-400 border-l border-slate-700 pl-2">
-            CLIENT FPS: {realFps}
+      {/* Honest Mode Banner (User Non-Negotiable Contract) */}
+      <div className="absolute top-3 left-3 flex flex-col gap-1.5 z-10 pointer-events-none">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded bg-black/80 backdrop-blur border border-amber-500/40 text-amber-300 shadow-lg">
+          <ShieldAlert className="w-4 h-4 text-amber-400" />
+          <span className="font-mono text-xs font-bold tracking-wide" data-testid="viewport-overlay-banner">
+            VIEWPORT: PD hold, no policy yet
           </span>
         </div>
-        <span className="font-mono text-[9px] text-slate-400 bg-slate-950/60 px-2 py-0.5 rounded w-max">
-          Drag to rotate • Scroll to zoom • Menagerie BSD-3
-        </span>
-      </div>
 
-      {/* Top Right Posture Status */}
-      <div className="absolute top-3 right-3 z-10 pointer-events-none">
-        {telemetry?.has_fallen ? (
-          <div className="bg-red-950/90 border border-red-500 px-2.5 py-1 rounded flex items-center gap-1.5 shadow-lg shadow-red-950/50">
-            <ShieldAlert size={14} className="text-red-400 animate-bounce" />
-            <span className="font-mono text-[11px] font-bold text-red-200">FALL DETECTED</span>
-          </div>
-        ) : (
-          <div className="bg-emerald-950/80 border border-emerald-600/40 px-2.5 py-1 rounded flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-400"></span>
-            <span className="font-mono text-[10px] font-semibold text-emerald-300">UPRIGHT BALANCE</span>
+        <div className="flex items-center gap-2 px-2.5 py-1 rounded bg-black/60 backdrop-blur border border-slate-700/50 text-[11px] font-mono text-slate-300">
+          <span>PELVIS Z:</span>
+          <span
+            className={`font-bold ${
+              hasFallen ? "text-red-400 font-extrabold animate-pulse" : isUpright ? "text-emerald-400" : "text-amber-400"
+            }`}
+          >
+            {pelvisHeight.toFixed(3)} m
+          </span>
+          <span className="text-slate-500">(TARGET: 0.793 m)</span>
+        </div>
+
+        {hasFallen && (
+          <div className="flex items-center gap-2 px-3 py-1 rounded bg-red-950/90 border border-red-500 text-red-200 text-xs font-mono font-bold animate-pulse">
+            <AlertTriangle className="w-4 h-4 text-red-400" />
+            <span>FALL DETECTED — RECOVERY PENDING</span>
           </div>
         )}
       </div>
 
-      {/* Bottom Bar: Quality Controls and Stream Rate */}
-      <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between pointer-events-auto bg-slate-950/85 border border-slate-800 px-3 py-1.5 rounded-md backdrop-blur-md z-10">
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-[10px] text-slate-400 uppercase">Preview Stream:</span>
-          <div className="flex items-center gap-1">
-            {[
-              { label: "OFF", value: 0 },
-              { label: "10 FPS", value: 10 },
-              { label: "20 FPS", value: 20 },
-            ].map(({ label, value }) => (
-              <button
-                key={value}
-                onClick={() => onQualityChange(value)}
-                className={`px-2 py-0.5 rounded text-[10px] font-mono transition-colors ${
-                  qualityFps === value
-                    ? "bg-cyan-500 text-slate-950 font-bold"
-                    : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+      {/* Top Right: Status & FPS */}
+      <div className="absolute top-3 right-3 flex items-center gap-2 z-10">
+        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-black/70 backdrop-blur border border-cyan-500/30 text-cyan-300 text-xs font-mono">
+          <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+          <span>REAL MENAGERIE 3D</span>
         </div>
+        <div className="px-2.5 py-1 rounded bg-black/70 backdrop-blur border border-slate-700 text-slate-300 text-xs font-mono">
+          FPS: <span className="font-bold text-cyan-400">{realFps}</span>
+        </div>
+      </div>
 
-        <div className="flex items-center gap-2 font-mono text-[10px] text-slate-300">
-          <span>PAYLOAD: ~419 B (qpos JSON)</span>
-          <span className="text-slate-500">|</span>
-          <span className="text-cyan-400">492x REDUCTION vs PNG</span>
+      {/* Loading overlay if meshes are loading */}
+      {!modelLoaded && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/75 backdrop-blur z-20 pointer-events-none">
+          <div className="w-8 h-8 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin mb-3" />
+          <span className="font-mono text-xs text-cyan-300">{loadProgress}</span>
+          <span className="font-mono text-[10px] text-slate-500 mt-1">DeepMind MuJoCo Menagerie (BSD-3)</span>
         </div>
+      )}
+
+      {/* Bottom Center: Controls Hint */}
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/60 backdrop-blur border border-slate-800 text-[10px] font-mono text-slate-400 pointer-events-none">
+        Drag to rotate • Scroll to zoom • Genuine Menagerie G1 Meshes (BSD-3)
+      </div>
+
+      {/* Quality FPS control bar */}
+      <div className="absolute bottom-3 right-3 flex items-center gap-1 bg-black/70 backdrop-blur p-1 rounded border border-slate-800 z-10">
+        <button
+          onClick={() => onQualityChange(0)}
+          className={`px-2 py-0.5 rounded text-[10px] font-mono transition-colors ${
+            qualityFps === 0 ? "bg-red-500/20 text-red-300 border border-red-500/40" : "text-slate-400 hover:text-slate-200"
+          }`}
+          title="Pause stream"
+        >
+          PAUSE
+        </button>
+        <button
+          onClick={() => onQualityChange(10)}
+          className={`px-2 py-0.5 rounded text-[10px] font-mono transition-colors ${
+            qualityFps === 10 ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40" : "text-slate-400 hover:text-slate-200"
+          }`}
+        >
+          10 FPS
+        </button>
+        <button
+          onClick={() => onQualityChange(20)}
+          className={`px-2 py-0.5 rounded text-[10px] font-mono transition-colors ${
+            qualityFps === 20 ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40" : "text-slate-400 hover:text-slate-200"
+          }`}
+        >
+          20 FPS
+        </button>
       </div>
     </div>
   );
