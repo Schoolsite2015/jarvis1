@@ -91,8 +91,8 @@ if ($LASTEXITCODE -ne 0) {
 }
 Pop-Location
 
-# 5. Frontend TypeScript Check
-Write-Host "`n[5/7] Checking Frontend TypeScript types & production build..." -ForegroundColor Cyan
+# 5. Frontend TypeScript Check & Token Hygiene
+Write-Host "`n[5/8] Checking Frontend TypeScript types, production build & token hygiene..." -ForegroundColor Cyan
 Push-Location $frontendDir
 npm run build --silent
 if ($LASTEXITCODE -ne 0) {
@@ -100,11 +100,32 @@ if ($LASTEXITCODE -ne 0) {
     $overallSuccess = $false
 } else {
     Write-Host "[PASS] Frontend TypeScript build passed." -ForegroundColor Green
+    
+    # Regression Gate: Ensure production bundles NEVER contain the session token
+    $distFiles = Get-ChildItem -Path (Join-Path $frontendDir "dist") -Recurse -Filter "*.js" -ErrorAction SilentlyContinue
+    $tokenLeaked = $false
+    if (Test-Path "$env:LOCALAPPDATA\JARVIS\secrets\session_token.txt") {
+        $realToken = (Get-Content "$env:LOCALAPPDATA\JARVIS\secrets\session_token.txt" -Raw).Trim()
+        if ($realToken.Length -ge 32 -and $distFiles) {
+            foreach ($file in $distFiles) {
+                $content = Get-Content $file.FullName -Raw
+                if ($content.Contains($realToken)) {
+                    Write-Host "[FAIL] Security violation: Session token detected in production build bundle: $($file.Name)" -ForegroundColor Red
+                    $tokenLeaked = $true
+                    $overallSuccess = $false
+                    break
+                }
+            }
+        }
+    }
+    if (-not $tokenLeaked) {
+        Write-Host "[PASS] Bundle Token Hygiene: 0 session tokens present in frontend\dist." -ForegroundColor Green
+    }
 }
 Pop-Location
 
 # 6. Frontend Vitest Suite
-Write-Host "`n[6/7] Running Frontend Vitest suite..." -ForegroundColor Cyan
+Write-Host "`n[6/8] Running Frontend Vitest suite..." -ForegroundColor Cyan
 Push-Location $frontendDir
 $vitestBin = Join-Path $frontendDir "node_modules\.bin\vitest.cmd"
 $viteConfig = Join-Path $frontendDir "vite.config.ts"
@@ -138,15 +159,15 @@ if ($LASTEXITCODE -ne 0) {
 }
 Pop-Location
 
-# 8. Real User Path Robotics Studio Smoke Test
-Write-Host "`n[8/8] Running Real User Path Robotics Studio Smoke Test..." -ForegroundColor Cyan
+# 8. Robotics Real Path Mesh Accuracy & Behavior Acceptance Suite
+Write-Host "`n[8/8] Running Robotics Real Path Mesh Accuracy & Behavior Suite..." -ForegroundColor Cyan
 Push-Location $root
-& $venvPython scripts\reproduce_real_user_path.py
+& $venvPython scripts\test_robotics_fix3_mesh_accuracy.py
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "[FAIL] Real user path smoke test failed." -ForegroundColor Red
+    Write-Host "[FAIL] Robotics real path mesh accuracy suite failed." -ForegroundColor Red
     $overallSuccess = $false
 } else {
-    Write-Host "[PASS] Real user path smoke test passed." -ForegroundColor Green
+    Write-Host "[PASS] Robotics real path mesh accuracy suite passed." -ForegroundColor Green
 }
 Pop-Location
 

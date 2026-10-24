@@ -1,0 +1,314 @@
+================================================================================
+          ROBOTICS STUDIO REAL USER PATH REPRODUCTION REPORT                   
+================================================================================
+
+================================================================================
+REPRODUCING ON REAL USER PATH: http://127.0.0.1:5173/?view=robotics_studio
+================================================================================
+
+1. Navigating to http://127.0.0.1:5173/?view=robotics_studio...
+Saved Three.js mode screenshot: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\robotics-fix3-reproduce-127_0_0_1-three.png
+Pelvis DOM readout: 'VIEWPORT: PD hold, no policy yet
+PELVIS Z: 0.793 m (TARGET: 0.79 m)'
+Banner DOM text: 'VIEWPORT: PD hold, no policy yet'
+
+2. Switching to Offscreen Mode...
+Could not find OFFSCREEN button in DOM
+
+3. Testing Button Clicks & Handlers...
+Clicked 'STEP (+10)': triggered 1 network request(s): [{'method': 'POST', 'url': 'http://127.0.0.1:8000/robotics/simulation/step', 'resource_type': 'fetch'}]
+Clicked 'PUSH (+0.5 m/s)': triggered 1 network request(s): [{'method': 'POST', 'url': 'http://127.0.0.1:8000/robotics/simulation/perturb', 'resource_type': 'fetch'}]
+Clicked 'PAUSE': triggered 0 network request(s): []
+Clicked 'RESET': triggered 1 network request(s): [{'method': 'POST', 'url': 'http://127.0.0.1:8000/robotics/simulation/reset', 'resource_type': 'fetch'}]
+
+4. Console Messages (All Types):
+Total console messages: 11 (Errors/Warnings: 8)
+  [WARNING] WebSocket connection to 'ws://127.0.0.1:8000/ws' failed: WebSocket is closed before the connection is established. (at {'url': 'http://127.0.0.1:5173/src/hooks/useJarvisWebSocket.ts', 'line': 389, 'column': 0, 'lineNumber': 389, 'columnNumber': 0})
+  [WARNING] WebSocket error: Event (at {'url': 'http://127.0.0.1:5173/src/hooks/useJarvisWebSocket.ts', 'line': 380, 'column': 14, 'lineNumber': 380, 'columnNumber': 14})
+  [WARNING] [.WebGL-0x57d4001e9a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (at {'url': 'http://127.0.0.1:5173/?view=robotics_studio', 'line': 0, 'column': 0, 'lineNumber': 0, 'columnNumber': 0})
+  [WARNING] [.WebGL-0x57d4001e9a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (at {'url': 'http://127.0.0.1:5173/?view=robotics_studio', 'line': 0, 'column': 0, 'lineNumber': 0, 'columnNumber': 0})
+  [WARNING] [.WebGL-0x57d4001e9a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (at {'url': 'http://127.0.0.1:5173/?view=robotics_studio', 'line': 0, 'column': 0, 'lineNumber': 0, 'columnNumber': 0})
+  [WARNING] [.WebGL-0x57d4001e9a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat) (at {'url': 'http://127.0.0.1:5173/?view=robotics_studio', 'line': 0, 'column': 0, 'lineNumber': 0, 'columnNumber': 0})
+  [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) (at {'url': 'http://127.0.0.1:8000/robotics/simulation/reset', 'line': 0, 'column': 0, 'lineNumber': 0, 'columnNumber': 0})
+  [ERROR] Initial G1 reset error: Error: Robotics worker terminated unexpectedly.
+    at request (http://127.0.0.1:5173/src/api/client.ts:72:11) (at {'url': 'http://127.0.0.1:5173/src/components/TrainingStudioPanel.tsx', 'line': 106, 'column': 30, 'lineNumber': 106, 'columnNumber': 30})
+
+5. Network Requests:
+Total network requests: 109
+  GET http://127.0.0.1:5173/?view=robotics_studio -> Status: 200
+  GET http://127.0.0.1:5173/@vite/client -> Status: 200
+  GET http://127.0.0.1:5173/src/main.tsx -> Status: 200
+  GET http://127.0.0.1:5173/@react-refresh -> Status: 200
+  GET http://127.0.0.1:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=319d7def -> Status: 200
+  GET http://127.0.0.1:5173/node_modules/.vite/deps/react.js?v=319d7def -> Status: 200
+  GET http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=319d7def -> Status: 200
+  GET http://127.0.0.1:5173/src/App.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/index.css -> Status: 200
+  GET http://127.0.0.1:5173/node_modules/.vite/deps/chunk-RLJ2RCJQ.js?v=319d7def -> Status: 200
+  GET http://127.0.0.1:5173/node_modules/.vite/deps/chunk-DC5AMYBS.js?v=319d7def -> Status: 200
+  GET http://127.0.0.1:5173/node_modules/vite/dist/client/env.mjs -> Status: 200
+  GET http://127.0.0.1:5173/node_modules/.vite/deps/chunk-KDCVS43I.js?v=319d7def -> Status: 200
+  GET http://127.0.0.1:5173/node_modules/.vite/deps/lucide-react.js?v=319d7def -> Status: 200
+  GET http://127.0.0.1:5173/src/hooks/useJarvisWebSocket.ts -> Status: 200
+  GET http://127.0.0.1:5173/src/components/KillSwitch.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/ChatPanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/NavigationSidebar.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/HomeApprovalCard.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/ActiveRunCard.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/TodaySidebar.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/SetupConnectionCard.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/NotificationCenter.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/ApprovalQueuePanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/AuditViewerPanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/MemoryManagerPanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/KnowledgeBasePanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/SnapshotsPanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/ResearchPanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/AgentExecutionPanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/ComputerUsePanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/RemindersSchedulerPanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/BriefingPanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/StudentDashboardPanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/DesktopOperatorPanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/TrainingStudioPanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/SettingsView.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/api/client.ts -> Status: 200
+  GET http://127.0.0.1:5173/node_modules/.vite/deps/react-markdown.js?v=319d7def -> Status: 200
+  GET http://127.0.0.1:5173/src/components/G1ThreeViewport.tsx -> Status: 200
+  GET http://127.0.0.1:5173/node_modules/.vite/deps/chunk-S725DACQ.js?v=319d7def -> Status: 200
+  GET http://127.0.0.1:5173/src/components/AllowlistEditorPanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/SystemHealthPanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/src/components/OperatorSettingsPanel.tsx -> Status: 200
+  GET http://127.0.0.1:5173/node_modules/.vite/deps/three.js?v=319d7def -> Status: 200
+  GET http://127.0.0.1:5173/node_modules/.vite/deps/three_examples_jsm_loaders_STLLoader__js.js?v=319d7def -> Status: 200
+  GET http://127.0.0.1:5173/node_modules/.vite/deps/chunk-HDEMVUAG.js?v=319d7def -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/g1_spec.json -> Status: 200
+  POST http://127.0.0.1:8000/robotics/simulation/reset -> Status: 500
+  GET http://127.0.0.1:8000/allowlist -> Status: PENDING
+  GET http://127.0.0.1:8000/memories -> Status: PENDING
+  GET http://127.0.0.1:8000/knowledge/status -> Status: PENDING
+  GET http://127.0.0.1:8000/snapshots/list -> Status: PENDING
+  GET http://127.0.0.1:8000/monitors/list -> Status: PENDING
+  GET http://127.0.0.1:8000/agent/executions -> Status: PENDING
+  GET http://127.0.0.1:8000/computer-use/status -> Status: PENDING
+  GET http://127.0.0.1:8000/computer-use/windows -> Status: PENDING
+  GET http://127.0.0.1:8000/briefing/morning -> Status: PENDING
+  GET http://127.0.0.1:8000/student/due-this-week -> Status: PENDING
+  GET http://127.0.0.1:5173/models/g1/g1_spec.json -> Status: 200
+  POST http://127.0.0.1:8000/robotics/simulation/reset -> Status: PENDING
+  GET http://127.0.0.1:8000/allowlist -> Status: PENDING
+  GET http://127.0.0.1:8000/memories -> Status: PENDING
+  GET http://127.0.0.1:8000/knowledge/status -> Status: PENDING
+  GET http://127.0.0.1:8000/snapshots/list -> Status: PENDING
+  GET http://127.0.0.1:8000/monitors/list -> Status: PENDING
+  GET http://127.0.0.1:8000/agent/executions -> Status: PENDING
+  GET http://127.0.0.1:8000/computer-use/status -> Status: PENDING
+  GET http://127.0.0.1:8000/computer-use/windows -> Status: PENDING
+  GET http://127.0.0.1:8000/briefing/morning -> Status: PENDING
+  GET http://127.0.0.1:8000/student/due-this-week -> Status: PENDING
+  GET http://127.0.0.1:5173/models/g1/pelvis.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/pelvis_contour_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/left_hip_pitch_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/left_hip_roll_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/left_hip_yaw_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/left_knee_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/left_ankle_pitch_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/left_ankle_roll_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/right_hip_pitch_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/right_hip_roll_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/right_hip_yaw_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/right_knee_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/right_ankle_pitch_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/right_ankle_roll_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/waist_yaw_link_rev_1_0.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/waist_roll_link_rev_1_0.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/torso_link_rev_1_0.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/logo_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/head_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/left_shoulder_pitch_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/left_shoulder_roll_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/left_shoulder_yaw_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/left_elbow_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/left_wrist_roll_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/left_wrist_pitch_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/left_wrist_yaw_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/left_rubber_hand.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/right_shoulder_pitch_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/right_shoulder_roll_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/right_shoulder_yaw_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/right_elbow_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/right_wrist_roll_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/right_wrist_pitch_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/right_wrist_yaw_link.STL -> Status: 200
+  GET http://127.0.0.1:5173/models/g1/right_rubber_hand.STL -> Status: 200
+  POST http://127.0.0.1:8000/robotics/simulation/step -> Status: PENDING
+  POST http://127.0.0.1:8000/robotics/simulation/perturb -> Status: PENDING
+  POST http://127.0.0.1:8000/robotics/simulation/reset -> Status: PENDING
+
+6. WebSocket Events:
+Total WS events: 14
+  WebSocket opened: ws://127.0.0.1:5173/?token=Yuuh4Yg7CWJ3
+  WS RECV: {"type":"connected"}...
+  WebSocket opened: ws://127.0.0.1:8000/ws
+  WebSocket error: WebSocket is closed before the connection is established.
+  WebSocket closed
+  WebSocket opened: ws://127.0.0.1:8000/ws
+  WS SENT: {"type":"authenticate","token":"2Lk6dtQhEJaLPuTZCEHojJeXDKX2zhL7q6dZdnDk4ss"}...
+  WS SENT: {"type":"get_pending_approvals"}...
+  WebSocket closed
+  WebSocket opened: ws://127.0.0.1:8000/ws
+  WS SENT: {"type":"authenticate","token":"2Lk6dtQhEJaLPuTZCEHojJeXDKX2zhL7q6dZdnDk4ss"}...
+  WS SENT: {"type":"get_pending_approvals"}...
+  WebSocket closed
+  WebSocket opened: ws://127.0.0.1:8000/ws
+
+================================================================================
+REPRODUCING ON REAL USER PATH: http://localhost:5173/?view=robotics_studio
+================================================================================
+
+1. Navigating to http://localhost:5173/?view=robotics_studio...
+Saved Three.js mode screenshot: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\robotics-fix3-reproduce-localhost-three.png
+Pelvis DOM readout: 'VIEWPORT: PD hold, no policy yet
+PELVIS Z: 0.793 m (TARGET: 0.79 m)'
+Banner DOM text: 'VIEWPORT: PD hold, no policy yet'
+
+2. Switching to Offscreen Mode...
+Could not find OFFSCREEN button in DOM
+
+3. Testing Button Clicks & Handlers...
+Clicked 'STEP (+10)': triggered 1 network request(s): [{'method': 'POST', 'url': 'http://127.0.0.1:8000/robotics/simulation/step', 'resource_type': 'fetch'}]
+Clicked 'PUSH (+0.5 m/s)': triggered 1 network request(s): [{'method': 'POST', 'url': 'http://127.0.0.1:8000/robotics/simulation/perturb', 'resource_type': 'fetch'}]
+Clicked 'PAUSE': triggered 0 network request(s): []
+Clicked 'RESET': triggered 1 network request(s): [{'method': 'POST', 'url': 'http://127.0.0.1:8000/robotics/simulation/reset', 'resource_type': 'fetch'}]
+
+4. Console Messages (All Types):
+Total console messages: 9 (Errors/Warnings: 6)
+  [WARNING] WebSocket connection to 'ws://127.0.0.1:8000/ws' failed: WebSocket is closed before the connection is established. (at {'url': 'http://localhost:5173/src/hooks/useJarvisWebSocket.ts', 'line': 389, 'column': 0, 'lineNumber': 389, 'columnNumber': 0})
+  [WARNING] WebSocket error: Event (at {'url': 'http://localhost:5173/src/hooks/useJarvisWebSocket.ts', 'line': 380, 'column': 14, 'lineNumber': 380, 'columnNumber': 14})
+  [WARNING] [.WebGL-0x469c01172600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (at {'url': 'http://localhost:5173/?view=robotics_studio', 'line': 0, 'column': 0, 'lineNumber': 0, 'columnNumber': 0})
+  [WARNING] [.WebGL-0x469c01172600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (at {'url': 'http://localhost:5173/?view=robotics_studio', 'line': 0, 'column': 0, 'lineNumber': 0, 'columnNumber': 0})
+  [WARNING] [.WebGL-0x469c01172600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (at {'url': 'http://localhost:5173/?view=robotics_studio', 'line': 0, 'column': 0, 'lineNumber': 0, 'columnNumber': 0})
+  [WARNING] [.WebGL-0x469c01172600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat) (at {'url': 'http://localhost:5173/?view=robotics_studio', 'line': 0, 'column': 0, 'lineNumber': 0, 'columnNumber': 0})
+
+5. Network Requests:
+Total network requests: 109
+  GET http://localhost:5173/?view=robotics_studio -> Status: 200
+  GET http://localhost:5173/@vite/client -> Status: 200
+  GET http://localhost:5173/src/main.tsx -> Status: 200
+  GET http://localhost:5173/@react-refresh -> Status: 200
+  GET http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=319d7def -> Status: 200
+  GET http://localhost:5173/node_modules/.vite/deps/react.js?v=319d7def -> Status: 200
+  GET http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=319d7def -> Status: 200
+  GET http://localhost:5173/src/App.tsx -> Status: 200
+  GET http://localhost:5173/src/index.css -> Status: 200
+  GET http://localhost:5173/node_modules/vite/dist/client/env.mjs -> Status: 200
+  GET http://localhost:5173/node_modules/.vite/deps/chunk-RLJ2RCJQ.js?v=319d7def -> Status: 200
+  GET http://localhost:5173/node_modules/.vite/deps/chunk-DC5AMYBS.js?v=319d7def -> Status: 200
+  GET http://localhost:5173/node_modules/.vite/deps/chunk-KDCVS43I.js?v=319d7def -> Status: 200
+  GET http://localhost:5173/node_modules/.vite/deps/lucide-react.js?v=319d7def -> Status: 200
+  GET http://localhost:5173/src/hooks/useJarvisWebSocket.ts -> Status: 200
+  GET http://localhost:5173/src/components/KillSwitch.tsx -> Status: 200
+  GET http://localhost:5173/src/components/ChatPanel.tsx -> Status: 200
+  GET http://localhost:5173/src/components/NavigationSidebar.tsx -> Status: 200
+  GET http://localhost:5173/src/components/HomeApprovalCard.tsx -> Status: 200
+  GET http://localhost:5173/src/components/ActiveRunCard.tsx -> Status: 200
+  GET http://localhost:5173/src/components/TodaySidebar.tsx -> Status: 200
+  GET http://localhost:5173/src/components/SetupConnectionCard.tsx -> Status: 200
+  GET http://localhost:5173/src/components/NotificationCenter.tsx -> Status: 200
+  GET http://localhost:5173/src/components/ApprovalQueuePanel.tsx -> Status: 200
+  GET http://localhost:5173/src/components/AuditViewerPanel.tsx -> Status: 200
+  GET http://localhost:5173/src/components/MemoryManagerPanel.tsx -> Status: 200
+  GET http://localhost:5173/src/components/KnowledgeBasePanel.tsx -> Status: 200
+  GET http://localhost:5173/src/components/SnapshotsPanel.tsx -> Status: 200
+  GET http://localhost:5173/src/components/ResearchPanel.tsx -> Status: 200
+  GET http://localhost:5173/src/components/AgentExecutionPanel.tsx -> Status: 200
+  GET http://localhost:5173/src/components/ComputerUsePanel.tsx -> Status: 200
+  GET http://localhost:5173/src/components/RemindersSchedulerPanel.tsx -> Status: 200
+  GET http://localhost:5173/src/components/BriefingPanel.tsx -> Status: 200
+  GET http://localhost:5173/src/components/StudentDashboardPanel.tsx -> Status: 200
+  GET http://localhost:5173/src/components/DesktopOperatorPanel.tsx -> Status: 200
+  GET http://localhost:5173/src/components/TrainingStudioPanel.tsx -> Status: 200
+  GET http://localhost:5173/src/components/SettingsView.tsx -> Status: 200
+  GET http://localhost:5173/src/api/client.ts -> Status: 200
+  GET http://localhost:5173/node_modules/.vite/deps/react-markdown.js?v=319d7def -> Status: 200
+  GET http://localhost:5173/src/components/G1ThreeViewport.tsx -> Status: 200
+  GET http://localhost:5173/node_modules/.vite/deps/three.js?v=319d7def -> Status: 200
+  GET http://localhost:5173/node_modules/.vite/deps/three_examples_jsm_loaders_STLLoader__js.js?v=319d7def -> Status: 200
+  GET http://localhost:5173/src/components/AllowlistEditorPanel.tsx -> Status: 200
+  GET http://localhost:5173/src/components/SystemHealthPanel.tsx -> Status: 200
+  GET http://localhost:5173/src/components/OperatorSettingsPanel.tsx -> Status: 200
+  GET http://localhost:5173/node_modules/.vite/deps/chunk-S725DACQ.js?v=319d7def -> Status: 200
+  GET http://localhost:5173/node_modules/.vite/deps/chunk-HDEMVUAG.js?v=319d7def -> Status: 200
+  GET http://localhost:5173/models/g1/g1_spec.json -> Status: 200
+  POST http://127.0.0.1:8000/robotics/simulation/reset -> Status: PENDING
+  GET http://127.0.0.1:8000/allowlist -> Status: PENDING
+  GET http://127.0.0.1:8000/memories -> Status: PENDING
+  GET http://127.0.0.1:8000/knowledge/status -> Status: PENDING
+  GET http://127.0.0.1:8000/snapshots/list -> Status: PENDING
+  GET http://127.0.0.1:8000/monitors/list -> Status: PENDING
+  GET http://127.0.0.1:8000/agent/executions -> Status: PENDING
+  GET http://127.0.0.1:8000/computer-use/status -> Status: PENDING
+  GET http://127.0.0.1:8000/computer-use/windows -> Status: PENDING
+  GET http://127.0.0.1:8000/briefing/morning -> Status: PENDING
+  GET http://127.0.0.1:8000/student/due-this-week -> Status: PENDING
+  GET http://localhost:5173/models/g1/g1_spec.json -> Status: 200
+  POST http://127.0.0.1:8000/robotics/simulation/reset -> Status: PENDING
+  GET http://127.0.0.1:8000/allowlist -> Status: PENDING
+  GET http://127.0.0.1:8000/memories -> Status: PENDING
+  GET http://127.0.0.1:8000/knowledge/status -> Status: PENDING
+  GET http://127.0.0.1:8000/snapshots/list -> Status: PENDING
+  GET http://127.0.0.1:8000/monitors/list -> Status: PENDING
+  GET http://127.0.0.1:8000/agent/executions -> Status: PENDING
+  GET http://127.0.0.1:8000/computer-use/status -> Status: PENDING
+  GET http://127.0.0.1:8000/computer-use/windows -> Status: PENDING
+  GET http://127.0.0.1:8000/briefing/morning -> Status: PENDING
+  GET http://127.0.0.1:8000/student/due-this-week -> Status: PENDING
+  GET http://localhost:5173/models/g1/pelvis.STL -> Status: 200
+  GET http://localhost:5173/models/g1/pelvis_contour_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/left_hip_pitch_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/left_hip_roll_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/left_hip_yaw_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/left_knee_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/left_ankle_pitch_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/left_ankle_roll_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/right_hip_pitch_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/right_hip_roll_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/right_hip_yaw_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/right_knee_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/right_ankle_pitch_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/right_ankle_roll_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/waist_yaw_link_rev_1_0.STL -> Status: 200
+  GET http://localhost:5173/models/g1/waist_roll_link_rev_1_0.STL -> Status: 200
+  GET http://localhost:5173/models/g1/torso_link_rev_1_0.STL -> Status: 200
+  GET http://localhost:5173/models/g1/logo_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/head_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/left_shoulder_pitch_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/left_shoulder_roll_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/left_shoulder_yaw_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/left_elbow_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/left_wrist_roll_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/left_wrist_pitch_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/left_wrist_yaw_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/left_rubber_hand.STL -> Status: 200
+  GET http://localhost:5173/models/g1/right_shoulder_pitch_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/right_shoulder_roll_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/right_shoulder_yaw_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/right_elbow_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/right_wrist_roll_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/right_wrist_pitch_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/right_wrist_yaw_link.STL -> Status: 200
+  GET http://localhost:5173/models/g1/right_rubber_hand.STL -> Status: 200
+  POST http://127.0.0.1:8000/robotics/simulation/step -> Status: PENDING
+  POST http://127.0.0.1:8000/robotics/simulation/perturb -> Status: PENDING
+  POST http://127.0.0.1:8000/robotics/simulation/reset -> Status: PENDING
+
+6. WebSocket Events:
+Total WS events: 8
+  WebSocket opened: ws://localhost:5173/?token=Yuuh4Yg7CWJ3
+  WS RECV: {"type":"connected"}...
+  WebSocket opened: ws://127.0.0.1:8000/ws
+  WebSocket error: WebSocket is closed before the connection is established.
+  WebSocket closed
+  WebSocket opened: ws://127.0.0.1:8000/ws
+  WS SENT: {"type":"authenticate","token":"2Lk6dtQhEJaLPuTZCEHojJeXDKX2zhL7q6dZdnDk4ss"}...
+  WS SENT: {"type":"get_pending_approvals"}...
