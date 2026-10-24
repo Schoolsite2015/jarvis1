@@ -22,10 +22,14 @@ function resolveSessionToken(): string {
   return "";
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react()],
   define: {
-    "import.meta.env.VITE_JARVIS_SESSION_TOKEN": JSON.stringify(resolveSessionToken()),
+    // Security Rule: Token is injected strictly into the local dev server in-memory,
+    // and is NEVER baked into static production build bundles (frontend/dist).
+    "import.meta.env.VITE_JARVIS_SESSION_TOKEN": JSON.stringify(
+      command === "serve" ? resolveSessionToken() : ""
+    ),
   },
   server: {
     host: "127.0.0.1",
@@ -41,4 +45,4 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: "./src/setupTests.ts",
   },
-});
+}));

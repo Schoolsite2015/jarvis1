@@ -10,6 +10,8 @@ import {
   Zap,
   Layers,
   Sparkles,
+  AlertTriangle,
+  Loader2,
 } from "lucide-react";
 import { api } from "../api/client";
 import { G1ThreeViewport, G1Telemetry } from "./G1ThreeViewport";
@@ -34,28 +36,39 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
   const [viewMode, setViewMode] = useState<"three" | "offscreen">("three");
   const [qualityFps, setQualityFps] = useState<number>(20);
   const [isTabVisible, setIsTabVisible] = useState<boolean>(true);
-  const [isPaused, setIsPaused] = useState<boolean>(false);
+  const [isPaused, setIsPaused] = useState<boolean>(true); // Paused by default for predictable user control
   const [pelvisHeight, setPelvisHeight] = useState<number>(0.793);
   const [fallCount, setFallCount] = useState<number>(0);
   const [stepCount, setStepCount] = useState<number>(0);
   const [pushMagnitude, setPushMagnitude] = useState<number>(0.0);
-  const [statusMessage, setStatusMessage] = useState<string>("PD hold active");
+  const [statusMessage, setStatusMessage] = useState<string>("PD hold active (upright stand)");
   const [nativeViewerActive, setNativeViewerActive] = useState<boolean>(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  // Button loading states
+  const [isStepping, setIsStepping] = useState<boolean>(false);
+  const [isResetting, setIsResetting] = useState<boolean>(false);
+  const [isPushing, setIsPushing] = useState<boolean>(false);
+
+  const refreshOffscreenFrame = async () => {
+    try {
+      const frameData = await api.getRoboticsSimulationFrame();
+      if (frameData?.frame_base64) {
+        setFrameBase64(frameData.frame_base64);
+      }
+    } catch (e: any) {
+      console.warn("Offscreen frame refresh failed:", e);
+    }
+  };
 
   const handleViewModeChange = async (mode: "three" | "offscreen") => {
     setViewMode(mode);
     if (mode === "offscreen") {
-      try {
-        const frameData = await api.getRoboticsSimulationFrame();
-        if (frameData?.frame_base64) {
-          setFrameBase64(frameData.frame_base64);
-        }
-      } catch (e) {
-        console.warn("Failed loading initial offscreen frame:", e);
-      }
+      await refreshOffscreenFrame();
     }
   };
+
   useEffect(() => {
     const handleVisibilityChange = () => {
       setIsTabVisible(document.visibilityState === "visible");
@@ -81,31 +94,17 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
       }
 
       if (viewMode === "offscreen") {
-        const frameData = await api.getRoboticsSimulationFrame();
-        if (frameData?.frame_base64) {
-          setFrameBase64(frameData.frame_base64);
-        }
+        await refreshOffscreenFrame();
       }
     } catch (err: any) {
-      console.error("Failed fetching robotics telemetry:", err);
       setFetchError(err?.message || "Connection refused");
     }
   }, [viewMode]);
 
-  // Initial simulation reset on mount
+  // Initial state fetch on mount
   useEffect(() => {
-    api
-      .resetRoboticsSimulation("unitree_g1")
-      .then((state) => {
-        if (state) {
-          setTelemetry(state);
-          if (state.torso_pos && state.torso_pos.length >= 3) {
-            setPelvisHeight(Number(state.torso_pos[2].toFixed(3)));
-          }
-        }
-      })
-      .catch((err) => console.error("Initial G1 reset error:", err));
-  }, []);
+    fetchTelemetry();
+  }, [fetchTelemetry]);
 
   // Sync incoming telemetry from authenticated WebSocket stream
   useEffect(() => {
@@ -117,19 +116,17 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
       }
       if (telemetryStream.has_fallen) {
         setFallCount((prev) => prev + 1);
-        setStatusMessage("FALL DETECTED — Robot lost upright posture!");
-      } else {
-        setStatusMessage("PD hold active (upright stand)");
+        setStatusMessage("FALL DETECTED — Robot lost upright posture (Z < 0.45 m)!");
       }
       setFetchError(null);
     }
   }, [telemetryStream]);
 
-  // Manage WebSocket 20 Hz telemetry streaming task
+  // Manage WebSocket telemetry stream (starts only when not paused)
   useEffect(() => {
     if (viewMode === "three" && startStream) {
       if (!isPaused && isTabVisible && qualityFps > 0) {
-        startStream(qualityFps, true);
+        startStream(qualityFps, false); // autoStep=false by default so preview counter doesn't increment uncontrollably
       } else if (stopStream) {
         stopStream();
       }
@@ -141,7 +138,7 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
     };
   }, [viewMode, isPaused, isTabVisible, qualityFps, startStream, stopStream]);
 
-  // Optional offscreen PNG polling only when user switches to offscreen mode
+  // Optional offscreen PNG polling when in offscreen mode and not paused
   useEffect(() => {
     if (viewMode !== "offscreen" || isPaused || !isTabVisible || qualityFps === 0) {
       return;
@@ -160,35 +157,85 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
   }, [viewMode, isPaused, isTabVisible, qualityFps, fetchTelemetry]);
 
   const handleStep = async (steps: number = 10) => {
+    setIsStepping(true);
+    setActionError(null);
     try {
-      await api.stepRoboticsSimulation(undefined, steps);
-      await fetchTelemetry();
-      setStatusMessage(`Stepped +${steps} steps`);
-    } catch (err) {
-      console.error("Step error:", err);
+      const updatedState = await api.stepRoboticsSimulation(undefined, steps);
+      if (updatedState) {
+        setTelemetry(updatedState);
+        setStepCount(updatedState.step_count || 0);
+        if (updatedState.torso_pos && updatedState.torso_pos.length >= 3) {
+          setPelvisHeight(Number(updatedState.torso_pos[2].toFixed(3)));
+        }
+      }
+      if (viewMode === "offscreen") {
+        await refreshOffscreenFrame();
+      }
+      setStatusMessage(`Stepped +${steps} steps (total: ${updatedState?.step_count || stepCount + steps})`);
+    } catch (err: any) {
+      setActionError(`Step failed: ${err?.message || "Unknown error"}`);
+    } finally {
+      setIsStepping(false);
     }
   };
 
   const handleReset = async () => {
+    console.log("[DEBUG] handleReset START");
+    setIsResetting(true);
+    setActionError(null);
     try {
-      await api.resetRoboticsSimulation("unitree_g1");
-      await fetchTelemetry();
+      const resetState = await api.resetRoboticsSimulation("unitree_g1");
+      console.log("[DEBUG] handleReset resetState received:", !!resetState);
+      if (resetState) {
+        setTelemetry(resetState);
+        setStepCount(resetState.step_count || 0);
+        if (resetState.torso_pos && resetState.torso_pos.length >= 3) {
+          setPelvisHeight(Number(resetState.torso_pos[2].toFixed(3)));
+        }
+      }
       setFallCount(0);
-      setStatusMessage("Robot reset to upright stand (Z=0.793m)");
-    } catch (err) {
-      console.error("Reset error:", err);
+      setStatusMessage("Robot reset to upright stand (Z=0.793 m)");
+      if (viewMode === "offscreen") {
+        await refreshOffscreenFrame();
+      }
+    } catch (err: any) {
+      console.error("[DEBUG] handleReset ERROR:", err);
+      setActionError(`Reset failed: ${err?.message || "Unknown error"}`);
+    } finally {
+      setIsResetting(false);
+      console.log("[DEBUG] handleReset FINALLY complete");
     }
   };
 
   const handleApplyPush = async () => {
+    setIsPushing(true);
+    setActionError(null);
     try {
       setPushMagnitude(0.5);
-      setStatusMessage("Applied physical push impulse (+180 N)");
-      await api.perturbRoboticsSimulation([180.0, 0.0, 0.0], 25);
-      await fetchTelemetry();
-      setTimeout(() => setPushMagnitude(0.0), 1000);
-    } catch (err) {
-      console.error("Push error:", err);
+      setStatusMessage("Applying lateral push impulse (+350 N)...");
+      await api.perturbRoboticsSimulation([0.0, 350.0, 0.0], 100);
+      const postState = await api.stepRoboticsSimulation(undefined, 250);
+      if (postState) {
+        setTelemetry(postState);
+        setStepCount(postState.step_count || 0);
+        if (postState.torso_pos && postState.torso_pos.length >= 3) {
+          setPelvisHeight(Number(postState.torso_pos[2].toFixed(3)));
+        }
+        if (postState.has_fallen) {
+          setFallCount((prev) => prev + 1);
+          setStatusMessage("FALL DETECTED — Strong push caused robot to collapse!");
+        } else {
+          setStatusMessage("Applied physical push impulse (+350 N)");
+        }
+      }
+      if (viewMode === "offscreen") {
+        await refreshOffscreenFrame();
+      }
+      setTimeout(() => setPushMagnitude(0.0), 1200);
+    } catch (err: any) {
+      setActionError(`Push impulse failed: ${err?.message || "Unknown error"}`);
+    } finally {
+      setIsPushing(false);
     }
   };
 
@@ -205,8 +252,8 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
           setStatusMessage("Native 3D viewer window active");
         }
       }
-    } catch (err) {
-      console.error("Viewer error:", err);
+    } catch (err: any) {
+      setActionError(`Native viewer toggle failed: ${err?.message || "Unknown error"}`);
     }
   };
 
@@ -217,6 +264,8 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
       "width=1440,height=900,menubar=no,toolbar=no,location=no,status=no"
     );
   };
+
+  const isWsConnected = connectionStatus === "connected";
 
   return (
     <div
@@ -241,12 +290,13 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
             </span>
             <span
               className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
-                connectionStatus === "connected"
+                isWsConnected
                   ? "bg-emerald-950/60 text-emerald-300 border-emerald-800"
                   : "bg-amber-950/60 text-amber-300 border-amber-800"
               }`}
+              data-testid="stream-status-badge"
             >
-              STREAM: {connectionStatus.toUpperCase()}
+              STREAM: {isWsConnected ? "20 HZ WEBSOCKET" : "POLLING FALLBACK"}
             </span>
           </div>
 
@@ -308,6 +358,22 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
           </span>
         </div>
 
+        {/* Error Toast / Alert Banner if Action Failed */}
+        {actionError && (
+          <div className="px-4 py-2 bg-red-950/90 border-b border-red-700/80 flex items-center justify-between text-xs font-mono text-red-200">
+            <div className="flex items-center gap-2">
+              <AlertTriangle size={14} className="text-red-400" />
+              <span>{actionError}</span>
+            </div>
+            <button
+              onClick={() => setActionError(null)}
+              className="text-red-400 hover:text-red-100 font-bold ml-4"
+            >
+              DISMISS
+            </button>
+          </div>
+        )}
+
         {/* Viewport Canvas: Either Interactive Three.js or Offscreen PNG Frame */}
         <div className="flex-1 relative flex items-center justify-center bg-black/40 overflow-hidden">
           {fetchError ? (
@@ -335,15 +401,17 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
           ) : (
             <div className="flex flex-col items-center gap-3 text-slate-500">
               <Bot size={48} className="animate-spin text-cyan-500/50" />
-              <p className="font-mono text-xs">INITIALIZING MUJOCO G1 PHYSICS...</p>
+              <p className="font-mono text-xs">LOADING COMPILED G1 VIEWPORT...</p>
             </div>
           )}
 
           {/* Fall Indicator Watermark */}
           {pelvisHeight < 0.45 && (
-            <div className="absolute top-4 right-4 bg-red-950/80 border border-red-600 px-3 py-1.5 rounded flex items-center gap-2 z-30">
+            <div className="absolute top-4 right-4 bg-red-950/90 border border-red-600 px-3 py-1.5 rounded flex items-center gap-2 z-30 shadow-lg">
               <ShieldAlert size={16} className="text-red-400" />
-              <span className="font-mono text-xs font-bold text-red-300 uppercase">ROBOT FALLEN</span>
+              <span className="font-mono text-xs font-bold text-red-300 uppercase">
+                FALL DETECTED (Z &lt; 0.45 m)
+              </span>
             </div>
           )}
         </div>
@@ -353,29 +421,40 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setIsPaused(!isPaused)}
+              data-testid="button-pause"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-200 transition-colors"
             >
-              {isPaused ? <Play size={14} /> : <Pause size={14} />}
+              {isPaused ? <Play size={14} className="text-emerald-400" /> : <Pause size={14} className="text-amber-400" />}
               {isPaused ? "RESUME" : "PAUSE"}
             </button>
+
             <button
               onClick={() => handleStep(10)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-200 transition-colors"
+              disabled={isStepping}
+              data-testid="button-step"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-xs font-mono text-slate-200 transition-colors"
             >
+              {isStepping ? <Loader2 size={13} className="animate-spin text-cyan-400" /> : null}
               STEP (+10)
             </button>
+
             <button
               onClick={handleReset}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-200 transition-colors"
+              disabled={isResetting}
+              data-testid="button-reset"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-xs font-mono text-slate-200 transition-colors"
             >
-              <RotateCcw size={14} />
+              {isResetting ? <Loader2 size={13} className="animate-spin text-cyan-400" /> : <RotateCcw size={14} />}
               RESET
             </button>
+
             <button
               onClick={handleApplyPush}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-amber-950 hover:bg-amber-900 border border-amber-700/60 text-xs font-mono text-amber-200 transition-colors"
+              disabled={isPushing}
+              data-testid="button-push"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-amber-950 hover:bg-amber-900 border border-amber-700/60 disabled:opacity-50 text-xs font-mono text-amber-200 transition-colors"
             >
-              <Zap size={14} />
+              {isPushing ? <Loader2 size={13} className="animate-spin text-amber-400" /> : <Zap size={14} />}
               PUSH (+0.5 m/s)
             </button>
           </div>
@@ -415,10 +494,12 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
           </button>
         </div>
 
-        {/* Workers Ready Line */}
+        {/* Workers Ready Line (Honest Live Count) */}
         <div className="flex items-center justify-between py-2 text-xs font-mono border-b border-slate-800/60">
           <span className="text-slate-400">WORKERS READY</span>
-          <span className="text-cyan-400 font-bold">10 / 10 (OPTIMAL CPU ALLOCATION - 240 ENVS)</span>
+          <span className="text-slate-300 font-bold" data-testid="workers-ready-value">
+            0 (no training job)
+          </span>
         </div>
 
         {/* 3x3 Stat Grid */}
@@ -432,8 +513,10 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
             <span className="text-sm font-mono font-bold text-slate-200">00:00:00</span>
           </div>
           <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-400 uppercase">POLICY STEPS</span>
-            <span className="text-sm font-mono font-bold text-slate-200">{stepCount}</span>
+            <span className="text-[10px] font-mono text-slate-400 uppercase">PREVIEW STEPS</span>
+            <span className="text-sm font-mono font-bold text-slate-200" data-testid="preview-steps-value">
+              {stepCount}
+            </span>
           </div>
 
           <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
@@ -442,7 +525,9 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
           </div>
           <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
             <span className="text-[10px] font-mono text-slate-400 uppercase">FALLS</span>
-            <span className="text-sm font-mono font-bold text-amber-300">{fallCount}</span>
+            <span className="text-sm font-mono font-bold text-amber-300" data-testid="fall-count-value">
+              {fallCount}
+            </span>
           </div>
           <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
             <span className="text-[10px] font-mono text-slate-400 uppercase">PUSH</span>
@@ -453,7 +538,9 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
 
           <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
             <span className="text-[10px] font-mono text-slate-400 uppercase">STEPS / S</span>
-            <span className="text-sm font-mono font-bold text-cyan-300">7105.1</span>
+            <span className="text-sm font-mono font-bold text-slate-400" data-testid="steps-per-sec-value">
+              —
+            </span>
           </div>
           <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
             <span className="text-[10px] font-mono text-slate-400 uppercase">NOISE STD</span>
@@ -465,9 +552,11 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
           </div>
         </div>
 
-        {/* Config Line */}
+        {/* Config Line with Honest Benchmarks */}
         <div className="p-2 rounded bg-[#090D15] border border-slate-800 text-[11px] font-mono text-slate-400 mb-3 leading-tight">
-          <span className="text-cyan-400">10 workers x 24 envs</span> | 12 leg joints driven | dt=5ms x 4 = 50 Hz control | foot primitives
+          <div className="text-cyan-400 mb-0.5 font-semibold">Target Config: 4 workers x 24 envs (RAM &lt; 2 GB)</div>
+          <div>Last benchmark: unitree_g1, 4w x 24e = 6,501.0 steps/s (10w: 7,416.8 steps/s)</div>
+          <div className="text-[10px] text-slate-400 mt-0.5">Control: 12 leg joints | dt=5ms x 4 = 50 Hz | foot primitives</div>
         </div>
 
         {/* Stacked Charts with Honest Empty States */}
@@ -480,7 +569,7 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
             </div>
             <div className="h-28 rounded bg-[#070A10] border border-slate-900 flex flex-col items-center justify-center p-4 text-center">
               <span className="font-mono text-[11px] text-slate-400 leading-relaxed">
-                No training episodes completed yet. Start training in R2.3 to record episode curves.
+                No training job active. RL policy training begins in R2.3 / Gate B to produce learning curves.
               </span>
             </div>
           </div>
@@ -494,25 +583,24 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
             <div className="h-28 rounded bg-[#070A10] border border-slate-900 flex flex-col justify-between p-3 font-mono text-xs">
               <div className="flex items-center justify-between text-slate-400">
                 <span>FALL CRITERIA:</span>
-                <span className="text-slate-300">Z &lt; 0.45 m OR TILT &gt; 35°</span>
+                <span className="text-slate-300">Z &lt; 0.45 m OR TILT &gt; 45°</span>
               </div>
               <div className="flex items-center justify-between text-slate-400">
                 <span>FALL EVENT COUNT:</span>
-                <span className={fallCount > 0 ? "text-amber-400 font-bold" : "text-emerald-400"}>
-                  {fallCount} falls
+                <span className="text-amber-400 font-bold">{fallCount}</span>
+              </div>
+              <div className="flex items-center justify-between text-slate-400">
+                <span>CURRENT PELVIS HEIGHT:</span>
+                <span className={`font-bold ${pelvisHeight < 0.45 ? "text-red-400" : "text-emerald-400"}`}>
+                  {pelvisHeight.toFixed(3)} m
                 </span>
               </div>
-              <div className="text-[10px] text-slate-400 border-t border-slate-900 pt-1.5">
-                Fall telemetry active. Robot currently stable in PD-hold.
+              <div className="flex items-center justify-between text-slate-400">
+                <span>POSTURE STATUS:</span>
+                <span className="text-cyan-300">{statusMessage}</span>
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Footer / Terminal Status Bar */}
-        <div className="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-between font-mono text-[10px] text-slate-400">
-          <span>JARVIS STUDIO R2 GATE A2</span>
-          <span>MENAGERIE G1 MODEL (BSD-3)</span>
         </div>
       </div>
     </div>
