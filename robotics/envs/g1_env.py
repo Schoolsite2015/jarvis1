@@ -15,14 +15,24 @@ from robotics.models.loader import ModelLoader
 
 
 def quat_rotate_inverse(q: np.ndarray, v: np.ndarray) -> np.ndarray:
-    """Rotate 3D vector v by the inverse of quaternion q [w, x, y, z]."""
-    w, x, y, z = q[0], q[1], q[2], q[3]
-    q_vec = np.array([x, y, z], dtype=np.float64)
-    # R^T * v = (w^2 - |v|^2)v + 2(q_vec . v)q_vec - 2w(q_vec x v)
-    a = v * (2.0 * w**2 - 1.0)
-    b = np.cross(q_vec, v) * (2.0 * w)
-    c = q_vec * (2.0 * np.dot(q_vec, v))
-    return a - b + c
+    """Rotate 3D vector v by the inverse of quaternion q [w, x, y, z] using fast scalar arithmetic."""
+    w, x, y, z = float(q[0]), float(q[1]), float(q[2]), float(q[3])
+    vx, vy, vz = float(v[0]), float(v[1]), float(v[2])
+    dot = x * vx + y * vy + z * vz
+    cx = y * vz - z * vy
+    cy = z * vx - x * vz
+    cz = x * vy - y * vx
+    s = 2.0 * w * w - 1.0
+    w2 = 2.0 * w
+    d2 = 2.0 * dot
+    return np.array(
+        [
+            s * vx - w2 * cx + d2 * x,
+            s * vy - w2 * cy + d2 * y,
+            s * vz - w2 * cz + d2 * z,
+        ],
+        dtype=np.float32,
+    )
 
 
 def quat_to_rpy(q: np.ndarray) -> tuple[float, float, float]:
@@ -46,8 +56,8 @@ def quat_to_rpy(q: np.ndarray) -> tuple[float, float, float]:
 class G1EnvConfig:
     """Configuration for G1 Gymnasium environment."""
 
-    physics_dt: float = 0.002
-    decimation: int = 10  # 50 Hz control rate (0.02s per step)
+    physics_dt: float = 0.005
+    decimation: int = 4  # 50 Hz control rate (0.02s per step)
     max_episode_steps: int = 500  # 10.0 seconds
     target_base_height: float = 0.79
     fall_height_threshold: float = 0.45
@@ -155,6 +165,11 @@ class G1Env(gym.Env):
         # Feet contact history
         self.left_foot_air_time = 0.0
         self.right_foot_air_time = 0.0
+
+        # Preallocated buffers for zero-allocation step execution
+        self._obs_buf = np.zeros(45, dtype=np.float32)
+        self._last_base_ang_vel = np.zeros(3, dtype=np.float32)
+        self._gravity_world = np.array([0.0, 0.0, -1.0], dtype=np.float64)
 
         # Optional Offscreen Renderer
         self._renderer = None
@@ -301,41 +316,31 @@ class G1Env(gym.Env):
         return obs, total_reward, terminated, truncated, info
 
     def _get_obs(self) -> np.ndarray:
-        """Construct normalized 45-dim observation vector."""
+        """Construct normalized 45-dim observation vector using preallocated buffer."""
         root_quat = self.data.qpos[3:7]
 
         # 1. Base angular velocity in body frame (3)
         ang_vel_world = self.data.qvel[3:6]
         base_ang_vel = quat_rotate_inverse(root_quat, ang_vel_world)
+        self._last_base_ang_vel = base_ang_vel
+        self._obs_buf[0:3] = base_ang_vel
 
         # 2. Projected gravity vector [0, 0, -1] in body frame (3)
-        gravity_world = np.array([0.0, 0.0, -1.0], dtype=np.float64)
-        projected_gravity = quat_rotate_inverse(root_quat, gravity_world)
+        self._obs_buf[3:6] = quat_rotate_inverse(root_quat, self._gravity_world)
 
         # 3. Velocity command (3)
-        cmd_vel = self.current_cmd
+        self._obs_buf[6:9] = self.current_cmd
 
         # 4. Joint positions relative to default (12)
-        joint_pos_rel = self.data.qpos[7:19] - self.default_leg_qpos
+        self._obs_buf[9:21] = self.data.qpos[7:19] - self.default_leg_qpos
 
-        # 5. Joint velocities (12)
-        joint_vel = self.data.qvel[6:18]
+        # 5. Joint velocities scaled (12)
+        self._obs_buf[21:33] = self.data.qvel[6:18] * 0.1
 
         # 6. Previous action (12)
-        prev_act = self.prev_action
+        self._obs_buf[33:45] = self.prev_action
 
-        obs = np.concatenate(
-            [
-                base_ang_vel,
-                projected_gravity,
-                cmd_vel,
-                joint_pos_rel,
-                joint_vel * 0.1,  # scaled for neural input
-                prev_act,
-            ]
-        ).astype(np.float32)
-
-        return obs
+        return np.copy(self._obs_buf)
 
     def _compute_rewards(
         self,
@@ -355,10 +360,8 @@ class G1Env(gym.Env):
         lin_err = (base_lin_vel[0] - cfg.command_vel[0]) ** 2 + (base_lin_vel[1] - cfg.command_vel[1]) ** 2
         r_lin = cfg.weight_tracking_lin * math.exp(-lin_err / 0.25)
 
-        # 2. Yaw rate tracking
-        ang_vel_world = self.data.qvel[3:6]
-        base_ang_vel = quat_rotate_inverse(root_quat, ang_vel_world)
-        ang_err = (base_ang_vel[2] - cfg.command_vel[2]) ** 2
+        # 2. Yaw rate tracking (reuses cached base_ang_vel)
+        ang_err = (self._last_base_ang_vel[2] - cfg.command_vel[2]) ** 2
         r_ang = cfg.weight_tracking_ang * math.exp(-ang_err / 0.25)
 
         # 3. Upright orientation
