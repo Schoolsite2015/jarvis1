@@ -122,7 +122,7 @@ if ($LASTEXITCODE -ne 0) {
 Pop-Location
 
 # 7. Robotics Unittest Suite
-Write-Host "`n[7/7] Running Isolated Robotics Python test suite..." -ForegroundColor Cyan
+Write-Host "`n[7/8] Running Isolated Robotics Python test suite..." -ForegroundColor Cyan
 $roboticsPython = "C:\Users\pc\JARVIS\robotics\.venv\Scripts\python.exe"
 if (!(Test-Path $roboticsPython)) {
     $roboticsPython = $venvPython
@@ -135,6 +135,18 @@ if ($LASTEXITCODE -ne 0) {
     $overallSuccess = $false
 } else {
     Write-Host "[PASS] Robotics unittest suite passed." -ForegroundColor Green
+}
+Pop-Location
+
+# 8. Real User Path Robotics Studio Smoke Test
+Write-Host "`n[8/8] Running Real User Path Robotics Studio Smoke Test..." -ForegroundColor Cyan
+Push-Location $root
+& $venvPython scripts\reproduce_real_user_path.py
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[FAIL] Real user path smoke test failed." -ForegroundColor Red
+    $overallSuccess = $false
+} else {
+    Write-Host "[PASS] Real user path smoke test passed." -ForegroundColor Green
 }
 Pop-Location
 
