@@ -82,22 +82,28 @@ class SPAHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-async def run_desktop_operator_scenarios() -> dict[str, bool]:
-    """Execute real Windows desktop operator scenarios on this host."""
+async def run_desktop_operator_scenarios(test_dir: Path | None = None) -> dict[str, bool]:
+    """Execute real Windows desktop operator scenarios on this host in an isolated directory."""
+    import tempfile
     from backend.operator.adapters.notepad import NotepadAdapter
     from backend.operator.adapters.window_manager import WindowManagerAdapter
+    from backend.operator.adapters.browser import jarvis_browser_adapter, BrowserSafetyError
     from backend.operator.engine import operator_engine
     from backend.operator.recipe_loader import get_recipe
-    from backend.operator.slots import ExtractedSlots, OperatorAction
+    from backend.operator.slots import ExtractedSlots, OperatorAction, extract_slots
     from backend.security.confirmation import confirmation_broker
     from backend.storage.operator import artifact_registry
+    from backend.tools.allowlist import SecurityValidationError
     from backend.tools.snapshots import SnapshotManager
 
     results = {}
-    desktop_dir = Path.home() / "Desktop"
+    isolated_dir = test_dir or Path(tempfile.mkdtemp(prefix="jarvis_e2e_workspace_"))
+    isolated_dir.mkdir(parents=True, exist_ok=True)
+    os.environ["JARVIS_TEST_WORKSPACE_DIR"] = str(isolated_dir)
 
     print("\n=======================================================")
     print(" PART A: REAL DESKTOP OPERATOR SCENARIOS ON THIS PC")
+    print(f" Isolated Test Directory: {isolated_dir}")
     print("=======================================================")
 
     # -------------------------------------------------------------
@@ -107,7 +113,7 @@ async def run_desktop_operator_scenarios() -> dict[str, bool]:
     notepad = NotepadAdapter()
 
     # 1A. English text
-    eng_target = desktop_dir / "jarvis_e2e_english.txt"
+    eng_target = isolated_dir / "jarvis_e2e_english.txt"
     eng_content = "JARVIS Phase 10B Real Verification Test: English text written to Notepad."
     if eng_target.exists():
         eng_target.unlink()
@@ -132,7 +138,7 @@ async def run_desktop_operator_scenarios() -> dict[str, bool]:
     eng_target.unlink(missing_ok=True)
 
     # 1B. Hindi / Unicode text
-    hindi_target = desktop_dir / "jarvis_e2e_hindi.txt"
+    hindi_target = isolated_dir / "jarvis_e2e_hindi.txt"
     hindi_content = "जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट: नमस्ते भारत!"
     if hindi_target.exists():
         hindi_target.unlink()
@@ -159,7 +165,7 @@ async def run_desktop_operator_scenarios() -> dict[str, bool]:
     # Scenario 2: create_file (Direct verified creation)
     # -------------------------------------------------------------
     print("\n--- Scenario 2: create_file ---")
-    create_target = desktop_dir / "jarvis_e2e_create_file.txt"
+    create_target = isolated_dir / "jarvis_e2e_create_file.txt"
     create_content = "Direct verified file creation by JARVIS Desktop Operator."
     if create_target.exists():
         create_target.unlink()
@@ -192,7 +198,7 @@ async def run_desktop_operator_scenarios() -> dict[str, bool]:
     # Scenario 3: reminder_follow_up_delete & Snapshot Restore
     # -------------------------------------------------------------
     print("\n--- Scenario 3: reminder_follow_up_delete & Safety Snapshot Restore ---")
-    rem_target = desktop_dir / "jarvis_e2e_reminder_artifact.txt"
+    rem_target = isolated_dir / "jarvis_e2e_reminder_artifact.txt"
     rem_content = "Temporary artifact to be reviewed and safely deleted via T4 confirmation."
     if rem_target.exists():
         rem_target.unlink()
@@ -285,6 +291,51 @@ async def run_desktop_operator_scenarios() -> dict[str, bool]:
     print(f"     Close Window: {close_res}")
     results["window_control"] = True
 
+    # -------------------------------------------------------------
+    # Scenario 5: Browser Recipes & Safety Boundaries
+    # -------------------------------------------------------------
+    print("\n--- Scenario 5: Browser Recipes & Safety Boundaries ---")
+    # 5A. open_browser_url with domain allowlist validation
+    print("[5A] Testing open_browser_url allowlist validation...")
+    allowlisted_url = "https://github.com"
+    open_res = jarvis_browser_adapter.open_system_browser_url(allowlisted_url, browser="chrome")
+    assert open_res.get("launched") is True
+    print(f"     Allowlisted URL launched: {open_res.get('url')} (PID: {open_res.get('pid')})")
+
+    # Domain allowlist rejection test
+    untrusted_url = "https://untrusted-phishing-test-site.com"
+    try:
+        jarvis_browser_adapter.open_system_browser_url(untrusted_url, browser="chrome")
+        assert False, "Must raise SecurityValidationError for unallowlisted domain"
+    except SecurityValidationError as sec_err:
+        print(f"     [PASS] Unallowlisted domain correctly rejected: {sec_err}")
+
+    # 5B. web_search query construction
+    print("\n[5B] Testing web_search execution...")
+    search_res = jarvis_browser_adapter.web_search("python docs", browser="chrome")
+    assert search_res.get("launched") is True
+    print(f"     Web search launched: {search_res.get('url')}")
+
+    # 5C. Hinglish YouTube directive parsing & safety boundary stop
+    print("\n[5C] Testing Hinglish YouTube directive & safety stop...")
+    yt_slots = extract_slots("youtube kholo aur lofi songs chalao")
+    assert yt_slots.action == OperatorAction.JARVIS_BROWSER_YOUTUBE
+    assert yt_slots.content == "lofi songs"
+    print(f"     Hinglish parsing verified: action={yt_slots.action.value}, content='{yt_slots.content}'")
+
+    # Verify sensitive boundary detection halts automation
+    class MockSensitivePage:
+        url = "https://accounts.google.com/signin/v2/identifier"
+        def title(self):
+            return "Sign in – Google accounts"
+        def query_selector(self, sel):
+            return None
+
+    safety_stop = jarvis_browser_adapter.check_safety_boundaries(MockSensitivePage())
+    assert safety_stop is not None
+    print(f"     [PASS] Safety boundary detection verified: {safety_stop}")
+
+    results["browser_recipes"] = True
     return results
 
 
@@ -294,14 +345,19 @@ def await_sync(coro):
         return pool.submit(asyncio.run, coro).result()
 
 
-def run_playwright_e2e_suite() -> None:
+def run_playwright_e2e_suite(test_dir: Path | None = None) -> None:
     """Run Playwright tests at 1366x768 with axe-core audit."""
+    import tempfile
     from playwright.sync_api import sync_playwright
     from backend.security.auth import get_or_create_session_token
 
     print("\n=======================================================")
     print(" PART B: PLAYWRIGHT E2E SUITE AT 1366x768 & AXE-CORE")
     print("=======================================================")
+
+    isolated_dir = test_dir or Path(tempfile.mkdtemp(prefix="jarvis_e2e_workspace_"))
+    isolated_dir.mkdir(parents=True, exist_ok=True)
+    os.environ["JARVIS_TEST_WORKSPACE_DIR"] = str(isolated_dir)
 
     token = get_or_create_session_token()
     os.environ["VITE_JARVIS_SESSION_TOKEN"] = token
@@ -328,6 +384,7 @@ def run_playwright_e2e_suite() -> None:
     # Launch Backend API on free port with current session token
     backend_env = os.environ.copy()
     backend_env["JARVIS_SESSION_TOKEN"] = token
+    backend_env["JARVIS_TEST_WORKSPACE_DIR"] = str(isolated_dir)
     log_path = ROOT / "logs" / "test_e2e_uvicorn.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_file = open(log_path, "w", encoding="utf-8")
@@ -402,8 +459,7 @@ def run_playwright_e2e_suite() -> None:
             # TEST 1: Real Interactive Chat Command -> Preview -> UI Approve -> File on Disk
             # -------------------------------------------------------------
             print("\n[TEST 1] Typing real command into HOME chat: 'Open Notepad, write hello, save as test1.txt on Desktop'...")
-            desktop_dir = Path.home() / "Desktop"
-            target_test1 = desktop_dir / "test1.txt"
+            target_test1 = isolated_dir / "test1.txt"
             if target_test1.exists():
                 try:
                     target_test1.unlink()
@@ -593,21 +649,24 @@ def run_playwright_e2e_suite() -> None:
 
 
 def main() -> None:
+    import tempfile, shutil
     tee = TeeOutput(EVIDENCE_FILE)
     sys.stdout = tee
 
+    isolated_workspace = Path(tempfile.mkdtemp(prefix="jarvis_e2e_workspace_"))
     try:
         print("=====================================================================")
         print(" JARVIS PHASE 10B REAL VERIFICATION SUITE (THIS PC & PLAYWRIGHT 1366)")
         print("=====================================================================")
         print(f"Evidence File : {EVIDENCE_FILE}")
         print(f"Screenshots   : {SCREENSHOTS_DIR}")
+        print(f"Isolated Temp : {isolated_workspace}")
 
-        # Part A
-        results_a = asyncio.run(run_desktop_operator_scenarios())
+        # Part A (with isolated directory)
+        results_a = asyncio.run(run_desktop_operator_scenarios(test_dir=isolated_workspace))
 
-        # Part B
-        run_playwright_e2e_suite()
+        # Part B (with isolated directory)
+        run_playwright_e2e_suite(test_dir=isolated_workspace)
 
         print("\n=====================================================================")
         print(" FINAL VERIFICATION STATUS")
@@ -617,12 +676,14 @@ def main() -> None:
         print(f"Create File (Verified Disk)    : {'PASS' if results_a.get('create_file') else 'FAIL'}")
         print(f"Reminder Follow-Up Delete      : {'PASS' if results_a.get('reminder_follow_up_delete') else 'FAIL'}")
         print(f"Window Control                 : {'PASS' if results_a.get('window_control') else 'FAIL'}")
+        print(f"Browser Recipes & Safety Stop  : {'PASS' if results_a.get('browser_recipes') else 'FAIL'}")
         print(f"Playwright E2E & Approvals     : PASS")
         print(f"Kill Switch Halt Engagement    : PASS")
         print(f"axe-core (0 Violations)        : PASS")
         print("ALL REAL E2E SCENARIOS COMPLETED SUCCESSFULLY.")
 
     finally:
+        shutil.rmtree(isolated_workspace, ignore_errors=True)
         sys.stdout = tee.stdout
         tee.close()
 

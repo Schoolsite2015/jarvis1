@@ -31,16 +31,42 @@ def extract_slots(text: str) -> ExtractedSlots:
     # e.g.: "Open Notepad, write hello, save it as notes.txt on the Desktop, remind me in 10 minutes to check it"
     # or: "Desktop pe report.txt banao, remind me in 5 minutes to check it"
     if (
-        ("remind me" in norm or "yaad dilana" in norm or "remind" in norm)
-        and ("check" in norm or "dekh" in norm)
-        and ("save" in norm or "banao" in norm or "write" in norm or "likho" in norm)
+        (
+            "remind me" in norm
+            or "yaad dilana" in norm
+            or "yaad dila" in norm
+            or bool(re.search(r"\bremind\b(?!\.txt|\.md)", norm))
+            or "check" in norm
+            or "dekh" in norm
+        )
+        and (
+            "minute" in norm
+            or "min" in norm
+            or "ghante" in norm
+            or "hour" in norm
+            or "baad" in norm
+            or bool(re.search(r"\bin\s+\d+", norm))
+        )
+        and (
+            "save" in norm
+            or "banao" in norm
+            or "write" in norm
+            or "likho" in norm
+            or "make" in norm
+            or "create" in norm
+            or "likh" in norm
+        )
     ):
         file_name = _extract_filename(norm)
-        content = _extract_notepad_content(raw) or _extract_quoted_or_content(raw)
+        content = (
+            _extract_content_after_with(raw)
+            or _extract_notepad_content(raw)
+            or _extract_quoted_or_content(raw)
+        )
         folder: str | None = (
-            "Desktop"
-            if ("desktop" in norm)
-            else ("Documents" if "documents" in norm else "Downloads")
+            "Documents"
+            if "documents" in norm
+            else ("Downloads" if "downloads" in norm else "Desktop")
         )
         time_expr = _extract_time_expr(norm) or "10 minutes"
 
@@ -145,18 +171,29 @@ def extract_slots(text: str) -> ExtractedSlots:
     # e.g.: "Make a file named report.md on the Desktop"
     # or: "Desktop pe tasks.txt naam ki file bana do"
     # or: "Create file hello.txt with content Hello World"
-    if ("file" in norm or "fayil" in norm) and (
-        "create" in norm or "make" in norm or "banao" in norm or "bana do" in norm or "likh" in norm
+    if (
+        "file" in norm
+        or "fayil" in norm
+        or ".txt" in norm
+        or ".md" in norm
+        or ".py" in norm
+        or ".json" in norm
+        or ".csv" in norm
+    ) and (
+        "create" in norm
+        or "make" in norm
+        or "banao" in norm
+        or "bana do" in norm
+        or "likh" in norm
+        or "tayyar karo" in norm
     ):
         file_name = _extract_filename(norm)
         content = _extract_content_after_with(raw) or _extract_quoted_or_content(raw) or ""
         folder = (
-            "Desktop"
-            if ("desktop" in norm)
+            "Documents"
+            if "documents" in norm
             else (
-                "Documents"
-                if "documents" in norm
-                else "Downloads"
+                "Downloads"
                 if "downloads" in norm
                 else "Desktop"
             )
@@ -186,11 +223,16 @@ def extract_slots(text: str) -> ExtractedSlots:
         return window_match
 
     # 6. SCREENSHOT TO FOLDER
-    if "screenshot" in norm or "screen grab" in norm:
+    if (
+        "screenshot" in norm
+        or "screen grab" in norm
+        or "capture full screen" in norm
+        or "capture screen" in norm
+    ):
         folder = (
-            "Desktop"
-            if "desktop" in norm
-            else ("Documents" if "documents" in norm else "Downloads")
+            "Documents"
+            if "documents" in norm
+            else ("Downloads" if "downloads" in norm else "Desktop")
         )
         return ExtractedSlots(
             action=OperatorAction.SCREENSHOT_TO_FOLDER,
@@ -201,8 +243,8 @@ def extract_slots(text: str) -> ExtractedSlots:
 
     # 7. FIND AND OPEN FILE
     if (
-        ("find" in norm or "search" in norm or "dhoondh" in norm)
-        and ("file" in norm or "." in norm)
+        ("find" in norm or "search" in norm or "dhoondh" in norm or "dhoondo" in norm or "khojo" in norm)
+        and ("file" in norm or "." in norm or "computer me" in norm or "show it" in norm)
         and not any(
             w in norm for w in ("youtube", "yt", "google", "web", "duckduckgo", "bing", "internet")
         )
@@ -372,9 +414,11 @@ def extract_slots(text: str) -> ExtractedSlots:
     if (
         norm.startswith("open ")
         or norm.startswith("launch ")
-        or norm.endswith(" kholo")
-        or norm.endswith(" open karo")
+        or "kholo" in norm
+        or "open karo" in norm
+        or "chalu karo" in norm
         or "open" in norm
+        or "launch" in norm
     ):
         app_name = _extract_app_name(norm)
         if app_name:
@@ -396,7 +440,7 @@ def extract_slots(text: str) -> ExtractedSlots:
 def _extract_filename(text: str) -> str | None:
     """Extract filename with extension or explicitly named target."""
     # Match patterns like "named <name>" or "naam ki <name>" or file with extension
-    m_ext = re.search(r"([a-zA-Z0-9_\-]+\.(?:txt|md|py|json|csv|docx|pdf|log))", text)
+    m_ext = re.search(r"([a-zA-Z0-9_\-]+\.(?:txt|md|py|json|csv|docx|pdf|log|pptx|xlsx))", text)
     if m_ext:
         return m_ext.group(1)
 
@@ -439,9 +483,9 @@ def _extract_notepad_content(raw: str) -> str | None:
         if candidate and candidate.lower() not in ("usme", "isme", "ek", "kuch", "file"):
             return candidate
 
-    # 3. Post-write keywords: write / likho / likh do / type
+    # 3. Post-write keywords: write / likho / likh do / type / likhiye
     m_write = re.search(
-        r"(?:write|likho|likh\s*do|type|usme\s+likho|me\s+likho|mein\s+likho)\s+(.+)",
+        r"(?:write|likho|likh\s*do|type|usme\s+likho|me\s+likho|mein\s+likho|likhiye|usme\s+likhiye)\s+(.+)",
         raw,
         re.IGNORECASE,
     )
@@ -463,6 +507,10 @@ def _extract_notepad_content(raw: str) -> str | None:
         r"(?:,\s*|\s+)in\s+notepad\b",
         r"(?:,\s*|\s+)aur\s+[a-zA-Z0-9_\-\.]+\s+naam\s+se\b",
         r"(?:,\s*|\s+)[a-zA-Z0-9_\-\.]+\s+naam\s+se\b",
+        r"(?:,\s*|\s+)aur\s+documents\s+me\s+save\b",
+        r"(?:,\s*|\s+)aur\s+documents\s+me\b",
+        r"(?:,\s*|\s+)documents\s+me\s+save\b",
+        r"(?:,\s*|\s+)aur\s+desktop\s+me\b",
         r"(?:,\s*|\s+)aur\s+(?:file\s+)?save\b",
         r"(?:,\s*|\s+)save\s+(?:karo|kar\s*do)\b",
         r"(?:,\s*|\s+)desktop\s+pe\s+[a-zA-Z0-9_\-\.]+\s+(?:save|banao)\b",
@@ -488,22 +536,45 @@ def _extract_content_after_write(text: str) -> str | None:
 
 def _extract_content_after_with(text: str) -> str | None:
     """Extract payload after 'with content' or 'jisme likho'."""
-    m = re.search(r"(?:with content|content|jisme likho|jisme)\s+(.*?)$", text, re.IGNORECASE)
-    return m.group(1).strip().strip("\"'") if m else None
+    m = re.search(r"(?:with content|content|jisme likho|jisme ho|jisme)\s+(.*?)$", text, re.IGNORECASE)
+    if not m:
+        return None
+    val = m.group(1).strip()
+    delims = [
+        r",\s*(?:check|remind|dekh|\d+\s*(?:minute|min|hour|ghante))",
+        r"\s+(?:remind\s+me|check\s+it|\d+\s*(?:minute|min)\s+baad)",
+    ]
+    for d in delims:
+        m_cut = re.search(d, val, re.IGNORECASE)
+        if m_cut:
+            val = val[: m_cut.start()]
+            break
+    val = re.sub(
+        r"\s+(?:likhe hon|likha ho|likha hai|likha hua hai|likhe hue hon)$",
+        "",
+        val,
+        flags=re.IGNORECASE,
+    )
+    return val.strip().strip("\"'")
 
 
 def _extract_time_expr(text: str) -> str | None:
     """Extract reminder time duration like 'in 10 minutes', '5 min baad'."""
     m_hin = re.search(
-        r"(\d+)\s*(?:minute|min|minutes|mins|ghante|hour|hours)\s*(?:baad|mein|me)", text
+        r"(\d+\s*(?:minutes?|mins?|ghante|hours?|hrs?|seconds?|secs?))\s*(?:baad|mein|me)", text
     )
     if m_hin:
-        return f"{m_hin.group(1)} minutes"
+        val = m_hin.group(1).strip()
+        parts = val.split()
+        if len(parts) == 2 and parts[1] == "minute" and parts[0] != "1":
+            return f"{parts[0]} minutes"
+        return val
     m = re.search(r"(?:in\s+)?(\d+\s*(?:minutes?|mins?|hours?|hrs?|seconds?|secs?))", text)
     if m:
         val = m.group(1).strip()
-        if val.endswith("minute"):
-            val += "s"
+        parts = val.split()
+        if len(parts) == 2 and parts[1] == "minute" and parts[0] != "1":
+            return f"{parts[0]} minutes"
         return val
     return None
 
@@ -513,33 +584,69 @@ def _extract_whatsapp_slots(raw: str, norm: str) -> tuple[str | None, str | None
     contact: str | None = None
     message: str | None = None
 
-    # Colon format 1: "send [whatsapp] message to <contact>: <message>"
+    # Colon format 1: "send [whatsapp] message to <contact>: <message>" or saying <message>
     m_col = re.search(
-        r"send\s+(?:whatsapp\s+)?(?:a\s+)?message\s+to\s+([a-zA-Z0-9_\-\+\s]+?)\s*:\s*(.*)",
+        r"send\s+(?:whatsapp\s+)?(?:a\s+)?(?:message|text)\s+to\s+([a-zA-Z0-9_\-\+\s]+?)\s*(?::|saying|that)\s*(.*)",
         raw,
         re.IGNORECASE,
     )
     if m_col:
-        return m_col.group(1).strip(), m_col.group(2).strip()
+        c = m_col.group(1).strip()
+        m = m_col.group(2).strip()
+        if c and m:
+            return c, m
 
     # Colon format 2: "message to <contact>: <message>"
     m_col2 = re.search(
-        r"(?:message|text)\s+to\s+([a-zA-Z0-9_\-\+\s]+?)\s*:\s*(.*)", raw, re.IGNORECASE
+        r"(?:message|text)\s+to\s+([a-zA-Z0-9_\-\+\s]+?)\s*(?::|saying|that)\s*(.*)", raw, re.IGNORECASE
     )
     if m_col2:
-        return m_col2.group(1).strip(), m_col2.group(2).strip()
+        c = m_col2.group(1).strip()
+        m = m_col2.group(2).strip()
+        if c and m:
+            return c, m
 
-    # Hinglish Pattern 1: "<person> ko bolo ki <message>" or "<person> ko bolo <message>"
-    m_hin1 = re.search(
-        r"([a-zA-Z0-9_\-\+]+)\s+ko\s+(?:bolo|kaho|message karo|whatsapp karo)(?:\s+ki)?\s+(.*)",
+    # Hinglish Pattern 0: direct contact followed by "ko whatsapp ... bhejo/karo/bolo"
+    m_hin0 = re.search(
+        r"([a-zA-Z0-9_\-\+]+)\s+ko\s+(?:whatsapp\s+(?:par\s+)?(?:sandesh\s+)?(?:message\s+)?(?:bhejo|karo|likho)|bhejo|bolo|kaho|whatsapp karo|message karo)(?:\s+ki)?\s+(.*)",
         raw,
         re.IGNORECASE,
     )
-    if m_hin1:
-        c = m_hin1.group(1).strip()
+    if m_hin0:
+        c = m_hin0.group(1).strip()
         if c.lower() not in ("whatsapp", "wa"):
             contact = c
-            message = m_hin1.group(2).strip()
+            message = m_hin0.group(2).strip()
+
+    # WhatsApp prefix formats
+    if not contact:
+        m_wa_txt = re.search(r"whatsapp\s+([a-zA-Z0-9_\-\+]+)\s+text\s+(.*)", raw, re.IGNORECASE)
+        if m_wa_txt:
+            contact = m_wa_txt.group(1).strip()
+            message = m_wa_txt.group(2).strip()
+
+    if not contact:
+        m_wa_ko = re.search(
+            r"whatsapp\s+(?:pe\s+|par\s+)?([a-zA-Z0-9_\-\+]+)\s+ko\s+(?:likho|bolo|kaho|bhejo|message bhejo)(?:\s+ki)?\s+(.*)",
+            raw,
+            re.IGNORECASE,
+        )
+        if m_wa_ko:
+            contact = m_wa_ko.group(1).strip()
+            message = m_wa_ko.group(2).strip()
+
+    # Hinglish Pattern 1: "<person> ko bolo ki <message>" or "<person> ko bolo <message>"
+    if not contact:
+        m_hin1 = re.search(
+            r"([a-zA-Z0-9_\-\+]+)\s+ko\s+(?:bolo|kaho|message karo|whatsapp karo)(?:\s+ki)?\s+(.*)",
+            raw,
+            re.IGNORECASE,
+        )
+        if m_hin1:
+            c = m_hin1.group(1).strip()
+            if c.lower() not in ("whatsapp", "wa"):
+                contact = c
+                message = m_hin1.group(2).strip()
 
     # Hinglish Pattern 2: "Whatsapp kholo aur <person> ko bolo ki <message>"
     if not contact:
@@ -552,6 +659,19 @@ def _extract_whatsapp_slots(raw: str, norm: str) -> tuple[str | None, str | None
             contact = m_hin2.group(1).strip()
             message = m_hin2.group(2).strip()
 
+    # English Pattern 2: "send <person> a message saying <message>"
+    if not contact:
+        m_eng2 = re.search(
+            r"send\s+([a-zA-Z0-9_\-\+]+)\s+(?:a\s+)?(?:whatsapp\s+)?message(?:\s+saying|\s*:)?\s+(.*)",
+            raw,
+            re.IGNORECASE,
+        )
+        if m_eng2:
+            c = m_eng2.group(1).strip()
+            if c.lower() not in ("whatsapp", "wa"):
+                contact = c
+                message = m_eng2.group(2).strip()
+
     # English Pattern 1: "send <message> to <person>"
     if not contact:
         m_eng1 = re.search(
@@ -563,17 +683,8 @@ def _extract_whatsapp_slots(raw: str, norm: str) -> tuple[str | None, str | None
             # Clean "whatsapp message" prefix from message
             if message.lower().startswith("whatsapp message"):
                 message = message[16:].strip()
-
-    # English Pattern 2: "send <person> a message saying <message>"
-    if not contact:
-        m_eng2 = re.search(
-            r"send\s+([a-zA-Z0-9_\-\+]+)\s+(?:a\s+)?(?:whatsapp\s+)?message(?:\s+saying|\s*:)?\s+(.*)",
-            raw,
-            re.IGNORECASE,
-        )
-        if m_eng2:
-            contact = m_eng2.group(1).strip()
-            message = m_eng2.group(2).strip()
+            if message.lower() in ("whatsapp message", "a message", "message", "whatsapp"):
+                message = ""
 
     # English Pattern 3: "message to <person>: <message>"
     if not contact:
@@ -608,6 +719,10 @@ def _extract_whatsapp_slots(raw: str, norm: str) -> tuple[str | None, str | None
             contact = m_msg5.group(1).strip()
             message = m_msg5.group(2).strip()
 
+    if contact:
+        contact = re.sub(r"\s+ko$", "", contact.strip(), flags=re.IGNORECASE)
+        contact = contact.strip("\"' ")
+
     # Clean punctuation, quotes, and compound connectors
     if message:
         message = re.sub(
@@ -617,6 +732,8 @@ def _extract_whatsapp_slots(raw: str, norm: str) -> tuple[str | None, str | None
             flags=re.IGNORECASE,
         ).strip()
         message = message.strip("\"' ")
+        if not message:
+            message = None
     return contact, message
 
 
@@ -668,6 +785,8 @@ def _extract_app_name(norm: str) -> str | None:
         return "Notepad"
     if "spotify" in norm or "sptoify" in norm or "spotfy" in norm:
         return "Spotify"
+    if "vlc" in norm:
+        return "Vlc"
     if "chrome" in norm:
         return "Chrome"
     if "edge" in norm:

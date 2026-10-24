@@ -239,7 +239,8 @@ async def main() -> None:
     with open(dataset_file, "r", encoding="utf-8") as f:
         phrases = json.load(f)
 
-    # Check for user-added phrases
+    # Separate user phrases tagged source="user" in docs/operator_test_phrases.json
+    # or from optional docs/user_test_phrases.json
     user_file = root_dir / "docs" / "user_test_phrases.json"
     if user_file.exists():
         try:
@@ -251,10 +252,15 @@ async def main() -> None:
                     phrases.append(up)
             print(f"[NOTE] Loaded {len(user_phrases)} user-added test phrases from {user_file}.")
         except Exception as e:
-            print(f"[WARN] Failed loading user test phrases: {e}")
+            print(f"[WARN] Failed loading user test phrases from {user_file}: {e}")
 
-    dev_count = sum(1 for p in phrases if p.get("split") == "development")
-    held_count = sum(1 for p in phrases if p.get("split") == "held-out")
+    # Ensure source field is normalized
+    for p in phrases:
+        if p.get("source") == "user":
+            p["split"] = "user"
+
+    dev_count = sum(1 for p in phrases if p.get("source") != "user" and p.get("split") == "development")
+    held_count = sum(1 for p in phrases if p.get("source") != "user" and p.get("split") == "held-out")
     user_count = sum(1 for p in phrases if p.get("source") == "user")
 
     evidence_path = root_dir / "docs" / "evidence" / "phase-10b-fix3-eval-slots.txt"
@@ -271,12 +277,13 @@ async def main() -> None:
         print(f"Total Corpus   : {len(phrases)} phrases")
         print(f"  - Development: {dev_count} phrases (source=agent)")
         print(f"  - Held-out   : {held_count} phrases (source=agent)")
-        print(f"  - User-added : {user_count} phrases (source=user)")
-        print("\nAUTHORSHIP ACKNOWLEDGMENT:")
-        print("Notice: The 40 baseline evaluation phrases (20 dev, 20 held-out) were authored by")
-        print("the AI agent pair-programmer during Phase 10B. To guarantee unbiased real-world")
-        print("validation, user-defined test phrases can be added at any time to docs/user_test_phrases.json")
-        print("tagged with source='user'.")
+        print(f"  - User-added : {user_count} phrases (source=user, independent)")
+        print("\nAUTHORSHIP & INDEPENDENCE DISCLOSURE:")
+        print("Notice: All 40 baseline evaluation phrases (20 dev, 20 held-out) were authored by")
+        print("the AI agent pair-programmer during Phase 10B. They are NOT independent evaluation data.")
+        print("Independent real-world validation requires user-authored phrases tagged with 'source': 'user'")
+        print("in docs/operator_test_phrases.json or docs/user_test_phrases.json.")
+        print("See docs/HOW_TO_ADD_PHRASES.md for instructions and slot schemas.")
 
         # 1. Rules Only
         res_rules = await evaluate_suite(phrases, mode="rules_only")

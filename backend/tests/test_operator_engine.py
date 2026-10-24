@@ -155,8 +155,9 @@ async def test_whatsapp_requires_t3_and_verifies_hash():
     sent = await adapter.execute_send(
         "+919876543211", "Hey Vicky, test payload", valid_hash, recipient_name="Vicky Sharma"
     )
-    assert sent["sent"] is True
-    assert sent["status"] in ("sent_and_verified", "fallback_manual_send")
+    assert sent["status"] in ("sent and verified", "sent, not verified", "not sent")
+    assert sent["message_hash"] == valid_hash
+    assert "manual send needed" in sent["verification_note"] or sent["status"] == "sent and verified"
 
 
 def test_security_blocklist_refusals():

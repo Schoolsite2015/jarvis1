@@ -10,6 +10,7 @@ import urllib.parse
 from typing import Any
 
 from backend.core.logging import get_logger
+from backend.operator.adapters import windows_ocr
 from backend.storage.operator import contact_manager, whatsapp_tracker
 
 logger = get_logger("operator.whatsapp")
@@ -238,16 +239,15 @@ class WhatsAppAdapter:
 
             # Detect Windows blocking foreground focus or WhatsApp window missing
             if not is_wa_foreground:
+                sent_status = "not sent"
                 if target_hwnd:
-                    sent_status = "fallback_manual_send"
                     verification_note = (
-                        f"Windows blocked foreground focus to WhatsApp (active window: '{fg_title}' [{fg_proc}], "
-                        f"SetForegroundWindow returned {focus_call_ok}). "
+                        f"not sent, manual send needed: Windows blocked foreground focus to WhatsApp "
+                        f"(active window: '{fg_title}' [{fg_proc}], SetForegroundWindow returned {focus_call_ok}). "
                         f"Refused blind send; chat remains prefilled for manual Send."
                     )
                 else:
-                    sent_status = "fallback_manual_send"
-                    verification_note = "WhatsApp desktop window not detected; chat remains prefilled via URI for manual Send."
+                    verification_note = "not sent, manual send needed: WhatsApp desktop window not detected; chat remains prefilled via URI for manual Send."
                 logger.warning("WhatsApp send check aborted: %s", verification_note)
             else:
                 # 2. Inspect UIA elements of active WhatsApp window
@@ -266,16 +266,29 @@ class WhatsAppAdapter:
                 )
                 compose_matched = message.strip() in full_text
 
-                # If recipient header or compose box cannot be verified by UIA:
+                # Optional OCR Verification Layer using Windows.Media.Ocr
+                if not (header_matched and compose_matched):
+                    ocr_res = windows_ocr.capture_window_and_ocr(fg_hwnd)
+                    if ocr_res.get("status") == "ok":
+                        ocr_txt = ocr_res.get("text", "")
+                        if not header_matched:
+                            header_matched = bool(
+                                (recipient_name and recipient_name.lower() in ocr_txt.lower())
+                                or (clean_phone_digits and clean_phone_digits in ocr_txt)
+                            )
+                        if not compose_matched:
+                            compose_matched = message.strip() in ocr_txt
+
+                # If recipient header or compose box cannot be verified by UIA or OCR:
                 # NEVER blind send. Suppress Enter key and fallback to prefilled manual send
                 if not header_matched or not compose_matched:
-                    sent_status = "fallback_manual_send"
+                    sent_status = "not sent"
                     verification_note = (
-                        "Refused blind send: Chat header or compose box text could not be verified by UIA. "
-                        "Prefilled chat left open for human review and manual Send."
+                        "not sent, manual send needed: Chat header or compose box text could not be verified "
+                        "by UIA or Windows OCR. Prefilled chat left open for human review and manual Send."
                     )
                     logger.warning(
-                        "WhatsApp pre-send UIA inspection incomplete: %s", verification_note
+                        "WhatsApp pre-send inspection incomplete: %s", verification_note
                     )
                 else:
                     # 3. All verifications passed: dispatch Enter key once (no auto-retries)
@@ -283,7 +296,7 @@ class WhatsAppAdapter:
                     send_keys("{ENTER}")
                     time.sleep(1.0)
 
-                    # Post-send verification
+                    # Post-send verification via UIA and OCR
                     post_texts = win.texts()
                     post_full = " ".join(
                         [
@@ -293,26 +306,32 @@ class WhatsAppAdapter:
                             if t
                         ]
                     )
-                    if message in post_full:
-                        sent_status = "sent_and_verified"
+                    verified_post = message in post_full
+                    if not verified_post:
+                        post_ocr = windows_ocr.capture_window_and_ocr(fg_hwnd)
+                        if post_ocr.get("status") == "ok":
+                            verified_post = message in post_ocr.get("text", "")
+
+                    if verified_post:
+                        sent_status = "sent and verified"
                         verification_note = (
                             "Dispatched via UIA and verified in WhatsApp chat history."
                         )
                     else:
-                        sent_status = "sent_unverified"
+                        sent_status = "sent, not verified"
                         verification_note = "Enter key dispatched; chat bubble verification unconfirmed due to UI virtualization."
         except Exception as e:
             logger.warning(
                 "UIA send dispatch failed: %s. Falling back to prefilled manual send.", e
             )
-            sent_status = "fallback_manual_send"
-            verification_note = f"Prefilled chat left open for manual Send. Automation error: {e}"
+            sent_status = "not sent"
+            verification_note = f"not sent, manual send needed: Prefilled chat left open for manual Send. Automation error: {e}"
 
         logger.info(
             "WhatsApp send executed for %s (%s): %s", recipient_name, phone_e164, sent_status
         )
         return {
-            "sent": True,
+            "sent": sent_status in ("sent and verified", "sent, not verified"),
             "recipient": recipient_name or phone_e164,
             "phone_e164": phone_e164,
             "message": message,

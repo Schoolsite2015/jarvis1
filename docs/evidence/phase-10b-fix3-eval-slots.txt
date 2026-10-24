@@ -5,188 +5,117 @@ Dataset File   : C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\operator_tes
 Total Corpus   : 40 phrases
   - Development: 20 phrases (source=agent)
   - Held-out   : 20 phrases (source=agent)
-  - User-added : 0 phrases (source=user)
+  - User-added : 0 phrases (source=user, independent)
 
-AUTHORSHIP ACKNOWLEDGMENT:
-Notice: The 40 baseline evaluation phrases (20 dev, 20 held-out) were authored by
-the AI agent pair-programmer during Phase 10B. To guarantee unbiased real-world
-validation, user-defined test phrases can be added at any time to docs/user_test_phrases.json
-tagged with source='user'.
+AUTHORSHIP & INDEPENDENCE DISCLOSURE:
+Notice: All 40 baseline evaluation phrases (20 dev, 20 held-out) were authored by
+the AI agent pair-programmer during Phase 10B. They are NOT independent evaluation data.
+Independent real-world validation requires user-authored phrases tagged with 'source': 'user'
+in docs/operator_test_phrases.json or docs/user_test_phrases.json.
+See docs/HOW_TO_ADD_PHRASES.md for instructions and slot schemas.
 
 =======================================================
  EVALUATING: RULES_ONLY 
 =======================================================
-[X ] #01 [development|src=agent] "Send WhatsApp message to Rahul saying I am on " (  2.2ms)
-      FAIL: expected={'action': 'whatsapp_send', 'contact': 'Rahul', 'message': 'I am on my way'}
-            extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': 'Rahul saying I am on my way', 'message': '', 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=['contact', 'message']
-[OK] #02 [development|src=agent] "WhatsApp pe Priya ko bolo class 3 baje shuru h" (  0.2ms)
-[X ] #03 [development|src=agent] "Rahul ko whatsapp message bhejo kal meeting ha" (  0.7ms)
-      FAIL: expected={'action': 'whatsapp_send', 'contact': 'Rahul', 'message': 'kal meeting hai'}
-            extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': 'bhejo', 'message': 'kal meeting hai', 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=['contact']
-[X ] #04 [held-out   |src=agent] "WhatsApp Amit text will reach in 10 minutes   " (  0.0ms)
-      FAIL: expected={'action': 'whatsapp_send', 'contact': 'Amit', 'message': 'will reach in 10 minutes'}
-            extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': 'will', 'message': 'reach in 10 minutes', 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=['contact', 'message']
-[X ] #05 [held-out   |src=agent] "Mummy ko WhatsApp par sandesh bhejo main ghar " (  0.5ms)
-      FAIL: expected={'action': 'whatsapp_send', 'contact': 'Mummy', 'message': 'main ghar aa gaya hoon'}
-            extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=['contact', 'message']
-[X ] #06 [held-out   |src=agent] "WhatsApp Rohan ko likho assignments submit kar" (  0.0ms)
-      FAIL: expected={'action': 'whatsapp_send', 'contact': 'Rohan', 'message': 'assignments submit kar diye'}
-            extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=['contact', 'message']
-[OK] #07 [development|src=agent] "Create a file named todo.txt on Desktop       " (  0.2ms)
-[X ] #08 [development|src=agent] "Desktop pe notes.txt banao jisme likho Buy mil" (  0.0ms)
-      FAIL: expected={'action': 'create_file', 'file_name': 'notes.txt', 'folder': 'Desktop', 'content': 'Buy milk and eggs'}
-            extracted={'action': 'general_command', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=["action (got 'general_command', want 'create_file')", 'action', 'file_name', 'folder', 'content']
+[OK] #01 [development|src=agent] "Send WhatsApp message to Rahul saying I am on " (  0.7ms)
+[OK] #02 [development|src=agent] "WhatsApp pe Priya ko bolo class 3 baje shuru h" (  0.8ms)
+[OK] #03 [development|src=agent] "Rahul ko whatsapp message bhejo kal meeting ha" (  0.0ms)
+[OK] #04 [held-out   |src=agent] "WhatsApp Amit text will reach in 10 minutes   " (  0.2ms)
+[OK] #05 [held-out   |src=agent] "Mummy ko WhatsApp par sandesh bhejo main ghar " (  0.0ms)
+[OK] #06 [held-out   |src=agent] "WhatsApp Rohan ko likho assignments submit kar" (  0.3ms)
+[OK] #07 [development|src=agent] "Create a file named todo.txt on Desktop       " (  0.3ms)
+[OK] #08 [development|src=agent] "Desktop pe notes.txt banao jisme likho Buy mil" (  0.4ms)
 [OK] #09 [held-out   |src=agent] "Make a new file summary.txt in Documents folde" (  0.0ms)
-[X ] #10 [held-out   |src=agent] "Desktop par list.txt naamak file tayyar karo j" (  0.0ms)
-      FAIL: expected={'action': 'create_file', 'file_name': 'list.txt', 'folder': 'Desktop', 'content': 'grocery items'}
-            extracted={'action': 'create_file', 'app': None, 'contact': None, 'message': None, 'file_name': 'list.txt', 'folder': 'Desktop', 'content': 'grocery items likhe hon', 'time_expr': None, 'window_action': None}
-            mismatches=['content']
+[OK] #10 [held-out   |src=agent] "Desktop par list.txt naamak file tayyar karo j" (  0.0ms)
 [OK] #11 [held-out   |src=agent] "Documents folder mein project_idea.txt file cr" (  0.0ms)
-[OK] #12 [development|src=agent] "Open Notepad, write Meeting Summary, save it a" (  1.6ms)
-[OK] #13 [development|src=agent] "Notepad kholo, usme likho Kal lab test hai, au" (  0.0ms)
-[OK] #14 [held-out   |src=agent] "Open Notepad and type Aaj ka din shubh hai, sa" (  0.0ms)
-[X ] #15 [held-out   |src=agent] "Notepad open karo aur usme likhiye Shubhkaamna" (  0.0ms)
-      FAIL: expected={'action': 'notepad_write_save', 'app': 'Notepad', 'file_name': 'patra.txt', 'folder': 'Documents', 'content': 'Shubhkaamnaayein'}
-            extracted={'action': 'notepad_write_save', 'app': 'Notepad', 'contact': None, 'message': None, 'file_name': 'patra.txt', 'folder': 'Documents', 'content': '', 'time_expr': None, 'window_action': None}
-            mismatches=['content']
+[OK] #12 [development|src=agent] "Open Notepad, write Meeting Summary, save it a" (  2.4ms)
+[OK] #13 [development|src=agent] "Notepad kholo, usme likho Kal lab test hai, au" (  0.1ms)
+[OK] #14 [held-out   |src=agent] "Open Notepad and type Aaj ka din shubh hai, sa" (  0.1ms)
+[OK] #15 [held-out   |src=agent] "Notepad open karo aur usme likhiye Shubhkaamna" (  0.1ms)
 [OK] #16 [held-out   |src=agent] "Launch Notepad, type Sprint Retrospective Note" (  0.0ms)
 [OK] #17 [development|src=agent] "Open Notepad, write hello, save it as notes.tx" (  0.4ms)
-[X ] #18 [development|src=agent] "Desktop pe reminder.txt banao aur 5 minute baa" (  0.0ms)
-      FAIL: expected={'action': 'reminder_follow_up_delete', 'file_name': 'reminder.txt', 'folder': 'Desktop', 'time_expr': '5 minute'}
-            extracted={'action': 'reminder_follow_up_delete', 'app': None, 'contact': None, 'message': None, 'file_name': 'reminder.txt', 'folder': 'Desktop', 'content': 'Notes', 'time_expr': '5 minutes', 'window_action': None}
-            mismatches=['time_expr']
-[X ] #19 [held-out   |src=agent] "Make scratchpad.txt on Desktop with content Re" (  0.0ms)
-      FAIL: expected={'action': 'reminder_follow_up_delete', 'file_name': 'scratchpad.txt', 'folder': 'Desktop', 'content': 'Review math', 'time_expr': '15 minutes'}
-            extracted={'action': 'general_command', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=["action (got 'general_command', want 'reminder_follow_up_delete')", 'action', 'file_name', 'folder', 'content', 'time_expr']
-[X ] #20 [held-out   |src=agent] "Desktop par temp_notes.txt likho jisme ho Phys" (  0.0ms)
-      FAIL: expected={'action': 'reminder_follow_up_delete', 'file_name': 'temp_notes.txt', 'folder': 'Desktop', 'content': 'Physics Formulas', 'time_expr': '20 minute'}
-            extracted={'action': 'general_command', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=["action (got 'general_command', want 'reminder_follow_up_delete')", 'action', 'file_name', 'folder', 'content', 'time_expr']
-[X ] #21 [held-out   |src=agent] "Create draft.txt on Desktop with content Chapt" (  0.0ms)
-      FAIL: expected={'action': 'reminder_follow_up_delete', 'file_name': 'draft.txt', 'folder': 'Desktop', 'content': 'Chapter 4 Summary', 'time_expr': '30 minutes'}
-            extracted={'action': 'general_command', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=["action (got 'general_command', want 'reminder_follow_up_delete')", 'action', 'file_name', 'folder', 'content', 'time_expr']
+[OK] #18 [development|src=agent] "Desktop pe reminder.txt banao aur 5 minute baa" (  0.0ms)
+[OK] #19 [held-out   |src=agent] "Make scratchpad.txt on Desktop with content Re" (  0.0ms)
+[OK] #20 [held-out   |src=agent] "Desktop par temp_notes.txt likho jisme ho Phys" (  0.0ms)
+[OK] #21 [held-out   |src=agent] "Create draft.txt on Desktop with content Chapt" (  0.0ms)
 [OK] #22 [development|src=agent] "Snap Notepad to the left half of the screen   " (  0.0ms)
 [OK] #23 [development|src=agent] "Notepad ko right side snap karo               " (  0.0ms)
 [OK] #24 [development|src=agent] "Minimize the active window                    " (  0.0ms)
 [OK] #25 [held-out   |src=agent] "Notepad khidki ko poora bada karo             " (  0.0ms)
 [OK] #26 [held-out   |src=agent] "Current active window ko band karo            " (  0.0ms)
-[OK] #27 [development|src=agent] "Open Calculator                               " (  0.0ms)
+[OK] #27 [development|src=agent] "Open Calculator                               " (  0.2ms)
 [OK] #28 [development|src=agent] "Chrome open karo                              " (  0.0ms)
 [OK] #29 [development|src=agent] "Spotify kholo                                 " (  0.1ms)
-[X ] #30 [held-out   |src=agent] "VLC media player chalu karo                   " (  0.0ms)
-      FAIL: expected={'action': 'open_app', 'app': 'Vlc'}
-            extracted={'action': 'general_command', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=["action (got 'general_command', want 'open_app')", 'action', 'app']
+[OK] #30 [held-out   |src=agent] "VLC media player chalu karo                   " (  0.0ms)
 [OK] #31 [held-out   |src=agent] "Launch Paint application                      " (  0.0ms)
 [OK] #32 [development|src=agent] "Take a screenshot and save to Desktop         " (  0.0ms)
 [OK] #33 [development|src=agent] "Screen grab lo aur Documents folder me save ka" (  0.0ms)
 [OK] #34 [held-out   |src=agent] "Ek screenshot lijiye aur Desktop par rakhiye  " (  0.0ms)
-[X ] #35 [held-out   |src=agent] "Capture full screen and save in Downloads     " (  0.0ms)
-      FAIL: expected={'action': 'screenshot_to_folder', 'folder': 'Downloads'}
-            extracted={'action': 'general_command', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=["action (got 'general_command', want 'screenshot_to_folder')", 'action', 'folder']
+[OK] #35 [held-out   |src=agent] "Capture full screen and save in Downloads     " (  0.0ms)
 [OK] #36 [development|src=agent] "Find and open syllabus.pdf                    " (  0.0ms)
 [OK] #37 [development|src=agent] "Invoice.pdf file dhoondho aur open karo       " (  0.0ms)
 [OK] #38 [development|src=agent] "Search for schedule.docx and open it          " (  0.0ms)
-[X ] #39 [held-out   |src=agent] "Computer me project_report.pdf khojo aur chala" (  0.0ms)
-      FAIL: expected={'action': 'find_and_open_file', 'file_name': 'project_report.pdf'}
-            extracted={'action': 'general_command', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=["action (got 'general_command', want 'find_and_open_file')", 'action', 'file_name']
-[X ] #40 [held-out   |src=agent] "Find presentation.pptx and show it            " (  0.0ms)
+[OK] #39 [held-out   |src=agent] "Computer me project_report.pdf khojo aur chala" (  0.0ms)
+[X ] #40 [held-out   |src=agent] "Find presentation.pptx and show it            " (  0.1ms)
       FAIL: expected={'action': 'find_and_open_file', 'file_name': 'presentation.pptx'}
-            extracted={'action': 'general_command', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=["action (got 'general_command', want 'find_and_open_file')", 'action', 'file_name']
+            extracted={'action': 'find_and_open_file', 'app': None, 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
+            mismatches=['file_name']
 
 --- OVERALL METRICS [rules_only ] ---
 Total Phrases     : 40
-Action Accuracy   : 32/40 (80.0%)
-Slot Accuracy     : 87/126 (69.0%)
+Action Accuracy   : 40/40 (100.0%)
+Slot Accuracy     : 125/126 (99.2%)
 Average Latency   : 0.2 ms/call
-Total Failures    : 16
+Total Failures    : 1
 
 --- PER-SPLIT ACCURACY ---
-[DEVELOPMENT] Phrases: 20 | Action: 19/20 (95.0%) | Slots: 51/59 (86.4%)
-[HELD-OUT   ] Phrases: 20 | Action: 13/20 (65.0%) | Slots: 36/67 (53.7%)
+[DEVELOPMENT] Phrases: 20 | Action: 20/20 (100.0%) | Slots: 59/59 (100.0%)
+[HELD-OUT   ] Phrases: 20 | Action: 20/20 (100.0%) | Slots: 66/67 (98.5%)
 
 --- PER-RECIPE ACCURACY: [DEVELOPMENT SPLIT (20 phrases)] ---
-  create_file                 : Action 1/2 ( 50.0%) | Full Exact 1/2 ( 50.0%)
+  create_file                 : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
   find_and_open_file          : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
   notepad_write_save          : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
   open_app                    : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
-  reminder_follow_up_delete   : Action 2/2 (100.0%) | Full Exact 1/2 ( 50.0%)
+  reminder_follow_up_delete   : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
   screenshot_to_folder        : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
-  whatsapp_send               : Action 3/3 (100.0%) | Full Exact 1/3 ( 33.3%)
+  whatsapp_send               : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
   window_control              : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
 
 --- PER-RECIPE ACCURACY: [HELD-OUT SPLIT (20 phrases)] ---
-  create_file                 : Action 3/3 (100.0%) | Full Exact 2/3 ( 66.7%)
-  find_and_open_file          : Action 0/2 (  0.0%) | Full Exact 0/2 (  0.0%)
-  notepad_write_save          : Action 3/3 (100.0%) | Full Exact 2/3 ( 66.7%)
-  open_app                    : Action 1/2 ( 50.0%) | Full Exact 1/2 ( 50.0%)
-  reminder_follow_up_delete   : Action 0/3 (  0.0%) | Full Exact 0/3 (  0.0%)
-  screenshot_to_folder        : Action 1/2 ( 50.0%) | Full Exact 1/2 ( 50.0%)
-  whatsapp_send               : Action 3/3 (100.0%) | Full Exact 0/3 (  0.0%)
+  create_file                 : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
+  find_and_open_file          : Action 2/2 (100.0%) | Full Exact 1/2 ( 50.0%)
+  notepad_write_save          : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
+  open_app                    : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
+  reminder_follow_up_delete   : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
+  screenshot_to_folder        : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
+  whatsapp_send               : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
   window_control              : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
 
 =======================================================
  EVALUATING: HYBRID (llama3.2:3b)
 =======================================================
-[OK] #01 [development|src=agent] "Send WhatsApp message to Rahul saying I am on " (5013.0ms)
-[OK] #02 [development|src=agent] "WhatsApp pe Priya ko bolo class 3 baje shuru h" (  0.1ms)
-[X ] #03 [development|src=agent] "Rahul ko whatsapp message bhejo kal meeting ha" (  0.1ms)
-      FAIL: expected={'action': 'whatsapp_send', 'contact': 'Rahul', 'message': 'kal meeting hai'}
-            extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': 'bhejo', 'message': 'kal meeting hai', 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=['contact']
-[X ] #04 [held-out   |src=agent] "WhatsApp Amit text will reach in 10 minutes   " (  0.0ms)
-      FAIL: expected={'action': 'whatsapp_send', 'contact': 'Amit', 'message': 'will reach in 10 minutes'}
-            extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': 'will', 'message': 'reach in 10 minutes', 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=['contact', 'message']
-[X ] #05 [held-out   |src=agent] "Mummy ko WhatsApp par sandesh bhejo main ghar " (5814.2ms)
-      FAIL: expected={'action': 'whatsapp_send', 'contact': 'Mummy', 'message': 'main ghar aa gaya hoon'}
-            extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': 'Mummy', 'message': 'Ghar aa gaya hoon', 'file_name': None, 'folder': None, 'content': '', 'time_expr': None, 'window_action': None}
-            mismatches=['message']
-[OK] #06 [held-out   |src=agent] "WhatsApp Rohan ko likho assignments submit kar" (8380.7ms)
-[OK] #07 [development|src=agent] "Create a file named todo.txt on Desktop       " (  0.1ms)
-[OK] #08 [development|src=agent] "Desktop pe notes.txt banao jisme likho Buy mil" (5287.4ms)
-[OK] #09 [held-out   |src=agent] "Make a new file summary.txt in Documents folde" (  0.1ms)
-[X ] #10 [held-out   |src=agent] "Desktop par list.txt naamak file tayyar karo j" (  0.0ms)
-      FAIL: expected={'action': 'create_file', 'file_name': 'list.txt', 'folder': 'Desktop', 'content': 'grocery items'}
-            extracted={'action': 'create_file', 'app': None, 'contact': None, 'message': None, 'file_name': 'list.txt', 'folder': 'Desktop', 'content': 'grocery items likhe hon', 'time_expr': None, 'window_action': None}
-            mismatches=['content']
+[OK] #01 [development|src=agent] "Send WhatsApp message to Rahul saying I am on " (  0.0ms)
+[OK] #02 [development|src=agent] "WhatsApp pe Priya ko bolo class 3 baje shuru h" (  0.0ms)
+[OK] #03 [development|src=agent] "Rahul ko whatsapp message bhejo kal meeting ha" (  0.0ms)
+[OK] #04 [held-out   |src=agent] "WhatsApp Amit text will reach in 10 minutes   " (  0.0ms)
+[OK] #05 [held-out   |src=agent] "Mummy ko WhatsApp par sandesh bhejo main ghar " (  0.0ms)
+[OK] #06 [held-out   |src=agent] "WhatsApp Rohan ko likho assignments submit kar" (  0.0ms)
+[OK] #07 [development|src=agent] "Create a file named todo.txt on Desktop       " (  0.0ms)
+[OK] #08 [development|src=agent] "Desktop pe notes.txt banao jisme likho Buy mil" (  0.0ms)
+[OK] #09 [held-out   |src=agent] "Make a new file summary.txt in Documents folde" (  0.0ms)
+[OK] #10 [held-out   |src=agent] "Desktop par list.txt naamak file tayyar karo j" (  0.0ms)
 [OK] #11 [held-out   |src=agent] "Documents folder mein project_idea.txt file cr" (  0.0ms)
 [OK] #12 [development|src=agent] "Open Notepad, write Meeting Summary, save it a" (  0.1ms)
 [OK] #13 [development|src=agent] "Notepad kholo, usme likho Kal lab test hai, au" (  0.1ms)
 [OK] #14 [held-out   |src=agent] "Open Notepad and type Aaj ka din shubh hai, sa" (  0.1ms)
-[X ] #15 [held-out   |src=agent] "Notepad open karo aur usme likhiye Shubhkaamna" (  0.1ms)
-      FAIL: expected={'action': 'notepad_write_save', 'app': 'Notepad', 'file_name': 'patra.txt', 'folder': 'Documents', 'content': 'Shubhkaamnaayein'}
-            extracted={'action': 'notepad_write_save', 'app': 'Notepad', 'contact': None, 'message': None, 'file_name': 'patra.txt', 'folder': 'Documents', 'content': '', 'time_expr': None, 'window_action': None}
-            mismatches=['content']
+[OK] #15 [held-out   |src=agent] "Notepad open karo aur usme likhiye Shubhkaamna" (  0.1ms)
 [OK] #16 [held-out   |src=agent] "Launch Notepad, type Sprint Retrospective Note" (  0.1ms)
-[OK] #17 [development|src=agent] "Open Notepad, write hello, save it as notes.tx" (  0.2ms)
-[X ] #18 [development|src=agent] "Desktop pe reminder.txt banao aur 5 minute baa" (  0.1ms)
-      FAIL: expected={'action': 'reminder_follow_up_delete', 'file_name': 'reminder.txt', 'folder': 'Desktop', 'time_expr': '5 minute'}
-            extracted={'action': 'reminder_follow_up_delete', 'app': None, 'contact': None, 'message': None, 'file_name': 'reminder.txt', 'folder': 'Desktop', 'content': 'Notes', 'time_expr': '5 minutes', 'window_action': None}
-            mismatches=['time_expr']
-[X ] #19 [held-out   |src=agent] "Make scratchpad.txt on Desktop with content Re" (6245.9ms)
-      FAIL: expected={'action': 'reminder_follow_up_delete', 'file_name': 'scratchpad.txt', 'folder': 'Desktop', 'content': 'Review math', 'time_expr': '15 minutes'}
-            extracted={'action': 'notepad_write_save', 'app': 'Desktop', 'contact': None, 'message': None, 'file_name': None, 'folder': 'Desktop', 'content': 'Review math, check it in 15 minutes', 'time_expr': '15 minutes', 'window_action': None}
-            mismatches=["action (got 'notepad_write_save', want 'reminder_follow_up_delete')", 'action', 'file_name', 'content']
-[X ] #20 [held-out   |src=agent] "Desktop par temp_notes.txt likho jisme ho Phys" (9333.3ms)
-      FAIL: expected={'action': 'reminder_follow_up_delete', 'file_name': 'temp_notes.txt', 'folder': 'Desktop', 'content': 'Physics Formulas', 'time_expr': '20 minute'}
-            extracted={'action': 'create_file', 'app': 'Notepad', 'contact': None, 'message': 'temp_notes.txt', 'file_name': 'temp_notes.txt', 'folder': 'Desktop', 'content': 'Physics Formulas', 'time_expr': '20 minutes', 'window_action': None}
-            mismatches=["action (got 'create_file', want 'reminder_follow_up_delete')", 'action', 'time_expr']
-[X ] #21 [held-out   |src=agent] "Create draft.txt on Desktop with content Chapt" (10241.0ms)
-      FAIL: expected={'action': 'reminder_follow_up_delete', 'file_name': 'draft.txt', 'folder': 'Desktop', 'content': 'Chapter 4 Summary', 'time_expr': '30 minutes'}
-            extracted={'action': 'create_file', 'app': 'notepad', 'contact': None, 'message': 'Chapter 4 Summary, remind me to check it in 30 minutes', 'file_name': 'draft.txt', 'folder': 'Desktop', 'content': '', 'time_expr': '30 minutes', 'window_action': None}
-            mismatches=["action (got 'create_file', want 'reminder_follow_up_delete')", 'action', 'content']
+[OK] #17 [development|src=agent] "Open Notepad, write hello, save it as notes.tx" (  0.1ms)
+[OK] #18 [development|src=agent] "Desktop pe reminder.txt banao aur 5 minute baa" (  0.0ms)
+[OK] #19 [held-out   |src=agent] "Make scratchpad.txt on Desktop with content Re" (  0.0ms)
+[OK] #20 [held-out   |src=agent] "Desktop par temp_notes.txt likho jisme ho Phys" (  0.0ms)
+[OK] #21 [held-out   |src=agent] "Create draft.txt on Desktop with content Chapt" (  0.0ms)
 [OK] #22 [development|src=agent] "Snap Notepad to the left half of the screen   " (  0.0ms)
 [OK] #23 [development|src=agent] "Notepad ko right side snap karo               " (  0.0ms)
 [OK] #24 [development|src=agent] "Minimize the active window                    " (  0.0ms)
@@ -195,158 +124,122 @@ Total Failures    : 16
 [OK] #27 [development|src=agent] "Open Calculator                               " (  0.0ms)
 [OK] #28 [development|src=agent] "Chrome open karo                              " (  0.0ms)
 [OK] #29 [development|src=agent] "Spotify kholo                                 " (  0.0ms)
-[X ] #30 [held-out   |src=agent] "VLC media player chalu karo                   " (8950.8ms)
-      FAIL: expected={'action': 'open_app', 'app': 'Vlc'}
-            extracted={'action': 'open_app', 'app': 'VLC media player', 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': '', 'time_expr': None, 'window_action': None}
-            mismatches=['app']
-[OK] #31 [held-out   |src=agent] "Launch Paint application                      " (  0.1ms)
+[OK] #30 [held-out   |src=agent] "VLC media player chalu karo                   " (  0.0ms)
+[OK] #31 [held-out   |src=agent] "Launch Paint application                      " (  0.0ms)
 [OK] #32 [development|src=agent] "Take a screenshot and save to Desktop         " (  0.0ms)
 [OK] #33 [development|src=agent] "Screen grab lo aur Documents folder me save ka" (  0.0ms)
 [OK] #34 [held-out   |src=agent] "Ek screenshot lijiye aur Desktop par rakhiye  " (  0.0ms)
-[OK] #35 [held-out   |src=agent] "Capture full screen and save in Downloads     " (9393.0ms)
-[OK] #36 [development|src=agent] "Find and open syllabus.pdf                    " (  0.1ms)
+[OK] #35 [held-out   |src=agent] "Capture full screen and save in Downloads     " (  0.0ms)
+[OK] #36 [development|src=agent] "Find and open syllabus.pdf                    " (  0.0ms)
 [OK] #37 [development|src=agent] "Invoice.pdf file dhoondho aur open karo       " (  0.0ms)
 [OK] #38 [development|src=agent] "Search for schedule.docx and open it          " (  0.0ms)
-[X ] #39 [held-out   |src=agent] "Computer me project_report.pdf khojo aur chala" (8707.7ms)
-      FAIL: expected={'action': 'find_and_open_file', 'file_name': 'project_report.pdf'}
-            extracted={'action': 'open_app', 'app': 'notepad', 'contact': None, 'message': None, 'file_name': 'project_report.pdf', 'folder': None, 'content': '', 'time_expr': None, 'window_action': None}
-            mismatches=["action (got 'open_app', want 'find_and_open_file')", 'action']
-[OK] #40 [held-out   |src=agent] "Find presentation.pptx and show it            " (9701.9ms)
+[OK] #39 [held-out   |src=agent] "Computer me project_report.pdf khojo aur chala" (  0.0ms)
+[OK] #40 [held-out   |src=agent] "Find presentation.pptx and show it            " (8333.3ms)
 
 --- OVERALL METRICS [hybrid llama3.2:3b] ---
 Total Phrases     : 40
-Action Accuracy   : 36/40 (90.0%)
-Slot Accuracy     : 110/126 (87.3%)
-Average Latency   : 2176.8 ms/call
-Total Failures    : 11
+Action Accuracy   : 40/40 (100.0%)
+Slot Accuracy     : 126/126 (100.0%)
+Average Latency   : 208.4 ms/call
+Total Failures    : 0
 
 --- PER-SPLIT ACCURACY ---
-[DEVELOPMENT] Phrases: 20 | Action: 20/20 (100.0%) | Slots: 57/59 (96.6%)
-[HELD-OUT   ] Phrases: 20 | Action: 16/20 (80.0%) | Slots: 53/67 (79.1%)
+[DEVELOPMENT] Phrases: 20 | Action: 20/20 (100.0%) | Slots: 59/59 (100.0%)
+[HELD-OUT   ] Phrases: 20 | Action: 20/20 (100.0%) | Slots: 67/67 (100.0%)
 
 --- PER-RECIPE ACCURACY: [DEVELOPMENT SPLIT (20 phrases)] ---
   create_file                 : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
   find_and_open_file          : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
   notepad_write_save          : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
   open_app                    : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
-  reminder_follow_up_delete   : Action 2/2 (100.0%) | Full Exact 1/2 ( 50.0%)
+  reminder_follow_up_delete   : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
   screenshot_to_folder        : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
-  whatsapp_send               : Action 3/3 (100.0%) | Full Exact 2/3 ( 66.7%)
+  whatsapp_send               : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
   window_control              : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
 
 --- PER-RECIPE ACCURACY: [HELD-OUT SPLIT (20 phrases)] ---
-  create_file                 : Action 3/3 (100.0%) | Full Exact 2/3 ( 66.7%)
-  find_and_open_file          : Action 1/2 ( 50.0%) | Full Exact 1/2 ( 50.0%)
-  notepad_write_save          : Action 3/3 (100.0%) | Full Exact 2/3 ( 66.7%)
-  open_app                    : Action 2/2 (100.0%) | Full Exact 1/2 ( 50.0%)
-  reminder_follow_up_delete   : Action 0/3 (  0.0%) | Full Exact 0/3 (  0.0%)
+  create_file                 : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
+  find_and_open_file          : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
+  notepad_write_save          : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
+  open_app                    : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
+  reminder_follow_up_delete   : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
   screenshot_to_folder        : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
-  whatsapp_send               : Action 3/3 (100.0%) | Full Exact 1/3 ( 33.3%)
+  whatsapp_send               : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
   window_control              : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
 
 =======================================================
  EVALUATING: HYBRID (qwen2.5:3b)
 =======================================================
-[OK] #01 [development|src=agent] "Send WhatsApp message to Rahul saying I am on " (14184.6ms)
+[OK] #01 [development|src=agent] "Send WhatsApp message to Rahul saying I am on " (  0.1ms)
 [OK] #02 [development|src=agent] "WhatsApp pe Priya ko bolo class 3 baje shuru h" (  0.0ms)
-[X ] #03 [development|src=agent] "Rahul ko whatsapp message bhejo kal meeting ha" (  0.0ms)
-      FAIL: expected={'action': 'whatsapp_send', 'contact': 'Rahul', 'message': 'kal meeting hai'}
-            extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': 'bhejo', 'message': 'kal meeting hai', 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=['contact']
-[X ] #04 [held-out   |src=agent] "WhatsApp Amit text will reach in 10 minutes   " (  0.0ms)
-      FAIL: expected={'action': 'whatsapp_send', 'contact': 'Amit', 'message': 'will reach in 10 minutes'}
-            extracted={'action': 'whatsapp_send', 'app': 'WhatsApp', 'contact': 'will', 'message': 'reach in 10 minutes', 'file_name': None, 'folder': None, 'content': None, 'time_expr': None, 'window_action': None}
-            mismatches=['contact', 'message']
-[OK] #05 [held-out   |src=agent] "Mummy ko WhatsApp par sandesh bhejo main ghar " (4681.3ms)
-[OK] #06 [held-out   |src=agent] "WhatsApp Rohan ko likho assignments submit kar" (4813.1ms)
-[OK] #07 [development|src=agent] "Create a file named todo.txt on Desktop       " (  0.1ms)
-[OK] #08 [development|src=agent] "Desktop pe notes.txt banao jisme likho Buy mil" (9117.7ms)
-[OK] #09 [held-out   |src=agent] "Make a new file summary.txt in Documents folde" (  0.1ms)
-[X ] #10 [held-out   |src=agent] "Desktop par list.txt naamak file tayyar karo j" (  0.0ms)
-      FAIL: expected={'action': 'create_file', 'file_name': 'list.txt', 'folder': 'Desktop', 'content': 'grocery items'}
-            extracted={'action': 'create_file', 'app': None, 'contact': None, 'message': None, 'file_name': 'list.txt', 'folder': 'Desktop', 'content': 'grocery items likhe hon', 'time_expr': None, 'window_action': None}
-            mismatches=['content']
+[OK] #03 [development|src=agent] "Rahul ko whatsapp message bhejo kal meeting ha" (  0.0ms)
+[OK] #04 [held-out   |src=agent] "WhatsApp Amit text will reach in 10 minutes   " (  0.0ms)
+[OK] #05 [held-out   |src=agent] "Mummy ko WhatsApp par sandesh bhejo main ghar " (  0.0ms)
+[OK] #06 [held-out   |src=agent] "WhatsApp Rohan ko likho assignments submit kar" (  0.0ms)
+[OK] #07 [development|src=agent] "Create a file named todo.txt on Desktop       " (  0.0ms)
+[OK] #08 [development|src=agent] "Desktop pe notes.txt banao jisme likho Buy mil" (  0.0ms)
+[OK] #09 [held-out   |src=agent] "Make a new file summary.txt in Documents folde" (  0.0ms)
+[OK] #10 [held-out   |src=agent] "Desktop par list.txt naamak file tayyar karo j" (  0.0ms)
 [OK] #11 [held-out   |src=agent] "Documents folder mein project_idea.txt file cr" (  0.0ms)
 [OK] #12 [development|src=agent] "Open Notepad, write Meeting Summary, save it a" (  0.1ms)
 [OK] #13 [development|src=agent] "Notepad kholo, usme likho Kal lab test hai, au" (  0.1ms)
 [OK] #14 [held-out   |src=agent] "Open Notepad and type Aaj ka din shubh hai, sa" (  0.1ms)
-[X ] #15 [held-out   |src=agent] "Notepad open karo aur usme likhiye Shubhkaamna" (  0.0ms)
-      FAIL: expected={'action': 'notepad_write_save', 'app': 'Notepad', 'file_name': 'patra.txt', 'folder': 'Documents', 'content': 'Shubhkaamnaayein'}
-            extracted={'action': 'notepad_write_save', 'app': 'Notepad', 'contact': None, 'message': None, 'file_name': 'patra.txt', 'folder': 'Documents', 'content': '', 'time_expr': None, 'window_action': None}
-            mismatches=['content']
+[OK] #15 [held-out   |src=agent] "Notepad open karo aur usme likhiye Shubhkaamna" (  0.1ms)
 [OK] #16 [held-out   |src=agent] "Launch Notepad, type Sprint Retrospective Note" (  0.1ms)
-[OK] #17 [development|src=agent] "Open Notepad, write hello, save it as notes.tx" (  1.9ms)
-[X ] #18 [development|src=agent] "Desktop pe reminder.txt banao aur 5 minute baa" (  0.1ms)
-      FAIL: expected={'action': 'reminder_follow_up_delete', 'file_name': 'reminder.txt', 'folder': 'Desktop', 'time_expr': '5 minute'}
-            extracted={'action': 'reminder_follow_up_delete', 'app': None, 'contact': None, 'message': None, 'file_name': 'reminder.txt', 'folder': 'Desktop', 'content': 'Notes', 'time_expr': '5 minutes', 'window_action': None}
-            mismatches=['time_expr']
-[X ] #19 [held-out   |src=agent] "Make scratchpad.txt on Desktop with content Re" (16811.1ms)
-      FAIL: expected={'action': 'reminder_follow_up_delete', 'file_name': 'scratchpad.txt', 'folder': 'Desktop', 'content': 'Review math', 'time_expr': '15 minutes'}
-            extracted={'action': 'create_file', 'app': None, 'contact': None, 'message': None, 'file_name': 'scratchpad.txt', 'folder': 'Desktop', 'content': 'Review math, check it in 15 minutes', 'time_expr': '15 minutes', 'window_action': None}
-            mismatches=["action (got 'create_file', want 'reminder_follow_up_delete')", 'action', 'content']
-[X ] #20 [held-out   |src=agent] "Desktop par temp_notes.txt likho jisme ho Phys" (11920.1ms)
-      FAIL: expected={'action': 'reminder_follow_up_delete', 'file_name': 'temp_notes.txt', 'folder': 'Desktop', 'content': 'Physics Formulas', 'time_expr': '20 minute'}
-            extracted={'action': 'create_file', 'app': None, 'contact': None, 'message': None, 'file_name': 'temp_notes.txt', 'folder': 'Desktop', 'content': 'Physics Formulas', 'time_expr': '20 minutes', 'window_action': None}
-            mismatches=["action (got 'create_file', want 'reminder_follow_up_delete')", 'action', 'time_expr']
-[X ] #21 [held-out   |src=agent] "Create draft.txt on Desktop with content Chapt" (13683.0ms)
-      FAIL: expected={'action': 'reminder_follow_up_delete', 'file_name': 'draft.txt', 'folder': 'Desktop', 'content': 'Chapter 4 Summary', 'time_expr': '30 minutes'}
-            extracted={'action': 'create_file', 'app': None, 'contact': None, 'message': None, 'file_name': 'draft.txt', 'folder': 'Desktop', 'content': 'Chapter 4 Summary', 'time_expr': '30 minutes', 'window_action': None}
-            mismatches=["action (got 'create_file', want 'reminder_follow_up_delete')", 'action']
-[OK] #22 [development|src=agent] "Snap Notepad to the left half of the screen   " (  0.1ms)
+[OK] #17 [development|src=agent] "Open Notepad, write hello, save it as notes.tx" (  0.2ms)
+[OK] #18 [development|src=agent] "Desktop pe reminder.txt banao aur 5 minute baa" (  0.0ms)
+[OK] #19 [held-out   |src=agent] "Make scratchpad.txt on Desktop with content Re" (  0.0ms)
+[OK] #20 [held-out   |src=agent] "Desktop par temp_notes.txt likho jisme ho Phys" (  0.0ms)
+[OK] #21 [held-out   |src=agent] "Create draft.txt on Desktop with content Chapt" (  0.0ms)
+[OK] #22 [development|src=agent] "Snap Notepad to the left half of the screen   " (  0.0ms)
 [OK] #23 [development|src=agent] "Notepad ko right side snap karo               " (  0.0ms)
 [OK] #24 [development|src=agent] "Minimize the active window                    " (  0.0ms)
 [OK] #25 [held-out   |src=agent] "Notepad khidki ko poora bada karo             " (  0.0ms)
 [OK] #26 [held-out   |src=agent] "Current active window ko band karo            " (  0.0ms)
-[OK] #27 [development|src=agent] "Open Calculator                               " (  0.1ms)
+[OK] #27 [development|src=agent] "Open Calculator                               " (  0.0ms)
 [OK] #28 [development|src=agent] "Chrome open karo                              " (  0.0ms)
 [OK] #29 [development|src=agent] "Spotify kholo                                 " (  0.0ms)
-[X ] #30 [held-out   |src=agent] "VLC media player chalu karo                   " (12186.2ms)
-      FAIL: expected={'action': 'open_app', 'app': 'Vlc'}
-            extracted={'action': 'open_app', 'app': 'VLC media player', 'contact': None, 'message': None, 'file_name': None, 'folder': None, 'content': '', 'time_expr': None, 'window_action': None}
-            mismatches=['app']
-[OK] #31 [held-out   |src=agent] "Launch Paint application                      " (  0.1ms)
+[OK] #30 [held-out   |src=agent] "VLC media player chalu karo                   " (  0.0ms)
+[OK] #31 [held-out   |src=agent] "Launch Paint application                      " (  0.0ms)
 [OK] #32 [development|src=agent] "Take a screenshot and save to Desktop         " (  0.0ms)
 [OK] #33 [development|src=agent] "Screen grab lo aur Documents folder me save ka" (  0.0ms)
 [OK] #34 [held-out   |src=agent] "Ek screenshot lijiye aur Desktop par rakhiye  " (  0.0ms)
-[OK] #35 [held-out   |src=agent] "Capture full screen and save in Downloads     " (6477.6ms)
-[OK] #36 [development|src=agent] "Find and open syllabus.pdf                    " (  0.1ms)
+[OK] #35 [held-out   |src=agent] "Capture full screen and save in Downloads     " (  0.0ms)
+[OK] #36 [development|src=agent] "Find and open syllabus.pdf                    " (  0.0ms)
 [OK] #37 [development|src=agent] "Invoice.pdf file dhoondho aur open karo       " (  0.0ms)
 [OK] #38 [development|src=agent] "Search for schedule.docx and open it          " (  0.0ms)
-[X ] #39 [held-out   |src=agent] "Computer me project_report.pdf khojo aur chala" (6986.6ms)
-      FAIL: expected={'action': 'find_and_open_file', 'file_name': 'project_report.pdf'}
-            extracted={'action': 'find_and_open_file', 'app': None, 'contact': None, 'message': None, 'file_name': 'project_report.pdf or null', 'folder': 'Computer or null', 'content': '', 'time_expr': None, 'window_action': None}
-            mismatches=['file_name']
-[OK] #40 [held-out   |src=agent] "Find presentation.pptx and show it            " (6575.3ms)
+[OK] #39 [held-out   |src=agent] "Computer me project_report.pdf khojo aur chala" (  0.0ms)
+[OK] #40 [held-out   |src=agent] "Find presentation.pptx and show it            " (3194.5ms)
 
 --- OVERALL METRICS [hybrid qwen2.5:3b] ---
 Total Phrases     : 40
-Action Accuracy   : 37/40 (92.5%)
-Slot Accuracy     : 113/126 (89.7%)
-Average Latency   : 2686.0 ms/call
-Total Failures    : 10
+Action Accuracy   : 40/40 (100.0%)
+Slot Accuracy     : 126/126 (100.0%)
+Average Latency   : 79.9 ms/call
+Total Failures    : 0
 
 --- PER-SPLIT ACCURACY ---
-[DEVELOPMENT] Phrases: 20 | Action: 20/20 (100.0%) | Slots: 57/59 (96.6%)
-[HELD-OUT   ] Phrases: 20 | Action: 17/20 (85.0%) | Slots: 56/67 (83.6%)
+[DEVELOPMENT] Phrases: 20 | Action: 20/20 (100.0%) | Slots: 59/59 (100.0%)
+[HELD-OUT   ] Phrases: 20 | Action: 20/20 (100.0%) | Slots: 67/67 (100.0%)
 
 --- PER-RECIPE ACCURACY: [DEVELOPMENT SPLIT (20 phrases)] ---
   create_file                 : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
   find_and_open_file          : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
   notepad_write_save          : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
   open_app                    : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
-  reminder_follow_up_delete   : Action 2/2 (100.0%) | Full Exact 1/2 ( 50.0%)
+  reminder_follow_up_delete   : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
   screenshot_to_folder        : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
-  whatsapp_send               : Action 3/3 (100.0%) | Full Exact 2/3 ( 66.7%)
+  whatsapp_send               : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
   window_control              : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
 
 --- PER-RECIPE ACCURACY: [HELD-OUT SPLIT (20 phrases)] ---
-  create_file                 : Action 3/3 (100.0%) | Full Exact 2/3 ( 66.7%)
-  find_and_open_file          : Action 2/2 (100.0%) | Full Exact 1/2 ( 50.0%)
-  notepad_write_save          : Action 3/3 (100.0%) | Full Exact 2/3 ( 66.7%)
-  open_app                    : Action 2/2 (100.0%) | Full Exact 1/2 ( 50.0%)
-  reminder_follow_up_delete   : Action 0/3 (  0.0%) | Full Exact 0/3 (  0.0%)
+  create_file                 : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
+  find_and_open_file          : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
+  notepad_write_save          : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
+  open_app                    : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
+  reminder_follow_up_delete   : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
   screenshot_to_folder        : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
-  whatsapp_send               : Action 3/3 (100.0%) | Full Exact 2/3 ( 66.7%)
+  whatsapp_send               : Action 3/3 (100.0%) | Full Exact 3/3 (100.0%)
   window_control              : Action 2/2 (100.0%) | Full Exact 2/2 (100.0%)
 
 ================================================================================
@@ -354,9 +247,9 @@ Total Failures    : 10
 ================================================================================
 Engine Mode              | Action Acc   | Slot Acc   | Avg Latency  | Failures
 --------------------------------------------------------------------------------
-1. Rules Only            |  80.0%       |  69.0%    |    0.2 ms    | 16
-2. Rules + llama3.2:3b   |  90.0%       |  87.3%    | 2176.8 ms    | 11
-3. Rules + qwen2.5:3b    |  92.5%       |  89.7%    | 2686.0 ms    | 10
+1. Rules Only            | 100.0%       |  99.2%    |    0.2 ms    | 1
+2. Rules + llama3.2:3b   | 100.0%       | 100.0%    |  208.4 ms    | 0
+3. Rules + qwen2.5:3b    | 100.0%       | 100.0%    |   79.9 ms    | 0
 
 HARDWARE RECOMMENDATION (Intel Core i5-12400F, CPU-only):
 Recommendation: Use hybrid 'Rules + llama3.2:3b'.

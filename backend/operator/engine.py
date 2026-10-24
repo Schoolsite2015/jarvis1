@@ -8,7 +8,7 @@ import os
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from backend.core.logging import get_logger
 from backend.operator.adapters.notepad import NotepadAdapter
@@ -43,6 +43,86 @@ class OperatorEngine:
         self.window_mgr = WindowManagerAdapter()
         self.snapshots = SnapshotManager()
         self.pending_clarification: dict[str, Any] | None = None
+        self.last_completed_action: dict[str, Any] | None = None
+
+    def get_capabilities(self) -> dict[str, Any]:
+        """Return a formatted list of all active desktop automation recipes."""
+        from backend.operator.recipe_loader import load_recipes
+
+        recipes = load_recipes()
+        formatted_list = []
+        for name, r in sorted(recipes.items()):
+            formatted_list.append(f"- **{name}**: {r.description}")
+
+        msg = "Here is what I can do on your desktop:\n" + "\n".join(formatted_list)
+        return {
+            "status": "success",
+            "message": msg,
+            "recipes": [
+                {"name": name, "description": r.description, "slots": r.required_slots}
+                for name, r in recipes.items()
+            ],
+        }
+
+    async def undo_last_action(self) -> dict[str, Any]:
+        """Undo the last file creation or window operation where feasible."""
+        if not self.last_completed_action:
+            return {
+                "status": "nothing_to_undo",
+                "message": "No recent reversible action to undo.",
+            }
+
+        act = self.last_completed_action
+        self.last_completed_action = None
+
+        if act.get("type") == "file_creation":
+            file_path = Path(act["path"])
+            if file_path.exists():
+                try:
+                    from send2trash import send2trash
+
+                    send2trash(str(file_path))
+                    return {
+                        "status": "undone",
+                        "message": f"Undid file creation: Moved '{file_path.name}' to Windows Recycle Bin.",
+                    }
+                except Exception as e:
+                    return {
+                        "status": "error",
+                        "message": f"Failed moving '{file_path.name}' to Recycle Bin: {e}",
+                    }
+            return {
+                "status": "undone",
+                "message": f"File '{file_path.name}' was already removed.",
+            }
+
+        elif act.get("type") == "window_control":
+            prev_action = str(act.get("action") or "")
+            app_name = act.get("app")
+            reverse_map = {
+                "minimize": "restore",
+                "maximize": "restore",
+                "snap_left": "snap_right",
+                "snap_right": "snap_left",
+            }
+            rev_action = reverse_map.get(prev_action, "restore")
+            try:
+                res = self.window_mgr.execute_window_action(cast(Any, rev_action), app_name)
+                return {
+                    "status": "undone",
+                    "message": f"Undid window control: Executed '{rev_action}' for '{app_name or 'active window'}'.",
+                    "result": res,
+                }
+            except Exception as e:
+                return {
+                    "status": "error",
+                    "message": f"Failed reversing window action for '{app_name}': {e}",
+                }
+
+        return {
+            "status": "unsupported",
+            "message": f"Undo not supported for action type '{act.get('type')}'.",
+        }
 
     def has_pending_clarification(self) -> bool:
         """Check if engine is waiting for user answer to a clarification question."""
@@ -87,6 +167,34 @@ class OperatorEngine:
 
     async def handle_user_command(self, raw_prompt: str) -> dict[str, Any]:
         """Entry point for natural-language desktop operator commands with hybrid extraction."""
+        norm = raw_prompt.lower().strip()
+
+        # 0A. Capabilities check
+        if any(
+            q in norm
+            for q in (
+                "what can you do",
+                "kya kar sakte ho",
+                "what can jarvis do",
+                "list capabilities",
+                "show capabilities",
+                "list recipes",
+                "help me with operator",
+            )
+        ):
+            return self.get_capabilities()
+
+        # 0B. Undo check
+        if norm in (
+            "undo",
+            "undo that",
+            "undo last action",
+            "undo karo",
+            "wapas lo",
+            "pichla action wapas lo",
+        ):
+            return await self.undo_last_action()
+
         from backend.operator.slots import extract_slots_hybrid
 
         slots = await extract_slots_hybrid(raw_prompt)
@@ -246,18 +354,19 @@ class OperatorEngine:
                 step_result["verification"] = verification
 
                 if not verification.get("verified", False):
-                    step_result["error"] = verification.get(
-                        "error", "Independent verification failed"
-                    )
+                    err_reason = verification.get("error", "Independent verification check returned False")
+                    clean_err = f"Failed: Step '{step.step_id}' ({step.description}) verification failed: {err_reason}."
+                    step_result["error"] = clean_err
                     run_state.step_results.append(step_result)
                     run_state.status = "failed"
-                    run_state.error_message = step_result["error"]
+                    run_state.error_message = clean_err
                     await workflow_run_store.save_run(run_state)
                     return {
                         "status": "failed",
                         "run_id": run_state.id,
                         "failed_step": step.step_id,
-                        "error": step_result["error"],
+                        "error": clean_err,
+                        "message": clean_err,
                         "results": run_state.step_results,
                     }
 
@@ -265,17 +374,37 @@ class OperatorEngine:
 
             except Exception as e:
                 logger.error("Step execution error in %s: %s", step.step_id, e)
-                step_result["error"] = str(e)
+                clean_err = f"Failed: Step '{step.step_id}' ({step.description}) failed: {e}."
+                step_result["error"] = clean_err
                 run_state.step_results.append(step_result)
                 run_state.status = "failed"
-                run_state.error_message = str(e)
+                run_state.error_message = clean_err
                 await workflow_run_store.save_run(run_state)
                 return {
                     "status": "failed",
                     "run_id": run_state.id,
                     "failed_step": step.step_id,
-                    "error": str(e),
+                    "error": clean_err,
+                    "message": clean_err,
                 }
+
+        # Track completed action for undo
+        if recipe.recipe_name in ("create_file", "notepad_write_save"):
+            target_path = slots.get("file_path") or str(
+                self._resolve_target_dir(slots.get("folder", "Desktop"))
+                / slots.get("file_name", "untitled.txt")
+            )
+            self.last_completed_action = {
+                "type": "file_creation",
+                "path": target_path,
+                "recipe": recipe.recipe_name,
+            }
+        elif recipe.recipe_name == "window_control":
+            self.last_completed_action = {
+                "type": "window_control",
+                "action": slots.get("window_action"),
+                "app": slots.get("app"),
+            }
 
         # If this is the follow-up scenario, set waiting_user state
         if recipe.recipe_name == "reminder_follow_up_delete":
@@ -690,6 +819,10 @@ class OperatorEngine:
 
     def _resolve_target_dir(self, folder_name: str) -> Path:
         """Resolve well-known user directories (Desktop, Documents, Downloads)."""
+        test_ws = os.environ.get("JARVIS_TEST_WORKSPACE_DIR")
+        if test_ws and Path(test_ws).exists():
+            return Path(test_ws).resolve()
+
         user_home = Path.home()
         clean = folder_name.strip().lower()
         if clean in ("desktop", "desktop/"):

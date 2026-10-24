@@ -1,3 +1,4 @@
+import os
 import shutil
 from pathlib import Path
 from typing import Any
@@ -51,6 +52,9 @@ class AllowlistManager:
             (user_home / "Downloads").resolve(),
             Path.cwd().resolve(),
         }
+        test_ws = os.environ.get("JARVIS_TEST_WORKSPACE_DIR")
+        if test_ws and Path(test_ws).exists():
+            self.allowlisted_folders.add(Path(test_ws).resolve())
 
         # Allowlisted URL schemes and domains
         self.allowlisted_schemes = {"http", "https", "spotify"}

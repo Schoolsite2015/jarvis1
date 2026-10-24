@@ -75,12 +75,25 @@ print('  Active WhatsApp processes:', procs if procs else 'None')
 Write-Host "[4/5] Launching Windows WhatsApp desktop URI..." -ForegroundColor Cyan
 Start-Process $uri
 
-Write-Host "[5/5] Verification Steps & Safety Summary:" -ForegroundColor Green
+Write-Host "[5/6] Inspecting Windows.Media.Ocr Language Capability..." -ForegroundColor Cyan
+try {
+    $langs = & $venvPython -c "from backend.operator.adapters.windows_ocr import windows_ocr; print(', '.join(windows_ocr.get_installed_languages()))"
+    Write-Host "  Installed OCR Languages: $langs" -ForegroundColor Gray
+    Write-Host "  To install Hindi OCR support run: Add-WindowsCapability -Online -Name 'Language.OCR~~~hi-IN~0.0.1.0'" -ForegroundColor Gray
+} catch {
+    Write-Host "  OCR check note: $_" -ForegroundColor Yellow
+}
+
+Write-Host "[6/6] Verification Steps & Safety Summary:" -ForegroundColor Green
 Write-Host "  Step A: URI Launch -> WhatsApp app opened to self-chat" -ForegroundColor White
 Write-Host "  Step B: Prefill Check -> Message prefilled: '$testMessage'" -ForegroundColor White
 Write-Host "  Step C: Safety Enforcement -> Foreground process + title must be WhatsApp" -ForegroundColor White
 Write-Host "  Step D: Hash Match -> Pre-send hash matched: $msgHash" -ForegroundColor White
-Write-Host "  Step E: Fallback -> If UIA cannot independently verify compose box, Enter is suppressed" -ForegroundColor White
+Write-Host "  Step E: Fallback -> If UIA/OCR cannot independently verify compose box, Enter is suppressed" -ForegroundColor White
+Write-Host "  Possible Execution States:" -ForegroundColor White
+Write-Host "    - 'sent and verified'   : Dispatched and bubble verified via UIA/OCR" -ForegroundColor Gray
+Write-Host "    - 'sent, not verified' : Dispatched but bubble unconfirmed due to UI virtualization" -ForegroundColor Gray
+Write-Host "    - 'not sent'           : Refused blind send; chat left open prefilled for manual Send" -ForegroundColor Gray
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host "Status: Implemented, unverified on real WhatsApp (until manual run)" -ForegroundColor Green
 Write-Host "==========================================================" -ForegroundColor Cyan
