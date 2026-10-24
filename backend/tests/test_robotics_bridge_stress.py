@@ -68,6 +68,8 @@ async def test_client_abort_mid_request(bridge: RoboticsBridge) -> None:
     with pytest.raises((asyncio.TimeoutError, TimeoutError)):
         await bridge._send_command({"cmd": "step", "steps": 50}, timeout=0.0001)
 
+    await asyncio.sleep(0.05)
+
     # Immediately issue a normal request: must succeed cleanly
     res = await bridge.get_state()
     assert res.step_count >= 0

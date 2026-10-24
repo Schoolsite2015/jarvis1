@@ -263,7 +263,7 @@ async def main() -> None:
     held_count = sum(1 for p in phrases if p.get("source") != "user" and p.get("split") == "held-out")
     user_count = sum(1 for p in phrases if p.get("source") == "user")
 
-    evidence_path = root_dir / "docs" / "evidence" / "phase-10b-fix3-eval-slots.txt"
+    evidence_path = root_dir / "docs" / "evidence" / "phase-10b-followup-eval-slots.txt"
     evidence_path.parent.mkdir(parents=True, exist_ok=True)
     orig_stdout = sys.stdout
     tee = TeeWriter(str(evidence_path), orig_stdout)
@@ -297,18 +297,33 @@ async def main() -> None:
         print("\n================================================================================")
         print("                         FINAL COMPARATIVE SUMMARY                              ")
         print("================================================================================")
-        print(f"{'Engine Mode':<24} | {'Action Acc':<12} | {'Slot Acc':<10} | {'Avg Latency':<12} | {'Failures'}")
+        print(f"{'Engine Mode / Split':<32} | {'Action Acc':<12} | {'Slot Acc':<10} | {'Avg Latency':<12} | {'Failures'}")
         print("-" * 80)
-        print(f"{'1. Rules Only':<24} | {res_rules.get('action_accuracy', 0):>5.1f}%       | {res_rules.get('slot_accuracy', 0):>5.1f}%    | {res_rules.get('avg_latency_ms', 0):>6.1f} ms    | {len(res_rules.get('failures', []))}")
-        if res_llama.get("status") == "success":
-            print(f"{'2. Rules + llama3.2:3b':<24} | {res_llama.get('action_accuracy', 0):>5.1f}%       | {res_llama.get('slot_accuracy', 0):>5.1f}%    | {res_llama.get('avg_latency_ms', 0):>6.1f} ms    | {len(res_llama.get('failures', []))}")
-        else:
-            print(f"{'2. Rules + llama3.2:3b':<24} | UNINSTALLED ({res_llama.get('error')})")
-
-        if res_qwen.get("status") == "success":
-            print(f"{'3. Rules + qwen2.5:3b':<24} | {res_qwen.get('action_accuracy', 0):>5.1f}%       | {res_qwen.get('slot_accuracy', 0):>5.1f}%    | {res_qwen.get('avg_latency_ms', 0):>6.1f} ms    | {len(res_qwen.get('failures', []))}")
-        else:
-            print(f"{'3. Rules + qwen2.5:3b':<24} | UNINSTALLED ({res_qwen.get('error')})")
+        for res_obj, label in [
+            (res_rules, "1. Rules Only"),
+            (res_llama, "2. Rules + llama3.2:3b"),
+            (res_qwen, "3. Rules + qwen2.5:3b"),
+        ]:
+            if res_obj.get("status") != "success":
+                print(f"{label:<32} | UNINSTALLED ({res_obj.get('error')})")
+                continue
+            act_total = res_obj.get("action_accuracy", 0)
+            slt_total = res_obj.get("slot_accuracy", 0)
+            lat_total = res_obj.get("avg_latency_ms", 0)
+            fails_total = len(res_obj.get("failures", []))
+            print(f"{label + ' [TOTAL]':<32} | {act_total:>5.1f}%       | {slt_total:>5.1f}%    | {lat_total:>6.1f} ms    | {fails_total}")
+            for split_name in ["development", "held-out", "user"]:
+                split_data = res_obj.get("per_split", {}).get(split_name)
+                if not split_data or split_data.get("total", 0) == 0:
+                    continue
+                s_tot = split_data["total"]
+                s_act = (split_data["correct_action"] / s_tot) * 100 if s_tot else 0.0
+                s_slt_tot = split_data["slots_total"]
+                s_slt = (split_data["slots_correct"] / s_slt_tot) * 100 if s_slt_tot else 0.0
+                full_fails = sum(
+                    1 for f in res_obj.get("failures", []) if f.get("split") == split_name
+                )
+                print(f"  └─ {split_name.capitalize():<27} | {s_act:>5.1f}%       | {s_slt:>5.1f}%    |        -      | {full_fails}")
 
         print("\nHARDWARE RECOMMENDATION (Intel Core i5-12400F, CPU-only):")
         if res_llama.get("status") == "success":

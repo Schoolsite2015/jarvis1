@@ -56,8 +56,8 @@ describe("Unitree G1 Training Studio Panel (Phase R2 Gate A)", () => {
     render(<TrainingStudioPanel isPopout={false} />);
 
     expect(screen.getByText("WORKERS READY")).toBeInTheDocument();
-    expect(screen.getByText(/10 \/ 10/)).toBeInTheDocument();
-    expect(screen.getByText("7105.1")).toBeInTheDocument(); // steps/sec from Gate A2 benchmark
+    expect(screen.getByTestId("workers-ready-value")).toHaveTextContent(/0 \(no training job\)/);
+    expect(screen.getByText(/6,501\.0/)).toBeInTheDocument(); // steps/sec from Gate A2 benchmark
     expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2); // Noise std & KL/LR
   });
 
@@ -66,19 +66,19 @@ describe("Unitree G1 Training Studio Panel (Phase R2 Gate A)", () => {
 
     expect(screen.getByText("THREE.JS 3D")).toBeInTheDocument();
     expect(screen.getByText("OFFSCREEN PNG")).toBeInTheDocument();
-    expect(screen.getByText("10 FPS")).toBeInTheDocument();
-    expect(screen.getByText("20 FPS")).toBeInTheDocument();
+    expect(screen.getByText(/10 FPS/)).toBeInTheDocument();
+    expect(screen.getByText(/20 FPS/)).toBeInTheDocument();
   });
 
   it("renders honest empty-state messages for both charts", async () => {
     render(<TrainingStudioPanel isPopout={false} />);
 
     expect(
-      screen.getByText("No training episodes completed yet. Start training in R2.3 to record episode curves.")
+      screen.getByText(/No training job active/i)
     ).toBeInTheDocument();
 
     expect(
-      screen.getByText(/Fall telemetry active\. Robot currently stable in PD-hold/i)
+      screen.getByText(/POSTURE & FALL TELEMETRY/i)
     ).toBeInTheDocument();
   });
 

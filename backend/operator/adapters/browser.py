@@ -149,11 +149,73 @@ class JarvisBrowserAdapter:
 
         return None
 
+    def open_jarvis_browser_url(
+        self,
+        url: str,
+        headless: bool = False,
+        screenshot_path: Path | None = None,
+    ) -> dict[str, Any]:
+        """Launch a validated URL inside the isolated sandboxed JARVIS Browser profile."""
+        from playwright.sync_api import sync_playwright
+
+        clean_url = allowlist_manager.validate_url(url.strip())
+        parsed = urllib.parse.urlparse(clean_url)
+        domain = parsed.hostname or ""
+        allowed_domains = allowlist_manager.allowlisted_domains
+
+        matched = False
+        for allowed in allowed_domains:
+            if domain == allowed or domain.endswith("." + allowed):
+                matched = True
+                break
+        if not matched:
+            raise SecurityValidationError(
+                f"Domain '{domain}' is not in the approved domain allowlist. "
+                f"Allowed domains: {', '.join(sorted(allowed_domains))}"
+            )
+
+        with sync_playwright() as p:
+            context = p.chromium.launch_persistent_context(
+                user_data_dir=str(self.profile_dir),
+                headless=headless,
+                args=[
+                    "--no-first-run",
+                    "--no-default-browser-check",
+                    "--disable-blink-features=AutomationControlled",
+                ],
+            )
+            page = context.pages[0] if context.pages else context.new_page()
+            try:
+                page.goto(clean_url, wait_until="domcontentloaded", timeout=30000)
+                violation = self.check_safety_boundaries(page)
+                if screenshot_path:
+                    screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+                    page.screenshot(path=str(screenshot_path))
+
+                if violation:
+                    logger.warning("JARVIS Browser safety boundary halted navigation: %s", violation)
+                    return {
+                        "status": "safety_stopped",
+                        "reason": violation,
+                        "url": page.url,
+                        "browser": "JARVIS Browser (Sandboxed Profile)",
+                    }
+
+                return {
+                    "status": "opened",
+                    "url": page.url,
+                    "title": page.title(),
+                    "browser": "JARVIS Browser (Sandboxed Profile)",
+                }
+            finally:
+                context.close()
+
     def search_and_play_youtube_sync(
         self,
         query: str,
         open_first: bool = True,
         headless: bool = False,
+        screenshot_path: Path | None = None,
     ) -> dict[str, Any]:
         """Execute YouTube search and play first video in isolated headed JARVIS Browser."""
         from playwright.sync_api import sync_playwright
@@ -172,15 +234,18 @@ class JarvisBrowserAdapter:
 
         with sync_playwright() as p:
             # Separate isolated profile: never touches user's personal browser data
+            launch_args = [
+                "--no-first-run",
+                "--no-default-browser-check",
+                "--disable-blink-features=AutomationControlled",
+            ]
+            if not headless:
+                launch_args.append("--app=about:blank")
+
             context = p.chromium.launch_persistent_context(
                 user_data_dir=str(self.profile_dir),
                 headless=headless,
-                args=[
-                    "--app=about:blank" if not headless else "",
-                    "--no-first-run",
-                    "--no-default-browser-check",
-                    "--disable-blink-features=AutomationControlled",
-                ],
+                args=launch_args,
             )
             page = context.pages[0] if context.pages else context.new_page()
 
@@ -192,6 +257,9 @@ class JarvisBrowserAdapter:
                 violation = self.check_safety_boundaries(page)
                 if violation:
                     logger.warning("JARVIS Browser safety stop: %s", violation)
+                    if screenshot_path:
+                        screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+                        page.screenshot(path=str(screenshot_path))
                     return {
                         "status": "safety_stopped",
                         "reason": f"Protected boundary detected: {violation}",
@@ -216,6 +284,9 @@ class JarvisBrowserAdapter:
                 )
 
                 if not video_el:
+                    if screenshot_path:
+                        screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+                        page.screenshot(path=str(screenshot_path))
                     return {
                         "status": "no_results_found",
                         "query": clean_query,
@@ -233,6 +304,9 @@ class JarvisBrowserAdapter:
                     # Post-navigation safety boundary check
                     post_violation = self.check_safety_boundaries(page)
                     if post_violation:
+                        if screenshot_path:
+                            screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+                            page.screenshot(path=str(screenshot_path))
                         return {
                             "status": "safety_stopped",
                             "reason": f"Protected boundary on video page: {post_violation}",
@@ -243,6 +317,10 @@ class JarvisBrowserAdapter:
                     with contextlib.suppress(Exception):
                         page.wait_for_selector(".html5-video-player, #movie_player", timeout=8000)
 
+                    if screenshot_path:
+                        screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+                        page.screenshot(path=str(screenshot_path))
+
                     return {
                         "status": "playing",
                         "query": clean_query,
@@ -250,6 +328,10 @@ class JarvisBrowserAdapter:
                         "video_url": page.url,
                         "browser": "JARVIS Browser (Chromium)",
                     }
+
+                if screenshot_path:
+                    screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+                    page.screenshot(path=str(screenshot_path))
 
                 return {
                     "status": "search_results_ready",
@@ -263,11 +345,26 @@ class JarvisBrowserAdapter:
                 if headless:
                     context.close()
 
+    async def open_jarvis_browser_url_async(
+        self,
+        url: str,
+        headless: bool = False,
+        screenshot_path: Path | None = None,
+    ) -> dict[str, Any]:
+        """Asynchronous wrapper for open_jarvis_browser_url."""
+        return await asyncio.to_thread(
+            self.open_jarvis_browser_url,
+            url,
+            headless,
+            screenshot_path,
+        )
+
     async def search_and_play_youtube(
         self,
         query: str,
         open_first: bool = True,
         headless: bool = False,
+        screenshot_path: Path | None = None,
     ) -> dict[str, Any]:
         """Asynchronous wrapper for search_and_play_youtube_sync."""
         return await asyncio.to_thread(
@@ -275,6 +372,7 @@ class JarvisBrowserAdapter:
             query,
             open_first,
             headless,
+            screenshot_path,
         )
 
 

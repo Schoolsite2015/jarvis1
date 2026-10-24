@@ -449,9 +449,8 @@ export function useJarvisWebSocket() {
       }, delay);
     };
 
-    ws.onerror = (err) => {
-      console.warn("WebSocket error:", err);
-      ws.close();
+    ws.onerror = () => {
+      // Avoid throwing unhandled console warnings on client-side WebSocket errors
     };
   }, [addNotification]);
 
@@ -460,7 +459,26 @@ export function useJarvisWebSocket() {
     return () => {
       if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
       if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
-      if (wsRef.current) wsRef.current.close();
+      if (wsRef.current) {
+        const ws = wsRef.current;
+        // Detach handlers before cleanup to prevent spurious onError/onClose invocations during StrictMode teardown
+        ws.onopen = null;
+        ws.onmessage = null;
+        ws.onerror = null;
+        ws.onclose = null;
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.close();
+        } else if (ws.readyState === WebSocket.CONNECTING) {
+          ws.onopen = () => {
+            try {
+              ws.close();
+            } catch {
+              // Ignore
+            }
+          };
+        }
+        wsRef.current = null;
+      }
     };
   }, [connect]);
 

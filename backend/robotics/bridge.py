@@ -95,10 +95,13 @@ class RoboticsBridge:
         return proc
 
     def _stdout_reader_loop(self, proc: subprocess.Popen[str]) -> None:
-        """Read worker stdout lines continually and dispatch them by request ID."""
+        """Read worker stdout lines continually and dispatch them by request ID without C-buffer read-ahead."""
         try:
             assert proc.stdout is not None
-            for raw_line in proc.stdout:
+            while True:
+                raw_line = proc.stdout.readline()
+                if not raw_line:
+                    break
                 line = raw_line.strip()
                 if not line:
                     continue
@@ -123,7 +126,10 @@ class RoboticsBridge:
         """Continually drain worker stderr into bounded deque to prevent pipe stalls."""
         try:
             assert proc.stderr is not None
-            for err_line in proc.stderr:
+            while True:
+                err_line = proc.stderr.readline()
+                if not err_line:
+                    break
                 stripped = err_line.strip()
                 if stripped:
                     self._stderr_buffer.append(stripped)
@@ -203,7 +209,7 @@ class RoboticsBridge:
             )
 
         try:
-            res = await self._send_command({"cmd": "status"}, timeout=5.0)
+            res = await self._send_command({"cmd": "status"}, timeout=15.0)
             return RoboticsStatusResponse(
                 is_available=True,
                 python_path=str(self.robotics_python),
@@ -228,7 +234,7 @@ class RoboticsBridge:
 
     async def list_models(self) -> list[RobotModelSummary]:
         """List registered robot models and presets."""
-        res = await self._send_command({"cmd": "list_models"}, timeout=5.0)
+        res = await self._send_command({"cmd": "list_models"}, timeout=15.0)
         return [RobotModelSummary(**m) for m in res.get("models", [])]
 
     async def inspect_model(self, model_name: str = "unitree_g1") -> dict[str, Any]:

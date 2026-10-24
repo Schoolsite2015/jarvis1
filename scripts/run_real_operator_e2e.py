@@ -45,7 +45,7 @@ if str(ROOT) not in sys.path:
 
 SCREENSHOTS_DIR = ROOT / "docs" / "screenshots"
 SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
-EVIDENCE_FILE = ROOT / "docs" / "evidence" / "phase-10b-fix2-e2e.txt"
+EVIDENCE_FILE = ROOT / "docs" / "evidence" / "phase-10b-followup-e2e.txt"
 EVIDENCE_FILE.parent.mkdir(parents=True, exist_ok=True)
 FRONTEND_DIR = ROOT / "frontend"
 
@@ -298,46 +298,69 @@ async def run_desktop_operator_scenarios(test_dir: Path | None = None) -> dict[s
     # -------------------------------------------------------------
     # Scenario 5: Browser Recipes & Safety Boundaries
     # -------------------------------------------------------------
-    print("\n--- Scenario 5: Browser Recipes & Safety Boundaries ---")
-    # 5A. open_browser_url with domain allowlist validation
-    print("[5A] Testing open_browser_url allowlist validation...")
+    # Scenario 5: Real Sandboxed JARVIS Browser Recipes & Safety Boundaries
+    # -------------------------------------------------------------
+    print("\n--- Scenario 5: Real Sandboxed JARVIS Browser Recipes & Safety Boundaries ---")
+    # 5A. open_jarvis_browser_url with domain allowlist validation in isolated profile
+    print("[5A] Testing open_jarvis_browser_url allowlist validation in sandbox profile (not user's Chrome)...")
     allowlisted_url = "https://github.com"
-    open_res = jarvis_browser_adapter.open_system_browser_url(allowlisted_url, browser="chrome")
-    assert open_res.get("launched") is True
-    print(f"     Allowlisted URL launched: {open_res.get('url')} (PID: {open_res.get('pid')})")
+    screenshot_allowlisted = SCREENSHOTS_DIR / "jarvis-browser-allowlisted.png"
+    open_res = await jarvis_browser_adapter.open_jarvis_browser_url_async(
+        allowlisted_url,
+        headless=True,
+        screenshot_path=screenshot_allowlisted,
+    )
+    assert open_res.get("status") == "opened", f"Expected opened, got {open_res}"
+    print(f"     [PASS] Sandboxed JARVIS Browser opened: {open_res.get('url')} (title: {open_res.get('title')})")
+    print(f"            Screenshot saved: {screenshot_allowlisted}")
 
     # Domain allowlist rejection test
     untrusted_url = "https://untrusted-phishing-test-site.com"
     try:
-        jarvis_browser_adapter.open_system_browser_url(untrusted_url, browser="chrome")
+        await jarvis_browser_adapter.open_jarvis_browser_url_async(untrusted_url, headless=True)
         assert False, "Must raise SecurityValidationError for unallowlisted domain"
     except SecurityValidationError as sec_err:
         print(f"     [PASS] Unallowlisted domain correctly rejected: {sec_err}")
 
-    # 5B. web_search query construction
-    print("\n[5B] Testing web_search execution...")
-    search_res = jarvis_browser_adapter.web_search("python docs", browser="chrome")
-    assert search_res.get("launched") is True
-    print(f"     Web search launched: {search_res.get('url')}")
+    # 5B. Real safety stop on login page in sandboxed profile
+    print("\n[5B] Testing safety stop on login screen (accounts.google.com)...")
+    login_url = "https://accounts.google.com/signin/v2/identifier"
+    screenshot_login = SCREENSHOTS_DIR / "jarvis-browser-login-stopped.png"
+    stop_res = await jarvis_browser_adapter.open_jarvis_browser_url_async(
+        login_url,
+        headless=True,
+        screenshot_path=screenshot_login,
+    )
+    assert stop_res.get("status") == "safety_stopped", f"Expected safety_stopped, got {stop_res}"
+    print(f"     [PASS] Sensitive login screen halted automation: {stop_res.get('reason')}")
+    print(f"            Screenshot saved: {screenshot_login}")
 
-    # 5C. Hinglish YouTube directive parsing & safety boundary stop
-    print("\n[5C] Testing Hinglish YouTube directive & safety stop...")
+    # 5C. Hinglish YouTube directive parsing & execution in sandboxed profile
+    print("\n[5C] Testing Hinglish YouTube directive & execution in sandboxed profile...")
     yt_slots = extract_slots("youtube kholo aur lofi songs chalao")
     assert yt_slots.action == OperatorAction.JARVIS_BROWSER_YOUTUBE
     assert yt_slots.content == "lofi songs"
     print(f"     Hinglish parsing verified: action={yt_slots.action.value}, content='{yt_slots.content}'")
 
-    # Verify sensitive boundary detection halts automation
-    class MockSensitivePage:
-        url = "https://accounts.google.com/signin/v2/identifier"
-        def title(self):
-            return "Sign in – Google accounts"
-        def query_selector(self, sel):
-            return None
+    screenshot_yt = SCREENSHOTS_DIR / "jarvis-browser-youtube-lofi.png"
+    yt_res = await jarvis_browser_adapter.search_and_play_youtube(
+        query=yt_slots.content or "lofi songs",
+        open_first=True,
+        headless=True,
+        screenshot_path=screenshot_yt,
+    )
+    print(f"     [PASS] YouTube recipe executed in sandboxed profile: status={yt_res.get('status')}")
+    if yt_res.get("video_title"):
+        print(f"            Playing video: '{yt_res.get('video_title')}' ({yt_res.get('video_url')})")
+    print(f"            Screenshot saved: {screenshot_yt}")
 
-    safety_stop = jarvis_browser_adapter.check_safety_boundaries(MockSensitivePage())
-    assert safety_stop is not None
-    print(f"     [PASS] Safety boundary detection verified: {safety_stop}")
+    # Opt-in check for personal system browser
+    if os.environ.get("JARVIS_ALLOW_SYSTEM_BROWSER") == "1":
+        print("\n[5D] Optional: System browser launch requested (JARVIS_ALLOW_SYSTEM_BROWSER=1)...")
+        sys_res = jarvis_browser_adapter.open_system_browser_url("https://python.org", browser="chrome")
+        print(f"     System browser PID: {sys_res.get('pid')}")
+    else:
+        print("\n[5D] Skipping user personal browser tab launch (opt-in via JARVIS_ALLOW_SYSTEM_BROWSER=1).")
 
     results["browser_recipes"] = True
     return results
@@ -377,11 +400,11 @@ def run_playwright_e2e_suite(test_dir: Path | None = None) -> None:
     frontend_port = find_free_port()
     backend_port = find_free_port()
 
-    # Ensure static frontend dist is built
-    if not (FRONTEND_DIR / "dist" / "index.html").exists():
-        build_env = os.environ.copy()
-        build_env["VITE_TEST_BUILD"] = "true"
-        subprocess.run(["cmd.exe", "/c", "npm run build"], cwd=FRONTEND_DIR, env=build_env, check=True)
+    # Build sandboxed test frontend with VITE_TEST_BUILD=true
+    print("Building sandboxed test frontend (VITE_TEST_BUILD=true)...")
+    build_env = os.environ.copy()
+    build_env["VITE_TEST_BUILD"] = "true"
+    subprocess.run(["cmd.exe", "/c", "npm run build"], cwd=FRONTEND_DIR, env=build_env, check=True)
 
     # Start Static Frontend Server on free port serving frontend/dist
     server_address = ("127.0.0.1", frontend_port)

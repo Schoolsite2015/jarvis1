@@ -1,0 +1,152 @@
+=====================================================================
+ JARVIS PHASE 10B REAL VERIFICATION SUITE (THIS PC & PLAYWRIGHT 1366)
+=====================================================================
+Evidence File : C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\evidence\phase-10b-followup-e2e.txt
+Screenshots   : C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots
+Isolated Temp : C:\Users\pc\AppData\Local\Temp\jarvis_e2e_workspace_i6n3vau2
+
+=======================================================
+ PART A: REAL DESKTOP OPERATOR SCENARIOS ON THIS PC
+ Isolated Test Directory: C:\Users\pc\AppData\Local\Temp\jarvis_e2e_workspace_i6n3vau2
+=======================================================
+
+--- Scenario 1: notepad_write_save ---
+[1A] Launching Notepad via UIA for English text...
+     Notepad window handle: 2560622
+     Typed and verified via UIA: True
+     Saved file path: C:\Users\pc\AppData\Local\Temp\jarvis_e2e_workspace_i6n3vau2\jarvis_e2e_english.txt
+     Disk Verification: verified=True, size=73 bytes, SHA256=64d2c2df4191c628146d85d2d47324df7778630cb12b6aaba9d993865a07cebe
+
+[1B] Launching Notepad via UIA for Hindi/Unicode text...
+     Notepad window handle: 856612
+     Typed and verified via UIA: True
+     Saved file path: C:\Users\pc\AppData\Local\Temp\jarvis_e2e_workspace_i6n3vau2\jarvis_e2e_hindi.txt
+     Disk Verification: verified=True, size=131 bytes, SHA256=6c78274fbed5dd949a9951908eb16420b714ba70043e39088d88f7790d304987
+
+--- Scenario 2: create_file ---
+     Workflow Status: waiting_approval
+     Resumed & Executed Workflow: completed
+     Disk Verification: verified=True, size=57 bytes, SHA256=39ba921fa158beba4d9abf20ca93c63ea792e1ed341952fcd6d5914bf42992d6
+
+--- Scenario 3: reminder_follow_up_delete & Safety Snapshot Restore ---
+     Resumed Reminder Workflow: waiting_user
+     Workflow Run Initialized: run-ce04c27f85, Linked Artifact=art-765bfbaf0d
+     User signals: 'I am done with the file, please delete it'
+     Follow-Up Output: Status=waiting_approval, Tier=T4, ApprovalID=appr-9ca95b8bf69c
+     T4 Approval Ticket appr-9ca95b8bf69c APPROVED.
+     Recycle Delete Output: Successfully moved 'jarvis_e2e_reminder_artifact.txt' to the Windows Recycle Bin. A safety snapshot was saved. Say 'undo' to restore.
+     [PASS] File confirmed moved to Windows Recycle Bin. Target exists = False
+     Safety Snapshot Created: ID=snap_1792853715_2665e677
+     Snapshot Restore: Success=True, Restored Path=C:\Users\pc\AppData\Local\Temp\jarvis_e2e_workspace_i6n3vau2\jarvis_e2e_reminder_artifact.txt
+     [PASS] Restored file content verified on disk. SHA256 match = True.
+
+--- Scenario 4: window_control ---
+     Launched Notepad handle: 4592230
+     Minimize Window: {'success': True, 'action': 'minimize', 'window': '*जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट - Notepad'}
+     Maximize Window: {'success': True, 'action': 'maximize', 'window': '*जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट - Notepad'}
+     Snap Left: {'success': True, 'action': 'snap_left', 'window': '*जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट - Notepad'}
+     Close Window: {'success': True, 'action': 'close', 'window': '*जार्विस ऑपरेटर वास्तविक हिंदी टेस्ट - Notepad'}
+
+--- Scenario 5: Real Sandboxed JARVIS Browser Recipes & Safety Boundaries ---
+[5A] Testing open_jarvis_browser_url allowlist validation in sandbox profile (not user's Chrome)...
+     [PASS] Sandboxed JARVIS Browser opened: https://github.com/ (title: GitHub · Change is constant. GitHub keeps you ahead. · GitHub · GitHub)
+            Screenshot saved: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\jarvis-browser-allowlisted.png
+     [PASS] Unallowlisted domain correctly rejected: Domain 'untrusted-phishing-test-site.com' is not in the approved domain allowlist. Allowed domains: 127.0.0.1, arxiv.org, bing.com, duckduckgo.com, github.com, google.com, huggingface.co, localhost, python.org, wikipedia.org, www.bing.com, www.google.com, www.youtube.com, youtube.com
+
+[5B] Testing safety stop on login screen (accounts.google.com)...
+     [PASS] Sensitive login screen halted automation: URL matched sensitive keyword 'accounts.google.com': https://accounts.google.com/v3/signin/identifier?flowname=weblitesignin&flowentry=servicelogin&dsh=s119813541:1792853727856358
+            Screenshot saved: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\jarvis-browser-login-stopped.png
+
+[5C] Testing Hinglish YouTube directive & execution in sandboxed profile...
+     Hinglish parsing verified: action=jarvis_browser_youtube, content='lofi songs'
+     [PASS] YouTube recipe executed in sandboxed profile: status=playing
+            Playing video: 'Ishq De Fanniyar [Slowed+Reverb+Lofi] Song | Rang De Ranjheya' (https://www.youtube.com/watch?v=85s0Q5_zuqQ&list=RD85s0Q5_zuqQ&start_radio=1&pp=ygUKbG9maSBzb25nc6AHAQ%3D%3D)
+            Screenshot saved: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\jarvis-browser-youtube-lofi.png
+
+[5D] Skipping user personal browser tab launch (opt-in via JARVIS_ALLOW_SYSTEM_BROWSER=1).
+
+=======================================================
+ PART B: PLAYWRIGHT E2E SUITE AT 1366x768 & AXE-CORE
+=======================================================
+Building sandboxed test frontend (VITE_TEST_BUILD=true)...
+[PASS] Static Frontend Server running on 127.0.0.1:36707
+[PASS] Backend API ready on 127.0.0.1:36708
+[PASS] Navigated to Home at 1366x768 viewport and verified WebSocket connected.
+
+[TEST 1] Typing real command into HOME chat: 'Open Notepad, write hello, save as test1.txt on Desktop'...
+         Sent chat command via HOME input.
+         [PASS] HomeApprovalCard visible on Home:
+CONFIRMATION REQUIRED (1 PENDING)
+T2
+Ticket: appr-e9fd3ee4d2c2
+notepad_write_save(...)
+**Proposed Desktop Workflow**: `notepad_write_save` — Launch Notepad via UIA, type text, save to designated folder, and verify disk content
+
+**File**: `test1.txt` in `Desktop`
+**Content Preview**: "hello"
+**Risk Tier**: T2 (Local File Modification)
+
+**Planned Steps**:
+1. [T1] **launch_notepad**: Launch Windows Notepad executable
+2. [T2] **type_content**: Enter text payload into Notepad editor via UIA
+3. [T2] **save_as**: Execute Save As dialog via UIA to save file
+4. [T0] **register_artifact**: Record created file into SQLite artifact registry
+Shortcuts: Press A to Approve, D to Deny
+Deny (D)
+Approve (A)
+         [PASS] Screenshot saved: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\phase-10b-home-preview.png
+         [PASS] Clicked 'Approve (A)' in the UI.
+         [PASS] Screenshot saved: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\phase-10b-home-approved.png
+         [PASS] Verified exact file content on disk: 'hello' (matches 'hello')
+
+[TEST 2] Testing follow-up delete: User types 'done' in HOME chat...
+         Sent 'done' message via HOME chat.
+         [PASS] T4 Approval Card rendered:
+CONFIRMATION REQUIRED (1 PENDING)
+T4
+Ticket: appr-fe66a8619148
+operator_recycle_file(...)
+T4 DESTRUCTIVE OPERATION: WINDOWS RECYCLE BIN REMOVAL
+A pre-deletion snapshot is automatically captured in local data storage for rollback safety.
+Delete file 'test1.txt' from your jarvis_e2e_workspace_i6n3vau2?
+
+- Full Path: `C:\Users\pc\AppData\Local\Temp\jarvis_e2e_workspace_i6n3vau2\test1.txt`
+- Size: 5 bytes
+- Created: 2026-10-24T14:56:08.869531+00:00 by JARVIS (Workflow: reminder_follow_up_delete)
+- Reversibility: Will be moved to the Windows Recycle Bin with a safety snapshot.
+Shortcuts: Press A to Approve, D to Deny
+Deny (D)
+Approve (A)
+         [PASS] Clicked 'Approve (A)' for T4 deletion in the UI.
+         [PASS] File confirmed moved to Windows Recycle Bin.
+         [PASS] Snapshot restored file successfully: C:\Users\pc\AppData\Local\Temp\jarvis_e2e_workspace_i6n3vau2\test1.txt
+
+[TEST 3] Testing Global Kill Switch engagement...
+         [PASS] Kill Switch engaged. Screenshot saved: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\phase-10b-home-killswitch.png
+         [PASS] Kill Switch disarmed.
+
+[TEST 4] Testing Operator & Integrations in Settings...
+         [PASS] Settings -> Operator panel verified. Screenshot saved: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\phase-10b-settings-operator.png
+
+[TEST 5] Running axe-core accessibility audit across all 6 sections (1366x768)...
+  [PASS] HOME: 0 accessibility violations.
+  [PASS] TASKS: 0 accessibility violations.
+  [PASS] ACTIVITY: 0 accessibility violations.
+  [PASS] MEMORY & FILES: 0 accessibility violations.
+  [PASS] RESEARCH: 0 accessibility violations.
+  [PASS] SETTINGS: 0 accessibility violations.
+[PASS] axe-core audit completely clean: 0 violations across all 6 sections.
+
+=====================================================================
+ FINAL VERIFICATION STATUS
+=====================================================================
+Notepad Write & Save (English) : PASS
+Notepad Write & Save (Hindi)   : PASS
+Create File (Verified Disk)    : PASS
+Reminder Follow-Up Delete      : PASS
+Window Control                 : PASS
+Browser Recipes & Safety Stop  : PASS
+Playwright E2E & Approvals     : PASS
+Kill Switch Halt Engagement    : PASS
+axe-core (0 Violations)        : PASS
+ALL REAL E2E SCENARIOS COMPLETED SUCCESSFULLY.
