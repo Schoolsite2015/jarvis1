@@ -1,0 +1,64 @@
+================================================================================
+       ROBOTICS CLUSTER R3.1: VIEWER V2 AUTOMATED ACCEPTANCE TEST               
+================================================================================
+Timestamp: 2026-10-24T16:52:55Z
+
+[STEP 1] Navigating to real user path: http://127.0.0.1:5173/?view=robotics_studio...
+Waiting for compiled 3D robot model to initialize...
+Resetting simulation to clean upright posture...
+
+[STEP 2] Verifying Honest Mode Labels...
+  Live banner text: 'VIEWPORT: PD hold, no policy yet'
+  [PASS] Initial honest mode label verified: 'VIEWPORT: PD hold, no policy yet'
+
+[STEP 3] Testing Camera Presets & Transforms...
+  Preset FRONT  -> theta=1.571 (diff 0.000), phi=1.428 (diff 0.000)
+  Preset SIDE   -> theta=3.142 (diff 0.000), phi=1.428 (diff 0.000)
+  Preset TOP    -> theta=0.000 (diff 0.000), phi=0.050 (diff 0.000)
+  Preset ISO    -> theta=0.785 (diff 0.000), phi=1.047 (diff 0.000)
+  FOLLOW Pelvis toggle -> True
+  RESET Camera -> pos=[1.408, 1.9, 1.408], lookAt=[0, 0.75, 0]
+  [PASS] All 6 camera controls verified with exact 3D transforms
+
+[STEP 4] Testing Biomechanical & Reference Overlays...
+  Overlay 'axes      ' toggled: True -> False
+  Overlay 'grid      ' toggled: True -> False
+  Overlay 'planes    ' toggled: False -> True
+  Overlay 'com       ' toggled: True -> False
+  Overlay 'contacts  ' toggled: True -> False
+  Overlay 'fallPin   ' toggled: True -> False
+  Overlay 'headPip   ' toggled: True -> False
+  Head Camera PiP DOM container visible when false: False
+  Overlay 'gridMode  ' toggled: False -> True
+  [PASS] All 8 overlay toggles verified across scene-graph and DOM
+
+[STEP 5] Testing Perturbation, 3D Fall Pin & Replay Scrubber...
+  Triggering PUSH button to induce fall...
+  Waiting for simulation to detect fall (Z < 0.45 m)...
+  Fall detected! 3D Fall Pin placed at world coords: [-0.00541244983837852, 0.5116098250148318, -0.7752207518393356]
+  Recorded fall snapshot buffer: 6 frames
+  Testing Replay scrubber and playback controls...
+  Replay mode banner text: 'REPLAY: Recorded Fall Trajectory'
+  Initial play/pause state text: 'PAUSE'
+  After toggle: replayPlaying=False
+  Scrubber adjusted -> current frame index = 5
+  After exiting replay, banner text: 'VIEWPORT: PD hold, no policy yet'
+  [PASS] 3D Fall Pin and Replay Scrubber fully verified
+
+[STEP 6] Running Axe-Core Accessibility Audit...
+  Total Violations: 3
+  Critical / Serious Violations: 0
+  [PASS] 0 critical and 0 serious accessibility violations verified
+
+[STEP 7] Capturing High-Resolution Screenshots...
+  Saved: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\robotics-r31-viewer-1366x768.png (211,309 bytes)
+  Saved: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\docs\screenshots\robotics-r31-viewer-1920x1080.png (302,244 bytes)
+
+[STEP 8] Network & Console Hygiene Verification...
+  External requests intercepted: 0
+  Console errors/warnings: 0
+  [PASS] Zero external requests, zero console errors, zero console warnings
+
+================================================================================
+  ALL CLUSTER R3.1 ACCEPTANCE TESTS PASSED (100% REAL EVIDENCE)                
+================================================================================

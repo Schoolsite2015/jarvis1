@@ -160,7 +160,7 @@ if ($LASTEXITCODE -ne 0) {
 Pop-Location
 
 # 8. Robotics Real Path Mesh Accuracy & Behavior Acceptance Suite
-Write-Host "`n[8/8] Running Robotics Real Path Mesh Accuracy & Behavior Suite..." -ForegroundColor Cyan
+Write-Host "`n[8/9] Running Robotics Real Path Mesh Accuracy & Behavior Suite..." -ForegroundColor Cyan
 Push-Location $root
 & $venvPython scripts\test_robotics_fix3_mesh_accuracy.py
 if ($LASTEXITCODE -ne 0) {
@@ -168,6 +168,18 @@ if ($LASTEXITCODE -ne 0) {
     $overallSuccess = $false
 } else {
     Write-Host "[PASS] Robotics real path mesh accuracy suite passed." -ForegroundColor Green
+}
+Pop-Location
+
+# 9. Robotics Cluster R3.1 Viewer v2 Acceptance Suite
+Write-Host "`n[9/9] Running Robotics Cluster R3.1 Viewer v2 Acceptance Suite..." -ForegroundColor Cyan
+Push-Location $root
+& $venvPython -u scripts\test_robotics_r3_viewer.py
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[FAIL] Robotics Cluster R3.1 Viewer v2 suite failed." -ForegroundColor Red
+    $overallSuccess = $false
+} else {
+    Write-Host "[PASS] Robotics Cluster R3.1 Viewer v2 suite passed." -ForegroundColor Green
 }
 Pop-Location
 
