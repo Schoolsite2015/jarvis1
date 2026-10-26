@@ -17,6 +17,7 @@ async def run_local_command(text: str, turn_id: str) -> tuple[str, dict[str, Any
     remember = re.fullmatch(r"(?:please\s+)?remember(?: that)?\s+(.{1,1000})", memory_text, re.IGNORECASE)
     recall = re.fullmatch(r"(?:what do you remember about|what is my|recall my|recall)\s+(.{1,200})[?]?", memory_text, re.IGNORECASE)
     document = re.fullmatch(r"(?:find|show) my\s+(.{1,200})", memory_text, re.IGNORECASE)
+    document_search = re.fullmatch(r"search (?:my |indexed )?documents for\s+(.{1,200})", memory_text, re.IGNORECASE)
     reminder = re.fullmatch(r"(?:please\s+)?remind me in (\d+)\s+(seconds?|minutes?|hours?)\s+to\s+(.{1,200})", text.strip(), re.IGNORECASE)
     if command in {"what time is it", "whats the time", "what is the time", "time", "what is todays date", "what day is it", "todays date"}:
         tool = "get_current_time"
@@ -32,6 +33,9 @@ async def run_local_command(text: str, turn_id: str) -> tuple[str, dict[str, Any
     elif recall:
         tool = "recall_memory"
         arguments = {"query": recall[1]}
+    elif document_search:
+        tool = "search_indexed_documents"
+        arguments = {"query": document_search[1]}
     elif document and re.search(r"\b(?:marksheet|certificates?|documents?)\b", document[1], re.IGNORECASE):
         tool = "find_library_document"
         arguments = {"query": re.sub(r"\b(?:saved|documents?)\b", "", document[1], flags=re.IGNORECASE).strip()}
@@ -64,6 +68,14 @@ async def run_local_command(text: str, turn_id: str) -> tuple[str, dict[str, Any
         reply = "Saved memory facts (user-entered data):\n" + "\n".join(item["content"] for item in data["memories"]) if data["memories"] else "I found no active approved memories matching that query."
     elif tool == "find_library_document":
         reply = "Selected document catalog matches:\n" + "\n".join(f"{item['title']} [{item['category']}] — {item['source_path']}" for item in data["documents"]) if data["documents"] else "No matching document is in your selected catalog. Add it in Memory Center; I have not scanned your computer."
+    elif tool == "search_indexed_documents":
+        from backend.security.taint import DOCUMENT_RESULT_MARKER, neutralize_untrusted_content
+
+        reply = DOCUMENT_RESULT_MARKER + "\n" + "\n\n".join(
+            f"{item['title']} — {item['location']}\n{neutralize_untrusted_content(item['excerpt'])}" for item in data["results"]
+        ) if data["results"] else "No matching text in your approved, currently verified document index."
+        if data["excluded_sources"]:
+            reply += "\nChanged or unavailable sources were excluded. Verify or reindex them in Memory Center."
     else:
         reply = (f"Your CPU is at {data['cpu']['usage_percent']}%. "
                  f"Memory usage is {data['memory']['used_gb']} of {data['memory']['total_gb']} GB "

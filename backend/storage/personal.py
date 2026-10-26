@@ -101,8 +101,9 @@ class DocumentLibrary:
 
     async def list_documents(self, query: str = "", include_archived: bool = False) -> list[dict[str, Any]]:
         return await self.db.fetch_all(
-            "SELECT * FROM document_library WHERE (? OR archived_at IS NULL) "
-            "AND (title LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\') ORDER BY updated_at DESC LIMIT 100",
+            "SELECT d.*,i.indexed_at,i.chunk_count AS index_chunk_count,i.character_count AS index_character_count,i.method AS index_method "
+            "FROM document_library d LEFT JOIN library_index i ON i.document_id=d.id WHERE (? OR d.archived_at IS NULL) "
+            "AND (d.title LIKE ? ESCAPE '\\' OR d.category LIKE ? ESCAPE '\\') ORDER BY d.updated_at DESC LIMIT 100",
             (include_archived, "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%", "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"),
         )
 

@@ -402,6 +402,13 @@ async def stream_chat_generation(
                         tool_append = (
                             f"\n\n**Tool Output (`{t_name}`):**\n```json\n{out_str}\n```\n"
                         )
+                        if tool_res.untrusted_output:
+                            from backend.security.taint import (
+                                DOCUMENT_RESULT_MARKER,
+                                neutralize_untrusted_content,
+                            )
+
+                            tool_append = f"\n\n{DOCUMENT_RESULT_MARKER}\n```json\n{neutralize_untrusted_content(out_str)}\n```\n"
                     else:
                         tool_append = f"\n\n❌ **Tool Error (`{t_name}`):** {tool_res.error}\n"
 
@@ -596,6 +603,10 @@ async def _dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id:
         session = tts_manager.new_session()
         asyncio.create_task(synthesize_and_broadcast_sentence(reply_text, session, 0, reply_id))
         await ws_manager.broadcast({"type": "state_change", "state": "idle"})
+        if tool_result.get("untrusted_output"):
+            from backend.security.taint import taint_tracker
+
+            taint_tracker.clear_turn(user_msg_id)
         return
 
     # 0a. Check for standalone wake word / greeting

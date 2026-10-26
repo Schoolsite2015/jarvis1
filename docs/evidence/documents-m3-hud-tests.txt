@@ -1,0 +1,13 @@
+npm notice run jarvis-hud@0.1.0 npx
+npm notice run vitest run src/personal-center.test.tsx src/document-search.test.tsx
+
+ RUN  v3.2.7 C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend
+
+ ✓ src/personal-center.test.tsx (4 tests) 466ms
+ ✓ src/document-search.test.tsx (4 tests) 298ms
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  18:35:02
+   Duration  5.10s (transform 171ms, setup 383ms, collect 451ms, tests 765ms, environment 2.01s, prepare 465ms)
+

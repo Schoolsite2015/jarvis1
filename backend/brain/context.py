@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from backend.core.logging import get_logger
-from backend.security.taint import neutralize_untrusted_content
+from backend.security.taint import DOCUMENT_RESULT_MARKER, neutralize_untrusted_content
 
 logger = get_logger("brain.context")
 
@@ -88,6 +88,11 @@ class ContextBuilder:
         for msg in trimmed_history:
             role = msg.get("role", "user")
             content = msg.get("content", "")
+            if DOCUMENT_RESULT_MARKER in content:
+                # Local-search approval is not consent to model ingestion. Persist
+                # the real result for the user, but never forward its text here.
+                content = "Prior local document search results omitted from model context; view them in Memory Center."
+                role = "user"
             if role in ("user", "assistant") and content:
                 messages.append({"role": role, "content": content})
 

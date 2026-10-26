@@ -14,6 +14,7 @@ from backend.tools.builtin.computer_use import (
     TypeTextTool,
 )
 from backend.tools.builtin.desktop import ConfigureStartupTool, DesktopSettingsTool
+from backend.tools.builtin.documents import IndexLibraryDocumentTool, SearchLibraryTextTool
 from backend.tools.builtin.files import (
     BulkRenameTool,
     CopyFileTool,
@@ -80,6 +81,8 @@ class ToolRegistry:
     def _register_default_tools(self) -> None:
         """Register the baseline tool suite across T0, T1, T2, and T4 tiers."""
         # T0 Tools
+        self.register(SearchLibraryTextTool())
+        self.register(IndexLibraryDocumentTool())
         for tool in (RecallMemoryTool(), FindDocumentTool(), RememberMemoryTool(), UpdateMemoryTool(),
                      ArchiveMemoryTool(), RestoreMemoryTool(), RegisterDocumentTool(), ArchiveDocumentTool(), RestoreDocumentTool()):
             self.register(tool)

@@ -1,0 +1,6 @@
+REAL isolated runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\documents-live-e8b21cbce06f4ca789b8a22c795f5343
+PASS real API/parser: 401 without auth; separate approved ingestion; source-cited text; duplicate replay unchanged
+PASS real restart: persisted extracted text and FTS5 citations retrieved in a new backend process
+PASS real production HUD: cited results rendered; modified source excluded from search
+PASS real production HUD: exact reindex approval updated hash/text; old text excluded; zero browser errors
+SCREENSHOTS C:\Users\pc\AppData\Local\JARVIS\test-runs\documents-live-e8b21cbce06f4ca789b8a22c795f5343\document-search.png C:\Users\pc\AppData\Local\JARVIS\test-runs\documents-live-e8b21cbce06f4ca789b8a22c795f5343\document-reindexed.png

@@ -431,6 +431,29 @@ MIGRATIONS: list[tuple[int, str, list[str]]] = [
             "CREATE INDEX IF NOT EXISTS idx_document_category ON document_library(category, archived_at);",
         ],
     ),
+    (
+        8,
+        "0008_selected_document_text_index",
+        [
+            """CREATE TABLE IF NOT EXISTS library_index (
+                document_id TEXT PRIMARY KEY REFERENCES document_library(id) ON DELETE CASCADE,
+                source_sha256 TEXT NOT NULL, indexed_at TEXT NOT NULL, method TEXT NOT NULL,
+                character_count INTEGER NOT NULL, chunk_count INTEGER NOT NULL
+            );""",
+            """CREATE TABLE IF NOT EXISTS library_chunks (
+                id TEXT PRIMARY KEY, document_id TEXT NOT NULL REFERENCES library_index(document_id) ON DELETE CASCADE,
+                ordinal INTEGER NOT NULL, location TEXT NOT NULL, content TEXT NOT NULL
+            );""",
+            "CREATE INDEX IF NOT EXISTS idx_library_chunks_document ON library_chunks(document_id);",
+            "CREATE VIRTUAL TABLE IF NOT EXISTS library_fts USING fts5(id UNINDEXED, content);",
+            """CREATE TRIGGER IF NOT EXISTS trg_library_chunk_ai AFTER INSERT ON library_chunks BEGIN
+                INSERT INTO library_fts(id,content) VALUES(new.id,new.content);
+            END;""",
+            """CREATE TRIGGER IF NOT EXISTS trg_library_chunk_ad AFTER DELETE ON library_chunks BEGIN
+                DELETE FROM library_fts WHERE id=old.id;
+            END;""",
+        ],
+    ),
 ]
 
 

@@ -16,6 +16,8 @@ The operator reliability milestone adds **ACTIVITY → Operator Workflows → Wi
 
 **MEMORY & FILES → Memory Center** manages selected non-sensitive facts, corrections, expiry, reversible archives, and explicitly selected document references with hash verification. Changes use the confirmation broker. The private credential vault is unavailable. See [memory milestone 2, verification, and limits](docs/PERSONAL_MEMORY_M2.md).
 
+Selected TXT, PDF text layers, and DOCX files can now be extracted into local text search through a **separate indexing approval**. Results include source locations and hashes; changed/missing/archived sources are excluded. OCR and document question-answering remain unavailable. See [document ingestion milestone 3 and evidence](docs/DOCUMENT_INGESTION_M3.md).
+
 Settings also provides live backend diagnostics, real SQLite snapshots, installed model discovery, and CPU benchmark results saved in local AppData. See [diagnostics verification and limits](docs/DIAGNOSTICS_DELIVERY.md) for the measured behavior and remaining robotics test failures.
 
 The native window starts maximized to keep the composer visible across monitors. Window inventory runs separately from the chat event loop; see [native startup verification](docs/DESKTOP_STARTUP_DELIVERY.md).
