@@ -40,10 +40,12 @@ def test_context_builder_chat_messages_assembly():
         memory_snippets=["User name is Master"],
         max_history_turns=5,
     )
-    # 1 system msg + 5 history msgs + 1 new prompt = 7 msgs
-    assert len(messages) == 7
+    # Memory facts occupy a bounded untrusted-data message rather than system authority.
+    assert len(messages) == 8
     assert messages[0]["role"] == "system"
-    assert "User name is Master" in messages[0]["content"]
+    assert "User name is Master" not in messages[0]["content"]
+    assert "User name is Master" in messages[1]["content"]
+    assert "UNTRUSTED DATA" in messages[1]["content"]
     assert messages[-1]["role"] == "user"
     assert messages[-1]["content"] == "Current question"
 

@@ -1,0 +1,487 @@
+npm notice run jarvis-hud@0.1.0 npx
+npm notice run vitest run --reporter=dot
+
+ RUN  v3.2.7 C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend
+
+stderr | src/panels.test.tsx > Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite > renders RemindersSchedulerPanel and interacts with controls
+Warning: An update to RemindersSchedulerPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at RemindersSchedulerPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\RemindersSchedulerPanel.tsx:19:61)
+Warning: An update to RemindersSchedulerPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at RemindersSchedulerPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\RemindersSchedulerPanel.tsx:19:61)
+
+stderr | src/panels.test.tsx > Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite > renders BriefingPanel with Morning and Evening toggles
+Warning: An update to BriefingPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BriefingPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\BriefingPanel.tsx:18:73)
+Warning: An update to BriefingPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BriefingPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\BriefingPanel.tsx:18:73)
+Warning: An update to BriefingPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BriefingPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\BriefingPanel.tsx:18:73)
+
+stderr | src/panels.test.tsx > Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite > renders StudentDashboardPanel with Pomodoro timer and assignment tracker
+Warning: An update to StudentDashboardPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at StudentDashboardPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\StudentDashboardPanel.tsx:20:75)
+Warning: An update to StudentDashboardPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at StudentDashboardPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\StudentDashboardPanel.tsx:20:75)
+
+stderr | src/panels.test.tsx > Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite > renders DesktopOperatorPanel with directive tabs, trust grants, and contacts allowlist
+Warning: An update to ApplicationsPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ApplicationsPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\ApplicationsPanel.tsx:6:61)
+    at div
+    at DesktopOperatorPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\DesktopOperatorPanel.tsx:21:33)
+Warning: An update to ApplicationsPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ApplicationsPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\ApplicationsPanel.tsx:6:61)
+    at div
+    at DesktopOperatorPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\DesktopOperatorPanel.tsx:21:33)
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > renders the model info and mandatory honest viewport mode banner
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16448:11)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\G1ThreeViewport.tsx:707:20
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16452:11)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\G1ThreeViewport.tsx:707:20
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+WebGL initialization failed: Error: THREE.WebGLRenderer: Error creating WebGL context.
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16458:13)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\G1ThreeViewport.tsx:707:20
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7)
+    at commitPassiveMountEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24905:3)
+    at flushPassiveEffectsImpl (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27078:3)
+    at flushPassiveEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27023:14)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:26808:9
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > renders the model info and mandatory honest viewport mode banner
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\TrainingStudioPanel.tsx:25:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\TrainingStudioPanel.tsx:25:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\TrainingStudioPanel.tsx:25:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\TrainingStudioPanel.tsx:25:3)
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > renders 3x3 stats grid with honest empty states and workers info
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16448:11)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\G1ThreeViewport.tsx:707:20
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16452:11)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\G1ThreeViewport.tsx:707:20
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+WebGL initialization failed: Error: THREE.WebGLRenderer: Error creating WebGL context.
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16458:13)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\G1ThreeViewport.tsx:707:20
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7)
+    at commitPassiveMountEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24905:3)
+    at flushPassiveEffectsImpl (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27078:3)
+    at flushPassiveEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27023:14)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:26808:9
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > renders 3x3 stats grid with honest empty states and workers info
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\TrainingStudioPanel.tsx:25:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\TrainingStudioPanel.tsx:25:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\TrainingStudioPanel.tsx:25:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\TrainingStudioPanel.tsx:25:3)
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > renders interactive Three.js 3D viewport and quality settings
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16448:11)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\G1ThreeViewport.tsx:707:20
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16452:11)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\G1ThreeViewport.tsx:707:20
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+WebGL initialization failed: Error: THREE.WebGLRenderer: Error creating WebGL context.
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16458:13)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\G1ThreeViewport.tsx:707:20
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7)
+    at commitPassiveMountEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24905:3)
+    at flushPassiveEffectsImpl (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27078:3)
+    at flushPassiveEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27023:14)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:26808:9
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > renders interactive Three.js 3D viewport and quality settings
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\TrainingStudioPanel.tsx:25:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\TrainingStudioPanel.tsx:25:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\TrainingStudioPanel.tsx:25:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\TrainingStudioPanel.tsx:25:3)
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > renders honest empty-state messages for both charts
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16448:11)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\G1ThreeViewport.tsx:707:20
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16452:11)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\G1ThreeViewport.tsx:707:20
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+WebGL initialization failed: Error: THREE.WebGLRenderer: Error creating WebGL context.
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16458:13)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\G1ThreeViewport.tsx:707:20
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7)
+    at commitPassiveMountEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24905:3)
+    at flushPassiveEffectsImpl (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27078:3)
+    at flushPassiveEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27023:14)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:26808:9
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > renders honest empty-state messages for both charts
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\TrainingStudioPanel.tsx:25:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\TrainingStudioPanel.tsx:25:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\TrainingStudioPanel.tsx:25:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\TrainingStudioPanel.tsx:25:3)
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > triggers step and reset controls properly
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16448:11)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\G1ThreeViewport.tsx:707:20
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16452:11)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\G1ThreeViewport.tsx:707:20
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+WebGL initialization failed: Error: THREE.WebGLRenderer: Error creating WebGL context.
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16458:13)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\src\components\G1ThreeViewport.tsx:707:20
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7)
+    at commitPassiveMountEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24905:3)
+    at flushPassiveEffectsImpl (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27078:3)
+    at flushPassiveEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27023:14)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:26808:9
+
+····················································
+
+ Test Files  10 passed (10)
+      Tests  52 passed (52)
+   Start at  14:08:00
+   Duration  29.65s (transform 985ms, setup 2.47s, collect 5.08s, tests 3.68s, environment 12.44s, prepare 2.75s)
+

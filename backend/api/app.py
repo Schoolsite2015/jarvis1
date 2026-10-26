@@ -31,7 +31,7 @@ from backend.security.hotkey import global_hotkey_manager
 from backend.security.permissions import PermissionTier
 from backend.storage.audit import audit_manager
 from backend.storage.database import db
-from backend.storage.memories import SensitiveDataRefusalError, memory_manager
+from backend.storage.memories import memory_manager
 from backend.storage.migration_data import migrator
 from backend.storage.migrations import MigrationRunner
 from backend.storage.operator import (
@@ -141,6 +141,9 @@ def create_app() -> FastAPI:
     app.add_middleware(AuthSecurityMiddleware)
 
     app.include_router(ws_router)
+    from backend.api.personal import router as personal_router
+
+    app.include_router(personal_router)
     from backend.robotics.router import router as robotics_router
 
     app.include_router(robotics_router)
@@ -430,6 +433,19 @@ def create_app() -> FastAPI:
     class CreateMemoryRequest(BaseModel):
         content: str = Field(min_length=3, max_length=1000)
         category: str = Field(default="general", max_length=50)
+        expires_at: str | None = None
+        approval_id: str | None = None
+
+    async def legacy_memory_action(tool_name: str, arguments: dict[str, Any], approval_id: str | None) -> dict[str, Any]:
+        from backend.api.personal import run_personal_action
+
+        result = await run_personal_action(tool_name, arguments, approval_id)
+        if result.get("requires_confirmation"):
+            await ws_manager.broadcast({"type": "approval_requested", "approval": {
+                "id": result["approval_id"], "tool_name": result["tool_name"],
+                "tier": result["tier"], "preview": result.get("preview", {}),
+            }})
+        return result
 
     @app.get("/memories")
     async def list_memories(category: str | None = None) -> list[dict[str, Any]]:
@@ -439,22 +455,14 @@ def create_app() -> FastAPI:
     @app.post("/memories")
     async def create_memory(req: CreateMemoryRequest) -> dict[str, Any]:
         """Create a user-approved memory with sensitive data check."""
-        try:
-            return await memory_manager.create_memory(
-                content=req.content,
-                category=req.category,
-                user_approved=True,
-            )
-        except SensitiveDataRefusalError as e:
-            raise HTTPException(status_code=400, detail=str(e)) from e
+        return await legacy_memory_action("remember_memory", {
+            "content": req.content, "category": req.category, "expires_at": req.expires_at,
+        }, req.approval_id)
 
     @app.delete("/memories/{memory_id}")
-    async def delete_memory(memory_id: str) -> dict[str, bool]:
-        """Delete an individual memory."""
-        deleted = await memory_manager.delete_memory(memory_id)
-        if not deleted:
-            raise HTTPException(status_code=404, detail="Memory not found")
-        return {"success": True}
+    async def delete_memory(memory_id: str, approval_id: str | None = None) -> dict[str, Any]:
+        """Request reversible T4 archive through the same broker as Personal Center."""
+        return await legacy_memory_action("archive_memory", {"memory_id": memory_id}, approval_id)
 
     class SearchMemoryRequest(BaseModel):
         query: str = Field(min_length=1, max_length=500)
@@ -462,7 +470,7 @@ def create_app() -> FastAPI:
 
     @app.post("/memories/search")
     async def search_memories_endpoint(req: SearchMemoryRequest) -> list[dict[str, Any]]:
-        """Search memories using hybrid FTS5 BM25 + local embeddings retrieval."""
+        """Search approved, active, non-expired memories using bounded local FTS5."""
         return await memory_manager.search_memories_hybrid(req.query, limit=req.limit)
 
     # Phase 3: Conversational History & Encrypted Export Endpoints

@@ -5,6 +5,7 @@ from typing import Any
 
 from backend.core.config import get_settings
 from backend.security.permissions import AutonomyLevel
+from backend.storage.memories import SensitiveDataRefusalError
 from backend.tools.executor import tool_executor
 
 
@@ -12,6 +13,10 @@ async def run_local_command(text: str, turn_id: str) -> tuple[str, dict[str, Any
     command = re.sub(r"[?!.,'’]", "", text.lower()).strip()
     command = re.sub(r"^(?:hey |please )?jarvis\s+", "", command)
     arguments: dict[str, Any] = {}
+    memory_text = re.sub(r"^(?:(?:hey|please)\s+)?jarvis[,\s:]+", "", text.strip(), flags=re.IGNORECASE)
+    remember = re.fullmatch(r"(?:please\s+)?remember(?: that)?\s+(.{1,1000})", memory_text, re.IGNORECASE)
+    recall = re.fullmatch(r"(?:what do you remember about|what is my|recall my|recall)\s+(.{1,200})[?]?", memory_text, re.IGNORECASE)
+    document = re.fullmatch(r"(?:find|show) my\s+(.{1,200})", memory_text, re.IGNORECASE)
     reminder = re.fullmatch(r"(?:please\s+)?remind me in (\d+)\s+(seconds?|minutes?|hours?)\s+to\s+(.{1,200})", text.strip(), re.IGNORECASE)
     if command in {"what time is it", "whats the time", "what is the time", "time", "what is todays date", "what day is it", "todays date"}:
         tool = "get_current_time"
@@ -21,14 +26,29 @@ async def run_local_command(text: str, turn_id: str) -> tuple[str, dict[str, Any
         tool = "schedule_reminder"
         multiplier = {"second": 1, "minute": 60, "hour": 3600}[reminder[2].lower().rstrip("s")]
         arguments = {"message": reminder[3], "delay_seconds": int(reminder[1]) * multiplier}
+    elif remember:
+        tool = "remember_memory"
+        arguments = {"content": remember[1], "category": "general"}
+    elif recall:
+        tool = "recall_memory"
+        arguments = {"query": recall[1]}
+    elif document and re.search(r"\b(?:marksheet|certificates?|documents?)\b", document[1], re.IGNORECASE):
+        tool = "find_library_document"
+        arguments = {"query": re.sub(r"\b(?:saved|documents?)\b", "", document[1], flags=re.IGNORECASE).strip()}
     else:
         return None
     settings = get_settings()
-    result = await tool_executor.execute_tool(
-        tool, arguments, autonomy_level=AutonomyLevel(settings.security.autonomy_level),
-        is_kill_switch_active=settings.security.kill_switch_active,
-        turn_id=turn_id, caller="local_assistant",
-    )
+    try:
+        result = await tool_executor.execute_tool(
+            tool, arguments, autonomy_level=AutonomyLevel(settings.security.autonomy_level),
+            is_kill_switch_active=settings.security.kill_switch_active,
+            turn_id=turn_id, caller="local_assistant",
+        )
+    except (ValueError, LookupError) as exc:
+        return f"That information was not saved: {exc}", {
+            "tool_name": tool, "success": False, "error": str(exc),
+            "sensitive_input_refused": isinstance(exc, SensitiveDataRefusalError),
+        }
     if result.requires_confirmation:
         return "This action is waiting for your approval. Review the confirmation card to continue.", result.model_dump(mode="json")
     if not result.success:
@@ -38,6 +58,12 @@ async def run_local_command(text: str, turn_id: str) -> tuple[str, dict[str, Any
         reply = f"It is {data['formatted']} ({data['timezone']})."
     elif tool == "schedule_reminder":
         reply = f"Reminder saved: {data['message']}. Due in {data['delay_seconds']} seconds. It will notify you while JARVIS is running; missed reminders recover on the next launch."
+    elif tool == "remember_memory":
+        reply = "Saved your approved memory in local storage."
+    elif tool == "recall_memory":
+        reply = "Saved memory facts (user-entered data):\n" + "\n".join(item["content"] for item in data["memories"]) if data["memories"] else "I found no active approved memories matching that query."
+    elif tool == "find_library_document":
+        reply = "Selected document catalog matches:\n" + "\n".join(f"{item['title']} [{item['category']}] — {item['source_path']}" for item in data["documents"]) if data["documents"] else "No matching document is in your selected catalog. Add it in Memory Center; I have not scanned your computer."
     else:
         reply = (f"Your CPU is at {data['cpu']['usage_percent']}%. "
                  f"Memory usage is {data['memory']['used_gb']} of {data['memory']['total_gb']} GB "

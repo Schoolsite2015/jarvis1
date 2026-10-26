@@ -1,0 +1,6 @@
+REAL isolated runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\personal-live-22d613931ac943f5879c4cf2827894d8
+PASS real API: unauthenticated 401; approved preference and exact document reference saved
+PASS real process restart: persisted preference retrieved by FTS5; document metadata retained
+PASS real production HUD: corrected preference saved only after exact approval
+PASS real catalog: original hash verified; changed file reported changed; no browser errors
+SCREENSHOTS C:\Users\pc\AppData\Local\JARVIS\test-runs\personal-live-22d613931ac943f5879c4cf2827894d8\memory-center.png C:\Users\pc\AppData\Local\JARVIS\test-runs\personal-live-22d613931ac943f5879c4cf2827894d8\document-catalog.png

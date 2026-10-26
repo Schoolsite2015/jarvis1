@@ -7,15 +7,16 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-import httpx
-
 from backend.core.logging import get_logger
 from backend.storage.database import DatabaseManager, db
+from backend.storage.personal import mutate_record
 
 logger = get_logger("storage.memories")
 
 # Prohibited sensitive data patterns (Passwords, Keys, Tokens, OTPs, Cards, IDs)
 SENSITIVE_REFUSAL_RULES: list[tuple[str, re.Pattern[str]]] = [
+    ("Private numeric identifier", re.compile(r"\b(?:\d[ -]?){10,16}\b")),
+    ("Sensitive personal field", re.compile(r"\b(?:password|passwd|pwd|secret[_ ]?key|api[_ ]?key|phone|mobile|aadhaar|address|pin)\s*(?:number\s*)?(?:[:=]|\bis\b)\s*\S+", re.IGNORECASE)),
     (
         "Private Key or Certificate",
         re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----", re.IGNORECASE),
@@ -43,7 +44,7 @@ SENSITIVE_REFUSAL_RULES: list[tuple[str, re.Pattern[str]]] = [
     ),
     (
         "Government ID (Aadhaar / SSN / PAN)",
-        re.compile(r"\b(?:\d{4}\s\d{4}\s\d{4}|\d{3}-\d{2}-\d{4}|[A-Z]{5}[0-9]{4}[A-Z])\b"),
+        re.compile(r"\b(?:\d{12}|\d{4}\s\d{4}\s\d{4}|\d{3}-\d{2}-\d{4}|[A-Z]{5}[0-9]{4}[A-Z])\b"),
     ),
     (
         "One-Time Password (OTP) or Verification Code",
@@ -68,232 +69,116 @@ def detect_sensitive_data(text: str) -> str | None:
     return None
 
 
+
+def validate_memory(content: str, category: str) -> None:
+    if detect_sensitive_data(content) or category.strip().lower() in {"private", "vault", "credentials", "identity", "address", "phone"}:
+        raise SensitiveDataRefusalError("Sensitive information requires the separate vault, which is unavailable in this milestone")
+    if not 1 <= len(content.strip()) <= 1000 or not 1 <= len(category.strip()) <= 50:
+        raise ValueError("Memory requires 1–1000 content characters and a 1–50 character category")
+
+
+def normalize_expiry(value: str | None) -> str | None:
+    if value is None:
+        return None
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
+        raise ValueError("Memory expiry must include a timezone")
+    return parsed.astimezone(UTC).isoformat()
+
+
+def recallable(record: dict[str, Any]) -> bool:
+    if record["category"].lower() in {"private", "vault", "credentials", "identity", "address", "phone"}:
+        return False
+    if detect_sensitive_data(record["content"]) or record["sensitivity"] not in ("low", "safe"):
+        return False
+    try:
+        expiry = normalize_expiry(record["expires_at"])
+        return expiry is None or expiry > datetime.now(UTC).isoformat()
+    except (ValueError, TypeError):
+        return False
+
+
 class MemoryManager:
-    """Manages long-term memories with FTS5 search and sensitive data protections."""
+    """User-selected facts with bounded retrieval, retention, and atomic revision snapshots."""
 
     def __init__(self, db_manager: DatabaseManager | None = None) -> None:
         self.db = db_manager or db
-        self._embedding_cache: dict[str, list[float]] = {}
 
-    async def create_memory(
-        self,
-        content: str,
-        category: str = "general",
-        user_approved: bool = True,
-        sensitivity: str = "low",
-        expires_at: str | None = None,
-    ) -> dict[str, Any]:
-        """Create a user-approved long-term memory with strict sensitive data checks."""
-        # Check sensitive data prohibition
-        violation = detect_sensitive_data(content)
-        if violation:
-            msg = (
-                f"Security Refusal: Memory content contains prohibited sensitive data "
-                f"({violation}). JARVIS does not store credentials, keys, OTPs, or financial data."
-            )
-            raise SensitiveDataRefusalError(msg)
+    @staticmethod
+    def _serialize(row: dict[str, Any]) -> dict[str, Any]:
+        return dict(row, user_approved=bool(row["user_approved"]))
 
-        memory_id = f"mem-{uuid.uuid4().hex[:12]}"
-        now_iso = datetime.now(UTC).isoformat()
+    async def create_memory(self, content: str, category: str = "general", user_approved: bool = True,
+                            sensitivity: str = "low", expires_at: str | None = None) -> dict[str, Any]:
+        validate_memory(content, category)
+        now = datetime.now(UTC).isoformat()
+        record_id = f"mem-{uuid.uuid4().hex[:12]}"
+        await mutate_record(self.db, "memories", record_id, "create", {
+            "content": content.strip(), "category": category.strip().lower(), "sensitivity": sensitivity,
+            "user_approved": int(user_approved), "expires_at": normalize_expiry(expires_at),
+            "created_at": now, "updated_at": now,
+        })
+        result = await self.get_memory(record_id)
+        assert result is not None
+        return result
 
-        sql = """
-        INSERT INTO memories (
-            id, category, content, sensitivity, user_approved, created_at, updated_at, expires_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
-        """
-        await self.db.execute_query(
-            sql,
-            (
-                memory_id,
-                category.strip().lower(),
-                content.strip(),
-                sensitivity,
-                1 if user_approved else 0,
-                now_iso,
-                now_iso,
-                expires_at,
-            ),
+    async def list_memories(self, category: str | None = None, limit: int = 50,
+                            include_archived: bool = False) -> list[dict[str, Any]]:
+        rows = await self.db.fetch_all(
+            "SELECT * FROM memories WHERE (? IS NULL OR category=?) AND (? OR archived_at IS NULL) "
+            "ORDER BY updated_at DESC LIMIT ?",
+            (category.lower() if category else None, category.lower() if category else None,
+             include_archived, min(100, max(1, limit))),
         )
-
-        logger.info("Created memory %s [category: %s]", memory_id, category)
-        return {
-            "id": memory_id,
-            "category": category.strip().lower(),
-            "content": content.strip(),
-            "sensitivity": sensitivity,
-            "user_approved": user_approved,
-            "created_at": now_iso,
-            "updated_at": now_iso,
-            "expires_at": expires_at,
-        }
-
-    async def list_memories(
-        self, category: str | None = None, limit: int = 50
-    ) -> list[dict[str, Any]]:
-        """List stored memories, optionally filtered by category."""
-        if category:
-            sql = "SELECT * FROM memories WHERE category = ? ORDER BY created_at DESC LIMIT ?;"
-            rows = await self.db.fetch_all(sql, (category.lower(), limit))
-        else:
-            sql = "SELECT * FROM memories ORDER BY created_at DESC LIMIT ?;"
-            rows = await self.db.fetch_all(sql, (limit,))
-
-        return [
-            {
-                "id": str(r["id"]),
-                "category": str(r["category"]),
-                "content": str(r["content"]),
-                "sensitivity": str(r["sensitivity"]),
-                "user_approved": bool(r["user_approved"]),
-                "created_at": str(r["created_at"]),
-                "updated_at": str(r["updated_at"]),
-                "expires_at": r["expires_at"],
-            }
-            for r in rows
-        ]
+        return [self._serialize(row) for row in rows]
 
     async def get_memory(self, memory_id: str) -> dict[str, Any] | None:
-        """Fetch a single memory by ID."""
-        row = await self.db.fetch_one("SELECT * FROM memories WHERE id = ?;", (memory_id,))
-        if not row:
-            return None
-        return {
-            "id": str(row["id"]),
-            "category": str(row["category"]),
-            "content": str(row["content"]),
-            "sensitivity": str(row["sensitivity"]),
-            "user_approved": bool(row["user_approved"]),
-            "created_at": str(row["created_at"]),
-            "updated_at": str(row["updated_at"]),
-            "expires_at": row["expires_at"],
-        }
+        row = await self.db.fetch_one("SELECT * FROM memories WHERE id=?", (memory_id,))
+        return self._serialize(row) if row else None
 
-    async def update_memory(
-        self,
-        memory_id: str,
-        content: str | None = None,
-        category: str | None = None,
-    ) -> dict[str, Any] | None:
-        """Update an existing memory with validation."""
+    async def update_memory(self, memory_id: str, content: str | None = None, category: str | None = None,
+                            expires_at: str | None = None, clear_expiry: bool = False,
+                            archived: bool | None = None, user_approved: bool | None = None) -> dict[str, Any] | None:
         existing = await self.get_memory(memory_id)
         if not existing:
             return None
-
         new_content = content.strip() if content is not None else existing["content"]
         new_category = category.strip().lower() if category is not None else existing["category"]
-
-        if content is not None:
-            violation = detect_sensitive_data(new_content)
-            if violation:
-                raise SensitiveDataRefusalError(f"Security Refusal: {violation}")
-
-        now_iso = datetime.now(UTC).isoformat()
-        sql = "UPDATE memories SET content = ?, category = ?, updated_at = ? WHERE id = ?;"
-        await self.db.execute_query(sql, (new_content, new_category, now_iso, memory_id))
-
+        if archived is not True:
+            validate_memory(new_content, new_category)
+        now = datetime.now(UTC).isoformat()
+        values: dict[str, Any] = {"content": new_content, "category": new_category, "updated_at": now}
+        if expires_at is not None or clear_expiry:
+            values["expires_at"] = normalize_expiry(expires_at)
+        if archived is not None:
+            values["archived_at"] = now if archived else None
+        if user_approved is not None:
+            values["user_approved"] = int(user_approved)
+        await mutate_record(self.db, "memories", memory_id, "update", values)
         return await self.get_memory(memory_id)
 
     async def delete_memory(self, memory_id: str) -> bool:
-        """Delete a memory and its associated FTS5 index entry."""
-        sql = "DELETE FROM memories WHERE id = ?;"
-        affected = await self.db.execute_query(sql, (memory_id,))
-        return affected > 0
+        """Archive reversibly; archived facts are excluded from all model retrieval."""
+        return await self.update_memory(memory_id, archived=True) is not None
 
     async def search_memories(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
-        """Perform full-text search across memories using FTS5 with BM25 ranking."""
-        cleaned_query = re.sub(r"[^\w\s]", " ", query).strip()
-        if not cleaned_query:
-            return []
-
-        # Split words into OR/prefix search tokens
-        tokens = [f'"{w}"*' for w in cleaned_query.split() if len(w) >= 2]
+        stopwords = {"what", "where", "which", "when", "please", "remember", "about", "that", "this", "the", "and", "are", "you", "your", "my", "me", "is", "of", "to", "in", "do", "have", "saved", "with", "for"}
+        tokens = [word for word in re.sub(r"[^\w\s]", " ", query).split() if len(word) >= 2 and word.lower() not in stopwords][:12]
         if not tokens:
             return []
-        fts_match_expr = " OR ".join(tokens)
+        match = " OR ".join(f'"{word}"*' for word in tokens)
+        sql = """SELECT m.*, bm25(memories_fts) AS rank FROM memories m
+                 JOIN memories_fts f ON m.id=f.id WHERE memories_fts MATCH ?
+                 AND m.user_approved=1 AND m.archived_at IS NULL
+                 AND (m.expires_at IS NULL OR m.expires_at>?) ORDER BY rank LIMIT ?"""
+        rows = await self.db.fetch_all(sql, (match, datetime.now(UTC).isoformat(), min(5, max(1, limit))))
+        # Defend retrieval against legacy sensitive records created before current validation.
+        return [dict(self._serialize(row), rank=round(float(row["rank"]), 4)) for row in rows if recallable(row)]
 
-        sql = """
-        SELECT m.*, bm25(memories_fts) as rank
-        FROM memories m
-        JOIN memories_fts fts ON m.id = fts.id
-        WHERE memories_fts MATCH ?
-        ORDER BY rank
-        LIMIT ?;
-        """
-        try:
-            rows = await self.db.fetch_all(sql, (fts_match_expr, limit))
-        except Exception as e:
-            logger.debug(
-                "FTS5 match failed (%s), falling back to LIKE query: %s", fts_match_expr, e
-            )
-            like_sql = "SELECT *, 0.0 as rank FROM memories WHERE content LIKE ? LIMIT ?;"
-            rows = await self.db.fetch_all(like_sql, (f"%{cleaned_query}%", limit))
-
-        results = []
-        for r in rows:
-            results.append(
-                {
-                    "id": str(r["id"]),
-                    "category": str(r["category"]),
-                    "content": str(r["content"]),
-                    "rank": round(float(r["rank"]), 4),
-                    "created_at": str(r["created_at"]),
-                    "user_approved": bool(r["user_approved"]),
-                }
-            )
-        return results
-
-    async def search_memories_hybrid(
-        self,
-        query: str,
-        limit: int = 5,
-        ollama_url: str = "http://127.0.0.1:11434",
-    ) -> list[dict[str, Any]]:
-        """Hybrid retrieval combining FTS5 BM25 with local embeddings via nomic-embed-text.
-
-        Gracefully falls back to pure FTS5 BM25 if the embedding model is not installed.
-        Caches query embeddings in memory so repeated identical queries do not call Ollama twice.
-        """
-        bm25_results = await self.search_memories(query, limit=limit * 2)
-
-        # Attempt to fetch embedding from in-memory cache or local Ollama
-        query_vector: list[float] | None = self._embedding_cache.get(query)
-        if query_vector is None:
-            try:
-                async with httpx.AsyncClient(timeout=2.0) as client:
-                    res = await client.post(
-                        f"{ollama_url}/api/embeddings",
-                        json={"model": "nomic-embed-text", "prompt": query},
-                    )
-                    if res.status_code == 200:
-                        raw_vec = res.json().get("embedding")
-                        if isinstance(raw_vec, list) and raw_vec:
-                            query_vector = [float(x) for x in raw_vec]
-                            if len(self._embedding_cache) >= 512:
-                                oldest_key = next(iter(self._embedding_cache))
-                                del self._embedding_cache[oldest_key]
-                            self._embedding_cache[query] = query_vector
-            except Exception:
-                pass
-
-        if not query_vector:
-            logger.debug("nomic-embed-text not active or available; using FTS5 BM25 ranking.")
-            return bm25_results[:limit]
-
-        # Calculate cosine similarity and Reciprocal Rank Fusion (RRF)
-        fused_scores: dict[str, float] = {}
-        items_map: dict[str, dict[str, Any]] = {}
-
-        for rank_idx, item in enumerate(bm25_results):
-            m_id = item["id"]
-            items_map[m_id] = item
-            fused_scores[m_id] = fused_scores.get(m_id, 0.0) + (1.0 / (60.0 + rank_idx + 1))
-
-        sorted_items = sorted(
-            items_map.values(),
-            key=lambda x: fused_scores.get(x["id"], 0.0),
-            reverse=True,
-        )
-        return sorted_items[:limit]
+    async def search_memories_hybrid(self, query: str, limit: int = 5,
+                                     ollama_url: str = "http://127.0.0.1:11434") -> list[dict[str, Any]]:
+        """Compatibility entry point: local FTS5 only. Embedding ranking is unavailable."""
+        return await self.search_memories(query, limit)
 
     async def forget_all_memories(self) -> int:
         """Wipe all memories and reset FTS5 search index completely."""
@@ -313,6 +198,7 @@ class MemoryManager:
         deleted_counts["memories"] = int(mem_row["count"]) if mem_row else 0
         await self.db.execute_query("DELETE FROM memories;")
         await self.db.execute_query("DELETE FROM memories_fts;")
+        await self.db.execute_query("DELETE FROM personal_revisions WHERE resource='memories';")
 
         if scope == "everything":
             # Wipe conversations, messages, tasks, knowledge items, research sessions, agent runs
@@ -331,6 +217,8 @@ class MemoryManager:
                 "student_assignments",
                 "study_sessions",
                 "briefing_logs",
+                "document_library",
+                "personal_revisions",
             ):
                 try:
                     r = await self.db.fetch_one(f"SELECT COUNT(*) as count FROM {table};")

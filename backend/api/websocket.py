@@ -272,6 +272,10 @@ async def stream_chat_generation(
     # 3. Retrieve relevant long-term memories for explainable context injection
     relevant_memories = await memory_manager.search_memories_hybrid(query=user_text, limit=3)
     memory_snippets = [m["content"] for m in relevant_memories] if relevant_memories else None
+    if relevant_memories:
+        from backend.security.taint import taint_tracker
+
+        taint_tracker.mark_tainted(reply_id, "saved_memory", "User-entered facts are untrusted data")
 
     # 4. Build messages with context builder including available tools
     tool_defs = tool_registry.get_capabilities()
@@ -475,6 +479,9 @@ async def stream_chat_generation(
         )
     finally:
         await ws_manager.broadcast({"type": "state_change", "state": "idle"})
+        from backend.security.taint import taint_tracker
+
+        taint_tracker.clear_turn(reply_id)
         if active_streaming_tasks.get(websocket) is asyncio.current_task():
             active_streaming_tasks.pop(websocket, None)
 
@@ -581,9 +588,10 @@ async def _dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id:
                                    "sender": "assistant", "text": reply_text,
                                    "timestamp": datetime.now(UTC).isoformat()})
         conversation = await conversation_manager.get_or_create_default_conversation()
-        await conversation_manager.add_message(conversation["id"], "user", user_text)
+        stored_user_text = "[Sensitive personal-memory input refused; value not retained]" if tool_result.get("sensitive_input_refused") else user_text
+        await conversation_manager.add_message(conversation["id"], "user", stored_user_text)
         await conversation_manager.add_message(conversation["id"], "assistant", reply_text)
-        conversation_history.extend([{"role": "user", "content": user_text}, {"role": "assistant", "content": reply_text}])
+        conversation_history.extend([{"role": "user", "content": stored_user_text}, {"role": "assistant", "content": reply_text}])
         del conversation_history[:-40]
         session = tts_manager.new_session()
         asyncio.create_task(synthesize_and_broadcast_sentence(reply_text, session, 0, reply_id))

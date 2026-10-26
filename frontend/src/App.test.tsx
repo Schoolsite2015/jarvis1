@@ -83,7 +83,7 @@ describe("JARVIS HUD Shell UI-1 Architecture & Clean Design", () => {
 
     // 3. Navigate to MEMORY & FILES
     fireEvent.click(screen.getByRole("button", { name: "MEMORY & FILES" }));
-    expect(screen.getByText(/Long-Term Neural Memory/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Memory Center" })).toBeInTheDocument();
 
     // 4. Navigate to RESEARCH
     fireEvent.click(screen.getByRole("button", { name: "RESEARCH" }));

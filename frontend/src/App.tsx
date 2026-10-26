@@ -28,6 +28,7 @@ import { NotificationCenter } from "./components/NotificationCenter";
 import { ApprovalQueuePanel } from "./components/ApprovalQueuePanel";
 import { AuditViewerPanel } from "./components/AuditViewerPanel";
 import { MemoryManagerPanel } from "./components/MemoryManagerPanel";
+import { PersonalCenterPanel } from "./components/PersonalCenterPanel";
 import { KnowledgeBasePanel } from "./components/KnowledgeBasePanel";
 import { SnapshotsPanel } from "./components/SnapshotsPanel";
 import { ResearchPanel } from "./components/ResearchPanel";
@@ -102,7 +103,7 @@ export const App: React.FC = () => {
   const [activeSection, setActiveSection] = useState<HudSection>("home");
   const [tasksSubTab, setTasksSubTab] = useState<"reminders" | "student" | "briefing">("reminders");
   const [activitySubTab, setActivitySubTab] = useState<"approvals" | "audit" | "agent" | "computer_use" | "operator">("approvals");
-  const [memorySubTab, setMemorySubTab] = useState<"memories" | "knowledge" | "snapshots">("memories");
+  const [memorySubTab, setMemorySubTab] = useState<"personal" | "memories" | "knowledge" | "snapshots">("personal");
 
   // Sidebar Layout State
   const [isNavCollapsed, setIsNavCollapsed] = useState(false);
@@ -251,13 +252,13 @@ export const App: React.FC = () => {
   };
 
   const handleDeleteMemory = async (id: string) => {
-    await api.deleteMemory(id);
-    setMemories((prev) => prev.filter((m) => m.id !== id));
+    const result = await api.deleteMemory(id);
+    if (!result.requires_confirmation) setMemories(await api.getMemories());
   };
 
   const handleWipeData = async (scope: "memories_only" | "everything", deleteBackups: boolean) => {
-    await api.wipeData(scope, deleteBackups);
-    setMemories([]);
+    const result = await api.wipeData(scope, deleteBackups);
+    if (!result.requires_approval) setMemories(await api.getMemories());
   };
 
   const handleIndexKnowledge = async (path: string) => {
@@ -744,6 +745,7 @@ export const App: React.FC = () => {
             <div className="flex-1 flex flex-col space-y-3 overflow-hidden">
               {/* Segmented Control Bar */}
               <div className="flex items-center gap-2 border-b border-cyanGlow/20 pb-2.5 font-mono text-xs">
+                <button onClick={() => setMemorySubTab("personal")} className="px-3 py-1.5 rounded border border-amber-300/30 text-amber-200">Memory Center</button>
                 <button
                   onClick={() => setMemorySubTab("memories")}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
@@ -781,6 +783,7 @@ export const App: React.FC = () => {
 
               {/* Sub-Tab Views */}
               <div className="flex-1 overflow-hidden">
+                {memorySubTab === "personal" && <PersonalCenterPanel />}
                 {memorySubTab === "memories" && (
                   <MemoryManagerPanel
                     memories={memories}

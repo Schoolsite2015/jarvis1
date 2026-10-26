@@ -293,7 +293,7 @@ describe("Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite", ()
     // Click MEMORY & FILES section
     const memoriesBtn = screen.getByRole("button", { name: /MEMORY & FILES/i });
     fireEvent.click(memoriesBtn);
-    expect(screen.getByText(/Long-Term Neural Memory/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Memory Center" })).toBeInTheDocument();
 
     // Click SETTINGS section
     const nav = screen.getByRole("navigation");

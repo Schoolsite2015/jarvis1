@@ -291,40 +291,16 @@ async def test_settings_store(temp_db: DatabaseManager):
 
 
 @pytest.mark.asyncio
-async def test_hybrid_search_and_embedding_cache(temp_db: DatabaseManager):
-    """Verify hybrid retrieval invokes embedding fetch and caches query vector in memory."""
+async def test_memory_retrieval_is_local_without_unused_embedding_requests(temp_db: DatabaseManager):
+    """Local FTS5 is explicit; no unused vector request masquerades as hybrid ranking."""
     from unittest.mock import AsyncMock, patch
 
     import httpx
 
-    runner = MigrationRunner(temp_db)
-    await runner.run_migrations()
     mem = MemoryManager(temp_db)
-
     await mem.create_memory("Cyberpunk HUD with neon blue highlights", category="ui")
     await mem.create_memory("Python 3.11 asynchronous fast chat pipeline", category="dev")
-
-    fake_vector = [0.12, 0.45, 0.78, 0.91]
-    mock_response = httpx.Response(
-        status_code=200,
-        json={"embedding": fake_vector},
-        request=httpx.Request("POST", "http://127.0.0.1:11434/api/embeddings"),
-    )
-
-    query = "cyberpunk UI design"
-    assert query not in mem._embedding_cache
-
-    with patch.object(httpx.AsyncClient, "post", new_callable=AsyncMock) as mock_post:
-        mock_post.return_value = mock_response
-
-        # First call: hits Ollama embedding endpoint and populates cache
-        res1 = await mem.search_memories_hybrid(query=query, limit=2)
-        assert len(res1) >= 1
-        assert mock_post.await_count == 1
-        assert query in mem._embedding_cache
-        assert mem._embedding_cache[query] == fake_vector
-
-        # Second call with identical query: uses cached vector without calling Ollama again
-        res2 = await mem.search_memories_hybrid(query=query, limit=2)
-        assert len(res2) >= 1
-        assert mock_post.await_count == 1  # Unchanged! Cached.
+    with patch.object(httpx.AsyncClient, "post", new_callable=AsyncMock) as request:
+        results = await mem.search_memories_hybrid("cyberpunk UI design", limit=2)
+        assert results and "Cyberpunk" in results[0]["content"]
+        request.assert_not_called()

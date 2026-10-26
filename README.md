@@ -14,6 +14,8 @@ Sign-in startup remains off until explicitly enabled and approved under **Settin
 
 The operator reliability milestone adds **ACTIVITY → Operator Workflows → Windows applications**, an authenticated refreshable application index, duplicate-task protection, step checkpoints, and verified GUI text saving. See [operator repair, evidence, and remaining scope](docs/OPERATOR_RELIABILITY_M1.md).
 
+**MEMORY & FILES → Memory Center** manages selected non-sensitive facts, corrections, expiry, reversible archives, and explicitly selected document references with hash verification. Changes use the confirmation broker. The private credential vault is unavailable. See [memory milestone 2, verification, and limits](docs/PERSONAL_MEMORY_M2.md).
+
 Settings also provides live backend diagnostics, real SQLite snapshots, installed model discovery, and CPU benchmark results saved in local AppData. See [diagnostics verification and limits](docs/DIAGNOSTICS_DELIVERY.md) for the measured behavior and remaining robotics test failures.
 
 The native window starts maximized to keep the composer visible across monitors. Window inventory runs separately from the chat event loop; see [native startup verification](docs/DESKTOP_STARTUP_DELIVERY.md).

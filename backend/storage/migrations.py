@@ -413,6 +413,24 @@ MIGRATIONS: list[tuple[int, str, list[str]]] = [
             "CREATE INDEX IF NOT EXISTS idx_wa_log_sent ON whatsapp_usage_log(sent_at);",
         ],
     ),
+    (
+        7,
+        "0007_personal_memory_and_document_catalog",
+        [
+            "ALTER TABLE memories ADD COLUMN archived_at TEXT;",
+            """CREATE TABLE IF NOT EXISTS personal_revisions (
+                id TEXT PRIMARY KEY, resource TEXT NOT NULL, resource_id TEXT NOT NULL,
+                operation TEXT NOT NULL, before_json TEXT NOT NULL, created_at TEXT NOT NULL
+            );""",
+            """CREATE TABLE IF NOT EXISTS document_library (
+                id TEXT PRIMARY KEY, title TEXT NOT NULL, category TEXT NOT NULL,
+                source_path TEXT NOT NULL, sha256 TEXT NOT NULL, size_bytes INTEGER NOT NULL,
+                media_type TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+                archived_at TEXT
+            );""",
+            "CREATE INDEX IF NOT EXISTS idx_document_category ON document_library(category, archived_at);",
+        ],
+    ),
 ]
 
 
@@ -452,6 +470,10 @@ class MigrationRunner:
             for stmt in statements:
                 cleaned = stmt.strip()
                 if cleaned:
+                    if cleaned.startswith("ALTER TABLE memories ADD COLUMN archived_at"):
+                        columns = await self.db.fetch_all("PRAGMA table_info(memories)")
+                        if any(column["name"] == "archived_at" for column in columns):
+                            continue
                     await self.db.execute_query(cleaned)
 
             now_iso = datetime.now(UTC).isoformat()
@@ -485,6 +507,10 @@ def ensure_schema_sync(con: Any) -> None:
         for stmt in statements:
             cleaned = stmt.strip()
             if cleaned:
+                if cleaned.startswith("ALTER TABLE memories ADD COLUMN archived_at"):
+                    cur.execute("PRAGMA table_info(memories)")
+                    if any(column[1] == "archived_at" for column in cur.fetchall()):
+                        continue
                 cur.execute(cleaned)
         now_iso = datetime.now(UTC).isoformat()
         cur.execute(

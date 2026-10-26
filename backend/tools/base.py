@@ -29,6 +29,7 @@ class BaseTool(ABC):
     parameters_schema: dict[str, Any]
     is_enabled: bool = True
     timeout_seconds: float = 10.0
+    redacted_parameters: frozenset[str] = frozenset()
 
     @abstractmethod
     async def execute(self, **kwargs: Any) -> Any:

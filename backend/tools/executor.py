@@ -153,6 +153,7 @@ class ToolExecutor:
             )
 
         # 3. Security & Permission Evaluation
+        audit_args = {key: "<redacted>" if key in tool.redacted_parameters else value for key, value in args_dict.items()}
         decision = self.permission_engine.evaluate(
             tier=tool.tier,
             autonomy_level=autonomy_level,
@@ -166,7 +167,7 @@ class ToolExecutor:
                 tier=tool.tier.value,
                 action=f"tool_execution:{tool_name}",
                 status="halted" if is_kill_switch_active else "denied",
-                details=f"Reason: {decision.reason} | Args: {args_dict}",
+                details=f"Reason: {decision.reason} | Args: {audit_args}",
                 caller=caller,
             )
             return ToolResult(
@@ -215,7 +216,7 @@ class ToolExecutor:
                         tier=tool.tier.value,
                         action=f"tool_execution:{tool_name}",
                         status="denied",
-                        details=f"Approval validation failed: {err} | Args: {args_dict}",
+                        details=f"Approval validation failed: {err} | Args: {audit_args}",
                         caller=caller,
                     )
                     return ToolResult(
@@ -238,7 +239,7 @@ class ToolExecutor:
                     tier=tool.tier.value,
                     action=f"tool_preview:{tool_name}",
                     status="pending_confirmation",
-                    details=f"Approval requested [{approval.id}] for {tool_name} with args {args_dict}",
+                    details=f"Approval requested [{approval.id}] for {tool_name} with args {audit_args}",
                     caller=caller,
                 )
                 return ToolResult(
@@ -274,7 +275,7 @@ class ToolExecutor:
                 tier=tool.tier.value,
                 action=f"tool_execution:{tool_name}",
                 status="completed",
-                details=f"Duration: {elapsed_ms}ms | Args: {args_dict}",
+                details=f"Duration: {elapsed_ms}ms | Args: {audit_args}",
                 caller=caller,
             )
 

@@ -1,0 +1,2 @@
+Staged source and raw evidence: 32 files; 0 new secret findings
+Known session credentials in staged source and evidence: 0

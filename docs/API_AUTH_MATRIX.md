@@ -148,6 +148,12 @@
 | `robotics_stream_start` | Client -> Server | Required | T0 | Requests 10-30 Hz lightweight qpos & telemetry WebSocket stream |
 | `robotics_stream_stop` | Client -> Server | Required | T0 | Stops active robotics WebSocket stream to release CPU |
 
+## Personal Center (memory milestone 2)
+
+All Personal Center routes inherit Bearer session, Host, Origin and JSON enforcement. `GET /personal/center` reads at most 100 memories and 100 explicitly cataloged document references (T0). `POST /personal/documents/inspect` hashes one explicitly selected, canonical allowlisted local file (T0); no folder scan, text extraction or upload occurs. `GET /personal/documents/{document_id}/verify` checks that exact stored file hash (T0).
+
+`POST /personal/actions` accepts only the registered personal tools. `remember_memory`, `update_memory`, `restore_memory`, `register_library_document` and `restore_library_document` use T2 broker/scoped authorization. `archive_memory` and `archive_library_document` always require exact T4 tickets, retain pre-change snapshots and preserve original document files. A task ID and single-use approval bind duplicate deliveries to the same outcome. The existing `POST /memories` and `DELETE /memories/{memory_id}` now enter this same broker path. Mutations no longer silently authorize themselves. Tool audit parameters redact memory contents and document paths. `test_personal_center.py` checks authentication, documentation coverage, exact approvals and refusal/retention boundaries.
+
 ## Native desktop transport (2026-10-26)
 
 `GET /operator/apps` requires the existing Bearer session authentication middleware (T0). Optional `query` and `refresh` read Windows application registrations and refresh JARVIS's local inventory; they grant no launch permissions. `/operator/command`, `user_message`, and `operator_command` accept a stable `task_id` for durable duplicate suppression. Workflow approval resumption consumes the exact broker ticket once. No new inbound WebSocket types were added. Authentication, duplicate delivery, and app inventory integration are tested in `test_operator_reliability.py`.
