@@ -248,6 +248,7 @@ class DesktopRuntime:
         window = webview.create_window(
             "JARVIS", origin + "/_launch/" + self._assets.ui_capability, js_api=bridge,
             width=min(1320, screen.width - 40), height=min(860, screen.height - 60),
+            maximized=True,
             min_size=(960, 560), background_color="#11110f",
             text_select=True,
         )

@@ -1240,8 +1240,8 @@ def create_app() -> FastAPI:
         }
 
     @app.get("/computer-use/windows")
-    async def list_desktop_windows() -> list[dict[str, Any]]:
-        """List active visible desktop windows."""
+    def list_desktop_windows() -> list[dict[str, Any]]:
+        """List window metadata on FastAPI's worker pool, away from chat's event loop."""
         from backend.computer_use.uia import uia_controller
 
         return uia_controller.list_windows()

@@ -4,6 +4,7 @@ Provides structured desktop application control, window management, and control
 interaction without brittle pixel coordinate assumptions.
 """
 
+import os
 from typing import Any
 
 from backend.core.logging import get_logger
@@ -24,9 +25,13 @@ class UIAController:
         try:
             from pywinauto import Desktop
 
-            desktop = Desktop(backend=self._backend)
+            # Inventory needs captions/rectangles only. UIA can re-enter our own
+            # WebView2 process and block startup; reserve it for explicit control inspection.
+            desktop = Desktop(backend="win32")
             for win in desktop.windows():
                 try:
+                    if win.process_id() == os.getpid():
+                        continue
                     title = win.window_text()
                     if title and win.is_visible():
                         r = win.rectangle()

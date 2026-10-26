@@ -4,6 +4,8 @@
 
 Settings now requests live backend diagnostics and creates a real SQLite snapshot through the existing backup endpoint. Failed requests are displayed as failures. Model choices come from actual discovery; the disconnected role selectors were replaced with a read-only backend configuration. The model benchmark uses Ollama's completed-response token counts and generation duration; time to first text starts with visible content rather than empty/thinking frames. Measurements and CLI output files live in local AppData.
 
+Final native QA found that the initial window bounds could extend beyond the current monitor in a multi-monitor session. Windows maximization made the composer visible immediately. The host now starts maximized so Windows fits it to the actual working area; normal restore/resize controls remain available.
+
 ## 2. Files changed
 
 The existing benchmark and CLI, authenticated benchmark-history handler, SQLite backup naming, settings API client, both settings views, shared benchmark result panel, protocol/UI tests, and `scripts/verify_diagnostics.py`. Concurrent application discovery/operator changes are excluded from this milestone.

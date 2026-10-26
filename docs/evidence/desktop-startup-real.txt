@@ -1,0 +1,3 @@
+PASS real native inventory endpoint: HTTP 200 window_count= 11 elapsed_seconds= 0.056
+PASS authenticated native backend remains responsive after window inventory; AI reachable= True
+PASS final native backend after full regression pipeline: authenticated status=200; local AI reachable=True
