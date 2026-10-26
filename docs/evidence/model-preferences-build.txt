@@ -1,0 +1,14 @@
+All checks passed!
+Success: no issues found in 144 source files
+npm notice run jarvis-hud@0.1.0 build
+npm notice run tsc -b && vite build
+vite v6.4.4 building for production...
+transforming...
+✓ 2131 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                1.00 kB │ gzip:   0.56 kB
+dist/assets/index-BuVUszJP.css                60.45 kB │ gzip:  11.42 kB
+dist/assets/index-c54VEl6m.js                532.98 kB │ gzip: 141.46 kB
+dist/assets/TrainingStudioPanel-CuROqVR7.js  571.83 kB │ gzip: 144.50 kB
+✓ built in 10.45s

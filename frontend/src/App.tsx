@@ -528,7 +528,7 @@ export const App: React.FC = () => {
             <div className="flex-1 flex overflow-hidden gap-3">
               {/* Center Column: Chat & Stream */}
               <div className="flex-1 flex flex-col space-y-2.5 overflow-hidden min-w-0">
-                <WorkspaceOverview connected={connectionStatus === "connected"} online={isOllamaOnline} state={orbState} metrics={metrics} onCommand={sendUserMessage} />
+                <WorkspaceOverview connected={connectionStatus === "connected"} online={isOllamaOnline === true && installedModels.includes(activeModel)} state={orbState} metrics={metrics} onCommand={sendUserMessage} />
                 {/* Prominent Pending Approval Card at the top */}
                 {pendingApprovals.length > 0 && (
                   <HomeApprovalCard

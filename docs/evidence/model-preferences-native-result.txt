@@ -1,0 +1,2 @@
+PASS actual native backend authenticated WebSocket model matches saved SQLite choice: llama3.2:3b
+PASS fresh native button result persisted: ('assistant', 'It is Monday, October 26, 2026 02:41:11 PM (Local).', '2026-10-26T09:11:11.653663+00:00')

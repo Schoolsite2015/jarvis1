@@ -25,6 +25,23 @@ class SettingsStore:
         """
         await self.db.execute_query(sql, (key, value, now_iso))
 
+    async def set_many(self, values: dict[str, str]) -> None:
+        """Commit related preferences in one SQLite transaction."""
+        now_iso = datetime.now(UTC).isoformat()
+        await self.db.execute_many(
+            "INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at;",
+            [(key, value, now_iso) for key, value in values.items()],
+        )
+
+    async def get_many(self, keys: list[str]) -> dict[str, str]:
+        """Read only the requested preferences, from one database snapshot."""
+        if not keys:
+            return {}
+        placeholders = ",".join("?" for _ in keys)
+        rows = await self.db.fetch_all(f"SELECT key, value FROM settings WHERE key IN ({placeholders});", tuple(keys))
+        return {str(row["key"]): str(row["value"]) for row in rows}
+
     async def get_all(self) -> dict[str, str]:
         """Fetch all stored key-value pairs."""
         rows = await self.db.fetch_all("SELECT key, value FROM settings;")

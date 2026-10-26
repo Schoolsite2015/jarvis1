@@ -1,0 +1,8 @@
+PASS real production model selector: SQLite commit acknowledged and rendered; selected= qwen2.5:3b
+PASS real fresh backend process 2 : saved fast-chat preference survived startup and discovery
+PASS real authenticated REST role update: reasoning and tool choices saved together
+PASS real fresh backend process 3 : saved fast-chat preference survived startup and discovery
+PASS real full restart: all three saved roles restored; blocked mixed update changed nothing
+PASS three distinct backend processes; graceful shutdown; zero uncaught browser errors
+Screenshot: C:\Users\pc\AppData\Local\JARVIS\development-evidence\model-preferences-restored.png
+Isolated runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\model-preferences-real-4a89326d79f8452ba5c583d816285ad3

@@ -136,6 +136,11 @@ def extract_slots(text: str) -> ExtractedSlots:
             confidence=0.95,
         )
 
+    # An explicit launch is T1, not a request to compose/send a message.
+    launch_text = re.sub(r"^(?:hey|hi|hello)[,\s]+", "", norm).strip(" .!?")
+    if re.fullmatch(r"(?:please\s+)?(?:open|launch|start)\s+(?:whatsapp|wa)(?:[,\s]+(?:please|karo))?|(?:whatsapp|wa)\s+(?:kholo|open\s+karo|chalu\s+karo)", launch_text):
+        return ExtractedSlots(action=OperatorAction.OPEN_APP, app="WhatsApp", raw_prompt=raw, confidence=0.95)
+
     # 3. WHATSAPP SEND (English + Hinglish)
     # e.g.: "Open WhatsApp and send I am on my way to Rahul"
     # or: "Whatsapp kholo aur Rahul ko bolo ki main 10 minute mein aa raha hoon"
@@ -807,10 +812,15 @@ def _extract_app_name(norm: str) -> str | None:
     return generic.group(1).strip() if generic else None
 
 
-async def extract_slots_hybrid(text: str, model: str = "llama3.2:3b") -> ExtractedSlots:
+async def extract_slots_hybrid(text: str, model: str | None = None) -> ExtractedSlots:
     """Hybrid intent and slot extraction: deterministic rules first, with local LLM fallback."""
     # 1. Deterministic rules
     rule_res = extract_slots(text)
+
+    # Recipient and outgoing content must come from the user's words, including
+    # the decision that a field is missing. A model cannot fill those blanks.
+    if rule_res.action == OperatorAction.WHATSAPP_SEND:
+        return rule_res
 
     # If high confidence and no missing slots, return rule result immediately
     if (
@@ -822,6 +832,12 @@ async def extract_slots_hybrid(text: str, model: str = "llama3.2:3b") -> Extract
 
     # 2. Local LLM fallback
     from backend.brain.ollama import ollama_provider
+    from backend.brain.router import ModelRole, model_router
+
+    model = model or model_router.get_model_for_role(ModelRole.TOOL_CALLING)
+    if model_router.is_model_blocked_for_agent_roles(model)[0]:
+        logger.warning("Policy-blocked model cannot interpret desktop actions")
+        return rule_res
 
     if not await ollama_provider.is_reachable():
         logger.debug("Ollama offline; returning deterministic rule result.")
@@ -885,12 +901,9 @@ async def extract_slots_hybrid(text: str, model: str = "llama3.2:3b") -> Extract
             clarification: str | None = None
 
             if action == OperatorAction.WHATSAPP_SEND:
-                if not data.get("contact"):
-                    missing.append("contact")
-                    clarification = "Who would you like to message on WhatsApp?"
-                elif not data.get("message"):
-                    missing.append("message")
-                    clarification = f"What message should I send to {data.get('contact')}?"
+                # No deterministic send intent was recognized above. Never let
+                # model output invent an external message from another request.
+                return rule_res
 
             elif action in (
                 OperatorAction.CREATE_FILE,

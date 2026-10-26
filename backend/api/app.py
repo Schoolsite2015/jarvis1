@@ -74,6 +74,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     else:
         logger.info("Database schema up to date.")
 
+    # Explicit model choices must be restored before the first API/WebSocket client.
+    from backend.brain.router import model_router
+
+    await model_router.restore_saved_roles()
+
     # Start OS-level global hotkey listener
     global_hotkey_manager.start()
     loop = asyncio.get_running_loop()
@@ -277,46 +282,19 @@ def create_app() -> FastAPI:
     @app.post("/brain/router/config")
     async def update_router_config(req: RouterConfigRequest) -> dict[str, Any]:
         """Update model router role mappings with safety validation."""
-        from backend.brain.router import ModelRole, ModelSafetyViolationError, model_router
-        from backend.storage.settings_store import settings_store
+        from backend.brain.router import ModelRole, model_router
 
-        warnings: list[str] = []
+        updates = {role: value for role in ModelRole if (value := getattr(req, role.value)) is not None}
         try:
-            if req.fast_chat:
-                res = model_router.update_role_model(ModelRole.FAST_CHAT, req.fast_chat)
-                await settings_store.set("model_fast_chat", req.fast_chat)
-                if res.get("warning"):
-                    warnings.append(str(res["warning"]))
-            if req.reasoning:
-                res = model_router.update_role_model(ModelRole.REASONING, req.reasoning)
-                await settings_store.set("model_reasoning", req.reasoning)
-                if res.get("warning"):
-                    warnings.append(str(res["warning"]))
-            if req.tool_calling:
-                res = model_router.update_role_model(ModelRole.TOOL_CALLING, req.tool_calling)
-                await settings_store.set("model_tool_calling", req.tool_calling)
-                if res.get("warning"):
-                    warnings.append(str(res["warning"]))
-            if req.embeddings:
-                res = model_router.update_role_model(ModelRole.EMBEDDINGS, req.embeddings)
-                await settings_store.set("model_embeddings", req.embeddings)
-            if req.vision:
-                res = model_router.update_role_model(ModelRole.VISION, req.vision)
-                await settings_store.set("model_vision", req.vision)
-        except ModelSafetyViolationError as e:
+            result = await model_router.save_role_models(updates)
+        except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e)) from e
-
-        return {
-            "status": "success",
-            "config": {
-                "fast_chat": model_router.config.fast_chat,
-                "reasoning": model_router.config.reasoning,
-                "tool_calling": model_router.config.tool_calling,
-                "embeddings": model_router.config.embeddings,
-                "vision": model_router.config.vision,
-            },
-            "warnings": warnings,
-        }
+        except Exception as e:
+            logger.error("Model preference save failed: %s", e)
+            raise HTTPException(status_code=503, detail="Model preference could not be saved; current selection kept") from e
+        if ModelRole.FAST_CHAT in updates:
+            await ws_manager.broadcast({"type": "model_selected", "model": result["config"]["fast_chat"], "persisted": True})
+        return result
 
     # Phase 10.1: Weather Location Settings Endpoints
     class WeatherSettingsRequest(BaseModel):

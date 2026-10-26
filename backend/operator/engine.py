@@ -307,6 +307,14 @@ class OperatorEngine:
         """Instantiate and execute or queue a declarative workflow recipe."""
         if kill_switch.is_halted:
             return {"status": "cancelled", "message": "Emergency stop is active"}
+        if recipe.recipe_name == "whatsapp_send" and (not slots.contact or not slots.message):
+            missing = "contact" if not slots.contact else "message"
+            question = "Who would you like to message on WhatsApp?" if missing == "contact" else f"What message should I send to {slots.contact} on WhatsApp?"
+            slots.missing_slots = [missing]
+            slots.clarification_question = question
+            self.pending_clarification = {"slots": slots, "missing_slots": [missing], "raw_prompt": slots.raw_prompt}
+            return {"status": "clarification_needed", "action": slots.action.value,
+                    "missing_slots": [missing], "question": question, "raw_prompt": slots.raw_prompt}
         run_id = f"run-{uuid.uuid4().hex[:10]}"
         now_iso = datetime.now(UTC).isoformat()
         slot_dict = slots.model_dump()

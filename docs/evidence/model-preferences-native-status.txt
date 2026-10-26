@@ -1,0 +1,5 @@
+PASS native backend status HTTP 200
+Role configuration: {"fast_chat": "llama3.2:3b", "reasoning": "qwen3:0.6b", "tool_calling": "llama3.2:3b", "embeddings": "nomic-embed-text", "vision": "llava:7b"}
+PASS native window inventory HTTP 200 elapsed_seconds 0.047
+PASS native backend remains responsive after window inventory
+Saved model choices: {"model_fast_chat": "llama3.2:3b", "model_tool_calling": "llama3.2:3b"}

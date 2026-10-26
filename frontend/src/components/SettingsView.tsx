@@ -315,6 +315,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   )}
                   {installedModels.length === 0 && <p className="text-xs text-steelMuted">Installed model list unavailable. Wait for the local provider connection.</p>}
                 </div>
+                <p className="text-xs text-steelMuted">Your choice is saved locally for the next launch.</p>
+                {!installedModels.includes(activeModel) && <p role="status" className="text-xs text-amber-300">Selected model unavailable. Check the local provider or choose an installed model.</p>}
               </div>
 
               {/* Role Mapping */}

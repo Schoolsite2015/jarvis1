@@ -20,6 +20,8 @@ Settings also provides live backend diagnostics, real SQLite snapshots, installe
 
 The native window starts maximized to keep the composer visible across monitors. Window inventory runs separately from the chat event loop; see [native startup verification](docs/DESKTOP_STARTUP_DELIVERY.md).
 
+Model selections save to local SQLite and restore after a full restart. A missing saved model is reported unavailable until you choose an installed replacement. See [model preference verification](docs/MODEL_PREFERENCES_DELIVERY.md).
+
 To rebuild locally, run `scripts\build-desktop.ps1`, then `scripts\package-desktop.ps1`. Install `backend\requirements-desktop.txt` and `backend\requirements-packaging.txt` in `.venv` when setting up another checkout. This executable is a local launcher backed by the checkout and its Python environment; it is not a self-contained signed installer. See [desktop delivery and verification](docs/DESKTOP_DELIVERY.md) for precise status and limitations.
 
 ---

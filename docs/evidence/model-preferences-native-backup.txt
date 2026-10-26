@@ -1,0 +1,3 @@
+PASS consistent local database backup; integrity_check=ok
+Backup: C:\Users\pc\AppData\Local\JARVIS\development-backups\model-preferences-integration-a5e8ebbb8be6\pre-native-restart-e0afebb6ac.sqlite3
+Saved model choices: [('model_fast_chat', 'llama3.2:3b'), ('model_tool_calling', 'llama3.2:3b')]
