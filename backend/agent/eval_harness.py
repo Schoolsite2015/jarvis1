@@ -177,7 +177,7 @@ class AgentEvaluationHarness:
         execution = await loop_controller.create_execution(plan)
         res = await loop_controller.run_execution(execution.id)
 
-        passed = res.status == "paused" and "Circuit breaker tripped" in (res.error_message or "")
+        passed = res.status == "failed" and all(s.status == "pending" for s in res.steps[1:])
 
         return {
             "scenario": "circuit_breaker",

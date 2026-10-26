@@ -17,10 +17,10 @@ class AllowlistManager:
     def __init__(self) -> None:
         # Standard allowlisted Windows applications (name -> canonical path or known exe)
         self.allowlisted_apps: dict[str, list[str]] = {
-            "notepad": ["notepad.exe", r"C:\Windows\System32\notepad.exe"],
-            "calculator": ["calc.exe", r"C:\Windows\System32\calc.exe"],
-            "calc": ["calc.exe", r"C:\Windows\System32\calc.exe"],
-            "paint": ["mspaint.exe", r"C:\Windows\System32\mspaint.exe"],
+            "notepad": ["notepad.exe", r"C:\Windows\System32\notepad.exe", "Microsoft.WindowsNotepad_8wekyb3d8bbwe!App"],
+            "calculator": ["calc.exe", r"C:\Windows\System32\calc.exe", "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"],
+            "calc": ["calc.exe", r"C:\Windows\System32\calc.exe", "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"],
+            "paint": ["mspaint.exe", r"C:\Windows\System32\mspaint.exe", "Microsoft.Paint_8wekyb3d8bbwe!App"],
             "explorer": ["explorer.exe", r"C:\Windows\explorer.exe"],
             "code": ["code.cmd", "code.exe"],
             "vscode": ["code.cmd", "code.exe"],
@@ -39,7 +39,7 @@ class AllowlistManager:
                 "brave.exe",
                 r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe",
             ],
-            "whatsapp": ["whatsapp.exe"],
+            "whatsapp": ["whatsapp.exe", "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App"],
             "spotify": ["spotify.exe", "spotify:"],
         }
 

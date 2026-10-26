@@ -78,18 +78,18 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     global_hotkey_manager.start()
     loop = asyncio.get_running_loop()
 
-    def halt_connected_sessions() -> None:
-        from backend.api.websocket import active_streaming_tasks
+    async def halt_connected_sessions_async() -> None:
+        from backend.api.websocket import stop_command_tasks
         from backend.voice.tts import tts_manager
 
-        for task in list(active_streaming_tasks.values()):
-            task.cancel()
+        await operator_engine.stop_all()
+        await stop_command_tasks()
         tts_manager.cancel_speech()
         asyncio.create_task(ws_manager.broadcast({"type": "kill_switch_state", "active": True,
                                                  "updated_by": "global_hotkey"}))
 
     def on_global_stop() -> None:
-        loop.call_soon_threadsafe(halt_connected_sessions)
+        loop.call_soon_threadsafe(lambda: asyncio.create_task(halt_connected_sessions_async()))
 
     global_hotkey_manager.on_emergency_stop_callbacks.append(on_global_stop)
 
@@ -900,6 +900,7 @@ def create_app() -> FastAPI:
 
     class RestoreSnapshotRequest(BaseModel):
         snapshot_id: str
+        approval_id: str | None = None
 
     @app.post("/knowledge/index")
     async def index_knowledge_folder(req: IndexFolderRequest) -> dict[str, Any]:
@@ -954,12 +955,18 @@ def create_app() -> FastAPI:
     @app.post("/snapshots/restore")
     async def restore_snapshot_endpoint(req: RestoreSnapshotRequest) -> dict[str, Any]:
         """Restore a pre-operation file snapshot back to its original location."""
-        from backend.tools.snapshots import snapshot_manager
+        from backend.tools.executor import tool_executor
 
-        try:
-            return await snapshot_manager.restore_snapshot(req.snapshot_id)
-        except Exception as e:
-            raise HTTPException(status_code=400, detail=str(e)) from e
+        result = await tool_executor.execute_tool(
+            "restore_file_snapshot", {"snapshot_id": req.snapshot_id},
+            approval_id=req.approval_id, caller="snapshot_restore_api",
+        )
+        if result.requires_confirmation:
+            await ws_manager.broadcast({"type": "approval_requested", "approval": {
+                "id": result.approval_id, "tool_name": result.tool_name,
+                "tier": result.tier.value, "preview": result.preview,
+            }})
+        return result.model_dump(mode="json")
 
     # Phase 7: Web Research, Citations, and Monitors Endpoints
     class WebSearchRequest(BaseModel):
@@ -1313,9 +1320,12 @@ def create_app() -> FastAPI:
     @app.post("/computer-use/emergency-stop")
     async def computer_use_emergency_stop() -> dict[str, Any]:
         """Trigger immediate emergency stop of all computer-use automations."""
+        from backend.api.websocket import stop_command_tasks
         from backend.computer_use.overlay import overlay_manager
 
         await overlay_manager.emergency_stop("Triggered via REST API")
+        await operator_engine.stop_all()
+        await stop_command_tasks()
         return {"success": True, "status": "emergency_stop_engaged"}
 
     @app.post("/computer-use/scenarios/run")
@@ -1644,10 +1654,21 @@ def create_app() -> FastAPI:
         runs = await workflow_run_store.list_runs(limit=limit)
         return [r.model_dump() for r in runs]
 
+    @app.get("/operator/apps")
+    async def list_operator_apps(query: str = "", refresh: bool = False) -> dict[str, Any]:
+        """Read the application inventory. Discovery never changes launch permissions."""
+        from backend.tools.application_index import application_index
+
+        if refresh:
+            await asyncio.to_thread(application_index.refresh)
+        entries = await asyncio.to_thread(application_index.search, query)
+        return {"applications": entries, "refreshed_at": application_index.refreshed_at,
+                "errors": application_index.errors}
+
     @app.post("/operator/command")
     async def execute_operator_command(req: OperatorCommandRequest) -> dict[str, Any]:
         """Execute or preview a natural-language desktop operator command."""
-        return await operator_engine.handle_user_command(req.prompt)
+        return await operator_engine.handle_user_command(req.prompt, req.task_id)
 
     @app.post("/operator/follow-up/done")
     async def signal_follow_up_done(req: OperatorFollowUpDoneRequest) -> dict[str, Any]:

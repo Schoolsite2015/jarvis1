@@ -95,6 +95,7 @@ class AgentLoopController:
         self._cancelled_executions: set[str] = set()
         self.circuit_breaker_threshold: int = 3
         self.max_step_retries: int = 2
+        self._execution_locks: dict[str, asyncio.Lock] = {}
 
     async def _emit(self, name: str, payload: dict[str, Any]) -> None:
         try:
@@ -189,12 +190,17 @@ class AgentLoopController:
         execution_id: str,
         max_runtime_seconds: int = 120,
     ) -> AgentExecution:
-        """Run or resume an execution to completion, tracking verification and circuit breakers."""
+        """Prevent concurrent deliveries of one execution from repeating steps."""
+        lock = self._execution_locks.setdefault(execution_id, asyncio.Lock())
+        async with lock:
+            return await self._run_execution_locked(execution_id, max_runtime_seconds)
+
+    async def _run_execution_locked(self, execution_id: str, max_runtime_seconds: int) -> AgentExecution:
         execution = await self.get_execution(execution_id)
         if not execution:
             raise ValueError(f"Execution {execution_id} not found.")
 
-        if execution.status in ("completed", "cancelled"):
+        if execution.status in ("completed", "cancelled", "failed"):
             return execution
 
         if execution_id in self._paused_executions:
@@ -210,6 +216,11 @@ class AgentLoopController:
         for step in execution.steps:
             if step.status == "verified":
                 continue
+            if step.status in ("in_progress", "failed"):
+                execution.status = "failed"
+                execution.error_message = "Interrupted or failed step requires inspection; side effects will not be replayed"
+                await self._update_execution_status(execution)
+                return execution
 
             # Check pause / cancel requests
             if execution_id in self._paused_executions:
@@ -263,6 +274,10 @@ class AgentLoopController:
                         {"execution_id": execution_id, "reason": execution.error_message},
                     )
                     return execution
+                execution.status = "failed"
+                execution.error_message = "Step failed; dependent steps were not executed"
+                await self._update_execution_status(execution)
+                return execution
 
         # Post-loop completion check
         if any(s.status == "failed" for s in execution.steps):
@@ -320,11 +335,12 @@ class AgentLoopController:
             return False
 
         # 2. Execution and Verification with retries
-        for attempt in range(self.max_step_retries + 1):
+        attempts = self.max_step_retries + 1 if tool.tier == PermissionTier.T0 else 1
+        for attempt in range(attempts):
             step.retry_count = attempt
 
             # Check kill switch before every retry attempt
-            if kill_switch.is_halted:
+            if kill_switch.is_halted or step.execution_id in self._cancelled_executions:
                 step.status = "failed"
                 step.verification_result = "Kill switch active; execution halted."
                 await self._update_step_db(step)
@@ -435,7 +451,7 @@ class AgentLoopController:
                 return True
 
             # If verification failed and we have retries left, wait briefly and retry
-            if attempt < self.max_step_retries:
+            if attempt + 1 < attempts:
                 logger.info(
                     "Step %d verification failed (%s). Retrying (attempt %d/%d)...",
                     step.step_index,
@@ -490,7 +506,11 @@ class AgentLoopController:
         return False
 
     async def retry_step(self, execution_id: str, step_index: int) -> AgentStep:
-        """Manually retry a failed step and continue execution."""
+        lock = self._execution_locks.setdefault(execution_id, asyncio.Lock())
+        async with lock:
+            return await self._retry_step_locked(execution_id, step_index)
+
+    async def _retry_step_locked(self, execution_id: str, step_index: int) -> AgentStep:
         exec_obj = await self.get_execution(execution_id)
         if not exec_obj:
             raise ValueError(f"Execution {execution_id} not found.")
@@ -498,6 +518,11 @@ class AgentLoopController:
         target_step = next((s for s in exec_obj.steps if s.step_index == step_index), None)
         if not target_step:
             raise ValueError(f"Step {step_index} not found in execution {execution_id}.")
+        if target_step.status == "verified":
+            return target_step
+        tool = tool_registry.get(target_step.tool_name)
+        if tool and tool.tier != PermissionTier.T0 and target_step.status in ("failed", "in_progress"):
+            raise ValueError("Side effect outcome is uncertain; inspect actual state and create a new reviewed task")
 
         subagent = get_subagent(exec_obj.agent_type)
         await self._execute_and_verify_step(target_step, subagent)

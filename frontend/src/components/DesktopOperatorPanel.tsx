@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { getSessionToken, getBaseUrl } from "../api/client";
+import { ApplicationsPanel } from "./ApplicationsPanel";
 
 interface OperatorContact {
   id: string;
@@ -163,7 +164,7 @@ export const DesktopOperatorPanel: React.FC<Props> = ({ token, onSelectApprovalT
       const res = await fetch(`${getBaseUrl()}/operator/command`, {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify({ prompt: commandPrompt }),
+        body: JSON.stringify({ prompt: commandPrompt, task_id: crypto.randomUUID() }),
       });
 
       const data = await res.json();
@@ -306,6 +307,7 @@ export const DesktopOperatorPanel: React.FC<Props> = ({ token, onSelectApprovalT
       </div>
 
       {/* Sub-tabs Navigation */}
+      <ApplicationsPanel />
       <div className="flex items-center gap-2 border-b border-cyanGlow/20 pb-2 text-xs">
         <button
           onClick={() => setActiveTab("command")}

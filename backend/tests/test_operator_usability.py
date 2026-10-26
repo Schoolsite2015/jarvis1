@@ -41,8 +41,21 @@ async def test_undo_last_action_file_creation(tmp_path: Path) -> None:
         "recipe": "create_file",
     }
 
+    from backend.storage.operator import artifact_registry
+
+    verification = engine.notepad.verify_file_on_disk(str(test_file))
+    await artifact_registry.record_artifact(str(test_file), verification["sha256"], verification["size_bytes"])
+
     res = await engine.undo_last_action()
-    assert res.get("status") == "undone"
+    assert res.get("status") == "waiting_approval"
+    assert test_file.exists()
+    from backend.security.confirmation import confirmation_broker
+
+    approval = confirmation_broker.get_approval(res["approval_id"])
+    assert approval
+    confirmation_broker.resolve_decision(approval.id, "approve")
+    result = await engine.execute_approved_recycle_delete(approval.arguments["artifact_id"], approval.id)
+    assert result["deleted"]
     assert not test_file.exists()
 
 
@@ -55,8 +68,9 @@ async def test_undo_when_nothing_to_undo() -> None:
 
 
 @pytest.mark.asyncio
-async def test_undo_window_control() -> None:
+async def test_undo_window_control(monkeypatch) -> None:
     engine = OperatorEngine()
+    monkeypatch.setattr(engine.window_mgr, "execute_window_action", lambda *args: {"success": True})
     engine.last_completed_action = {
         "type": "window_control",
         "action": "minimize",

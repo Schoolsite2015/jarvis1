@@ -1,5 +1,6 @@
 """Pydantic schemas and data models for JARVIS Desktop Operator."""
 
+import uuid
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -10,6 +11,7 @@ class OperatorAction(StrEnum):
     WHATSAPP_SEND = "whatsapp_send"
     CREATE_FILE = "create_file"
     NOTEPAD_WRITE_SAVE = "notepad_write_save"
+    NOTEPAD_WRITE = "notepad_write"
     OPEN_APP = "open_app"
     WINDOW_CONTROL = "window_control"
     REMINDER_FOLLOW_UP_DELETE = "reminder_follow_up_delete"
@@ -151,6 +153,7 @@ class WhatsAppRateLimitInfo(BaseModel):
 
 class OperatorCommandRequest(BaseModel):
     prompt: str = Field(..., min_length=1)
+    task_id: str = Field(default_factory=lambda: str(uuid.uuid4()), min_length=1, max_length=160)
 
 
 class OperatorFollowUpDoneRequest(BaseModel):

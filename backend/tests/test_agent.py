@@ -270,8 +270,9 @@ async def test_agent_loop_circuit_breaker() -> None:
     confirmation_broker.add_scoped_trust_grant("folder", "c:/fake_dir", 60)
     execution = await loop_controller.create_execution(plan)
     res = await loop_controller.run_execution(execution.id)
-    assert res.status == "paused"
-    assert "Circuit breaker tripped" in (res.error_message or "")
+    assert res.status == "failed"
+    assert all(step.status == "pending" for step in res.steps[1:])
+    assert "dependent steps were not executed" in (res.error_message or "")
 
 
 @pytest.mark.asyncio

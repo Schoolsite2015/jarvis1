@@ -1,0 +1,4 @@
+MOCKED controlled replay: initial execution + 20 repeated deliveries of the same run ID
+BEFORE {'operator_launch_notepad': 21, 'operator_notepad_type': 21, 'operator_notepad_save_as': 21, 'operator_register_artifact': 21}
+AFTER {'operator_launch_notepad': 1, 'operator_notepad_type': 1, 'operator_notepad_save_as': 1, 'operator_register_artifact': 1}
+PASS reproduced launch/input/save replay in preserved pre-change engine; repaired engine executes each once

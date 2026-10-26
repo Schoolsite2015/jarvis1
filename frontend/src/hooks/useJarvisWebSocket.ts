@@ -374,7 +374,8 @@ export function useJarvisWebSocket() {
                 id: data.result.run_id,
                 recipe_name: data.result.recipe || "operator_action",
                 status: data.result.status || "running",
-                current_step_idx: 0,
+                current_step_idx: data.result.current_step_idx ?? 0,
+                total_steps: data.result.total_steps,
                 slots: data.result.slots || {},
               });
             }
@@ -511,7 +512,7 @@ export function useJarvisWebSocket() {
 
   const sendUserMessage = useCallback((text: string) => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ type: "user_message", text }));
+      wsRef.current.send(JSON.stringify({ type: "user_message", text, task_id: crypto.randomUUID() }));
     } else {
       addNotification("error", "Offline", "Cannot send message: WebSocket is disconnected.");
     }
@@ -708,6 +709,7 @@ export function useJarvisWebSocket() {
             wsRef.current.send(
               JSON.stringify({
                 type: "voice_audio_complete",
+                task_id: crypto.randomUUID(),
                 audio_base64: base64String,
                 language,
               })

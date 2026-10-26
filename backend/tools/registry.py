@@ -35,6 +35,7 @@ from backend.tools.builtin.research import (
     WebSearchTool,
     YouTubeTranscriptTool,
 )
+from backend.tools.builtin.restore import RestoreSnapshotTool
 from backend.tools.builtin.system import (
     CurrentTimeTool,
     GetCapabilitiesTool,
@@ -105,6 +106,7 @@ class ToolRegistry:
         self.register(BrowserExtractDataTool())
 
         # T2 Tools
+        self.register(RestoreSnapshotTool())
         self.register(CreateFolderTool())
         self.register(MoveFileTool())
         self.register(CopyFileTool())

@@ -1,0 +1,37 @@
+REAL isolated runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\operator-live-679e947297724eba8fde33950b74d98e
+Target window title 'Registry Editor' matched security blocklist 'registry editor'
+Target window title 'Task Manager' matched security blocklist 'task manager'
+Target window title 'Windows Security' matched security blocklist 'windows security'
+Target process 'cmd.exe' matched security blocklist
+Target process 'powershell.exe' matched security blocklist
+Target process 'powershell.exe' matched security blocklist
+Target window title 'Registry Editor' matched security blocklist 'registry editor'
+REAL discovery: 152 entries; errors: []
+REAL redirected Desktop: C:\Users\pc\OneDrive\Documents\Desktop
+REAL LAUNCH calculator {'launched': True, 'reused': False, 'verified': True, 'status': 'launched', 'app': 'calculator', 'app_name': 'Calculator', 'executable': 'Microsoft.WindowsCalculator_8wekyb3d8bbwe!App', 'process_ids': [18396, 24200], 'window_handles': [395192], 'handle': 395192, 'app_id': 'Microsoft.WindowsCalculator_8wekyb3d8bbwe!App', 'url': None}
+PASS calculator second request reused existing window
+REAL LAUNCH chrome {'launched': True, 'reused': False, 'verified': True, 'status': 'launched', 'app': 'chrome', 'app_name': 'Google Chrome', 'executable': 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'process_ids': [1232, 7064, 9372, 10572, 10676, 14756, 16572, 16644, 16696, 18644, 22100, 22108, 23768, 24484], 'window_handles': [788414], 'handle': 788414, 'app_id': None, 'url': None}
+PASS chrome second request reused existing window
+REAL LAUNCH whatsapp {'launched': True, 'reused': False, 'verified': True, 'status': 'launched', 'app': 'whatsapp', 'app_name': 'WhatsApp', 'executable': '5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App', 'process_ids': [8320, 9304, 9708, 10788, 11632, 14812, 23324, 23808], 'window_handles': [395010, 133306], 'handle': 395010, 'app_id': '5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App', 'url': None}
+PASS whatsapp second request reused existing window
+REAL workflow preview: waiting_approval tier: T2
+C:\Users\pc\OneDrive\Documents\Desktop\jarvis\.venv\Lib\site-packages\pywinauto\__init__.py:80: UserWarning: Revert to STA COM threading mode
+  warnings.warn("Revert to STA COM threading mode", UserWarning)
+Step execution error in save_as: Timed out observing the expected UI state; no side effect will be retried
+REAL UI WORKFLOW: {'status': 'failed', 'run_id': 'run-c65c6c2a21', 'failed_step': 'save_as', 'error': "Failed: Step 'save_as' (Execute Save As dialog via UIA to save file) failed: Timed out observing the expected UI state; no side effect will be retried.", 'message': "Failed: Step 'save_as' (Execute Save As dialog via UIA to save file) failed: Timed out observing the expected UI state; no side effect will be retried."}
+Traceback (most recent call last):
+  File "C:\Users\pc\OneDrive\Documents\Desktop\jarvis\scripts\verify_operator_repair.py", line 73, in <module>
+    asyncio.run(main())
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py", line 190, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\base_events.py", line 654, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\pc\OneDrive\Documents\Desktop\jarvis\scripts\verify_operator_repair.py", line 48, in main
+    assert result["status"] == "completed", result
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'status': 'failed', 'run_id': 'run-c65c6c2a21', 'failed_step': 'save_as', 'error': "Failed: Step 'save_as' (Execute Save As dialog via UIA to save file) failed: Timed out observing the expected UI state; no side effect will be retried.", 'message': "Failed: Step 'save_as' (Execute Save As dialog via UIA to save file) failed: Timed out observing the expected UI state; no side effect will be retried."}

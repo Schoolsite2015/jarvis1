@@ -150,6 +150,10 @@
 
 ## Native desktop transport (2026-10-26)
 
+`GET /operator/apps` requires the existing Bearer session authentication middleware (T0). Optional `query` and `refresh` read Windows application registrations and refresh JARVIS's local inventory; they grant no launch permissions. `/operator/command`, `user_message`, and `operator_command` accept a stable `task_id` for durable duplicate suppression. Workflow approval resumption consumes the exact broker ticket once. No new inbound WebSocket types were added. Authentication, duplicate delivery, and app inventory integration are tested in `test_operator_reliability.py`.
+
+`POST /snapshots/restore` uses the authenticated ToolExecutor and T2 `restore_file_snapshot` broker flow, including a HUD approval card. It no longer invokes restoration directly. Restoration validates the backup hash and canonical scope, takes a snapshot of current content, and verifies the restored hash. File-creation undo requires a non-bypassable T4 recycle ticket; neither a trust grant nor Turbo bypasses deletion confirmation.
+
 The native host adds a separate loopback-only server for compiled UI assets. `GET /_launch/<capability>` authenticates with a random 256-bit per-launch capability and sets an HttpOnly, SameSite=Strict cookie before redirecting. All `GET` and `HEAD` requests for `/index.html`, `/`, and `/assets/*` require that capability cookie and the exact loopback Host. Missing/invalid capability returns 401; Host/path traversal violations return 403. No source, runtime data, or API session credential is served by this asset server. `backend/tests/test_desktop.py::test_native_asset_routes_require_capability_and_strict_host` enforces these cases.
 
 The read-only native `get_bootstrap` bridge returns the API credential only to the exact local dashboard document. It rejects external origins and other paths. The credential is injected at runtime and never bundled. Desktop show-window IPC is loopback-only, accepts only `show`, and verifies the existing session credential with constant-time comparison.

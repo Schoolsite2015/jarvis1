@@ -1,0 +1,9 @@
+{
+  "recipe_name": "notepad_write",
+  "description": "Open the enabled editor and enter text once, with exact UIA readback",
+  "required_slots": ["content"],
+  "steps": [
+    {"step_id": "launch", "tool_name": "operator_launch_notepad", "description": "Locate or launch the editor", "risk_tier": "T1", "args_template": {}, "verification_check": "window_visible"},
+    {"step_id": "type", "tool_name": "operator_notepad_type", "description": "Set and verify the exact text", "risk_tier": "T2", "args_template": {}, "verification_check": "editor_has_text"}
+  ]
+}

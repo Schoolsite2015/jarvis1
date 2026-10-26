@@ -1,0 +1,23 @@
+REAL isolated runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\operator-live-6ecea517732d4b7f8699cad0743f5789
+Target window title 'Registry Editor' matched security blocklist 'registry editor'
+Target window title 'Task Manager' matched security blocklist 'task manager'
+Target window title 'Windows Security' matched security blocklist 'windows security'
+Target process 'cmd.exe' matched security blocklist
+Target process 'powershell.exe' matched security blocklist
+Target process 'powershell.exe' matched security blocklist
+Target window title 'Registry Editor' matched security blocklist 'registry editor'
+REAL discovery: 152 entries; errors: []
+REAL redirected Desktop: C:\Users\pc\OneDrive\Documents\Desktop
+REAL LAUNCH calculator {'launched': False, 'reused': True, 'verified': True, 'status': 'reused', 'app': 'calculator', 'app_name': 'Calculator', 'executable': 'Microsoft.WindowsCalculator_8wekyb3d8bbwe!App', 'process_ids': [18396, 24200], 'window_handles': [395192], 'handle': 395192, 'app_id': 'Microsoft.WindowsCalculator_8wekyb3d8bbwe!App', 'url': None}
+PASS calculator second request reused existing window
+REAL LAUNCH chrome {'launched': False, 'reused': True, 'verified': True, 'status': 'reused', 'app': 'chrome', 'app_name': 'Google Chrome', 'executable': 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'process_ids': [7064, 9372, 10572, 10676, 14756, 16572, 18644, 21820, 22100, 22108, 23768, 23908], 'window_handles': [788414], 'handle': 788414, 'app_id': None, 'url': None}
+PASS chrome second request reused existing window
+REAL LAUNCH whatsapp {'launched': False, 'reused': True, 'verified': True, 'status': 'reused', 'app': 'whatsapp', 'app_name': 'WhatsApp', 'executable': '5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App', 'process_ids': [8320, 9304, 9708, 10788, 11632, 14812, 23324, 23808], 'window_handles': [395010, 133306], 'handle': 395010, 'app_id': '5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App', 'url': None}
+PASS whatsapp second request reused existing window
+REAL workflow preview: waiting_approval tier: T2
+REAL UI WORKFLOW: {'status': 'completed', 'run_id': 'run-6880ef7ae4', 'recipe': 'notepad_write_save', 'results': [{'step_id': 'launch_notepad', 'execution_id': 'run-6880ef7ae4:launch_notepad', 'tool': 'operator_launch_notepad', 'status': 'completed', 'output': {'launched': True, 'reused': False, 'verified': True, 'status': 'launched', 'app': 'notepad', 'app_name': 'Notepad', 'executable': 'Microsoft.WindowsNotepad_8wekyb3d8bbwe!App', 'process_ids': [4740], 'window_handles': [1508104], 'handle': 1508104, 'app_id': 'Microsoft.WindowsNotepad_8wekyb3d8bbwe!App', 'url': None}, 'verification': {'verified': True}}, {'step_id': 'type_content', 'execution_id': 'run-6880ef7ae4:type_content', 'tool': 'operator_notepad_type', 'status': 'completed', 'output': {'typed': True, 'content_len': 5}, 'verification': {'verified': True, 'characters': 5}}, {'step_id': 'save_as', 'execution_id': 'run-6880ef7ae4:save_as', 'tool': 'operator_notepad_save_as', 'status': 'completed', 'output': {'saved_path': 'C:\\Users\\pc\\AppData\\Local\\JARVIS\\test-runs\\operator-live-6ecea517732d4b7f8699cad0743f5789\\hello.txt'}, 'verification': {'verified': True, 'path': 'C:\\Users\\pc\\AppData\\Local\\JARVIS\\test-runs\\operator-live-6ecea517732d4b7f8699cad0743f5789\\hello.txt', 'size_bytes': 5, 'sha256': '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824', 'content_match': True}}, {'step_id': 'register_artifact', 'execution_id': 'run-6880ef7ae4:register_artifact', 'tool': 'operator_register_artifact', 'status': 'completed', 'output': {'recorded': True, 'artifact_id': 'art-916d4a3b07', 'sha256': '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'}, 'verification': {'verified': True}}], 'artifact_id': 'art-916d4a3b07'}
+PASS saved file independently read from disk: exact hello
+PASS 20 duplicate workflow resumes caused no extra launches or typing; window counts 0 -> 1
+C:\Users\pc\OneDrive\Documents\Desktop\jarvis\.venv\Lib\site-packages\pywinauto\__init__.py:71: UserWarning: Apply externally defined coinit_flags: 0
+  warnings.warn("Apply externally defined coinit_flags: {0}"
+PASS closed only the saved acceptance-test tab

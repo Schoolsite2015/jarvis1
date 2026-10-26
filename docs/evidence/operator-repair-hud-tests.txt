@@ -1,0 +1,13 @@
+npm notice run jarvis-hud@0.1.0 npx
+npm notice run vitest run src/applications.test.tsx --reporter=verbose
+
+ RUN  v3.2.7 C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend
+
+ ✓ src/applications.test.tsx > application index HUD > shows discovered apps, permission boundaries, search, and refresh 103ms
+ ✓ src/applications.test.tsx > application index HUD > reports unavailable discovery honestly 22ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  07:59:59
+   Duration  2.72s (transform 101ms, setup 220ms, collect 211ms, tests 127ms, environment 1.03s, prepare 183ms)
+

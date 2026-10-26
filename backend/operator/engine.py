@@ -4,7 +4,12 @@ Coordinates declarative recipes, trust grants, independent step verifications,
 artifact tracking, and the follow-up state machine for safe desktop automation.
 """
 
+import asyncio
+import contextlib
+import json
 import os
+import subprocess
+import sys
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,15 +19,19 @@ from backend.core.logging import get_logger
 from backend.operator.adapters.notepad import NotepadAdapter
 from backend.operator.adapters.whatsapp import WhatsAppAdapter
 from backend.operator.adapters.window_manager import WindowManagerAdapter
+from backend.operator.execution import desktop_lock, execute_once
 from backend.operator.models import (
     ExtractedSlots,
+    RecipeStep,
     WorkflowRecipe,
     WorkflowRunState,
 )
 from backend.operator.recipe_loader import get_recipe
 from backend.scheduler.engine import scheduler_engine
 from backend.security.confirmation import confirmation_broker
+from backend.security.kill_switch import kill_switch
 from backend.security.permissions import PermissionTier
+from backend.storage.audit import audit_manager
 from backend.storage.operator import (
     artifact_registry,
     contact_manager,
@@ -44,6 +53,70 @@ class OperatorEngine:
         self.snapshots = SnapshotManager()
         self.pending_clarification: dict[str, Any] | None = None
         self.last_completed_action: dict[str, Any] | None = None
+        self._active_tasks: set[asyncio.Task[Any]] = set()
+        self._target_process_ids: list[int] = []
+        self._stop_epoch = 0
+        self._authorization = "policy_or_scoped_grant"
+
+    def cancel_all(self) -> None:
+        self._stop_epoch += 1
+        self.notepad.release_inputs()
+        for task in list(self._active_tasks):
+            task.cancel()
+
+    async def stop_all(self) -> None:
+        tasks = [task for task in self._active_tasks if task is not asyncio.current_task()]
+        self.cancel_all()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+    async def _publish_progress(self, state: WorkflowRunState, recipe: WorkflowRecipe) -> None:
+        from backend.api.websocket import ws_manager
+
+        await ws_manager.broadcast({"type": "operator_command_result", "result": {
+            "run_id": state.id, "recipe": recipe.recipe_name, "status": state.status,
+            "current_step_idx": state.current_step_idx, "total_steps": len(recipe.steps),
+        }})
+
+    async def _audit_step(self, step: RecipeStep, state: WorkflowRunState, status: str) -> None:
+        await audit_manager.log_audit(
+            tier="T4" if state.slots.get("has_unsaved_changes") else step.risk_tier,
+            action=f"operator_step:{step.tool_name}", status=status, caller="desktop_operator",
+            details=json.dumps({"run_id": state.id, "step_id": step.step_id,
+                                "approval": self._authorization,
+                                "parameters": {name: "<redacted>" for name in step.args_template}}),
+        )
+
+    async def _desktop_call(self, function: Any, *args: Any, **kwargs: Any) -> Any:
+        process = subprocess.Popen(
+            [sys.executable, "-m", "backend.operator.worker"], shell=False,
+            cwd=Path(__file__).resolve().parents[2], stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
+            creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+        )
+        request = json.dumps({"operation": function.__name__, "args": args, "kwargs": kwargs,
+                              "process_ids": self._target_process_ids})
+        worker = asyncio.create_task(asyncio.to_thread(process.communicate, request, timeout=20))
+        try:
+            output, diagnostic = await asyncio.shield(worker)
+            if process.returncode:
+                raise RuntimeError("Desktop helper unavailable; no action will be replayed")
+            result = json.loads(output)
+            if not result["ok"]:
+                raise RuntimeError(result["error"])
+            return result["result"]
+        except asyncio.CancelledError:
+            self.notepad.release_inputs()
+            if process.poll() is None:
+                process.terminate()
+            with contextlib.suppress(Exception):
+                await worker
+            raise
+        except subprocess.TimeoutExpired as exc:
+            process.kill()
+            await asyncio.to_thread(process.communicate)
+            self.notepad.release_inputs()
+            raise TimeoutError("Desktop helper timeout; uncertain action will not be replayed") from exc
 
     def get_capabilities(self) -> dict[str, Any]:
         """Return a formatted list of all active desktop automation recipes."""
@@ -66,6 +139,8 @@ class OperatorEngine:
 
     async def undo_last_action(self) -> dict[str, Any]:
         """Undo the last file creation or window operation where feasible."""
+        if kill_switch.is_halted:
+            return {"status": "cancelled", "message": "Emergency stop is active"}
         if not self.last_completed_action:
             return {
                 "status": "nothing_to_undo",
@@ -73,24 +148,21 @@ class OperatorEngine:
             }
 
         act = self.last_completed_action
-        self.last_completed_action = None
-
         if act.get("type") == "file_creation":
             file_path = Path(act["path"])
             if file_path.exists():
-                try:
-                    from send2trash import send2trash
-
-                    send2trash(str(file_path))
-                    return {
-                        "status": "undone",
-                        "message": f"Undid file creation: Moved '{file_path.name}' to Windows Recycle Bin.",
-                    }
-                except Exception as e:
-                    return {
-                        "status": "error",
-                        "message": f"Failed moving '{file_path.name}' to Recycle Bin: {e}",
-                    }
+                art = await artifact_registry.find_by_canonical_path(str(file_path))
+                if not art:
+                    return {"status": "failed", "message": "Undo target has no tracked artifact"}
+                preview = f"Move '{art.canonical_path}' to Windows Recycle Bin with a safety snapshot"
+                approval = confirmation_broker.request_confirmation(
+                    caller="desktop_operator", tool_name="operator_recycle_file",
+                    parameters={"artifact_id": art.id, "path": art.canonical_path, "run_id": "undo"},
+                    tier=PermissionTier.T4,
+                    preview={"description": preview, "action": "delete", "artifact_id": art.id},
+                )
+                return {"status": "waiting_approval", "approval_id": approval.id, "tier": "T4",
+                        "recipe": "operator_recycle_file", "preview": preview}
             return {
                 "status": "undone",
                 "message": f"File '{file_path.name}' was already removed.",
@@ -165,7 +237,11 @@ class OperatorEngine:
             }
         return await self.start_workflow(recipe, slots)
 
-    async def handle_user_command(self, raw_prompt: str) -> dict[str, Any]:
+    async def handle_user_command(self, raw_prompt: str, task_id: str | None = None) -> dict[str, Any]:
+        return await execute_once(task_id or str(uuid.uuid4()), raw_prompt,
+                                  lambda: self._handle_user_command(raw_prompt))
+
+    async def _handle_user_command(self, raw_prompt: str) -> dict[str, Any]:
         """Entry point for natural-language desktop operator commands with hybrid extraction."""
         norm = raw_prompt.lower().strip()
 
@@ -229,6 +305,8 @@ class OperatorEngine:
 
     async def start_workflow(self, recipe: WorkflowRecipe, slots: ExtractedSlots) -> dict[str, Any]:
         """Instantiate and execute or queue a declarative workflow recipe."""
+        if kill_switch.is_halted:
+            return {"status": "cancelled", "message": "Emergency stop is active"}
         run_id = f"run-{uuid.uuid4().hex[:10]}"
         now_iso = datetime.now(UTC).isoformat()
         slot_dict = slots.model_dump()
@@ -237,9 +315,18 @@ class OperatorEngine:
         # Rule: T3 and T4 ALWAYS require approval. T2 requires approval UNLESS covered by active TrustGrant.
         needs_preview = False
         highest_tier = "T0"
+        from backend.core.config import get_settings
+        from backend.core.logging import current_trace_id
+        from backend.security.taint import taint_tracker
+
+        restricted = (get_settings().security.autonomy_level == "Ask-Everything"
+                      or taint_tracker.is_tainted(current_trace_id.get()))
 
         for step in recipe.steps:
             tier = step.risk_tier
+            if restricted and tier != "T0":
+                needs_preview = True
+                highest_tier = max(highest_tier, tier)
 
             # Dynamic check: Closing a window with unsaved changes elevates to T4
             if (
@@ -280,9 +367,9 @@ class OperatorEngine:
                 is_granted = confirmation_broker.check_scoped_trust(
                     PermissionTier.T2, recipe.recipe_name, {"path": str(resolved_folder)}
                 )
-                if not is_granted:
+                if restricted or not is_granted:
                     needs_preview = True
-                    highest_tier = "T2"
+                    highest_tier = max(highest_tier, "T2")
 
         run_state = WorkflowRunState(
             id=run_id,
@@ -318,7 +405,7 @@ class OperatorEngine:
         # Otherwise execute immediately inside trust grant
         return await self._execute_workflow_steps(run_state, recipe)
 
-    async def resume_approved_workflow(self, run_id: str) -> dict[str, Any]:
+    async def resume_approved_workflow(self, run_id: str, approval_id: str | None = None) -> dict[str, Any]:
         """Resume execution of an approved workflow recipe."""
         run_state = await workflow_run_store.get_run(run_id)
         if not run_state:
@@ -326,7 +413,13 @@ class OperatorEngine:
         recipe = get_recipe(run_state.recipe_name)
         if not recipe:
             return {"error": f"Recipe {run_state.recipe_name} not found"}
-        run_state.status = "running"
+        if run_state.status != "waiting_approval":
+            return {"status": run_state.status, "run_id": run_id, "duplicate": True,
+                    "message": "Workflow is not awaiting approval; no actions replayed"}
+        if not approval_id:
+            return {"status": "failed", "error": "A single-use broker approval is required"}
+        confirmation_broker.consume_approval(approval_id, recipe.recipe_name, run_state.slots)
+        run_state.status = "approved"
         await workflow_run_store.save_run(run_state)
         return await self._execute_workflow_steps(run_state, recipe)
 
@@ -335,17 +428,72 @@ class OperatorEngine:
         run_state: WorkflowRunState,
         recipe: WorkflowRecipe,
     ) -> dict[str, Any]:
-        """Execute steps of a verified recipe in sequence with independent checks."""
+        """Serialize physical desktop ownership and bound the complete workflow."""
+        epoch = self._stop_epoch
+        async with desktop_lock:
+            fresh = await workflow_run_store.get_run(run_state.id)
+            if fresh:
+                run_state = fresh
+            if run_state.status not in ("running", "approved"):
+                return {"status": run_state.status, "run_id": run_state.id, "duplicate": True}
+            if epoch != self._stop_epoch or kill_switch.is_halted:
+                run_state.status = "cancelled"
+                await workflow_run_store.save_run(run_state)
+                return {"status": "cancelled", "run_id": run_state.id}
+            if any(r.get("status") in ("executing", "uncertain") for r in run_state.step_results):
+                return {"status": "failed", "run_id": run_state.id,
+                        "error": "An interrupted side effect requires inspection; automatic replay refused"}
+            task = asyncio.current_task()
+            if task:
+                self._active_tasks.add(task)
+            self.notepad.cancelled.clear()
+            self._target_process_ids = []
+            self._authorization = "broker" if run_state.status == "approved" else "policy_or_scoped_grant"
+            run_state.status = "running"
+            try:
+                async with asyncio.timeout(90):
+                    return await self._execute_steps_locked(run_state, recipe)
+            except (asyncio.CancelledError, TimeoutError) as exc:
+                self.notepad.release_inputs()
+                run_state.status = "cancelled" if isinstance(exc, asyncio.CancelledError) else "failed"
+                run_state.error_message = "Cancelled; completed steps preserved" if run_state.status == "cancelled" else "Workflow timeout; uncertain actions will not be replayed"
+                if run_state.step_results and run_state.step_results[-1].get("status") == "executing":
+                    run_state.step_results[-1]["status"] = "uncertain"
+                await audit_manager.log_audit(
+                    tier="T0", action="operator_workflow", status=run_state.status,
+                    details=json.dumps({"run_id": run_state.id, "step_index": run_state.current_step_idx}),
+                    caller="desktop_operator",
+                )
+                await workflow_run_store.save_run(run_state)
+                return {"status": run_state.status, "run_id": run_state.id,
+                        "message": run_state.error_message, "results": run_state.step_results}
+            finally:
+                if task:
+                    self._active_tasks.discard(task)
+                await self._publish_progress(run_state, recipe)
+
+    async def _execute_steps_locked(self, run_state: WorkflowRunState, recipe: WorkflowRecipe) -> dict[str, Any]:
         slots = run_state.slots
 
         for idx, step in enumerate(recipe.steps):
+            if any(r.get("step_id") == step.step_id and r.get("status") == "completed" for r in run_state.step_results):
+                continue
+            if kill_switch.is_halted:
+                raise asyncio.CancelledError()
             run_state.current_step_idx = idx
-            step_result: dict[str, Any] = {"step_id": step.step_id, "tool": step.tool_name}
+            step_result: dict[str, Any] = {"step_id": step.step_id, "execution_id": f"{run_state.id}:{step.step_id}",
+                                           "tool": step.tool_name, "status": "executing"}
+            run_state.step_results.append(step_result)
+            await workflow_run_store.save_run(run_state)
+            await self._audit_step(step, run_state, "started")
+            await self._publish_progress(run_state, recipe)
 
             try:
                 # 1. Execute tool step
                 res = await self._run_step_tool(step.tool_name, slots, run_state)
                 step_result["output"] = res
+                if kill_switch.is_halted:
+                    raise asyncio.CancelledError()
 
                 # 2. Run independent verification
                 verification = await self._verify_step(
@@ -357,10 +505,11 @@ class OperatorEngine:
                     err_reason = verification.get("error", "Independent verification check returned False")
                     clean_err = f"Failed: Step '{step.step_id}' ({step.description}) verification failed: {err_reason}."
                     step_result["error"] = clean_err
-                    run_state.step_results.append(step_result)
+                    step_result["status"] = "uncertain"
                     run_state.status = "failed"
                     run_state.error_message = clean_err
                     await workflow_run_store.save_run(run_state)
+                    await self._audit_step(step, run_state, "uncertain")
                     return {
                         "status": "failed",
                         "run_id": run_state.id,
@@ -370,22 +519,28 @@ class OperatorEngine:
                         "results": run_state.step_results,
                     }
 
-                run_state.step_results.append(step_result)
+                step_result["status"] = "completed"
+                run_state.current_step_idx = idx + 1
+                run_state.updated_at = datetime.now(UTC).isoformat()
+                await workflow_run_store.save_run(run_state)
+                await self._audit_step(step, run_state, "completed")
 
             except Exception as e:
                 logger.error("Step execution error in %s: %s", step.step_id, e)
                 clean_err = f"Failed: Step '{step.step_id}' ({step.description}) failed: {e}."
                 step_result["error"] = clean_err
-                run_state.step_results.append(step_result)
+                step_result["status"] = "uncertain"
                 run_state.status = "failed"
                 run_state.error_message = clean_err
                 await workflow_run_store.save_run(run_state)
+                await self._audit_step(step, run_state, "uncertain")
                 return {
                     "status": "failed",
                     "run_id": run_state.id,
                     "failed_step": step.step_id,
                     "error": clean_err,
                     "message": clean_err,
+                    "results": run_state.step_results,
                 }
 
         # Track completed action for undo
@@ -485,7 +640,7 @@ class OperatorEngine:
             folder = slots.get("folder", "Desktop")
             content = slots.get("content", "")
             target_dir = self._resolve_target_dir(folder)
-            target_path = target_dir / fn
+            target_path = self._validated_target(target_dir, fn)
 
             # Write file directly with pre-write snapshot if file already exists
             if target_path.exists():
@@ -496,14 +651,19 @@ class OperatorEngine:
             return {"path": str(target_path), "size": len(content)}
 
         elif tool_name == "operator_launch_notepad":
-            handle = self.notepad.launch_notepad()
+            from backend.tools.application_launcher import launch_application
+
+            launched = await launch_application("notepad")
+            self._target_process_ids = launched["process_ids"]
+            handle = launched["handle"]
             slots["notepad_handle"] = handle
-            return {"handle": handle, "launched": True}
+            await self._desktop_call(self.notepad.new_document, handle)
+            return launched
 
         elif tool_name == "operator_notepad_type":
             handle = slots.get("notepad_handle", 0)
             content = slots.get("content", "")
-            success = self.notepad.type_text(handle, content)
+            success = await self._desktop_call(self.notepad.type_text, handle, content)
             return {"typed": success, "content_len": len(content)}
 
         elif tool_name == "operator_notepad_save_as":
@@ -512,8 +672,8 @@ class OperatorEngine:
             folder = slots.get("folder", "Desktop")
             content = slots.get("content", "")
             target_dir = self._resolve_target_dir(folder)
-            target_path = target_dir / fn
-            saved = self.notepad.save_as(handle, str(target_path), content=content)
+            target_path = self._validated_target(target_dir, fn)
+            saved = await self._desktop_call(self.notepad.save_as, handle, str(target_path), content=content)
             slots["saved_path"] = saved
             slots["created_path"] = saved
             return {"saved_path": saved}
@@ -701,18 +861,19 @@ class OperatorEngine:
                 or step_output.get("saved_path")
                 or slots.get("created_path", "")
             )
-            return NotepadAdapter.verify_file_on_disk(path)
+            return NotepadAdapter.verify_file_on_disk(path, slots.get("content"))
 
         elif check_name == "artifact_recorded":
             return {"verified": step_output.get("recorded", False)}
 
         elif check_name == "window_visible":
-            return {
-                "verified": step_output.get("launched", False) or step_output.get("handle", 0) > 0
-            }
+            from backend.operator.native_windows import visible_windows
+
+            handles = await asyncio.to_thread(visible_windows, step_output.get("process_ids", []))
+            return {"verified": step_output.get("handle") in handles}
 
         elif check_name == "editor_has_text":
-            return {"verified": step_output.get("typed", False)}
+            return dict(await self._desktop_call(self.notepad.verify_text, slots["notepad_handle"], slots.get("content", "")))
 
         elif check_name == "window_state_verified":
             return {"verified": step_output.get("success", False)}
@@ -776,13 +937,20 @@ class OperatorEngine:
             "tier": "T4",
         }
 
-    async def execute_approved_recycle_delete(self, artifact_id: str) -> dict[str, Any]:
+    async def execute_approved_recycle_delete(self, artifact_id: str, approval_id: str | None = None) -> dict[str, Any]:
         """Move artifact to Recycle Bin with pre-delete snapshot after explicit T4 approval."""
         import send2trash
 
         art = await artifact_registry.get_by_id(artifact_id)
         if not art:
             return {"deleted": False, "error": f"Artifact {artifact_id} not found"}
+
+        if kill_switch.is_halted:
+            return {"deleted": False, "error": "Emergency stop is active"}
+        approval = confirmation_broker.get_approval(approval_id or "")
+        if not approval or approval.arguments.get("artifact_id") != artifact_id or approval.arguments.get("path") != art.canonical_path:
+            return {"deleted": False, "error": "Exact T4 broker approval is required"}
+        confirmation_broker.consume_approval(approval.id, "operator_recycle_file", approval.arguments)
 
         canonical_path = art.canonical_path
         if not os.path.exists(canonical_path):
@@ -794,6 +962,8 @@ class OperatorEngine:
         snap_path = snap.get("snapshot_path")
 
         # 2. Move file to Windows Recycle Bin
+        if kill_switch.is_halted:
+            return {"deleted": False, "error": "Emergency stop is active"}
         send2trash.send2trash(canonical_path)
 
         # 3. Independent Verification: file is gone from original path
@@ -813,20 +983,33 @@ class OperatorEngine:
 
         return {"deleted": False, "error": "File was not removed by Recycle Bin handler"}
 
+    def _validated_target(self, folder: Path, filename: str) -> Path:
+        from backend.tools.allowlist import SecurityValidationError, allowlist_manager
+
+        if not filename or Path(filename).name != filename or any(c in filename for c in ("/", "\\", ":", "..", "~")):
+            raise SecurityValidationError("Filename must be a simple local filename")
+        for part in (folder, *folder.parents):
+            if part.exists() and (part.is_symlink() or getattr(part.stat(), "st_file_attributes", 0) & 0x400):
+                raise SecurityValidationError("Reparse points are prohibited")
+        target = allowlist_manager.validate_folder_path(folder) / filename
+        if target.is_symlink():
+            raise SecurityValidationError("Symlink destinations are prohibited")
+        return target
+
     def _resolve_target_dir(self, folder_name: str) -> Path:
         """Resolve well-known user directories (Desktop, Documents, Downloads)."""
         test_ws = os.environ.get("JARVIS_TEST_WORKSPACE_DIR")
         if test_ws and Path(test_ws).exists():
             return Path(test_ws).resolve()
 
-        user_home = Path.home()
+        from backend.operator.known_folders import known_folder
         clean = folder_name.strip().lower()
         if clean in ("desktop", "desktop/"):
-            return user_home / "Desktop"
+            return known_folder("desktop")
         elif clean in ("documents", "docs"):
-            return user_home / "Documents"
+            return known_folder("documents")
         elif clean in ("downloads", "down"):
-            return user_home / "Downloads"
+            return known_folder("downloads")
         return Path(folder_name).resolve()
 
     def _parse_time_expr_to_iso(self, time_expr: str) -> str:

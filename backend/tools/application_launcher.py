@@ -1,10 +1,8 @@
-"""Allowlisted classic/Store app launches with independent process verification."""
+"""General indexed launch with bounded observation, exact identity, and window reuse."""
 
 import asyncio
 import ctypes
-import json
 import os
-import re
 import subprocess
 import sys
 import time
@@ -14,40 +12,17 @@ from typing import Any
 
 import psutil
 
+from backend.operator.native_windows import visible_windows
 from backend.security.kill_switch import kill_switch
 from backend.tools.allowlist import SecurityValidationError, allowlist_manager
-
-# Package identity is an allowlist, not a display-name search supplied by a model.
-STORE_FAMILIES = {"whatsapp": "5319275A.WhatsAppDesktop_cv1g1gvanyjgm"}
-PROCESS_NAMES = {
-    "calculator": {"calc.exe", "calculator.exe", "calculatorapp.exe"},
-    "calc": {"calc.exe", "calculator.exe", "calculatorapp.exe"},
-    "whatsapp": {"whatsapp.exe", "whatsapp.root.exe"},
-}
-
-
-def registered_store_app(app_name: str) -> str | None:
-    family = STORE_FAMILIES.get(app_name.lower().strip())
-    if not family or sys.platform != "win32":
-        return None
-    result = subprocess.run(
-        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-         "Get-StartApps | Select-Object Name,AppID | ConvertTo-Json -Compress"],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=8, check=True,
-        creationflags=subprocess.CREATE_NO_WINDOW,
-    )
-    entries = json.loads(result.stdout or "[]")
-    if isinstance(entries, dict):
-        entries = [entries]
-    for entry in entries:
-        app_id = str(entry.get("AppID", ""))
-        if re.fullmatch(r"[A-Za-z0-9._-]+![A-Za-z0-9._-]+", app_id) and app_id.split("!", 1)[0] == family:
-            return app_id
-    return None
+from backend.tools.application_index import (
+    ApplicationEntry,
+    application_index,
+    validated_executable,
+)
 
 
 def process_package_family(pid: int) -> str | None:
-    """Read OS package identity with limited query access; no process memory access."""
     if sys.platform != "win32":
         return None
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -63,24 +38,24 @@ def process_package_family(pid: int) -> str | None:
         if kernel.GetPackageFamilyName(handle, ctypes.byref(length), None) != 122:
             return None
         buffer = ctypes.create_unicode_buffer(length.value)
-        if kernel.GetPackageFamilyName(handle, ctypes.byref(length), buffer) == 0:
-            return buffer.value
-        return None
+        return buffer.value if kernel.GetPackageFamilyName(handle, ctypes.byref(length), buffer) == 0 else None
     finally:
         kernel.CloseHandle(handle)
 
 
 def running_app_processes(app_name: str, executable: str, package_family: str | None = None) -> list[int]:
-    names = PROCESS_NAMES.get(app_name.lower().strip(), {Path(executable).name.lower()})
     matches: list[int] = []
-    for process in psutil.process_iter(["name"]):
+    for process in psutil.process_iter(["name", "exe"]):
         try:
-            if (process.info["name"] or "").lower() not in names:
-                continue
-            if package_family and process_package_family(process.pid) != package_family:
-                continue
-            matches.append(process.pid)
-        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            if package_family:
+                if process_package_family(process.pid) == package_family:
+                    matches.append(process.pid)
+            elif Path(executable).is_absolute():
+                if os.path.normcase(process.info["exe"] or "") == os.path.normcase(executable):
+                    matches.append(process.pid)
+            elif (process.info["name"] or "").casefold() == executable.casefold():
+                matches.append(process.pid)
+        except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
             continue
     return matches
 
@@ -90,39 +65,63 @@ async def wait_for_running_application(app_name: str, executable: str, package_f
     while True:
         if kill_switch.is_halted:
             raise RuntimeError("Application verification cancelled by emergency stop")
-        pids = running_app_processes(app_name, executable, package_family)
+        pids = await asyncio.to_thread(running_app_processes, app_name, executable, package_family)
         if pids:
             return pids
         if time.monotonic() >= deadline:
-            raise RuntimeError(f"Launch was requested, but '{app_name}' could not be verified running within {timeout:g} seconds")
+            raise RuntimeError(f"'{app_name}' could not be verified running within {timeout:g} seconds; launch will not be repeated")
         await asyncio.sleep(0.2)
 
 
-async def launch_application(app_name: str, url: str | None = None) -> dict[str, Any]:
-    executable = allowlist_manager.validate_executable(app_name)
-    normalized = app_name.lower().strip()
-    arguments = [executable]
-    if url:
-        if normalized not in {"chrome", "edge", "brave"}:
-            raise SecurityValidationError("Only allowlisted browsers accept URL launch arguments")
-        arguments.append(allowlist_manager.validate_url(url))
-    if kill_switch.is_halted:
-        raise RuntimeError("Application launch cancelled by emergency stop")
-    app_id: str | None = None
-    try:
-        process = subprocess.Popen(arguments, shell=False, stdin=subprocess.DEVNULL,
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except FileNotFoundError:
-        app_id = await asyncio.to_thread(registered_store_app, normalized)
-        if not app_id:
-            raise FileNotFoundError(f"Allowlisted application '{app_name}' is unavailable: no executable or approved Store registration") from None
+async def observe_application(entry: ApplicationEntry) -> tuple[list[int], list[int]]:
+    family = entry.target.split("!", 1)[0] if entry.launch_method == "aumid" else None
+    pids = await asyncio.to_thread(running_app_processes, entry.name, entry.target, family)
+    return pids, await asyncio.to_thread(visible_windows, pids)
+
+
+_launch_lock = asyncio.Lock()
+
+
+async def launch_application(app_name: str, url: str | None = None, *, reuse: bool = True,
+                             timeout: float = 10) -> dict[str, Any]:
+    async with _launch_lock:
         if kill_switch.is_halted:
-            raise RuntimeError("Application launch cancelled by emergency stop") from None
-        explorer = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "explorer.exe"
-        process = subprocess.Popen([str(explorer), "shell:AppsFolder\\" + app_id], shell=False,
-                                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    family = STORE_FAMILIES[normalized] if app_id else None
-    pids = await wait_for_running_application(normalized, executable, family)
-    return {"launched": True, "verified": True, "status": "launched", "app": app_name,
-            "app_name": app_name, "executable": executable, "exe": executable, "pid": process.pid,
-            "process_ids": pids, "app_id": app_id, "url": url}
+            raise RuntimeError("Application launch cancelled by emergency stop")
+        entry = await asyncio.to_thread(application_index.resolve, app_name)
+        if url:
+            aliases = set(application_index.enabled_names(entry))
+            if not aliases & {"chrome", "edge", "brave"}:
+                raise SecurityValidationError("Only enabled browsers accept URL launch arguments")
+            url = allowlist_manager.validate_url(url)
+        if entry.launch_method == "executable":
+            validated_executable(entry.target)
+        pids, handles = await observe_application(entry)
+        reused = bool(reuse and handles and not url)
+        previous = set(handles)
+        if not reused:
+            if kill_switch.is_halted:
+                raise RuntimeError("Application launch cancelled by emergency stop")
+            arguments = [entry.target]
+            if entry.launch_method == "aumid":
+                explorer = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "explorer.exe"
+                arguments = [str(explorer), "shell:AppsFolder\\" + entry.target]
+            elif url:
+                arguments.append(url)
+            subprocess.Popen(arguments, shell=False, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            deadline = time.monotonic() + timeout
+            while True:
+                if kill_switch.is_halted:
+                    raise RuntimeError("Application verification cancelled by emergency stop")
+                pids, handles = await observe_application(entry)
+                if handles and (reuse or set(handles) - previous):
+                    break
+                if time.monotonic() >= deadline:
+                    raise RuntimeError(f"Launch requested once for '{app_name}', but expected window unavailable; inspect state before retrying")
+                await asyncio.sleep(0.15)
+        application_index.record_launch(entry)
+        return {"launched": not reused, "reused": reused, "verified": True,
+                "status": "reused" if reused else "launched", "app": app_name, "app_name": entry.name,
+                "executable": entry.target, "process_ids": pids, "window_handles": handles,
+                "handle": next((h for h in handles if h not in previous), handles[0]),
+                "app_id": entry.target if entry.launch_method == "aumid" else None, "url": url}

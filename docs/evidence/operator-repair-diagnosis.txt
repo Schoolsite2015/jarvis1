@@ -1,0 +1,31 @@
+Read-only production diagnostics; no prompts, document contents, or credentials printed
+WORKFLOW COUNTS ('create_file', 'completed', 95)
+WORKFLOW COUNTS ('create_file', 'waiting_approval', 1)
+WORKFLOW COUNTS ('find_and_open_file', 'completed', 1)
+WORKFLOW COUNTS ('notepad_write_save', 'completed', 13)
+WORKFLOW COUNTS ('notepad_write_save', 'failed', 2)
+WORKFLOW COUNTS ('notepad_write_save', 'running', 1)
+WORKFLOW COUNTS ('notepad_write_save', 'waiting_approval', 42)
+WORKFLOW COUNTS ('open_app', 'completed', 15)
+WORKFLOW COUNTS ('open_app', 'failed', 8)
+WORKFLOW COUNTS ('reminder_follow_up_delete', 'failed', 2)
+WORKFLOW COUNTS ('reminder_follow_up_delete', 'waiting_approval', 2)
+WORKFLOW COUNTS ('reminder_follow_up_delete', 'waiting_user', 100)
+WORKFLOW COUNTS ('screenshot_to_folder', 'failed', 1)
+WORKFLOW COUNTS ('whatsapp_send', 'completed', 3)
+WORKFLOW COUNTS ('whatsapp_send', 'failed', 4)
+WORKFLOW COUNTS ('whatsapp_send', 'waiting_approval', 27)
+WORKFLOW COUNTS ('window_control', 'waiting_approval', 45)
+RECENT EDITOR TRACE ('run-0d4d9a0912', 'notepad_write_save', 'completed', 3) step_ids= ['launch_notepad', 'type_content', 'save_as', 'register_artifact'] failed_steps= []
+RECENT EDITOR TRACE ('run-ed0358e176', 'notepad_write_save', 'waiting_approval', 0) step_ids= [] failed_steps= []
+RECENT EDITOR TRACE ('run-049cbcc8e9', 'notepad_write_save', 'waiting_approval', 0) step_ids= [] failed_steps= []
+RECENT EDITOR TRACE ('run-adcac19125', 'notepad_write_save', 'waiting_approval', 0) step_ids= [] failed_steps= []
+RECENT EDITOR TRACE ('run-d3c8b719b7', 'notepad_write_save', 'waiting_approval', 0) step_ids= [] failed_steps= []
+RECENT EDITOR TRACE ('run-ebece9164e', 'notepad_write_save', 'waiting_approval', 0) step_ids= [] failed_steps= []
+RECENT EDITOR TRACE ('run-66bb60f84e', 'notepad_write_save', 'waiting_approval', 0) step_ids= [] failed_steps= []
+RECENT EDITOR TRACE ('run-c8d09c4545', 'notepad_write_save', 'waiting_approval', 0) step_ids= [] failed_steps= []
+LOG MARKER Launched Notepad count= 1
+LOG MARKER UIA set_text fallback failed count= 0
+LOG MARKER direct fallback verification count= 1
+LOG MARKER Timeout waiting for Notepad count= 0
+LOG MARKER WinError 2 count= 2

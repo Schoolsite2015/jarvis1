@@ -1,7 +1,7 @@
 """Comprehensive tests for Desktop Operator Engine, TrustGrants, and Follow-Up Delete Lifecycle."""
 
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -109,7 +109,10 @@ async def test_engine_follow_up_and_recycle_delete(tmp_path: Path):
     assert prompt_res["artifact_id"] == art_id
 
     # 3. Upon approval -> move file to Recycle Bin with safety snapshot
-    del_res = await engine.execute_approved_recycle_delete(art_id)
+    from backend.security.confirmation import confirmation_broker
+
+    confirmation_broker.resolve_decision(prompt_res["approval_id"], "approve")
+    del_res = await engine.execute_approved_recycle_delete(art_id, prompt_res["approval_id"])
     assert del_res["deleted"] is True
     assert del_res["verified_gone"] is True
 
@@ -151,10 +154,13 @@ async def test_whatsapp_requires_t3_and_verifies_hash():
     with pytest.raises(WhatsAppAdapterError, match="hash does not match"):
         await adapter.execute_send("+919876543211", "Different text", "fake_hash_123")
 
-    # 2. Succeed with matching approved hash
-    sent = await adapter.execute_send(
-        "+919876543211", "Hey Vicky, test payload", valid_hash, recipient_name="Vicky Sharma"
-    )
+    # Validate the approved hash without inspecting or sending through the real desktop.
+    uia = MagicMock()
+    uia.findwindows.find_elements.side_effect = RuntimeError("UIA unavailable in isolated unit test")
+    with patch.dict("sys.modules", {"pywinauto": uia, "pywinauto.keyboard": MagicMock()}):
+        sent = await adapter.execute_send(
+            "+919876543211", "Hey Vicky, test payload", valid_hash, recipient_name="Vicky Sharma"
+        )
     assert sent["status"] in ("sent and verified", "sent, not verified", "not sent")
     assert sent["message_hash"] == valid_hash
     assert "manual send needed" in sent["verification_note"] or sent["status"] == "sent and verified"
@@ -331,13 +337,14 @@ async def test_operator_launch_app_allowlist_resolution(monkeypatch: pytest.Monk
     mock_popen = MagicMock()
     monkeypatch.setattr("subprocess.Popen", mock_popen)
     monkeypatch.setattr("backend.tools.application_launcher.running_app_processes", lambda *args: [4321])
+    monkeypatch.setattr("backend.tools.application_launcher.observe_application", AsyncMock(side_effect=[([], []), ([4321], [123])]))
 
     engine = OperatorEngine()
     slots = {"app": "Chrome", "url": "https://www.youtube.com"}
     run_state = MagicMock()
     res = await engine._run_step_tool("operator_launch_app", slots, run_state)
     assert res["launched"] is True
-    assert "chrome" in res["exe"].lower()
+    assert "chrome" in res["executable"].lower()
     assert res["url"] == "https://www.youtube.com"
     assert mock_popen.called
 

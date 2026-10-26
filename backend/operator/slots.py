@@ -99,10 +99,12 @@ def extract_slots(text: str) -> ExtractedSlots:
     # e.g.: "Open Notepad, write Meeting Summary, save it as summary.txt on the Desktop"
     # or: "Notepad kholo, usme likho Kal test hai, aur Desktop pe notes.txt save karo"
     if ("notepad" in norm or "hotepad" in norm or "notpad" in norm) and (
-        "save" in norm or "likh" in norm or "write" in norm
+        "save" in norm or "likh" in norm or "write" in norm or "type" in norm
     ):
         file_name = _extract_filename(norm)
         content = _extract_notepad_content(raw) or _extract_quoted_or_content(raw)
+        if "save" not in norm and not (file_name and re.search(r"\b(?:banao|create)\b", norm)):
+            return ExtractedSlots(action=OperatorAction.NOTEPAD_WRITE, app="Notepad", content=content or "", raw_prompt=raw, confidence=0.95)
         folder = (
             "Desktop" if ("desktop" in norm) else ("Documents" if "documents" in norm else None)
         )
@@ -797,11 +799,12 @@ def _extract_app_name(norm: str) -> str | None:
         return "Edge"
     if "brave" in norm:
         return "Brave"
-    if "whatsapp" in norm or "wa" in norm:
+    if "whatsapp" in norm or re.search(r"\bwa\b", norm):
         return "WhatsApp"
     if "cmd" in norm or "terminal" in norm or "powershell" in norm:
         return "Terminal"
-    return None
+    generic = re.match(r"^(?:hey[,\s]+)?(?:please\s+)?(?:open|launch|start)\s+(?:the\s+)?(.+?)[.!]?$", norm)
+    return generic.group(1).strip() if generic else None
 
 
 async def extract_slots_hybrid(text: str, model: str = "llama3.2:3b") -> ExtractedSlots:

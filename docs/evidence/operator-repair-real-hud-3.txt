@@ -1,0 +1,4 @@
+PASS real application API authentication: 401 without token, 200 with token
+PASS real HTTP: 20 concurrent deliveries -> one task, one completed launch step
+PASS real production HUD: authenticated inventory, search, refresh, permission labels; no browser errors
+SCREENSHOT C:\Users\pc\AppData\Local\JARVIS\test-runs\operator-hud-ff1b78cb757d46f49ca581b07f4238d0\application-index.png

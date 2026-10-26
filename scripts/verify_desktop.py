@@ -109,8 +109,10 @@ async def verify() -> None:
             await field.fill("hey, open whatsapp")
             await field.press("Enter")
             await asyncio.wait_for(app_completed.wait(), timeout=30)
-            from backend.tools.application_launcher import running_app_processes, STORE_FAMILIES
-            assert running_app_processes("whatsapp", "whatsapp.exe", STORE_FAMILIES["whatsapp"])
+            from backend.tools.application_index import application_index
+            from backend.tools.application_launcher import running_app_processes
+            family = application_index.resolve("whatsapp").target.split("!", 1)[0]
+            assert running_app_processes("whatsapp", "whatsapp.exe", family)
             print("PASS real conversation command 'hey, open whatsapp': Store package process independently verified")
             await page.screenshot(path=str(output / "desktop-home.png"))
             rectangle = await field.bounding_box()

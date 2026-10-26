@@ -4,6 +4,7 @@ import asyncio
 import base64
 import json
 import re
+import uuid
 from datetime import UTC, datetime
 from typing import Any
 
@@ -96,6 +97,24 @@ benchmark_runner = HardwareBenchmark(ollama_provider)
 # In-memory session state
 conversation_history: list[dict[str, str]] = []
 active_streaming_tasks: dict[WebSocket, asyncio.Task[None]] = {}
+command_tasks: dict[asyncio.Task[None], WebSocket] = {}
+
+
+def track_command_task(websocket: WebSocket, task: asyncio.Task[None]) -> None:
+    active_streaming_tasks[websocket] = task
+    command_tasks[task] = websocket
+    task.add_done_callback(lambda done: command_tasks.pop(done, None))
+
+
+async def stop_command_tasks(websocket: WebSocket | None = None) -> None:
+    targets = [task for task, owner in list(command_tasks.items())
+               if (websocket is None or owner is websocket) and task is not asyncio.current_task()]
+    for task in targets:
+        if not task.cancelling():
+            task.cancel()
+    if targets:
+        await asyncio.gather(*targets, return_exceptions=True)
+    tts_manager.cancel_speech()
 active_robotics_tasks: dict[WebSocket, asyncio.Task[None]] = {}
 
 
@@ -331,16 +350,23 @@ async def stream_chat_generation(
         tool_matches = list(tool_call_pattern.finditer(accumulated_text))
         if tool_matches:
             settings = get_settings()
-            for match in tool_matches:
+            seen_calls: set[str] = set()
+            for match in tool_matches[:12]:
                 t_name = match.group(1)
                 t_args_raw = match.group(2)
                 try:
+                    args = tool_executor.repair_json(t_args_raw)
+                    signature = t_name + json.dumps(args, sort_keys=True)
+                    if signature in seen_calls:
+                        continue
+                    seen_calls.add(signature)
                     tool_res = await tool_executor.execute_tool(
                         tool_name=t_name,
-                        arguments=t_args_raw,
+                        arguments=args,
                         autonomy_level=AutonomyLevel(settings.security.autonomy_level),
                         is_kill_switch_active=settings.security.kill_switch_active,
                         caller="llm_agent",
+                        turn_id=reply_id,
                     )
                     # Broadcast tool execution event to UI
                     await ws_manager.broadcast(
@@ -449,10 +475,88 @@ async def stream_chat_generation(
         )
     finally:
         await ws_manager.broadcast({"type": "state_change", "state": "idle"})
-        active_streaming_tasks.pop(websocket, None)
+        if active_streaming_tasks.get(websocket) is asyncio.current_task():
+            active_streaming_tasks.pop(websocket, None)
+
+
+async def resume_operator_and_report(wf_id: str, approval_id: str) -> None:
+    from backend.operator.engine import operator_engine
+
+    await ws_manager.broadcast({"type": "state_change", "state": "thinking"})
+    wf_res = await operator_engine.resume_approved_workflow(wf_id, approval_id)
+    await ws_manager.broadcast(
+        {
+            "type": "operator_command_result",
+            "result": wf_res,
+        }
+    )
+
+    # Announce outcome to user in chat and speech
+    reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
+    st = wf_res.get("status")
+    rec = wf_res.get("recipe", "operator action")
+    if st == "completed":
+        if rec == "whatsapp_send":
+            last_step = wf_res.get("results", [])[-1].get("output", {})
+            wa_status = last_step.get("status", "")
+            recipient = last_step.get("recipient", "recipient")
+            if wa_status == "sent_and_verified":
+                msg = f"WhatsApp message to {recipient} has been sent and verified."
+            elif wa_status == "fallback_manual_send":
+                msg = f"WhatsApp chat with {recipient} has been opened and prefilled. Please review and press Send."
+            else:
+                msg = f"WhatsApp message to {recipient} dispatched ({wa_status})."
+        elif rec == "notepad_write_save":
+            msg = "File written and saved successfully."
+        elif rec == "open_app":
+            msg = "Application opened successfully."
+        else:
+            msg = f"Workflow '{rec}' completed successfully."
+    elif st == "waiting_user":
+        msg = f"Workflow '{rec}' is waiting for your review."
+    else:
+        err_detail = wf_res.get("error") or wf_res.get("message") or "Verification failed"
+        msg = f"Workflow '{rec}' could not complete: {err_detail}"
+
+    await ws_manager.broadcast(
+        {
+            "type": "chat_message",
+            "id": reply_id,
+            "sender": "assistant",
+            "text": msg,
+            "timestamp": datetime.now(UTC).isoformat(),
+        }
+    )
+    asyncio.create_task(
+        synthesize_and_broadcast_sentence(
+            msg,
+            session_id=f"ann-{int(datetime.now(UTC).timestamp())}",
+            sentence_idx=0,
+            reply_id=reply_id,
+        )
+    )
+    await ws_manager.broadcast({"type": "state_change", "state": "idle"})
+
+
+async def run_operator_command_and_report(websocket: WebSocket, prompt: str, task_id: str) -> None:
+    from backend.operator.engine import operator_engine
+
+    result = await operator_engine.handle_user_command(prompt, task_id)
+    await ws_manager.send_json(websocket, {"type": "operator_command_result", "result": result})
+
 
 
 async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: str) -> None:
+    from backend.operator.execution import execute_once
+
+    async def dispatch() -> dict[str, Any]:
+        await _dispatch_user_turn(websocket, user_text, user_msg_id)
+        return {"status": "dispatched"}
+
+    await execute_once("turn:" + user_msg_id, user_text, dispatch)
+
+
+async def _dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: str) -> None:
     """Route user input (from chat text or voice transcript) to Operator or Brain streaming."""
     from backend.operator.engine import operator_engine
     from backend.operator.models import OperatorAction
@@ -644,7 +748,7 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
             slots = await extract_slots_hybrid(user_text)
         if slots.action != OperatorAction.GENERAL_COMMAND:
             await ws_manager.broadcast({"type": "state_change", "state": "thinking"})
-            op_result = await operator_engine.handle_user_command(user_text)
+            op_result = await operator_engine.handle_user_command(user_text, user_msg_id)
             await ws_manager.broadcast(
                 {
                     "type": "operator_command_result",
@@ -699,17 +803,22 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
             return
     except Exception as e:
         logger.warning(
-            "Operator hybrid intent check failed, falling back to chat generation: %s", e
+            "Operator routing failed; refusing to replay through another executor: %s", e
         )
+        await ws_manager.broadcast({"type": "operator_command_result", "result": {
+            "status": "failed", "task_id": user_msg_id,
+            "error": "Operator routing failed. Inspect task state before retrying."}})
+        await ws_manager.broadcast({"type": "state_change", "state": "idle"})
+        return
 
     # 3. Default: Fall back to normal LLM generation stream
     reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
     await ws_manager.broadcast({"type": "state_change", "state": "thinking"})
     task = asyncio.create_task(stream_chat_generation(websocket, user_text, reply_id))
-    active_streaming_tasks[websocket] = task
+    track_command_task(websocket, task)
 
 
-async def process_voice_audio(websocket: WebSocket, audio_b64: str, language: str) -> None:
+async def process_voice_audio(websocket: WebSocket, audio_b64: str, language: str, task_id: str | None = None) -> None:
     """Transcribe without blocking receipt of emergency stop and cancellation messages."""
     try:
         if get_settings().security.kill_switch_active:
@@ -725,7 +834,7 @@ async def process_voice_audio(websocket: WebSocket, audio_b64: str, language: st
         if not transcript:
             await ws_manager.send_json(websocket, {"type": "state_change", "state": "idle"})
             return
-        user_id = f"user-{int(datetime.now(UTC).timestamp() * 1000)}"
+        user_id = task_id or str(uuid.uuid4())
         await ws_manager.broadcast({"type": "chat_message", "id": user_id, "sender": "user",
                                    "text": transcript, "timestamp": datetime.now(UTC).isoformat()})
         await dispatch_user_turn(websocket, transcript, user_id)
@@ -893,9 +1002,10 @@ async def websocket_endpoint(
 
                 # If active, cancel any currently streaming generation immediately
                 if active:
-                    for running_task in list(active_streaming_tasks.values()):
-                        running_task.cancel()
-                    tts_manager.cancel_speech()
+                    from backend.operator.engine import operator_engine
+
+                    await operator_engine.stop_all()
+                    await stop_command_tasks()
 
                 await ws_manager.broadcast(
                     {
@@ -914,9 +1024,7 @@ async def websocket_endpoint(
                 )
 
             elif msg_type == "stop_generation":
-                if websocket in active_streaming_tasks:
-                    logger.info("Received stop_generation request.")
-                    active_streaming_tasks[websocket].cancel()
+                await stop_command_tasks(websocket)
                 await ws_manager.broadcast({"type": "state_change", "state": "idle"})
 
             elif msg_type == "select_model":
@@ -1007,7 +1115,7 @@ async def websocket_endpoint(
                     continue
 
                 # Echo user message into chat stream
-                user_msg_id = f"user-{int(datetime.now(UTC).timestamp() * 1000)}"
+                user_msg_id = str(message.get("task_id") or uuid.uuid4())
                 await ws_manager.broadcast(
                     {
                         "type": "chat_message",
@@ -1020,7 +1128,7 @@ async def websocket_endpoint(
 
                 # Dispatch turn to operator or LLM stream
                 task = asyncio.create_task(dispatch_user_turn(websocket, user_text, user_msg_id))
-                active_streaming_tasks[websocket] = task
+                track_command_task(websocket, task)
 
             elif msg_type == "get_tasks":
                 tasks = await task_manager.list_tasks(limit=50)
@@ -1120,64 +1228,14 @@ async def websocket_endpoint(
 
                         wf_id = res.preview.get("workflow_id")
                         if wf_id:
-                            wf_res = await operator_engine.resume_approved_workflow(wf_id)
-                            await ws_manager.broadcast(
-                                {
-                                    "type": "operator_command_result",
-                                    "result": wf_res,
-                                }
-                            )
-
-                            # Announce outcome to user in chat and speech
-                            reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
-                            st = wf_res.get("status")
-                            rec = wf_res.get("recipe", "operator action")
-                            if st == "completed":
-                                if rec == "whatsapp_send":
-                                    last_step = wf_res.get("results", [])[-1].get("output", {})
-                                    wa_status = last_step.get("status", "")
-                                    recipient = last_step.get("recipient", "recipient")
-                                    if wa_status == "sent_and_verified":
-                                        msg = f"WhatsApp message to {recipient} has been sent and verified."
-                                    elif wa_status == "fallback_manual_send":
-                                        msg = f"WhatsApp chat with {recipient} has been opened and prefilled. Please review and press Send."
-                                    else:
-                                        msg = f"WhatsApp message to {recipient} dispatched ({wa_status})."
-                                elif rec == "notepad_write_save":
-                                    msg = "File written and saved successfully."
-                                elif rec == "open_app":
-                                    msg = "Application opened successfully."
-                                else:
-                                    msg = f"Workflow '{rec}' completed successfully."
-                            elif st == "waiting_user":
-                                msg = f"Workflow '{rec}' is waiting for your review."
-                            else:
-                                err_detail = wf_res.get("error") or "Verification failed"
-                                msg = f"Workflow '{rec}' could not complete: {err_detail}"
-
-                            await ws_manager.broadcast(
-                                {
-                                    "type": "chat_message",
-                                    "id": reply_id,
-                                    "sender": "assistant",
-                                    "text": msg,
-                                    "timestamp": datetime.now(UTC).isoformat(),
-                                }
-                            )
-                            asyncio.create_task(
-                                synthesize_and_broadcast_sentence(
-                                    msg,
-                                    session_id=f"ann-{int(datetime.now(UTC).timestamp())}",
-                                    sentence_idx=0,
-                                    reply_id=reply_id,
-                                )
-                            )
+                            task = asyncio.create_task(resume_operator_and_report(wf_id, approval_id))
+                            track_command_task(websocket, task)
 
                         elif res.preview.get("action") == "delete" and res.preview.get(
                             "artifact_id"
                         ):
                             del_res = await operator_engine.execute_approved_recycle_delete(
-                                res.preview["artifact_id"]
+                                res.preview["artifact_id"], approval_id
                             )
                             await ws_manager.broadcast(
                                 {
@@ -1261,9 +1319,10 @@ async def websocket_endpoint(
                     previous = active_streaming_tasks.get(websocket)
                     if previous and not previous.done():
                         previous.cancel()
-                    active_streaming_tasks[websocket] = asyncio.create_task(
-                        process_voice_audio(websocket, audio_b64, language)
+                    task = asyncio.create_task(
+                        process_voice_audio(websocket, audio_b64, language, str(message.get("task_id") or uuid.uuid4()))
                     )
+                    track_command_task(websocket, task)
 
             elif msg_type == "barge_in":
                 # User interrupted active audio
@@ -1327,14 +1386,11 @@ async def websocket_endpoint(
                     )
 
             elif msg_type == "operator_command":
-                from backend.operator.engine import operator_engine
-
                 prompt = str(message.get("prompt", "")).strip()
-                op_result = await operator_engine.handle_user_command(prompt)
-                await ws_manager.send_json(
-                    websocket,
-                    {"type": "operator_command_result", "result": op_result},
+                task = asyncio.create_task(
+                    run_operator_command_and_report(websocket, prompt, str(message.get("task_id") or uuid.uuid4()))
                 )
+                track_command_task(websocket, task)
 
             elif msg_type == "operator_follow_up":
                 from backend.operator.engine import operator_engine
@@ -1378,6 +1434,7 @@ async def websocket_endpoint(
                 logger.debug("Unhandled WebSocket message type: %s", msg_type)
 
     except WebSocketDisconnect:
+        await stop_command_tasks(websocket)
         if websocket in active_streaming_tasks:
             active_streaming_tasks[websocket].cancel()
             active_streaming_tasks.pop(websocket, None)
