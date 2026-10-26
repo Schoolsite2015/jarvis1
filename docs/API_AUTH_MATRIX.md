@@ -5,6 +5,17 @@
 
 ## 1. REST API Endpoints
 
+Companion routes (covered by automated authentication tests):
+
+- `GET /companion/devices`: desktop session token; lists device metadata only.
+- `POST /companion/pairings`: desktop session token; exact T2 broker approval issues a one-use code (120 seconds, five failed guesses).
+- `POST /companion/revoke`: desktop session token; exact T2 broker approval, revokes device and cancels its active chat.
+- `POST /companion/device/enroll`: expiring pairing code as Bearer credential; approved chat-only grant; single-use exchange. JSON required.
+- `GET /companion/device/status`: revocable device Bearer credential, T0; desktop session token rejected on device-only routes.
+- `POST /companion/device/chat`: revocable device Bearer credential, JSON, T0 chat/system-clock only, no tool execution; kill switch enforced.
+
+Device credentials cannot authorize any other route or WebSocket. Backend stays on loopback; Android pilot requires an authorized ADB reverse tunnel. No public or LAN listener is added.
+
 | HTTP Method | Endpoint Path | Auth Required | Content-Type Requirement | Permission Tier | Confirmation Requirement |
 |---|---|---|---|---|---|
 | `POST` | `/agent/execute` | **YES (Bearer Token)** | `application/json` | `T1 - T3 (Dynamic per Tool/Agent Tier)` | Always Required (Broker / Confirmation Modal) |

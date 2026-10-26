@@ -106,6 +106,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  companionDevices: () => request<any[]>("/companion/devices"),
+  companionPair: (name: string, approval_id?: string) => request<any>("/companion/pairings", {method: "POST", body: JSON.stringify({name, approval_id})}),
+  companionRevoke: (device_id: string, approval_id?: string) => request<any>("/companion/revoke", {method: "POST", body: JSON.stringify({device_id, approval_id})}),
+  companionDecision: (id: string, approved: boolean) => request<any>(`/approvals/${encodeURIComponent(id)}/decision`, {method: "POST", body: JSON.stringify({decision: approved ? "approve" : "deny"})}),
   getStatus: () => request<{status: string; subsystems: SubsystemStatus}>("/status"),
   createBackup: () => request<{backup_path: string}>("/system/backup", {method: "POST"}),
   getLatestBenchmark: () => request<BenchmarkData[]>("/brain/benchmark/latest"),

@@ -22,6 +22,7 @@ import { OperatorSettingsPanel } from "./OperatorSettingsPanel";
 import { api } from "../api/client";
 import { DesktopPreferencesPanel } from "./DesktopPreferencesPanel";
 import { BenchmarkResults } from "./BenchmarkResults";
+import { CompanionPanel } from "./CompanionPanel";
 
 interface SettingsViewProps {
   autonomyLevel: AutonomyLevel;
@@ -50,6 +51,7 @@ interface SettingsViewProps {
 }
 
 type SettingsSection =
+  | "companion"
   | "models"
   | "voice"
   | "autonomy"
@@ -212,6 +214,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const navButtons: { id: SettingsSection; label: string; icon: React.ReactNode }[] = [
+    { id: "companion", label: "Android Companion", icon: <Shield size={16} /> },
     { id: "models", label: "Models & Brain", icon: <Cpu size={16} /> },
     { id: "voice", label: "Voice & Speech", icon: <Volume2 size={16} /> },
     { id: "autonomy", label: "Autonomy & Trust", icon: <Shield size={16} /> },
@@ -263,6 +266,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {/* Right Section Content */}
         <div className="flex-1 overflow-y-auto pr-2 space-y-6">
           {/* 1. MODELS & AI BRAIN */}
+          {activeSection === "companion" && <CompanionPanel />}
           {activeSection === "models" && (
             <div className="space-y-6">
               <div className="border-b border-cyanGlow/15 pb-2">

@@ -1,0 +1,8 @@
+PASS real HUD exact pairing approval; one-use exchange; device credential cannot access desktop status
+PASS real system clock: It is Monday, October 26, 2026 06:53:17 PM (India Standard Time).
+PASS real local AI: qwen3:0.6b RAM stands for Random Access Memory, which is a type of temporary storage used to store data as it is accessed by the computer.
+PASS device credential survived a full backend process restart
+PASS real HUD revocation; the old device credential is immediately rejected
+PASS two distinct backend processes; graceful shutdown; zero uncaught browser errors
+Screenshot: C:\Users\pc\AppData\Local\JARVIS\development-evidence\companion-revoked.png
+Isolated runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\companion-real-bc1a458e3fba4db2bf297f647236d602

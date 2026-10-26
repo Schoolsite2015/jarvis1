@@ -1,0 +1,9 @@
+Nothing
+A015
+16
+36
+arm64-v8a
+
+feature:android.hardware.microphone
+feature:android.hardware.telephony.calling
+
