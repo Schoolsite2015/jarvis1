@@ -1,17 +1,42 @@
 """Hardware benchmark tool for local LLM inference on CPU."""
 
 import json
+import os
+import re
+import tempfile
 import time
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import httpx
 import psutil
 
 from backend.brain.ollama import OllamaProvider
+from backend.core.config import get_settings
 from backend.core.logging import get_logger
+from backend.security.kill_switch import kill_switch
 
 logger = get_logger("brain.benchmark")
+
+
+def latest_benchmark_path() -> Path:
+    return get_settings().paths.data_dir / "benchmarks" / "latest_benchmark.json"
+
+
+def save_benchmarks(results: list[dict[str, Any]]) -> Path:
+    """Atomically retain completed measurements outside the source checkout."""
+    target = latest_benchmark_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent,
+                                     suffix=".tmp", delete=False) as output:
+        temporary = Path(output.name)
+        json.dump(results, output, indent=2)
+    try:
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return target
 
 
 class BenchmarkResult:
@@ -46,6 +71,9 @@ class BenchmarkResult:
             "quality_score": f"{self.quality_score}/3",
             "quality_details": self.quality_details,
             "recommendation": self.recommendation,
+            "measurement_source": "ollama_eval_metrics",
+            "execution_mode": "cpu",
+            "memory_measurement": "sampled_process_rss",
             "timestamp": datetime.now(UTC).isoformat(),
         }
 
@@ -56,43 +84,59 @@ class HardwareBenchmark:
     def __init__(self, provider: OllamaProvider | None = None) -> None:
         self.provider = provider or OllamaProvider()
 
+    @staticmethod
+    def _check_cancelled() -> None:
+        if kill_switch.is_halted:
+            raise RuntimeError("Benchmark cancelled by emergency stop")
+
+    def _payload(self, model: str, prompt: str, *, stream: bool, limit: int) -> dict[str, Any]:
+        return {"model": model, "messages": [{"role": "user", "content": prompt}],
+                "stream": stream, "think": False,
+                "options": {"temperature": 0, "num_ctx": 2048,
+                            "num_predict": limit, "num_gpu": 0}}
+
     def _get_ollama_process_rss_gb(self) -> float:
-        """Sum RSS (Resident Set Size) memory in GB across all active Ollama processes."""
-        total_rss = 0
-        for proc in psutil.process_iter(["name", "memory_info"]):
+        """Sample service and descendant runners; runner names vary by Ollama version."""
+        processes: dict[int, dict[str, Any]] = {}
+        for proc in psutil.process_iter(["pid", "ppid", "name", "memory_info"]):
             try:
-                name = (proc.info.get("name") or "").lower()
-                if "ollama" in name:
-                    mem_info = proc.info.get("memory_info")
-                    if mem_info:
-                        total_rss += mem_info.rss
+                processes[proc.pid] = proc.info
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
-        return round(total_rss / (1024**3), 3)
+        family = {pid for pid, info in processes.items() if "ollama" in (info.get("name") or "").lower()}
+        while True:
+            descendants = {pid for pid, info in processes.items() if info.get("ppid") in family}
+            expanded = family | descendants
+            if expanded == family:
+                break
+            family = expanded
+        total_rss = sum(processes[pid]["memory_info"].rss for pid in family if processes[pid].get("memory_info"))
+        return round(float(total_rss) / (1024**3), 3)
 
     async def run_benchmark(self, model_name: str) -> BenchmarkResult:
         """Execute complete benchmark for a model."""
+        self._check_cancelled()
+        installed = await self.provider.list_models()
+        if model_name not in {entry.get("name") for entry in installed}:
+            raise ValueError(f"Model '{model_name}' is not installed; no model was downloaded or substituted")
         res = BenchmarkResult(model_name)
         res.ram_before_gb = self._get_ollama_process_rss_gb()
         res.host_system_ram_gb = psutil.virtual_memory().used / (1024**3)
 
         logger.info("Starting hardware benchmark for model: %s", model_name)
 
-        # 1. Warm-up & Load Time
+        # Warm-up request duration includes prompt processing; it is not a cold-load claim.
         t0 = time.perf_counter()
         async with httpx.AsyncClient(timeout=120.0) as client:
             # Force Ollama to load model into memory
             load_resp = await client.post(
                 f"{self.provider.base_url}/api/chat",
-                json={
-                    "model": model_name,
-                    "messages": [{"role": "user", "content": "ping"}],
-                    "stream": False,
-                },
+                json=self._payload(model_name, "Reply OK.", stream=False, limit=1),
             )
             if load_resp.status_code != 200:
                 raise RuntimeError(f"Failed to load model {model_name}: {load_resp.text}")
             res.load_time_sec = time.perf_counter() - t0
+        self._check_cancelled()
 
         # Peak Ollama process RSS measurement after model load into memory
         res.ram_peak_gb = self._get_ollama_process_rss_gb()
@@ -100,8 +144,8 @@ class HardwareBenchmark:
 
         # 2. Latency & TTFT Probe
         probe_prompt = "Explain in four clear sentences what an operating system kernel does."
-        tokens: list[str] = []
         first_token_time: float | None = None
+        final: dict[str, Any] | None = None
         t_start = time.perf_counter()
 
         async with (
@@ -109,33 +153,36 @@ class HardwareBenchmark:
             client.stream(
                 "POST",
                 f"{self.provider.base_url}/api/chat",
-                json={
-                    "model": model_name,
-                    "messages": [{"role": "user", "content": probe_prompt}],
-                    "stream": True,
-                    "options": {"temperature": 0.2, "num_ctx": 2048},
-                },
+                json=self._payload(model_name, probe_prompt, stream=True, limit=160),
             ) as stream_resp,
         ):
+            stream_resp.raise_for_status()
             async for line in stream_resp.aiter_lines():
+                self._check_cancelled()
                 if not line:
                     continue
-                if first_token_time is None:
-                    first_token_time = time.perf_counter()
                 data = json.loads(line)
+                if data.get("error"):
+                    raise RuntimeError(f"Ollama benchmark unavailable: {data['error']}")
                 content = data.get("message", {}).get("content", "")
-                if content:
-                    tokens.append(content)
+                if content and first_token_time is None:
+                    first_token_time = time.perf_counter()
                 if data.get("done", False):
+                    final = data
                     break
 
         t_end = time.perf_counter()
         total_duration = t_end - t_start
-        res.ttft_sec = (first_token_time - t_start) if first_token_time else 0.0
-        res.total_tokens = len(tokens)
+        if final is None or first_token_time is None:
+            raise RuntimeError("Benchmark unavailable: stream ended without completed visible text")
+        count, duration_ns = final.get("eval_count"), final.get("eval_duration")
+        if type(count) is not int or type(duration_ns) is not int or count <= 0 or duration_ns <= 0:
+            raise RuntimeError("Benchmark unavailable: Ollama did not provide valid output token counts/timing")
+        res.ttft_sec = first_token_time - t_start
+        res.total_tokens = count
         res.total_duration_sec = total_duration
-        generation_duration = (t_end - first_token_time) if first_token_time else total_duration
-        res.tokens_per_sec = (len(tokens) / generation_duration) if generation_duration > 0 else 0.0
+        res.tokens_per_sec = count / duration_ns * 1_000_000_000
+        res.ram_peak_gb = max(res.ram_peak_gb, self._get_ollama_process_rss_gb())
 
         # 3. Quality Probes
         score = 0
@@ -145,7 +192,7 @@ class HardwareBenchmark:
         resp_a = await self._simple_query(
             model_name, "Reply with ONLY the word OK and nothing else."
         )
-        if "OK" in resp_a.strip().upper():
+        if resp_a.strip() == "OK":
             score += 1
             details["instruction_following"] = "PASS"
         else:
@@ -157,11 +204,8 @@ class HardwareBenchmark:
             'Output ONLY a valid JSON object matching {"status": "ready"}. Do not add commentary.',
         )
         try:
-            cleaned = resp_b.strip()
-            if "{" in cleaned and "}" in cleaned:
-                cleaned = cleaned[cleaned.find("{") : cleaned.rfind("}") + 1]
-            parsed = json.loads(cleaned)
-            if parsed.get("status") == "ready":
+            parsed = json.loads(resp_b.strip())
+            if parsed == {"status": "ready"}:
                 score += 1
                 details["json_validity"] = "PASS"
             else:
@@ -175,7 +219,7 @@ class HardwareBenchmark:
         )
         # Check if response has Hinglish indicators (mix of Hindi romanized words)
         hinglish_words = ["main", "mera", "aap", "kaam", "sakta", "karta", "hoon", "hai"]
-        has_hinglish = any(w in resp_c.lower() for w in hinglish_words)
+        has_hinglish = bool(set(re.findall(r"[a-z]+", resp_c.lower())) & set(hinglish_words))
         if has_hinglish:
             score += 1
             details["hinglish_probe"] = "PASS"
@@ -184,29 +228,29 @@ class HardwareBenchmark:
 
         res.quality_score = score
         res.quality_details = details
+        res.ram_peak_gb = max(res.ram_peak_gb, self._get_ollama_process_rss_gb())
+        res.host_system_ram_gb = psutil.virtual_memory().used / (1024**3)
 
-        # 4. Formulate Recommendation based on real metrics on CPU
+        # Latency guidance only. These three smoke probes do not certify model quality.
         if res.tokens_per_sec >= 20.0 and res.ttft_sec < 1.0:
-            res.recommendation = "EXCELLENT for Fast Chat and Voice Interaction (CPU-lightweight)"
+            res.recommendation = "Low measured latency on this CPU; quality requires task-specific evaluation"
         elif res.tokens_per_sec >= 8.0:
-            res.recommendation = "BALANCED candidate for General Assistant and Tool Calling"
+            res.recommendation = "Usable measured generation speed; first-text latency and task quality still matter"
         else:
-            res.recommendation = "SLOW on CPU. Best reserved for Deep Reasoning or Background tasks"
+            res.recommendation = "Slow measured generation on this CPU; consider a smaller installed model"
 
+        self._check_cancelled()
+        save_benchmarks([res.to_dict()])
         return res
 
     async def _simple_query(self, model_name: str, prompt: str) -> str:
         """Run a single non-streamed query."""
+        self._check_cancelled()
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
                 res = await client.post(
                     f"{self.provider.base_url}/api/chat",
-                    json={
-                        "model": model_name,
-                        "messages": [{"role": "user", "content": prompt}],
-                        "stream": False,
-                        "options": {"temperature": 0.1, "num_ctx": 1024},
-                    },
+                    json=self._payload(model_name, prompt, stream=False, limit=96),
                 )
                 if res.status_code == 200:
                     return str(res.json().get("message", {}).get("content", "")).strip()

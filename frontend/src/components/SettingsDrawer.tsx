@@ -17,6 +17,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { AutonomyLevel, BenchmarkData, MemoryItem, VoiceStackStatus, WakeWordBenchmark } from "../types/hud";
+import { BenchmarkResults } from "./BenchmarkResults";
 
 interface SettingsDrawerProps {
   isOpen: boolean;
@@ -42,7 +43,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   autonomyLevel,
   onAutonomyChange,
   installedModels = [],
-  activeModel = "qwen3:0.6b",
+  activeModel = "unavailable",
   onSelectModel,
   isBenchmarking = false,
   benchmarkResults = [],
@@ -72,7 +73,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
 
   if (!isOpen) return null;
 
-  const modelsToDisplay = installedModels.length > 0 ? installedModels : ["qwen3:0.6b", "dolphin3:8b"];
+  const modelsToDisplay = installedModels;
 
   const fetchMemories = async () => {
     setIsLoadingMemories(true);
@@ -314,6 +315,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               <div style={{ display: "flex", gap: "0.5rem" }}>
                 <select
                   value={activeModel}
+                  disabled={modelsToDisplay.length === 0}
                   onChange={(e) => onSelectModel && onSelectModel(e.target.value)}
                   style={{
                     flex: 1,
@@ -327,6 +329,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                     cursor: "pointer",
                   }}
                 >
+                  {modelsToDisplay.length === 0 && <option value="unavailable">Installed model list unavailable</option>}
                   {modelsToDisplay.map((m) => (
                     <option key={m} value={m}>
                       {m}
@@ -379,18 +382,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                   <Activity size={13} />
                   <span>CPU INFERENCE BENCHMARK METRICS</span>
                 </div>
-                {benchmarkResults.map((b, idx) => (
-                  <div key={idx} style={{ fontSize: "0.72rem", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.35rem", color: "#e2e8f0" }}>
-                    <div>Model: <strong style={{ color: "#00f0ff" }}>{b.model_name}</strong></div>
-                    <div>Quality: <span style={{ color: "#10b981", fontWeight: 700 }}>{b.quality_score}</span></div>
-                    <div>TTFT: <strong>{b.ttft_sec}s</strong></div>
-                    <div>Throughput: <strong style={{ color: "#38bdf8" }}>{b.tokens_per_sec} tok/s</strong></div>
-                    <div>Peak RAM: <strong>{b.ram_peak_gb} GB</strong></div>
-                    <div style={{ gridColumn: "span 2", color: "#94a3b8", fontSize: "0.68rem", marginTop: "0.2rem" }}>
-                      Rating: {b.recommendation}
-                    </div>
-                  </div>
-                ))}
+                <BenchmarkResults results={benchmarkResults} />
               </div>
             )}
           </div>

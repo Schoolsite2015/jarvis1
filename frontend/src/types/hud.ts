@@ -51,6 +51,9 @@ export interface SubsystemStatus {
 }
 
 export interface BenchmarkData {
+  measurement_source?: "ollama_eval_metrics";
+  execution_mode?: "cpu";
+  memory_measurement?: "sampled_process_rss";
   model_name: string;
   load_time_sec: number;
   ttft_sec: number;

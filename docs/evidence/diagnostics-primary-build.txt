@@ -1,0 +1,14 @@
+Desktop dependencies ready
+npm notice run jarvis-hud@0.1.0 build
+npm notice run tsc -b && vite build
+vite v6.4.4 building for production...
+transforming...
+✓ 2131 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                0.98 kB │ gzip:   0.56 kB
+dist/assets/index-D3qVCw5t.css                61.34 kB │ gzip:  11.56 kB
+dist/assets/index-CMWPHnkV.js                533.04 kB │ gzip: 141.46 kB
+dist/assets/TrainingStudioPanel-Duzjxyrh.js  589.73 kB │ gzip: 148.51 kB
+✓ built in 7.10s
+Desktop build ready. Double-click Launch JARVIS.vbs.

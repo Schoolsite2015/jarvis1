@@ -1,0 +1,72 @@
+.F                                                                       [100%]
+================================== FAILURES ===================================
+________________________ test_client_abort_mid_request ________________________
+
+bridge = <backend.robotics.bridge.RoboticsBridge object at 0x000002D39D952AD0>
+
+    async def test_client_abort_mid_request(bridge: RoboticsBridge) -> None:
+        """Verify that client timeout/cancellation does not poison subsequent requests."""
+        # Attempt command with impossibly tiny timeout to force cancellation
+        with pytest.raises((asyncio.TimeoutError, TimeoutError)):
+            await bridge._send_command({"cmd": "step", "steps": 50}, timeout=0.0001)
+    
+        await asyncio.sleep(0.05)
+    
+        # Immediately issue a normal request: must succeed cleanly
+>       res = await bridge.get_state()
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+
+backend\tests\test_robotics_bridge_stress.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+backend\robotics\bridge.py:278: in get_state
+    res = await self._send_command({"cmd": "state"}, timeout=5.0)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <backend.robotics.bridge.RoboticsBridge object at 0x000002D39D952AD0>
+payload = {'cmd': 'state'}, timeout = 5.0
+
+    async def _send_command(self, payload: dict[str, Any], timeout: float = 10.0) -> dict[str, Any]:
+        """Send a JSON command correlated with a unique request ID and await its response."""
+        loop = asyncio.get_running_loop()
+        self._loop = loop
+    
+        if len(self._pending_futures) >= self._max_pending:
+            raise RuntimeError(
+                f"Robotics worker bridge queue full ({len(self._pending_futures)} pending). Backpressure limit reached."
+            )
+    
+        proc = self._ensure_worker()
+    
+        req_id = f"req-{uuid.uuid4().hex[:12]}"
+        payload_with_id = dict(payload)
+        payload_with_id["id"] = req_id
+    
+        fut: asyncio.Future[dict[str, Any]] = loop.create_future()
+        self._pending_futures[req_id] = fut
+    
+        line_out = json.dumps(payload_with_id) + "\n"
+    
+        async with self._write_lock:
+            try:
+                assert proc.stdin is not None
+                proc.stdin.write(line_out)
+                proc.stdin.flush()
+            except Exception as write_err:
+                self._pending_futures.pop(req_id, None)
+                self._on_worker_exit()
+                raise RuntimeError(f"Failed writing to robotics worker: {write_err}") from write_err
+    
+        try:
+            return await asyncio.wait_for(fut, timeout=timeout)
+        except TimeoutError:
+            self._pending_futures.pop(req_id, None)
+>           raise TimeoutError(
+                f"Robotics command '{payload.get('cmd')}' timed out after {timeout:.1f}s."
+            ) from None
+E           TimeoutError: Robotics command 'state' timed out after 5.0s.
+
+backend\robotics\bridge.py:193: TimeoutError
+=========================== short test summary info ===========================
+FAILED backend\tests\test_robotics_bridge_stress.py::test_client_abort_mid_request
+1 failed, 1 passed in 11.61s

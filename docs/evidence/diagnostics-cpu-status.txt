@@ -1,0 +1,1 @@
+PASS real Ollama residency: qwen3:0.6b, size_vram=0 (CPU-only benchmark request)

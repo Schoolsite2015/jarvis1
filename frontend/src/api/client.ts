@@ -1,3 +1,5 @@
+import type { BenchmarkData, SubsystemStatus } from "../types/hud";
+
 let desktopApiUrl: string | null = null;
 
 export function configureDesktopConnection(url: string, token: string): void {
@@ -104,6 +106,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  getStatus: () => request<{status: string; subsystems: SubsystemStatus}>("/status"),
+  createBackup: () => request<{backup_path: string}>("/system/backup", {method: "POST"}),
+  getLatestBenchmark: () => request<BenchmarkData[]>("/brain/benchmark/latest"),
+  getModelRoleConfig: () => request<Record<string, string>>("/brain/router/config"),
   executeTool: (tool_name: string, arguments_: Record<string, unknown> = {}) => request<any>("/tools/execute", {method: "POST", body: JSON.stringify({tool_name, arguments: arguments_})}),
   // Allowlist
   getAllowlist: () => request<any>("/allowlist"),

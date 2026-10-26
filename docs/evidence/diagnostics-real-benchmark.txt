@@ -1,0 +1,37 @@
+
+Benchmarking 1 installed model(s), CPU only. Load column is warm-up request time.
+
+--> Benchmarking: qwen3:0.6b (Load -> TTFT -> Tok/s -> Quality) ...
+
+=========================================================================================================
+MODEL              | WARMUP   | TTFT (s) | TOK/S    | RAM (GB)  | QUAL  | RECOMMENDATION
+---------------------------------------------------------------------------------------------------------
+qwen3:0.6b         | 2.14     | 0.443    | 37.89    | 0.844     | 2/3   | Low measured latency on this CPU; quality requires task-specific evaluation
+=========================================================================================================
+
+[
+  {
+    "model_name": "qwen3:0.6b",
+    "load_time_sec": 2.14,
+    "ttft_sec": 0.443,
+    "tokens_per_sec": 37.89,
+    "total_tokens": 81,
+    "total_duration_sec": 2.58,
+    "ollama_process_rss_gb": 0.844,
+    "ollama_process_rss_mb": 864.3,
+    "host_system_ram_used_gb": 10.4,
+    "ram_peak_gb": 0.844,
+    "quality_score": "2/3",
+    "quality_details": {
+      "instruction_following": "PASS",
+      "json_validity": "FAIL (Could not parse: ```json\n{\"status\": \"ready\"}\n```)",
+      "hinglish_probe": "PASS"
+    },
+    "recommendation": "Low measured latency on this CPU; quality requires task-specific evaluation",
+    "measurement_source": "ollama_eval_metrics",
+    "execution_mode": "cpu",
+    "memory_measurement": "sampled_process_rss",
+    "timestamp": "2026-10-26T02:39:49.204143+00:00"
+  }
+]
+Results successfully saved to: C:\Users\pc\AppData\Local\JARVIS\data\benchmarks\latest_benchmark.json

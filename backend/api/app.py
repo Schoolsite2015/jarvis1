@@ -6,7 +6,6 @@ import os
 import sys
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import Any, Literal, cast
 
 import httpx
@@ -241,7 +240,9 @@ def create_app() -> FastAPI:
     @app.get("/brain/benchmark/latest")
     async def get_latest_benchmark() -> list[dict[str, Any]]:
         """Retrieve latest saved benchmark results from disk."""
-        latest_path = Path("data/benchmarks/latest_benchmark.json")
+        from backend.brain.benchmark import latest_benchmark_path
+
+        latest_path = latest_benchmark_path()
         if latest_path.exists():
             try:
                 with open(latest_path, encoding="utf-8") as f:

@@ -21,6 +21,7 @@ import { SystemHealthPanel } from "./SystemHealthPanel";
 import { OperatorSettingsPanel } from "./OperatorSettingsPanel";
 import { api } from "../api/client";
 import { DesktopPreferencesPanel } from "./DesktopPreferencesPanel";
+import { BenchmarkResults } from "./BenchmarkResults";
 
 interface SettingsViewProps {
   autonomyLevel: AutonomyLevel;
@@ -91,6 +92,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onWipeData,
 }) => {
   const [activeSection, setActiveSection] = useState<SettingsSection>("models");
+  const [storedBenchmarks, setStoredBenchmarks] = useState<BenchmarkData[]>([]);
+  const displayedBenchmarks = benchmarkResults.length ? benchmarkResults : storedBenchmarks;
 
   // Weather Location State
   const [weatherLoc, setWeatherLoc] = useState({
@@ -102,11 +105,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [weatherError, setWeatherError] = useState<string | null>(null);
 
   // Role Mapping State
-  const [roleMapping, setRoleMapping] = useState({
-    fast: "llama3.2:3b",
-    deep: "llama3.2:3b",
-    vision: "llama3.2:3b",
-  });
+  const [roleMapping, setRoleMapping] = useState<Record<string, string> | null>(null);
+  const refreshRoleMapping = () => api.getModelRoleConfig().then(setRoleMapping).catch(() => setRoleMapping(null));
 
   // Diagnostics State
   const [diagnosticsRunning, setDiagnosticsRunning] = useState(false);
@@ -114,6 +114,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   // Backup State
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
+  const [backupRunning, setBackupRunning] = useState(false);
+  const [backupFailed, setBackupFailed] = useState(false);
 
   // Wipe Modal State
   const [showWipeModal, setShowWipeModal] = useState(false);
@@ -121,6 +123,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [deleteBackups, setDeleteBackups] = useState(true);
 
   useEffect(() => {
+    api.getLatestBenchmark().then((results) => {
+      if (Array.isArray(results)) setStoredBenchmarks(results);
+    }).catch(() => {});
     // Fetch current weather settings
     api
       .getWeatherSettings()
@@ -135,6 +140,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    let current = true;
+    api.getModelRoleConfig().then((roles) => {
+      if (current) setRoleMapping(roles);
+    }).catch(() => { if (current) setRoleMapping(null); });
+    return () => { current = false; };
+  }, [activeModel, installedModels]);
 
   const handleSaveWeather = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -152,33 +165,40 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
-  const handleRunDiagnostics = () => {
+  const handleRunDiagnostics = async () => {
     setDiagnosticsRunning(true);
     setDiagnosticsResult(null);
-    setTimeout(() => {
-      setDiagnosticsRunning(false);
+    try {
+      const result = await api.getStatus();
+      const { server, brain, security, system } = result.subsystems;
       setDiagnosticsResult(
-        `Diagnostics Complete (Local Loopback):
-• Core Process: PID ${metrics?.cpu_percent !== undefined ? "Active" : "—"}, Architecture x86_64
-• Storage Backend: SQLite WAL Mode + FTS5 Ready
-• Network Security: Strictly bound to 127.0.0.1, Token Auth Enforced
-• Hardware: Intel i5-12400F, 16GB RAM, CPU-Only Inference Nominal`
+        `Live backend status: ${result.status}\n` +
+        `Core: ${server.status} at ${server.host}:${server.port}\n` +
+        `AI provider: ${brain.provider} (${brain.reachable ? "reachable" : "unavailable"})\n` +
+        `Autonomy: ${security.autonomy_level}; emergency stop: ${security.kill_switch_active ? "active" : "inactive"}\n` +
+        `Memory: ${system.ram_used_gb} / ${system.ram_total_gb} GB; CPU: ${system.cpu_percent}%\n` +
+        `Database integrity and inference quality require their separate checks.`
       );
-    }, 1200);
+    } catch (error) {
+      setDiagnosticsResult(`Diagnostics unavailable: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setDiagnosticsRunning(false);
+    }
   };
 
   const handleCreateBackup = async () => {
+    setBackupRunning(true);
+    setBackupFailed(false);
+    setBackupMsg(null);
     try {
-      await api.createSchedulerJob({
-        name: "manual_backup",
-        job_type: "backup",
-        schedule_type: "once",
-        parameters: {},
-      }).catch(() => null);
-      setBackupMsg("Database snapshot created in local data/backups/ directory.");
-      setTimeout(() => setBackupMsg(null), 4000);
-    } catch {
-      setBackupMsg("Failed to snapshot database.");
+      const result = await api.createBackup();
+      if (!result.backup_path) throw new Error("Backend did not return a snapshot path");
+      setBackupMsg(`Database snapshot created: ${result.backup_path}`);
+    } catch (error) {
+      setBackupFailed(true);
+      setBackupMsg(`Snapshot failed: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setBackupRunning(false);
     }
   };
 
@@ -263,7 +283,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <p className="text-steelMuted leading-relaxed">
                   System uses Intel Core i5-12400F (6 physical cores, 12 threads) and 16 GB DDR4.
                   GPU is legacy Fermi (GT 610) without modern compute support. Inference runs CPU-only
-                  via Ollama quantized models (3B to 8B).
+                  via installed Ollama models. Benchmark the selected model for actual performance.
                 </p>
               </div>
 
@@ -274,7 +294,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <span className="text-cyanGlow text-[11px] font-semibold">{activeModel}</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {(installedModels.length > 0 ? installedModels : ["llama3.2:3b", "qwen2.5:3b", "phi3:mini"]).map(
+                  {installedModels.map(
                     (m) => (
                       <button
                         key={m}
@@ -293,54 +313,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       </button>
                     )
                   )}
+                  {installedModels.length === 0 && <p className="text-xs text-steelMuted">Installed model list unavailable. Wait for the local provider connection.</p>}
                 </div>
               </div>
 
               {/* Role Mapping */}
               <div className="p-4 rounded-lg bg-black/60 border border-cyanGlow/25 space-y-3">
                 <span className="text-xs font-bold text-white uppercase tracking-wider block">
-                  AI Role Mapping
+                  Model role configuration (read-only)
                 </span>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div className="space-y-1">
-                    <label className="text-[11px] text-steelMuted">Fast / Interactive</label>
-                    <select
-                      aria-label="Fast interactive model"
-                      value={roleMapping.fast}
-                      onChange={(e) => setRoleMapping({ ...roleMapping, fast: e.target.value })}
-                      className="w-full bg-panelDark border border-cyanGlow/30 rounded p-2 text-xs text-white"
-                    >
-                      <option value="llama3.2:3b">llama3.2:3b (Default)</option>
-                      <option value="qwen2.5:3b">qwen2.5:3b</option>
-                      <option value="phi3:mini">phi3:mini</option>
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[11px] text-steelMuted">Deep Reasoning</label>
-                    <select
-                      aria-label="Deep reasoning model"
-                      value={roleMapping.deep}
-                      onChange={(e) => setRoleMapping({ ...roleMapping, deep: e.target.value })}
-                      className="w-full bg-panelDark border border-cyanGlow/30 rounded p-2 text-xs text-white"
-                    >
-                      <option value="llama3.2:3b">llama3.2:3b</option>
-                      <option value="qwen2.5:7b">qwen2.5:7b</option>
-                      <option value="deepseek-r1:8b">deepseek-r1:8b</option>
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[11px] text-steelMuted">Vision / Desktop</label>
-                    <select
-                      aria-label="Vision desktop model"
-                      value={roleMapping.vision}
-                      onChange={(e) => setRoleMapping({ ...roleMapping, vision: e.target.value })}
-                      className="w-full bg-panelDark border border-cyanGlow/30 rounded p-2 text-xs text-white"
-                    >
-                      <option value="llama3.2:3b">llama3.2:3b</option>
-                      <option value="llava:7b">llava:7b</option>
-                    </select>
-                  </div>
-                </div>
+                {roleMapping ? <dl aria-label="Model role assignments" className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  {Object.entries(roleMapping).map(([role, model]) => <div key={role}>
+                    <dt className="text-steelMuted">{role.replace(/_/g, " ")}</dt>
+                    <dd className="text-white break-all">{model}{!installedModels.includes(model) && <span className="text-steelMuted"> · not in installed model list</span>}</dd>
+                  </div>)}
+                </dl> : <p className="text-xs text-steelMuted">Role configuration unavailable.</p>}
+                <button type="button" className="text-xs text-cyanGlow underline" onClick={refreshRoleMapping}>Refresh role mappings</button>
               </div>
 
               {/* Benchmark Runner */}
@@ -359,17 +347,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <span>{isBenchmarking ? "Benchmarking..." : "Run TTFT & Speed Benchmark"}</span>
                   </button>
                 </div>
-                {benchmarkResults && benchmarkResults.length > 0 && (
-                  <div className="p-3 rounded bg-panelDark border border-white/10 space-y-2 text-xs">
-                    <div className="text-white font-bold">Latest Benchmark Result:</div>
-                    {benchmarkResults.map((b, idx) => (
-                      <div key={idx} className="grid grid-cols-3 gap-2 text-steelMuted">
-                        <div>Model: <span className="text-white">{b.model_name}</span></div>
-                        <div>Tokens/sec: <span className="text-cyanGlow font-bold">{b.tokens_per_sec?.toFixed(1) || "—"}</span></div>
-                        <div>TTFT: <span className="text-emerald-400 font-bold">{b.ttft_sec ? `${(b.ttft_sec * 1000).toFixed(0)}ms` : "—"}</span></div>
-                      </div>
-                    ))}
-                  </div>
+                {displayedBenchmarks.length > 0 && (
+                  <BenchmarkResults results={displayedBenchmarks} />
                 )}
               </div>
             </div>
@@ -585,7 +564,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="p-4 rounded-lg bg-black/60 border border-cyanGlow/25 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-white uppercase tracking-wider">
-                    System Self-Diagnostics &amp; Integrity Check
+                    Live Backend Diagnostics
                   </span>
                   <button
                     type="button"
@@ -615,7 +594,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   Data Storage, Snapshots &amp; Privacy
                 </h3>
                 <p className="text-xs text-steelMuted mt-1">
-                  Local-only SQLite database. Zero telemetry leaves this workstation.
+                  Local SQLite database, snapshots, and privacy controls.
                 </p>
               </div>
 
@@ -626,16 +605,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   Data Directory &amp; Sync Isolation
                 </span>
                 <p className="text-xs text-steelMuted leading-relaxed">
-                  Runtime databases, vector indices, and snapshot rollbacks reside strictly in:
+                  The default runtime data location is:
                 </p>
                 <code className="block p-2 rounded bg-panelDark text-cyanGlow text-xs">
-                  backend/data/jarvis.db (WAL Mode)
+                  %LOCALAPPDATA%\JARVIS\data
                 </code>
                 <div className="p-2.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs flex items-start gap-2">
                   <AlertTriangle size={15} className="shrink-0 mt-0.5" />
                   <span>
-                    Notice: Active workspace directory is under OneDrive. Per Phase 9.5 hardening rules,
-                    ephemeral tokens and active runtime state are protected to prevent cloud sync leaks.
+                    Keep runtime data outside cloud-synced folders. A completed snapshot reports its
+                    actual location below; custom backend configurations may use another local path.
                   </span>
                 </div>
               </div>
@@ -648,20 +627,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       Atomic Database Snapshot
                     </span>
                     <span className="text-[11px] text-steelMuted">
-                      Create an online, non-blocking SQLite snapshot backup in data/backups/
+                      Create an online SQLite backup in the backend's local backup directory.
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={handleCreateBackup}
+                    disabled={backupRunning}
                     className="px-3 py-1.5 rounded bg-cyanGlow/20 border border-cyanGlow/40 text-cyanGlow hover:bg-cyanGlow/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
                   >
                     <Database size={13} />
-                    <span>Snapshot Now</span>
+                    <span>{backupRunning ? "Creating snapshot..." : "Snapshot Now"}</span>
                   </button>
                 </div>
                 {backupMsg && (
-                  <p className="text-xs text-hudSuccess font-semibold">{backupMsg}</p>
+                  <p role="status" className={`text-xs font-semibold break-all ${backupFailed ? "text-red-300" : "text-hudSuccess"}`}>{backupMsg}</p>
                 )}
               </div>
 

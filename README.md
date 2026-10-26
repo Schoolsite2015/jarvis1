@@ -12,6 +12,8 @@ Try **“What's happening on my computer?”**, **“Open calculator”**, or **
 
 Sign-in startup remains off until explicitly enabled and approved under **Settings → Advanced → Windows desktop**. Emergency stop is available in the UI; the registered Windows-wide hotkey is **Ctrl+Alt+Shift+K** (the UI-local shortcut remains Ctrl+Shift+K).
 
+Settings also provides live backend diagnostics, real SQLite snapshots, installed model discovery, and CPU benchmark results saved in local AppData. See [diagnostics verification and limits](docs/DIAGNOSTICS_DELIVERY.md) for the measured behavior and remaining robotics test failures.
+
 To rebuild locally, run `scripts\build-desktop.ps1`, then `scripts\package-desktop.ps1`. Install `backend\requirements-desktop.txt` and `backend\requirements-packaging.txt` in `.venv` when setting up another checkout. This executable is a local launcher backed by the checkout and its Python environment; it is not a self-contained signed installer. See [desktop delivery and verification](docs/DESKTOP_DELIVERY.md) for precise status and limitations.
 
 ---

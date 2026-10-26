@@ -1,7 +1,9 @@
 """SQLite database connection and thread-safe async access layer with WAL mode."""
 
 import asyncio
+import os
 import sqlite3
+import tempfile
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -121,7 +123,12 @@ class DatabaseManager:
 
         def _run() -> Path:
             timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
-            backup_file = self.db_path.parent / "backups" / f"jarvis_{timestamp}.db"
+            # Reserve a unique name atomically; repeated snapshots cannot overwrite backups.
+            descriptor, filename = tempfile.mkstemp(
+                prefix=f"jarvis_{timestamp}_", suffix=".db", dir=self.db_path.parent / "backups"
+            )
+            os.close(descriptor)
+            backup_file = Path(filename)
             with (
                 self.get_connection() as source,
                 sqlite3.connect(str(backup_file)) as dest,

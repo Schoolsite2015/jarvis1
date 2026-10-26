@@ -1,0 +1,24 @@
+npm notice run jarvis-hud@0.1.0 build
+npm notice run tsc -b && vite build
+vite v6.4.4 building for production...
+transforming...
+✓ 2130 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                1.00 kB │ gzip:   0.56 kB
+dist/assets/index-BuVUszJP.css                60.45 kB │ gzip:  11.42 kB
+dist/assets/index-DlaTVqOH.js                530.85 kB │ gzip: 140.82 kB
+dist/assets/TrainingStudioPanel-BsIXu5gk.js  571.83 kB │ gzip: 144.50 kB
+✓ built in 11.89s
+npm notice run jarvis-hud@0.1.0 test
+npm notice run vitest run --run src/settings-diagnostics.test.tsx
+
+ RUN  v3.2.7 C:/Users/pc/AppData/Local/JARVIS/development-build/diagnostics-check-75b1db18/frontend
+
+ ✓ src/settings-diagnostics.test.tsx (9 tests) 617ms
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  08:26:09
+   Duration  3.81s (transform 254ms, setup 239ms, collect 584ms, tests 617ms, environment 1.07s, prepare 202ms)
+

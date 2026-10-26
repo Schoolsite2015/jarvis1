@@ -1,0 +1,34 @@
+2026-10-26 08:27:07 | INFO    | [system] | api : Initializing JARVIS Core v0.1.0...
+2026-10-26 08:27:07 | INFO    | [system] | api : Host: 127.0.0.1, Port: 35284
+2026-10-26 08:27:07 | INFO    | [system] | api : Autonomy Level: Balanced
+2026-10-26 08:27:07 | INFO    | [system] | api : Database schema up to date.
+2026-10-26 08:27:07 | INFO    | [system] | security.hotkey : Successfully registered OS-level global emergency hotkey: Ctrl+Alt+Shift+K
+2026-10-26 08:27:07 | INFO    | [system] | scheduler.engine : Starting JARVIS autonomous scheduler engine...
+2026-10-26 08:27:08 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:35284/health "HTTP/1.1 200 OK"
+2026-10-26 08:27:08 | WARNING | [system] | security.auth : Unauthorized access attempt to /brain/benchmark/latest from 127.0.0.1 (method: GET)
+2026-10-26 08:27:08 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:35284/brain/benchmark/latest "HTTP/1.1 401 Unauthorized"
+PASS isolated backend: authenticated benchmark history; no live user database used
+2026-10-26 08:27:09 | INFO    | [system] | websocket : WS connection attempt: host='127.0.0.1:35284', origin='http://127.0.0.1:35285' (authentication redacted)
+2026-10-26 08:27:09 | INFO    | [system] | websocket : WebSocket client connected. Total clients: 1
+2026-10-26 08:27:09 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/version "HTTP/1.1 200 OK"
+2026-10-26 08:27:11 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2026-10-26 08:27:12 | INFO    | [system] | httpx : HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=25.3176&longitude=82.9739&current_weather=true "HTTP/1.1 200 OK"
+2026-10-26 08:27:16 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/version "HTTP/1.1 200 OK"
+PASS real Settings diagnostics: rendered current authenticated backend status
+2026-10-26 08:27:16 | INFO    | [system] | storage.database : Database snapshot backup created: C:\Users\pc\AppData\Local\JARVIS\test-runs\diagnostics-e2e-5de2c1dc54b54c07a707fd72c4c43ffc\data\backups\jarvis_20261026_025716_6kjiy2c3.db
+PASS real Snapshot Now: SQLite file exists; independent integrity_check=ok; exact path displayed
+2026-10-26 08:27:17 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:35284/brain/router/config "HTTP/1.1 200 OK"
+PASS real model role display matches authenticated backend after provider discovery
+PASS real benchmark history: CLI measurement -> AppData JSON -> authenticated API -> production settings panel
+2026-10-26 08:27:17 | INFO    | [ws-turn] | websocket : WebSocket client disconnected. Total clients: 0
+2026-10-26 08:27:17 | INFO    | [system] | websocket : WS connection attempt: host='127.0.0.1:35284', origin='http://127.0.0.1:35285' (authentication redacted)
+2026-10-26 08:27:17 | INFO    | [system] | websocket : WebSocket client connected. Total clients: 1
+2026-10-26 08:27:17 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/version "HTTP/1.1 200 OK"
+2026-10-26 08:27:19 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+PASS completed benchmark restored after full UI reload
+PASS production UI: zero uncaught JavaScript errors
+Screenshot: C:\Users\pc\AppData\Local\JARVIS\development-evidence\diagnostics-models.png
+2026-10-26 08:27:19 | INFO    | [ws-turn] | websocket : WebSocket client disconnected. Total clients: 0
+2026-10-26 08:27:20 | INFO    | [system] | api : Shutting down JARVIS Core...
+2026-10-26 08:27:20 | INFO    | [system] | scheduler.engine : JARVIS autonomous scheduler stopped.
+2026-10-26 08:27:20 | INFO    | [system] | security.hotkey : Unregistered OS-level global emergency hotkey.
