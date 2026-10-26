@@ -1,0 +1,14 @@
+Starting: Intent { cmp=app.jarvis.companion/.MainActivity }
+Status: ok
+LaunchState: WARM
+Activity: app.jarvis.companion/.MainActivity
+TotalTime: 112
+WaitTime: 123
+Complete
+PASS real phone-to-desktop clock request and displayed answer: Pair with your desktop to begin. Chat history stays in this session.
+
+YOU
+What time is it
+
+JARVIS · system_clock
+It is Monday, October 26, 2026 07:05:10 PM (India Standard Time).

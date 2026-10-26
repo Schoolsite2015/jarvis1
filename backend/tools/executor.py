@@ -182,12 +182,13 @@ class ToolExecutor:
         taint_requires_confirmation = taint_tracker.requires_approval_under_taint(
             turn_id, tool.tier
         )
-        needs_confirmation = decision.requires_confirmation or taint_requires_confirmation
+        needs_confirmation = decision.requires_confirmation or taint_requires_confirmation or tool.require_exact_approval
 
         # Scoped Trust Grant check (T2 only)
         if (
             needs_confirmation
             and tool.tier == PermissionTier.T2
+            and not tool.require_exact_approval
             and not is_tainted
             and autonomy_level != AutonomyLevel.ASK_EVERYTHING
             and confirmation_broker.check_scoped_trust(tool.tier, tool_name, args_dict)
@@ -271,6 +272,9 @@ class ToolExecutor:
             )
             elapsed_ms = round((time.perf_counter() - t_start) * 1000, 2)
 
+            if tool.untrusted_output and turn_id:
+                taint_tracker.mark_tainted(turn_id, tool_name, "Tool returned untrusted document excerpts")
+
             await audit_manager.log_audit(
                 tier=tool.tier.value,
                 action=f"tool_execution:{tool_name}",
@@ -285,6 +289,7 @@ class ToolExecutor:
                 success=True,
                 output=output,
                 execution_time_ms=elapsed_ms,
+                untrusted_output=tool.untrusted_output,
             )
 
         except TimeoutError:

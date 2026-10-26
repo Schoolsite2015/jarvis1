@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getBaseUrl, getSessionToken } from "../api/client";
+import { DocumentSearchPanel } from "./DocumentSearchPanel";
 
 interface MemoryRecord {
   id: string; content: string; category: string; expires_at: string | null; archived_at: string | null;
 }
 interface DocumentRecord {
   id: string; title: string; category: string; source_path: string; sha256: string; size_bytes: number; archived_at: string | null;
+  indexed_at?: string | null; index_chunk_count?: number; index_character_count?: number; index_method?: string;
 }
 interface PendingChange {
   tool: string; args: Record<string, unknown>; taskId: string; approvalId: string; preview: Record<string, unknown>;
@@ -72,11 +74,13 @@ export function PersonalCenterPanel() {
     if (!pending) return;
     await request(`/approvals/${pending.approvalId}/decision`, { decision: approve ? "approve" : "deny" });
     if (approve) {
+      if (pending.tool === "index_library_document") setNotice("Extracting the approved document locally…");
       const result = await request("/personal/actions", {
         tool_name: pending.tool, arguments: pending.args, task_id: pending.taskId, approval_id: pending.approvalId,
       });
       if (!result.success) { setPending(null); throw new Error(result.error || "The approved operation failed"); }
-      setNotice("Verified local change completed.");
+      setNotice(pending.tool === "index_library_document"
+        ? `Indexed ${result.output.characters} characters in ${result.output.chunks} searchable excerpts.` : "Verified local change completed.");
       if (["remember_memory", "update_memory"].includes(pending.tool)) {
         setContent(""); setEditing(null); setRetention("0");
       }
@@ -147,7 +151,7 @@ export function PersonalCenterPanel() {
     </section>
     <section aria-label="Selected document library" className="rounded border border-white/10 p-4 space-y-3">
       <h3 className="font-semibold">Selected document library</h3>
-      <p className="text-sm text-steelMuted">Catalog one chosen local PDF, image, text or DOCX file, up to 25 MiB. This stores a reference and hash. It does not copy, upload, extract text, or scan folders.</p>
+      <p className="text-sm text-steelMuted">Catalog one chosen local PDF, image, text or DOCX file, up to 25 MiB. Cataloging stores a reference and hash. A separate approval can extract TXT, PDF text layers, or DOCX into local search. OCR is unavailable. No folder scan or upload occurs.</p>
       <form onSubmit={importDocument} className="grid gap-3 md:grid-cols-2">
         <label className="text-sm md:col-span-2">Absolute local file path<input aria-label="Selected document path" disabled={!!pending} required value={documentPath} onChange={e => setDocumentPath(e.target.value)} className={fieldClass} /></label>
         <label className="text-sm">Title<input aria-label="Document title" disabled={!!pending} required maxLength={150} value={documentTitle} onChange={e => setDocumentTitle(e.target.value)} className={fieldClass} /></label>
@@ -156,11 +160,18 @@ export function PersonalCenterPanel() {
       </form>
       <ul className="space-y-2">{documents.filter(item => (item.title + " " + item.category).toLowerCase().includes(needle)).map(item => <li key={item.id} className="rounded bg-black/20 p-3 text-sm space-y-2 break-words">
         <p>{item.title} · {item.category}</p><p className="text-steelMuted">{item.source_path}</p><p>{item.archived_at ? "Archived" : fileStates[item.id] || "Not checked this session"} · {item.size_bytes} bytes</p>
-        <div className="flex gap-2"><button type="button" disabled={busy || !!item.archived_at} onClick={() => void guarded(async () => {
+        <p className="text-steelMuted">{item.indexed_at ? `Indexed snapshot: ${item.index_character_count} characters · ${item.index_chunk_count} excerpts · ${item.index_method}` : "Text not indexed"}</p>
+        <div className="flex flex-wrap gap-2"><button type="button" disabled={busy || !!item.archived_at} onClick={() => void guarded(async () => {
           const result = await request(`/personal/documents/${item.id}/verify`); setFileStates(prev => ({ ...prev, [item.id]: result.status }));
-        })} className={buttonClass}>Verify file</button><button type="button" disabled={busy || !!pending} onClick={() => void guarded(() => actionRequest(item.archived_at ? "restore_library_document" : "archive_library_document", { document_id: item.id }))} className={buttonClass}>{item.archived_at ? "Restore document record" : "Archive document record"}</button></div>
+        })} className={buttonClass}>Verify file</button>
+          <button type="button" disabled={busy || !!pending || !!item.archived_at || !/\.(txt|pdf|docx)$/i.test(item.source_path)} onClick={() => void guarded(async () => {
+            const selected = await request("/personal/documents/inspect", { source_path: item.source_path });
+            await actionRequest("index_library_document", { document_id: item.id, expected_sha256: selected.sha256 });
+          })} className={buttonClass}>{item.indexed_at ? "Preview text reindexing" : "Preview text indexing"}</button>
+          <button type="button" disabled={busy || !!pending} onClick={() => void guarded(() => actionRequest(item.archived_at ? "restore_library_document" : "archive_library_document", { document_id: item.id }))} className={buttonClass}>{item.archived_at ? "Restore document record" : "Archive document record"}</button></div>
       </li>)}</ul>
       {!documents.length && <p className="text-sm text-steelMuted">No selected documents in this view.</p>}
     </section>
+    <DocumentSearchPanel />
   </section>;
 }

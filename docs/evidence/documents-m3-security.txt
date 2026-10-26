@@ -1,0 +1,2 @@
+Staged document source scan: 25 files; 0 new findings
+Known session credentials in staged source: 0

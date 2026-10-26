@@ -16,13 +16,15 @@ The operator reliability milestone adds **ACTIVITY → Operator Workflows → Wi
 
 **MEMORY & FILES → Memory Center** manages selected non-sensitive facts, corrections, expiry, reversible archives, and explicitly selected document references with hash verification. Changes use the confirmation broker. The private credential vault is unavailable. See [memory milestone 2, verification, and limits](docs/PERSONAL_MEMORY_M2.md).
 
+Selected TXT, PDF text layers, and DOCX files can now be extracted into local text search through a **separate indexing approval**. Results include source locations and hashes; changed/missing/archived sources are excluded. OCR and document question-answering remain unavailable. See [document ingestion milestone 3 and evidence](docs/DOCUMENT_INGESTION_M3.md).
+
 Settings also provides live backend diagnostics, real SQLite snapshots, installed model discovery, and CPU benchmark results saved in local AppData. See [diagnostics verification and limits](docs/DIAGNOSTICS_DELIVERY.md) for the measured behavior and remaining robotics test failures.
 
 The native window starts maximized to keep the composer visible across monitors. Window inventory runs separately from the chat event loop; see [native startup verification](docs/DESKTOP_STARTUP_DELIVERY.md).
 
 Model selections save to local SQLite and restore after a full restart. A missing saved model is reported unavailable until you choose an installed replacement. See [model preference verification](docs/MODEL_PREFERENCES_DELIVERY.md).
 
-An Android text-chat pilot is available as source and a locally built APK, with desktop-approved pairing and revocation. The pilot requires an authorized ADB loopback tunnel; physical-phone installation/testing is pending explicit approval. See [Android companion build, verification, and limitations](docs/ANDROID_COMPANION_DELIVERY.md).
+The Android text-chat pilot is installed and paired on the user's CMF Phone 1 (Android 16). Real phone-to-desktop clock and local AI replies were verified. Keep Windows JARVIS and the authorized ADB loopback tunnel running; phone voice, calls and standalone network access are not implemented. See [Android companion build, verification, and limitations](docs/ANDROID_COMPANION_DELIVERY.md).
 
 To rebuild locally, run `scripts\build-desktop.ps1`, then `scripts\package-desktop.ps1`. Install `backend\requirements-desktop.txt` and `backend\requirements-packaging.txt` in `.venv` when setting up another checkout. This executable is a local launcher backed by the checkout and its Python environment; it is not a self-contained signed installer. See [desktop delivery and verification](docs/DESKTOP_DELIVERY.md) for precise status and limitations.
 

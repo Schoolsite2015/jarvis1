@@ -1,0 +1,4 @@
+PASS independent SQLite audit confirms completed clock and local-model requests from the paired phone
+('companion_chat', 'completed', 'source=local_model; characters=33', '2026-10-26T13:37:14.681836+00:00')
+('companion_chat', 'completed', 'source=system_clock; characters=15', '2026-10-26T13:35:10.958517+00:00')
+PASS user-paired phone remains authorized for chat only; no revocation was performed

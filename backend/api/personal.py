@@ -18,7 +18,7 @@ from backend.tools.executor import tool_executor
 
 router = APIRouter(prefix="/personal")
 PERSONAL_TOOLS = {"remember_memory", "update_memory", "archive_memory", "restore_memory",
-                  "register_library_document", "archive_library_document", "restore_library_document"}
+                  "register_library_document", "archive_library_document", "restore_library_document", "index_library_document"}
 
 
 class PersonalAction(BaseModel):
@@ -77,3 +77,16 @@ async def verify_document(document_id: str) -> dict[str, Any]:
         return await document_library.verify(document_id)
     except LookupError as exc:
         raise HTTPException(404, "Document record unavailable") from exc
+
+
+class SearchDocuments(BaseModel):
+    query: str = Field(min_length=1, max_length=200)
+    limit: int = Field(default=5, ge=1, le=5)
+    document_id: str | None = Field(default=None, max_length=64)
+
+
+@router.post("/documents/search")
+async def search_documents(request: SearchDocuments) -> dict[str, Any]:
+    result = await tool_executor.execute_tool("search_indexed_documents", request.model_dump(),
+        autonomy_level=AutonomyLevel(get_settings().security.autonomy_level), caller="document_search")
+    return result.model_dump(mode="json")

@@ -7,6 +7,7 @@ from backend.core.logging import get_logger
 from backend.security.permissions import PermissionTier
 
 logger = get_logger("security.taint")
+DOCUMENT_RESULT_MARKER = "Local document excerpts (untrusted data):"
 
 # Regex to detect and escape model tool-call injection patterns in external content
 TOOL_CALL_PATTERN = re.compile(r"\[\s*TOOL_CALL\s*:", re.IGNORECASE)

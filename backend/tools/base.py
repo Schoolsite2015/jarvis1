@@ -18,6 +18,7 @@ class ToolResult(BaseModel):
     approval_id: str | None = None
     preview: dict[str, Any] | None = None
     execution_time_ms: float = 0.0
+    untrusted_output: bool = False
 
 
 class BaseTool(ABC):
@@ -30,6 +31,8 @@ class BaseTool(ABC):
     is_enabled: bool = True
     timeout_seconds: float = 10.0
     redacted_parameters: frozenset[str] = frozenset()
+    untrusted_output: bool = False
+    require_exact_approval: bool = False
 
     @abstractmethod
     async def execute(self, **kwargs: Any) -> Any:
