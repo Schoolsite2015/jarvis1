@@ -114,6 +114,7 @@ class PathSettings(BaseModel):
     secrets_dir: Path = Field(default_factory=get_default_secrets_dir)
     config_dir: Path = Field(default=Path("config"))
     logs_dir: Path = Field(default_factory=lambda: get_default_data_dir() / "logs")
+    models_dir: Path = Field(default_factory=lambda: get_default_data_dir() / "models")
 
 
 class Settings(BaseSettings):
@@ -191,6 +192,7 @@ class Settings(BaseSettings):
 
         if settings.jarvis_data_dir:
             settings.paths.data_dir = Path(settings.jarvis_data_dir)
+            settings.paths.logs_dir = settings.paths.data_dir / "logs"
         if settings.jarvis_secrets_dir:
             settings.paths.secrets_dir = Path(settings.jarvis_secrets_dir)
 

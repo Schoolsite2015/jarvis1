@@ -109,6 +109,9 @@ def set_user_only_file_permissions(file_path: Path) -> None:
 
 def get_default_secrets_path() -> Path:
     """Return standard location for session_token.txt without triggering settings load."""
+    configured_dir = os.environ.get("JARVIS_SECRETS_DIR")
+    if configured_dir:
+        return Path(configured_dir) / "session_token.txt"
     local_app_data = os.environ.get("LOCALAPPDATA")
     if local_app_data:
         return Path(local_app_data) / "JARVIS" / "secrets" / "session_token.txt"

@@ -130,30 +130,6 @@ class AudioDeviceManager:
         except Exception as e:
             logger.error("Windows PnP audio device query failed: %s", e)
 
-        # Always return valid structure
-        if not inputs:
-            inputs.append(
-                {
-                    "id": "default-mic",
-                    "name": "Default System Microphone",
-                    "type": "input",
-                    "channels": 1,
-                    "sample_rate": 16000,
-                    "is_default": True,
-                }
-            )
-        if not outputs:
-            outputs.append(
-                {
-                    "id": "default-speaker",
-                    "name": "Default System Speakers",
-                    "type": "output",
-                    "channels": 2,
-                    "sample_rate": 44100,
-                    "is_default": True,
-                }
-            )
-
         return {
             "provider": "windows_pnp",
             "inputs": inputs,

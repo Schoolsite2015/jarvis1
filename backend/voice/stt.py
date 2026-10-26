@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from backend.core.config import get_settings
 from backend.core.logging import get_logger
 
 logger = get_logger("voice.stt")
@@ -66,7 +67,7 @@ class FasterWhisperSTT:
             device=self.device,
             compute_type=self.compute_type,
             cpu_threads=self.cpu_threads,
-            download_root=str(Path("data/models/whisper").resolve()),
+            download_root=str(get_settings().paths.models_dir / "whisper"),
         )
         elapsed = round(time.perf_counter() - t0, 3)
         logger.info("Whisper model '%s' loaded in %s seconds.", self.model_size, elapsed)

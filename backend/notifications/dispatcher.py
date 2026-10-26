@@ -112,10 +112,10 @@ class NotificationDispatcher:
                 b64_audio = base64.b64encode(wav_bytes).decode("ascii")
                 await ws_manager.broadcast(
                     {
-                        "type": "audio_chunk",
-                        "audio": b64_audio,
+                        "type": "tts_audio_chunk",
+                        "audio_base64": b64_audio,
                         "session_id": session_id,
-                        "index": 0,
+                        "sentence_idx": 0,
                         "is_final": True,
                     }
                 )

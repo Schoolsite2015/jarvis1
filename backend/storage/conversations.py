@@ -88,7 +88,7 @@ class ConversationManager:
         sql = """
         SELECT * FROM messages
         WHERE conversation_id = ?
-        ORDER BY timestamp ASC
+        ORDER BY timestamp DESC
         LIMIT ?;
         """
         rows = await self.db.fetch_all(sql, (conversation_id, limit))
@@ -101,7 +101,7 @@ class ConversationManager:
                 "timestamp": str(r["timestamp"]),
                 "is_streaming": bool(r["is_streaming"]),
             }
-            for r in rows
+            for r in reversed(rows)
         ]
 
     async def list_conversations(self, limit: int = 20) -> list[dict[str, Any]]:

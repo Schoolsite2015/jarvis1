@@ -83,25 +83,6 @@ class WindowsSpeechTTS(BaseTTSEngine):
         except Exception as err:
             logger.warning("Error querying Windows voices: %s", err)
 
-        if not voices:
-            # Fallback to standard defaults
-            voices = [
-                {
-                    "id": "Microsoft David Desktop",
-                    "name": "Microsoft David Desktop",
-                    "gender": "Male",
-                    "culture": "en-US",
-                    "engine": "windows_sapi",
-                },
-                {
-                    "id": "Microsoft Zira Desktop",
-                    "name": "Microsoft Zira Desktop",
-                    "gender": "Female",
-                    "culture": "en-US",
-                    "engine": "windows_sapi",
-                },
-            ]
-
         self._cached_voices = voices
         return voices
 

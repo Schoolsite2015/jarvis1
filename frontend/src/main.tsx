@@ -2,12 +2,15 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./index.css";
+import { initializeDesktop } from "./desktop";
 
 const rootElement = document.getElementById("root");
-if (rootElement) {
+initializeDesktop().then(() => { if (rootElement) {
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
       <App />
     </React.StrictMode>
   );
-}
+}}).catch((error: unknown) => {
+  if (rootElement) rootElement.textContent = error instanceof Error ? error.message : "JARVIS startup unavailable";
+});

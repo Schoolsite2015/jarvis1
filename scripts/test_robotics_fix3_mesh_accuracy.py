@@ -31,8 +31,8 @@ from playwright.sync_api import sync_playwright
 from robotics.simulation.engine import SimulationEngine
 from robotics.simulation.renderer import OffscreenRenderer, encode_rgb_to_png
 
-SCREENSHOTS_DIR = ROOT / "docs" / "screenshots"
-EVIDENCE_DIR = ROOT / "docs" / "evidence"
+SCREENSHOTS_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "JARVIS" / "development-evidence" / "robotics"
+EVIDENCE_DIR = SCREENSHOTS_DIR.parent / "robotics-logs"
 SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
 EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
 

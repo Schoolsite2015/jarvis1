@@ -9,10 +9,11 @@ import {
   Sparkles,
   ExternalLink,
 } from "lucide-react";
-import { TaskItem } from "../types/hud";
+import { ScheduledJobItem, TaskItem } from "../types/hud";
 
 interface TodaySidebarProps {
   tasks: TaskItem[];
+  scheduledJobs?: ScheduledJobItem[];
   assignments?: any[];
   briefing?: any;
   onGenerateBriefing: () => Promise<void>;
@@ -23,6 +24,7 @@ interface TodaySidebarProps {
 
 export const TodaySidebar: React.FC<TodaySidebarProps> = ({
   tasks,
+  scheduledJobs = [],
   assignments = [],
   briefing,
   onGenerateBriefing,
@@ -60,7 +62,10 @@ export const TodaySidebar: React.FC<TodaySidebarProps> = ({
   }
 
   // Active / upcoming reminders
-  const upcomingReminders = tasks.filter((t) => t.status === "pending").slice(0, 4);
+  const upcomingReminders = [
+    ...scheduledJobs.filter((job) => job.state === "active").map((job) => ({id: job.id, title: job.name, due_at: job.next_run_at})),
+    ...tasks.filter((t) => t.status === "pending"),
+  ].slice(0, 4);
 
   // Due this week assignments
   const dueThisWeek = assignments.filter((a) => a.status === "pending").slice(0, 4);

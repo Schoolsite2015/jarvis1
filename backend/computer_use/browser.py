@@ -15,13 +15,14 @@ from urllib.parse import urlparse
 
 from playwright.async_api import BrowserContext, Page, async_playwright
 
+from backend.core.config import get_settings
 from backend.core.events import Event, event_bus
 from backend.core.logging import get_logger
 from backend.security.kill_switch import kill_switch_manager
 
 logger = get_logger("computer_use.browser")
 
-DEFAULT_PROFILE_DIR = Path("data/browser_profile")
+DEFAULT_PROFILE_DIR = get_settings().paths.data_dir / "browser_profile"
 DEFAULT_ALLOWLIST = {
     "localhost",
     "127.0.0.1",

@@ -1,0 +1,68 @@
+Windows icon: C:\Users\pc\AppData\Local\JARVIS\application\jarvis.ico
+469 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.9
+469 INFO: Python: 3.11.9
+503 INFO: Platform: Windows-10-10.0.26200-SP0
+503 INFO: Python environment: C:\Users\pc\OneDrive\Documents\Desktop\jarvis\.venv
+506 INFO: wrote C:\Users\pc\AppData\Local\JARVIS\development-build\JARVIS.spec
+526 INFO: Removing temporary files and cleaning cache in C:\Users\pc\AppData\Local\pyinstaller
+564 INFO: Module search paths (PYTHONPATH):
+['C:\\Users\\pc\\OneDrive\\Documents\\Desktop\\jarvis',
+ 'C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python311\\python311.zip',
+ 'C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python311\\DLLs',
+ 'C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python311\\Lib',
+ 'C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python311',
+ 'C:\\Users\\pc\\OneDrive\\Documents\\Desktop\\jarvis\\.venv',
+ 'C:\\Users\\pc\\OneDrive\\Documents\\Desktop\\jarvis\\.venv\\Lib\\site-packages',
+ 'C:\\Users\\pc\\OneDrive\\Documents\\Desktop\\jarvis\\.venv\\Lib\\site-packages\\win32',
+ 'C:\\Users\\pc\\OneDrive\\Documents\\Desktop\\jarvis\\.venv\\Lib\\site-packages\\win32\\lib',
+ 'C:\\Users\\pc\\OneDrive\\Documents\\Desktop\\jarvis\\.venv\\Lib\\site-packages\\pythonwin',
+ 'C:\\Users\\pc\\OneDrive\\Documents\\Desktop\\jarvis\\scripts']
+1610 INFO: checking Analysis
+1610 INFO: Building Analysis because Analysis-00.toc is non existent
+1611 INFO: Looking for Python shared library...
+1612 INFO: Using Python shared library: C:\Users\pc\AppData\Local\Programs\Python\Python311\python311.dll
+1612 INFO: Running Analysis Analysis-00.toc
+1612 INFO: Target bytecode optimization level: 0
+1612 INFO: Initializing module dependency graph...
+1620 INFO: Initializing module graph hook caches...
+1672 INFO: Analyzing modules for base_library.zip ...
+3270 INFO: Processing standard module hook 'hook-encodings.py' from 'C:\\Users\\pc\\OneDrive\\Documents\\Desktop\\jarvis\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+4163 INFO: Processing standard module hook 'hook-heapq.py' from 'C:\\Users\\pc\\OneDrive\\Documents\\Desktop\\jarvis\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+6306 INFO: Processing standard module hook 'hook-math.py' from 'C:\\Users\\pc\\OneDrive\\Documents\\Desktop\\jarvis\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+6447 INFO: Processing standard module hook 'hook-pickle.py' from 'C:\\Users\\pc\\OneDrive\\Documents\\Desktop\\jarvis\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+8200 INFO: Caching module dependency graph...
+8261 INFO: Analyzing C:\Users\pc\OneDrive\Documents\Desktop\jarvis\scripts\desktop_launcher.py
+8292 INFO: Processing standard module hook 'hook-_ctypes.py' from 'C:\\Users\\pc\\OneDrive\\Documents\\Desktop\\jarvis\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+8343 INFO: Processing module hooks (post-graph stage)...
+8350 INFO: Performing binary vs. data reclassification (1 entries)
+8354 INFO: Looking for ctypes DLLs
+8369 INFO: Analyzing run-time hooks ...
+8370 INFO: Including run-time hook 'pyi_rth_inspect.py' from 'C:\\Users\\pc\\OneDrive\\Documents\\Desktop\\jarvis\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+8377 INFO: Creating base_library.zip...
+8400 INFO: Looking for dynamic libraries
+8627 INFO: Extra DLL search directories (AddDllDirectory): []
+8627 INFO: Extra DLL search directories (PATH): []
+9025 INFO: Warnings written to C:\Users\pc\AppData\Local\JARVIS\development-build\work\JARVIS\warn-JARVIS.txt
+9043 INFO: Graph cross-reference written to C:\Users\pc\AppData\Local\JARVIS\development-build\work\JARVIS\xref-JARVIS.html
+9064 INFO: checking PYZ
+9065 INFO: Building PYZ because PYZ-00.toc is non existent
+9065 INFO: Building PYZ (ZlibArchive) C:\Users\pc\AppData\Local\JARVIS\development-build\work\JARVIS\PYZ-00.pyz
+9247 INFO: Building PYZ (ZlibArchive) C:\Users\pc\AppData\Local\JARVIS\development-build\work\JARVIS\PYZ-00.pyz completed successfully.
+9256 INFO: checking PKG
+9257 INFO: Building PKG because PKG-00.toc is non existent
+9257 INFO: Building PKG (CArchive) JARVIS.pkg
+11796 INFO: Building PKG (CArchive) JARVIS.pkg completed successfully.
+11798 INFO: Bootloader C:\Users\pc\OneDrive\Documents\Desktop\jarvis\.venv\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel\runw.exe
+11798 INFO: checking EXE
+11799 INFO: Building EXE because EXE-00.toc is non existent
+11799 INFO: Building EXE from EXE-00.toc
+11801 INFO: Copying bootloader EXE to C:\Users\pc\AppData\Local\JARVIS\application\JARVIS.exe
+11871 INFO: Copying icon to EXE
+11931 INFO: Copying 0 resources to EXE
+11931 INFO: Embedding manifest in EXE
+11984 INFO: Appending PKG archive to EXE
+12050 INFO: Fixing EXE headers
+12391 INFO: Building EXE from EXE-00.toc completed successfully.
+12393 INFO: Build complete! The results are available in: C:\Users\pc\AppData\Local\JARVIS\application
+Native launcher: C:\Users\pc\AppData\Local\JARVIS\application\JARVIS.exe
+This local package uses this checkout and its .venv. No sign-in startup entry is enabled.

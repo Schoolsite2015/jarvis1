@@ -1,8 +1,31 @@
+from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 from backend.security.permissions import PermissionTier
 from backend.storage.tasks import task_manager
 from backend.tools.base import BaseTool
+
+
+class ScheduleReminderTool(BaseTool):
+    """Create a real persistent reminder with a bounded relative due time."""
+
+    name = "schedule_reminder"
+    description = "Schedule a local notification after a requested number of seconds. Does not run other actions."
+    tier = PermissionTier.T1
+    parameters_schema = {"type": "object", "properties": {
+        "message": {"type": "string"}, "delay_seconds": {"type": "integer", "minimum": 1, "maximum": 31536000},
+    }, "required": ["message", "delay_seconds"]}
+
+    async def execute(self, message: str = "", delay_seconds: int = 0, **kwargs: Any) -> dict[str, Any]:
+        from backend.scheduler.engine import scheduler_engine
+
+        if not 1 <= delay_seconds <= 31536000 or not message.strip() or len(message) > 200:
+            raise ValueError("Reminder needs a message of 1-200 characters and a delay of 1 second to 365 days")
+        due = datetime.now(UTC) + timedelta(seconds=delay_seconds)
+        job = await scheduler_engine.create_job(name=message.strip(), message=message.strip(),
+                                              schedule_expr=due.isoformat(), channels=["hud", "toast"])
+        return {"job_id": job.id, "message": message.strip(), "due_at": job.next_run_at,
+                "delay_seconds": delay_seconds, "state": job.state}
 
 
 class CreateTaskTool(BaseTool):

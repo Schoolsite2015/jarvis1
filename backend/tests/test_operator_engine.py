@@ -330,6 +330,7 @@ async def test_operator_launch_app_allowlist_resolution(monkeypatch: pytest.Monk
 
     mock_popen = MagicMock()
     monkeypatch.setattr("subprocess.Popen", mock_popen)
+    monkeypatch.setattr("backend.tools.application_launcher.running_app_processes", lambda *args: [4321])
 
     engine = OperatorEngine()
     slots = {"app": "Chrome", "url": "https://www.youtube.com"}
@@ -348,6 +349,7 @@ async def test_operator_launch_spotify_song(monkeypatch: pytest.MonkeyPatch):
 
     mock_startfile = MagicMock()
     monkeypatch.setattr("os.startfile", mock_startfile)
+    monkeypatch.setattr("backend.tools.application_launcher.running_app_processes", lambda *args: [4321])
 
     engine = OperatorEngine()
     slots = {"app": "Spotify", "message": "husn"}

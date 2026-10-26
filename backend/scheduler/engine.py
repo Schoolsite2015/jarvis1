@@ -8,7 +8,7 @@ import asyncio
 import contextlib
 import json
 import uuid
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from backend.core.logging import get_logger
@@ -81,7 +81,7 @@ class SchedulerEngine:
         now_iso = now_dt.isoformat()
         sql = """
         SELECT * FROM scheduled_jobs
-        WHERE state = 'active' AND next_run_at IS NOT NULL AND next_run_at <= ?;
+        WHERE state = 'active' AND next_run_at IS NOT NULL AND julianday(next_run_at) <= julianday(?);
         """
         rows = await self.db.fetch_all(sql, (now_iso,))
         recovered: list[dict[str, Any]] = []
@@ -184,11 +184,14 @@ class SchedulerEngine:
         await self._poll_and_execute_due_jobs()
 
     async def _poll_and_execute_due_jobs(self) -> None:
-        """Poll database for jobs due right now and execute them with duplicate prevention."""
+        from backend.security.kill_switch import kill_switch
+
+        if kill_switch.is_halted:
+            return
         now_iso = now_utc().isoformat()
         sql = """
         SELECT * FROM scheduled_jobs
-        WHERE state = 'active' AND next_run_at IS NOT NULL AND next_run_at <= ?;
+        WHERE state = 'active' AND next_run_at IS NOT NULL AND julianday(next_run_at) <= julianday(?);
         """
         rows = await self.db.fetch_all(sql, (now_iso,))
         for row in rows:
@@ -211,7 +214,7 @@ class SchedulerEngine:
             from_time=now_utc(),
             tz_name=job.timezone,
         )
-        next_iso = next_dt.isoformat() if next_dt else None
+        next_iso = next_dt.astimezone(UTC).isoformat() if next_dt else None
         new_state = (
             JobState.COMPLETED.value
             if (job.schedule_type == "once" and not next_iso)
@@ -238,7 +241,7 @@ class SchedulerEngine:
             from_time=now_utc(),
             tz_name=job.timezone,
         )
-        next_iso = next_dt.isoformat() if next_dt else None
+        next_iso = next_dt.astimezone(UTC).isoformat() if next_dt else None
         new_state = (
             JobState.COMPLETED.value
             if (job.schedule_type == "once" and not next_iso)
@@ -443,7 +446,7 @@ class SchedulerEngine:
             from_time=now_utc(),
             tz_name=timezone_val,
         )
-        next_iso = next_dt.isoformat() if next_dt else None
+        next_iso = next_dt.astimezone(UTC).isoformat() if next_dt else None
 
         job_payload = {
             "message": msg,

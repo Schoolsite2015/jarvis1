@@ -15,6 +15,15 @@ $venvDetectSecrets = Join-Path $root ".venv\Scripts\detect-secrets.exe"
 $backendConfig = Join-Path $root "backend\pyproject.toml"
 $frontendDir = Join-Path $root "frontend"
 
+# Isolate test databases and secrets from the user's running assistant.
+$savedDataDir = $env:JARVIS_DATA_DIR
+$savedSecretsDir = $env:JARVIS_SECRETS_DIR
+$testRuntimeDir = Join-Path $env:LOCALAPPDATA ('JARVIS\test-runs\' + [guid]::NewGuid().ToString('N'))
+$env:JARVIS_DATA_DIR = Join-Path $testRuntimeDir 'data'
+$env:JARVIS_SECRETS_DIR = Join-Path $testRuntimeDir 'secrets'
+$env:PYTHONUTF8 = '1'
+Write-Output "Isolated test runtime: $testRuntimeDir"
+
 $overallSuccess = $true
 
 Write-Host "=========================================" -ForegroundColor Cyan
@@ -184,6 +193,8 @@ if ($LASTEXITCODE -ne 0) {
 Pop-Location
 
 Write-Host "`n=========================================" -ForegroundColor Cyan
+$env:JARVIS_DATA_DIR = $savedDataDir
+$env:JARVIS_SECRETS_DIR = $savedSecretsDir
 if ($overallSuccess) {
     Write-Host "  ALL JARVIS TEST SUITES PASSED CLEANLY   " -ForegroundColor Green
     Write-Host "=========================================" -ForegroundColor Cyan

@@ -37,8 +37,8 @@ import { RemindersSchedulerPanel } from "./components/RemindersSchedulerPanel";
 import { BriefingPanel } from "./components/BriefingPanel";
 import { StudentDashboardPanel } from "./components/StudentDashboardPanel";
 import { DesktopOperatorPanel } from "./components/DesktopOperatorPanel";
-import { TrainingStudioPanel } from "./components/TrainingStudioPanel";
 import { SettingsView } from "./components/SettingsView";
+import { WorkspaceOverview } from "./components/WorkspaceOverview";
 import { api, getBaseUrl } from "./api/client";
 import {
   AgentExecution,
@@ -48,7 +48,11 @@ import {
   PageMonitor,
   ResearchQuery,
   SafetySnapshot,
+  ScheduledJobItem,
 } from "./types/hud";
+
+const LazyTrainingStudioPanel = React.lazy(() => import("./components/TrainingStudioPanel").then((module) => ({ default: module.TrainingStudioPanel })));
+const TrainingStudioPanel = (props: React.ComponentProps<typeof LazyTrainingStudioPanel>) => <React.Suspense fallback={<div className="p-8 text-steelMuted">Loading robotics workspace…</div>}><LazyTrainingStudioPanel {...props} /></React.Suspense>;
 
 export const App: React.FC = () => {
   const {
@@ -75,7 +79,6 @@ export const App: React.FC = () => {
     runBenchmark,
     toggleKillSwitch,
     updateAutonomy,
-    triggerTestState,
     dismissNotification,
     startRecording,
     stopRecording,
@@ -137,6 +140,15 @@ export const App: React.FC = () => {
   // Today Sidebar Briefing & Assignment State
   const [todayBriefing, setTodayBriefing] = useState<any>(null);
   const [dueAssignments, setDueAssignments] = useState<any[]>([]);
+  const [scheduledJobs, setScheduledJobs] = useState<ScheduledJobItem[]>([]);
+
+  useEffect(() => {
+    if (connectionStatus !== "connected") return;
+    const refreshSchedule = () => { api.getSchedulerJobs().then(setScheduledJobs).catch(() => {}); };
+    refreshSchedule();
+    const interval = setInterval(refreshSchedule, 10000);
+    return () => clearInterval(interval);
+  }, [connectionStatus, messages.length]);
 
   // Authenticated Data Refresh
   const refreshAllData = async () => {
@@ -340,7 +352,6 @@ export const App: React.FC = () => {
   const handleMicToggle = () => {
     if (orbState === "listening" || isRecording) {
       stopRecording();
-      triggerTestState("idle");
     } else {
       startRecording();
     }
@@ -398,16 +409,16 @@ export const App: React.FC = () => {
     <div className="flex flex-col h-screen text-xs select-none bg-void text-hudText overflow-hidden font-sans">
       {/* 1. TOP COMPACT SYSTEM BAR (~40px) */}
       <header
-        className="h-10 bg-panelDark/95 border-b border-cyanGlow/20 px-4 flex items-center justify-between shrink-0 z-40 backdrop-blur-md font-mono"
+      className="app-topbar h-14 bg-panelDark/95 border-b border-cyanGlow/20 px-5 flex items-center justify-between shrink-0 z-40 backdrop-blur-md font-mono"
         data-purpose="top-hud-bar"
       >
         {/* Brand & Connection Dot */}
         <div className="flex items-center space-x-3">
           <div className="flex items-center space-x-2">
-            <h1 className="text-sm font-bold tracking-widest text-white m-0">JARVIS</h1>
+            <h1 className="text-sm font-bold tracking-[0.3em] text-white m-0">JARVIS<span className="brand-period">.</span></h1>
             <div className="flex items-center space-x-1.5 px-2 py-0.5 rounded bg-black/50 border border-white/10 text-[11px]">
               <span className={`inline-block w-2 h-2 rounded-full ${getConnectionDotClass()}`} />
-              <span className="text-steelMuted font-medium">{getConnectionLabel()}</span>
+              <span className="text-steelMuted font-medium">{connectionStatus === "connected" ? "CORE CONNECTED" : getConnectionLabel()}</span>
             </div>
           </div>
 
@@ -453,7 +464,7 @@ export const App: React.FC = () => {
           {/* Mic Status */}
           <div className="hidden md:flex items-center space-x-1 text-[11px] text-steelMuted px-2 py-0.5 rounded bg-black/40 border border-white/5">
             <Mic size={12} className={isRecording ? "text-crimsonCore animate-pulse" : "text-cyanGlow"} />
-            <span>{isRecording ? "Listening" : voiceStackStatus?.is_muted ? "Muted" : "Ready"}</span>
+            <span>{isRecording ? "Listening" : voiceStackStatus?.is_muted ? "Muted" : "Mic off"}</span>
           </div>
         </div>
 
@@ -515,7 +526,8 @@ export const App: React.FC = () => {
           {activeSection === "home" && (
             <div className="flex-1 flex overflow-hidden gap-3">
               {/* Center Column: Chat & Stream */}
-              <div className="flex-1 flex flex-col space-y-2.5 overflow-hidden">
+              <div className="flex-1 flex flex-col space-y-2.5 overflow-hidden min-w-0">
+                <WorkspaceOverview connected={connectionStatus === "connected"} online={isOllamaOnline} state={orbState} metrics={metrics} onCommand={sendUserMessage} />
                 {/* Prominent Pending Approval Card at the top */}
                 {pendingApprovals.length > 0 && (
                   <HomeApprovalCard
@@ -558,12 +570,13 @@ export const App: React.FC = () => {
               {/* Right Column: Collapsible Today Sidebar */}
               <TodaySidebar
                 tasks={tasks}
+                scheduledJobs={scheduledJobs}
                 assignments={dueAssignments}
                 briefing={todayBriefing}
                 onGenerateBriefing={handleGenerateBriefing}
                 onNavigateSection={(sec, subTab) => {
                   setActiveSection(sec as HudSection);
-                  if (sec === "tasks" && subTab) setTasksSubTab(subTab as any);
+                  if (sec === "tasks" && subTab) setTasksSubTab(subTab === "scheduler" ? "reminders" : subTab as any);
                   if (sec === "activity" && subTab) setActivitySubTab(subTab as any);
                 }}
                 isCollapsed={isTodayCollapsed}

@@ -7,8 +7,8 @@ This document establishes the permanent working contract and security rules for 
 ## 1. Operating Contract
 
 1. **Reality Over Demos**: Never fake a feature. No hardcoded mock replies masquerading as live AI or tool execution. If a feature or subsystem is not implemented or unavailable, say "not implemented" or "unavailable".
-2. **One Phase at a Time**: Complete exactly one phase, execute its acceptance tests, produce real evidence, update documentation, and STOP. Wait for explicit user approval (`approved, continue`) before starting any subsequent phase. Never advance phases autonomously.
-3. **Plan Before Code**: At the beginning of every phase, inspect the existing workspace, state the plan, identify risks and assumptions, and get alignment before writing implementation code.
+2. **Continuous Authorized Delivery**: For ordinary JARVIS development, implement one focused milestone at a time, execute acceptance tests, save real evidence, review changes, update documentation, and commit verified project changes before continuing. The user explicitly approved this workflow on 2026-10-26. Sensitive-action approvals and separate robotics phase gates remain mandatory; this grant does not authorize advancing robotics phases.
+3. **Plan Before Code**: At the beginning of each milestone, inspect the workspace, state a concise plan, risks, assumptions, and acceptance criteria. Routine project implementation is authorized by the master development directive; ask for alignment only when crossing a sensitive permission boundary or separate robotics gate.
 4. **Verify Everything**: Run real commands, execute tests, inspect output logs, and verify UI. Distinguish clearly in reports between:
    - Unit tests
    - Mocked integration tests

@@ -1,6 +1,16 @@
 """Global pytest test fixtures and environment configuration."""
 
+import os
+import uuid
+from pathlib import Path
+
 import pytest
+
+# Collection-time isolation also protects direct pytest invocations. Singletons are
+# imported during collection, before ordinary fixtures can redirect their stores.
+_test_root = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "JARVIS/test-runs" / uuid.uuid4().hex
+os.environ.setdefault("JARVIS_DATA_DIR", str(_test_root / "data"))
+os.environ.setdefault("JARVIS_SECRETS_DIR", str(_test_root / "secrets"))
 
 
 @pytest.fixture(autouse=True)

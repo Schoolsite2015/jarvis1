@@ -1,0 +1,20 @@
+PASS API authentication: unauthenticated status=401; authenticated status=200
+REAL system: {"cpu_percent": 0.0, "ram_used_gb": 13.39, "ram_total_gb": 15.84}
+PASS real UI → WebSocket → audited system tool → rendered result
+REAL system tool output: {"cpu": {"usage_percent": 57.0, "logical_cores": 12, "physical_cores": 6}, "memory": {"used_gb": 13.77, "total_gb": 15.84, "percent": 86.9}, "disk": {"used_gb": 223.83, "total_gb": 237.51, "percent": 94.2}, "battery": {"percent": null, "power_plugged": true}}
+PASS time command with real clock result
+PASS typed safe Windows action: workflow completed; Calculator process verified
+PASS real conversation command 'hey, open whatsapp': Store package process independently verified
+PASS 1280×720 layout: command input is visible
+REAL local AI streamed response: A Python list is a data structure that stores an ordered collection of items, where each item can be of any data type.
+REAL UI time to first text seconds: 11.362
+REAL UI round-trip seconds: 13.034
+PASS real persistent reminder: saved, fired through scheduler/HUD, fire_count=1
+PASS conversation restored from persistent storage after UI reload
+PASS real desktop preferences UI: startup state read; no setting change requested
+PASS browser runtime: no uncaught JavaScript errors
+PASS native Windows TTS WAV synthesis: 76970 bytes
+REAL generated-speech transcription: What time is it?
+REAL voice-dispatched response: It is Monday, October 26, 2026 06:56:50 AM (Local).
+PASS real generated speech → STT → command → response (human microphone awaiting user test)
+Screenshots: C:\Users\pc\AppData\Local\JARVIS\development-evidence

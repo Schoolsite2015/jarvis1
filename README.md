@@ -4,6 +4,18 @@ JARVIS is a local-first, privacy-respecting, modular personal AI operating assis
 
 ---
 
+## Windows desktop launch
+
+The current local desktop build has a **JARVIS** shortcut on the Windows desktop and an executable at `%LOCALAPPDATA%\JARVIS\application\JARVIS.exe`. It starts the backend and production dashboard automatically in a native WebView2 window. The repository fallback is **Launch JARVIS.vbs**.
+
+Try **“What's happening on my computer?”**, **“Open calculator”**, or **“Remind me in 5 minutes to take a break”**. Tap the microphone to record, then tap it again to transcribe and send. Microphone capture is opt-in; no wake-word recording starts automatically. Use the system tray to hide the dashboard while reminders run; closing the window quits the app.
+
+Sign-in startup remains off until explicitly enabled and approved under **Settings → Advanced → Windows desktop**. Emergency stop is available in the UI; the registered Windows-wide hotkey is **Ctrl+Alt+Shift+K** (the UI-local shortcut remains Ctrl+Shift+K).
+
+To rebuild locally, run `scripts\build-desktop.ps1`, then `scripts\package-desktop.ps1`. Install `backend\requirements-desktop.txt` and `backend\requirements-packaging.txt` in `.venv` when setting up another checkout. This executable is a local launcher backed by the checkout and its Python environment; it is not a self-contained signed installer. See [desktop delivery and verification](docs/DESKTOP_DELIVERY.md) for precise status and limitations.
+
+---
+
 ## 1. Prerequisites & Hardware Reality
 
 ### Verified System Requirements
@@ -57,7 +69,7 @@ Start both the backend Core API and frontend HUD with a single command:
 ### HUD Hotkeys & Navigation
 - `Ctrl+Shift+K`: Toggle Emergency Kill Switch immediately
 - `Enter`: Transmit command / prompt in chat console
-- Core Orb: Click to cycle through state visualizations (`idle` -> `listening` -> `thinking` -> `speaking` -> `error`)
+- Microphone: Click to start recording, then click again to transcribe and send; the workspace shows the actual assistant state.
 
 ---
 

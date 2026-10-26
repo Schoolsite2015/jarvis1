@@ -717,6 +717,11 @@ def test_notification_safety_command_injection_defense(tmp_path: Path) -> None:
     canary_file.write_text("ACTIVE_CANARY_DO_NOT_DELETE", encoding="utf-8")
     assert canary_file.exists()
 
+    import psutil
+
+    existing_calculators = {
+        p.pid for p in psutil.process_iter(["name"]) if "calc" in (p.info["name"] or "").lower()
+    }
     dispatcher = NotificationDispatcher()
 
     # Malicious injection payload designed to execute Remove-Item and spawn calc if interpolated
@@ -739,13 +744,11 @@ def test_notification_safety_command_injection_defense(tmp_path: Path) -> None:
     assert canary_file.exists()
     assert canary_file.read_text(encoding="utf-8") == "ACTIVE_CANARY_DO_NOT_DELETE"
 
-    # 2. Check no rogue calc process was spawned
-    import psutil
-
-    calc_procs = [
-        p for p in psutil.process_iter(["name"]) if "calc" in (p.info["name"] or "").lower()
-    ]
-    assert len(calc_procs) == 0
+    # 2. Detect newly spawned calculators without rejecting a user's existing app.
+    calculator_pids = {
+        p.pid for p in psutil.process_iter(["name"]) if "calc" in (p.info["name"] or "").lower()
+    }
+    assert not (calculator_pids - existing_calculators)
 
 
 def test_ics_import_limits_and_taint_tracking() -> None:

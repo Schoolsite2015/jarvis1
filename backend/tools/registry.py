@@ -13,6 +13,7 @@ from backend.tools.builtin.computer_use import (
     InspectUIElementsTool,
     TypeTextTool,
 )
+from backend.tools.builtin.desktop import ConfigureStartupTool, DesktopSettingsTool
 from backend.tools.builtin.files import (
     BulkRenameTool,
     CopyFileTool,
@@ -44,6 +45,7 @@ from backend.tools.builtin.system import (
 from backend.tools.builtin.tasks import (
     CreateTaskTool,
     ListTasksTool,
+    ScheduleReminderTool,
 )
 from backend.tools.builtin.windows import (
     ClipboardTool,
@@ -67,6 +69,7 @@ class ToolRegistry:
         """Register the baseline tool suite across T0, T1, T2, and T4 tiers."""
         # T0 Tools
         self.register(CurrentTimeTool())
+        self.register(DesktopSettingsTool())
         self.register(SystemInfoTool())
         self.register(ListProcessesTool())
         self.register(GetCapabilitiesTool(registry_getter=lambda: self))
@@ -93,6 +96,8 @@ class ToolRegistry:
         self.register(ShowNotificationTool())
         self.register(LockScreenTool())
         self.register(CreateTaskTool())
+        self.register(ScheduleReminderTool())
+        self.register(ConfigureStartupTool())
         self.register(ScreenshotTool())
         self.register(PerformOCRTool())
         self.register(FocusWindowTool())

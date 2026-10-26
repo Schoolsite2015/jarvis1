@@ -286,6 +286,7 @@ async def stream_chat_generation(
             messages=messages,
             temperature=0.7,
             num_ctx=2048,
+            max_tokens=512,
         ):
             accumulated_text += chunk
             sentence_buffer += chunk
@@ -455,10 +456,35 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
     """Route user input (from chat text or voice transcript) to Operator or Brain streaming."""
     from backend.operator.engine import operator_engine
     from backend.operator.models import OperatorAction
-    from backend.operator.slots import extract_slots_hybrid
+    from backend.operator.slots import extract_slots, extract_slots_hybrid
     from backend.storage.operator import workflow_run_store
 
     lower_text = user_text.lower().strip()
+
+    from backend.assistant.local_commands import run_local_command
+
+    local_result = await run_local_command(user_text, user_msg_id)
+    if local_result is not None:
+        reply_text, tool_result = local_result
+        if tool_result.get("requires_confirmation"):
+            await ws_manager.broadcast({"type": "approval_requested", "approval": {
+                "id": tool_result.get("approval_id"), "tool_name": tool_result["tool_name"],
+                "tier": tool_result["tier"], "preview": tool_result.get("preview") or {},
+            }})
+        reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
+        await ws_manager.broadcast({"type": "tool_result", "result": tool_result})
+        await ws_manager.broadcast({"type": "chat_message", "id": reply_id,
+                                   "sender": "assistant", "text": reply_text,
+                                   "timestamp": datetime.now(UTC).isoformat()})
+        conversation = await conversation_manager.get_or_create_default_conversation()
+        await conversation_manager.add_message(conversation["id"], "user", user_text)
+        await conversation_manager.add_message(conversation["id"], "assistant", reply_text)
+        conversation_history.extend([{"role": "user", "content": user_text}, {"role": "assistant", "content": reply_text}])
+        del conversation_history[:-40]
+        session = tts_manager.new_session()
+        asyncio.create_task(synthesize_and_broadcast_sentence(reply_text, session, 0, reply_id))
+        await ws_manager.broadcast({"type": "state_change", "state": "idle"})
+        return
 
     # 0a. Check for standalone wake word / greeting
     wake_greetings = {
@@ -611,8 +637,13 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
 
     # 2. Check if intent matches an operator recipe
     try:
-        slots = await extract_slots_hybrid(user_text)
+        slots = extract_slots(user_text)
+        if slots.action == OperatorAction.GENERAL_COMMAND and re.match(
+            r"^(?:please\s+)?(?:open|launch|close|create|write|send|find|set|move|rename|delete|kholo|bhejo)\b", lower_text
+        ):
+            slots = await extract_slots_hybrid(user_text)
         if slots.action != OperatorAction.GENERAL_COMMAND:
+            await ws_manager.broadcast({"type": "state_change", "state": "thinking"})
             op_result = await operator_engine.handle_user_command(user_text)
             await ws_manager.broadcast(
                 {
@@ -678,6 +709,32 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
     active_streaming_tasks[websocket] = task
 
 
+async def process_voice_audio(websocket: WebSocket, audio_b64: str, language: str) -> None:
+    """Transcribe without blocking receipt of emergency stop and cancellation messages."""
+    try:
+        if get_settings().security.kill_switch_active:
+            raise ValueError("Microphone input refused: emergency stop is active")
+        if len(audio_b64) > 16 * 1024 * 1024:
+            raise ValueError("Audio exceeds the 12 MB recording limit")
+        audio_bytes = base64.b64decode(audio_b64, validate=True)
+        result = await stt_engine.transcribe_bytes(audio_bytes, language=language)
+        if get_settings().security.kill_switch_active:
+            return
+        transcript = result.get("text", "").strip()
+        await ws_manager.send_json(websocket, {"type": "voice_transcript", **result, "transcript": transcript})
+        if not transcript:
+            await ws_manager.send_json(websocket, {"type": "state_change", "state": "idle"})
+            return
+        user_id = f"user-{int(datetime.now(UTC).timestamp() * 1000)}"
+        await ws_manager.broadcast({"type": "chat_message", "id": user_id, "sender": "user",
+                                   "text": transcript, "timestamp": datetime.now(UTC).isoformat()})
+        await dispatch_user_turn(websocket, transcript, user_id)
+    except Exception as error:
+        logger.warning("Voice processing unavailable: %s", error)
+        await ws_manager.send_json(websocket, {"type": "voice_error", "message": str(error)})
+        await ws_manager.send_json(websocket, {"type": "state_change", "state": "idle"})
+
+
 @router.websocket("/ws")
 async def websocket_endpoint(
     websocket: WebSocket,
@@ -691,10 +748,9 @@ async def websocket_endpoint(
     host_header = websocket.headers.get("host", "").split(",")[0].strip()
     origin_header = websocket.headers.get("origin")
     logger.info(
-        "WS connection attempt: host='%s', origin='%s', proto='%s'",
+        "WS connection attempt: host='%s', origin='%s' (authentication redacted)",
         host_header,
         origin_header,
-        websocket.headers.get("sec-websocket-protocol", ""),
     )
     if not host_header or not host_pattern.match(host_header):
         logger.warning("Rejected WebSocket connection with invalid Host: '%s'", host_header)
@@ -768,6 +824,10 @@ async def websocket_endpoint(
     # Fetch initial tasks and audit logs from persistent store
     initial_tasks = await task_manager.list_tasks(limit=30)
     initial_audit = await audit_manager.get_audit_logs(limit=30)
+    conversation = await conversation_manager.get_or_create_default_conversation()
+    saved_messages = await conversation_manager.get_messages(conversation["id"], limit=40)
+    if not conversation_history:
+        conversation_history.extend({"role": msg["sender"], "content": msg["text"]} for msg in saved_messages if msg["sender"] in ("user", "assistant"))
 
     # Send initial connection acknowledgment & system state
     await ws_manager.send_json(
@@ -784,6 +844,7 @@ async def websocket_endpoint(
             "active_model": active_model,
             "tasks": initial_tasks,
             "audit_logs": initial_audit,
+            "conversation_messages": saved_messages,
             "voice_stack": {
                 "active_voice": tts_manager.active_voice,
                 "speech_rate": tts_manager.speech_rate,
@@ -831,8 +892,10 @@ async def websocket_endpoint(
                 logger.warning("Kill switch state updated: ACTIVE=%s", active)
 
                 # If active, cancel any currently streaming generation immediately
-                if active and websocket in active_streaming_tasks:
-                    active_streaming_tasks[websocket].cancel()
+                if active:
+                    for running_task in list(active_streaming_tasks.values()):
+                        running_task.cancel()
+                    tts_manager.cancel_speech()
 
                 await ws_manager.broadcast(
                     {
@@ -1144,6 +1207,18 @@ async def websocket_endpoint(
                                     reply_id=reply_id,
                                 )
                             )
+                        else:
+                            tool_result = await tool_executor.execute_tool(
+                                res.tool_name, res.arguments,
+                                autonomy_level=AutonomyLevel(settings.security.autonomy_level),
+                                is_kill_switch_active=settings.security.kill_switch_active,
+                                approval_id=res.id, turn_id=res.trace_id, caller="approved_hud_action",
+                            )
+                            await ws_manager.broadcast({"type": "tool_executed", **tool_result.model_dump(mode="json")})
+                            await ws_manager.broadcast({"type": "chat_message",
+                                "id": f"approval-result-{res.id}", "sender": "assistant",
+                                "text": f"Approved action `{res.tool_name}` completed: {json.dumps(tool_result.output)}" if tool_result.success and not tool_result.requires_confirmation else f"Action unavailable: {tool_result.error or 'approval required'}",
+                                "timestamp": datetime.now(UTC).isoformat()})
                     elif decision == "deny":
                         reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
                         deny_msg = (
@@ -1183,44 +1258,12 @@ async def websocket_endpoint(
                 audio_b64 = message.get("audio_base64", "")
                 language = message.get("language", "auto")
                 if audio_b64:
-                    try:
-                        audio_bytes = base64.b64decode(audio_b64)
-                        stt_res = await stt_engine.transcribe_bytes(audio_bytes, language=language)
-                        transcript_text = stt_res.get("text", "").strip()
-
-                        await ws_manager.broadcast(
-                            {
-                                "type": "voice_transcript",
-                                "transcript": transcript_text,
-                                "metrics": stt_res,
-                            }
-                        )
-
-                        if transcript_text:
-                            # Echo into conversation stream as user turn
-                            user_msg_id = f"user-{int(datetime.now(UTC).timestamp() * 1000)}"
-                            await ws_manager.broadcast(
-                                {
-                                    "type": "chat_message",
-                                    "id": user_msg_id,
-                                    "sender": "user",
-                                    "text": transcript_text,
-                                    "timestamp": datetime.now(UTC).isoformat(),
-                                }
-                            )
-
-                            # Dispatch turn to operator or LLM stream
-                            task = asyncio.create_task(
-                                dispatch_user_turn(websocket, transcript_text, user_msg_id)
-                            )
-                            active_streaming_tasks[websocket] = task
-
-                    except Exception as err:
-                        logger.error("Error processing voice audio: %s", err)
-                        await ws_manager.send_json(
-                            websocket,
-                            {"type": "voice_error", "message": f"Transcription error: {err}"},
-                        )
+                    previous = active_streaming_tasks.get(websocket)
+                    if previous and not previous.done():
+                        previous.cancel()
+                    active_streaming_tasks[websocket] = asyncio.create_task(
+                        process_voice_audio(websocket, audio_b64, language)
+                    )
 
             elif msg_type == "barge_in":
                 # User interrupted active audio

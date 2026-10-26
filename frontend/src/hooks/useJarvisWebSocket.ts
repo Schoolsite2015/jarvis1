@@ -10,9 +10,11 @@ import {
   TaskItem,
   VoiceStackStatus,
 } from "../types/hud";
-import { getSessionToken, clearSessionToken, isPortOverrideAllowed } from "../api/client";
+import { getSessionToken, clearSessionToken, isPortOverrideAllowed, getDesktopApiUrl } from "../api/client";
 
 export function getWsUrl(): string {
+  const desktopUrl = getDesktopApiUrl();
+  if (desktopUrl) return desktopUrl.replace("http:", "ws:") + "/ws";
   if (isPortOverrideAllowed() && typeof window !== "undefined" && window.sessionStorage) {
     const port = window.sessionStorage.getItem("jarvis_api_port");
     if (port && /^\d+$/.test(port)) {
@@ -47,16 +49,9 @@ export function useJarvisWebSocket() {
   const [metrics, setMetrics] = useState<SystemMetrics>({
     cpu_percent: 0,
     ram_used_gb: 0,
-    ram_total_gb: 16,
+    ram_total_gb: 0,
   });
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "welcome-0",
-      sender: "system",
-      text: "**JARVIS System Initialized.** Core application shell and **Phase 2 Local AI Brain (Ollama)** active.",
-      timestamp: new Date().toISOString(),
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([]);
   const [notifications, setNotifications] = useState<HudNotification[]>([]);
   const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
@@ -74,6 +69,10 @@ export function useJarvisWebSocket() {
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
+  const recordingStreamRef = useRef<MediaStream | null>(null);
+  const recordingPendingRef = useRef(false);
+  const captureGenerationRef = useRef(0);
+  const recordingLimitRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const animFrameRef = useRef<number | null>(null);
 
@@ -129,6 +128,30 @@ export function useJarvisWebSocket() {
     isPlayingAudioRef.current = false;
     setOrbState((prev) => (prev === "speaking" ? "idle" : prev));
   }, []);
+
+  const discardRecording = useCallback(() => {
+    captureGenerationRef.current += 1;
+    recordingPendingRef.current = false;
+    if (recordingLimitRef.current) clearTimeout(recordingLimitRef.current);
+    const recorder = mediaRecorderRef.current;
+    if (recorder) {
+      recorder.onstop = null;
+      if (recorder.state !== "inactive") recorder.stop();
+    }
+    recordingStreamRef.current?.getTracks().forEach((track) => track.stop());
+    recordingStreamRef.current = null;
+    if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+    audioContextRef.current?.close().catch(() => {});
+    audioContextRef.current = null;
+    setIsRecording(false);
+    setMicLevel(0);
+  }, []);
+
+  useEffect(() => {
+    if (killSwitchActive) { discardRecording(); stopAudio(); }
+  }, [killSwitchActive, discardRecording, stopAudio]);
+
+  useEffect(() => () => { discardRecording(); stopAudio(); }, [discardRecording, stopAudio]);
 
   const bargeIn = useCallback(() => {
     stopAudio();
@@ -208,6 +231,7 @@ export function useJarvisWebSocket() {
             break;
 
           case "connection_ack":
+            if (Array.isArray(data.conversation_messages)) setMessages(data.conversation_messages);
             if (data.autonomy_level) setAutonomyLevel(data.autonomy_level);
             if (typeof data.kill_switch_active === "boolean") setKillSwitchActive(data.kill_switch_active);
             if (data.system_metrics) setMetrics(data.system_metrics);
@@ -416,7 +440,8 @@ export function useJarvisWebSocket() {
             break;
 
           case "notification":
-            addNotification(data.level || "info", data.title || "Alert", data.message || "");
+            { const notification = data.notification || data;
+              addNotification(notification.level || "info", notification.title || "Alert", notification.message || ""); }
             break;
 
           case "server_shutdown":
@@ -438,6 +463,8 @@ export function useJarvisWebSocket() {
     };
 
     ws.onclose = () => {
+      discardRecording();
+      stopAudio();
       setConnectionStatus("disconnected");
       setIsStreaming(false);
       if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
@@ -452,7 +479,7 @@ export function useJarvisWebSocket() {
     ws.onerror = () => {
       // Avoid throwing unhandled console warnings on client-side WebSocket errors
     };
-  }, [addNotification]);
+  }, [addNotification, discardRecording, stopAudio]);
 
   useEffect(() => {
     connect();
@@ -512,12 +539,13 @@ export function useJarvisWebSocket() {
 
   const toggleKillSwitch = useCallback((forceActive?: boolean) => {
     const nextState = forceActive !== undefined ? forceActive : !killSwitchActive;
+    if (nextState) { discardRecording(); stopAudio(); setKillSwitchActive(true); }
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ type: "kill_switch", active: nextState }));
     } else {
       setKillSwitchActive(nextState);
     }
-  }, [killSwitchActive]);
+  }, [killSwitchActive, discardRecording, stopAudio]);
 
   const updateAutonomy = useCallback((level: AutonomyLevel) => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
@@ -569,6 +597,9 @@ export function useJarvisWebSocket() {
   }, []);
 
   const startRecording = useCallback(async () => {
+    if (killSwitchActive || isRecording || recordingPendingRef.current || mediaRecorderRef.current?.state === "recording" || wsRef.current?.readyState !== WebSocket.OPEN) return;
+    const captureGeneration = captureGenerationRef.current;
+    recordingPendingRef.current = true;
     try {
       if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
         addNotification("warning", "Mic Unavailable", "Audio recording not supported in this environment.");
@@ -578,9 +609,19 @@ export function useJarvisWebSocket() {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true },
       });
+      if (captureGeneration !== captureGenerationRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      recordingStreamRef.current = stream;
+      if (typeof MediaRecorder === "undefined") {
+        discardRecording();
+        addNotification("error", "Recording unavailable", "This runtime does not support microphone recording.");
+        return;
+      }
 
       // Stop audio playback if speaking
-      stopAudio();
+      bargeIn();
 
       // AudioContext meter
       try {
@@ -630,13 +671,23 @@ export function useJarvisWebSocket() {
 
       setIsRecording(true);
       setOrbState("listening");
+      recordingLimitRef.current = setTimeout(() => {
+        discardRecording();
+        setOrbState("idle");
+        addNotification("info", "Microphone stopped", "The 60-second recording limit was reached. Tap the microphone to try again.");
+      }, 60000);
     } catch (err) {
+      discardRecording();
+      setOrbState("error");
       console.warn("Microphone access error:", err);
       addNotification("error", "Mic Access Required", "Explicit mic permission is required to record audio.");
+    } finally {
+      if (captureGeneration === captureGenerationRef.current) recordingPendingRef.current = false;
     }
-  }, [addNotification, stopAudio]);
+  }, [addNotification, bargeIn, killSwitchActive, isRecording, discardRecording]);
 
   const stopRecording = useCallback(async (language: string = "auto") => {
+    if (recordingLimitRef.current) clearTimeout(recordingLimitRef.current);
     if (animFrameRef.current) {
       cancelAnimationFrame(animFrameRef.current);
       animFrameRef.current = null;
@@ -648,7 +699,7 @@ export function useJarvisWebSocket() {
 
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
       mediaRecorderRef.current.onstop = () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: "audio/wav" });
+        const audioBlob = new Blob(audioChunksRef.current, { type: mediaRecorderRef.current?.mimeType || "audio/webm" });
         const reader = new FileReader();
         reader.onloadend = () => {
           const resultStr = reader.result as string;

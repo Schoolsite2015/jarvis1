@@ -41,6 +41,7 @@ class ModelRouter:
     """Selects and resolves the model to use for any given task with safety enforcement."""
 
     def __init__(self, config: ModelRoleConfig | None = None) -> None:
+        self._manual_roles: set[ModelRole] = set()
         self.settings = get_settings()
         self.config = config or ModelRoleConfig(
             fast_chat=self.settings.brain.default_model,
@@ -82,6 +83,7 @@ class ModelRouter:
             logger.warning("Safety policy warning for fast_chat: %s", warning)
 
         setattr(self.config, role.value, model_name)
+        self._manual_roles.add(role)
         logger.info("Updated role %s -> %s", role.value, model_name)
         return {"role": role.value, "model": model_name, "warning": warning}
 
@@ -89,6 +91,7 @@ class ModelRouter:
         """Intelligently assign installed models to appropriate roles respecting safety policy."""
         if not installed_model_names:
             return
+        manual_models = {role: self.get_model_for_role(role) for role in self._manual_roles}
 
         # Filter safe models for tool calling and reasoning
         safe_models = [
@@ -145,6 +148,16 @@ class ModelRouter:
         else:
             logger.warning("No safe models installed for reasoning role!")
             self.config.reasoning = self.settings.brain.default_model
+
+        # Use the installed sub-billion model for the everyday desktop session.
+        # Larger models remain selectable; never download or load them implicitly.
+        lightweight = next((name for name in safe_models if name == "qwen3:0.6b"), None)
+        if lightweight:
+            self.config.fast_chat = lightweight
+            self.config.tool_calling = lightweight
+            self.config.reasoning = lightweight
+        for role, model in manual_models.items():
+            setattr(self.config, role.value, model)
 
 
 model_router = ModelRouter()

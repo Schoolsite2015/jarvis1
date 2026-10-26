@@ -4,6 +4,7 @@ import re
 import time
 from typing import Any
 
+from backend.core.config import get_settings
 from backend.core.logging import get_logger
 from backend.security.confirmation import confirmation_broker
 from backend.security.permissions import AutonomyLevel, PermissionEngine, PermissionTier
@@ -105,6 +106,7 @@ class ToolExecutor:
     ) -> ToolResult:
         """Execute a tool with full validation, security gating, and audit logging."""
         t_start = time.perf_counter()
+        is_kill_switch_active = is_kill_switch_active or get_settings().security.kill_switch_active
 
         # 1. Resolve Tool
         tool = self.registry.get(tool_name)

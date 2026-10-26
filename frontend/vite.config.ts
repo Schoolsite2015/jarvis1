@@ -41,6 +41,8 @@ export default defineConfig(({ command }) => ({
     chunkSizeWarningLimit: 1000,
   },
   test: {
+    maxWorkers: 1,
+    fileParallelism: false,
     globals: true,
     environment: "jsdom",
     setupFiles: "./src/setupTests.ts",

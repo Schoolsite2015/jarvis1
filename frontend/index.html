@@ -2,16 +2,16 @@
 <html class="dark" lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/jarvis.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws://127.0.0.1:* http://127.0.0.1:* ws://localhost:* http://localhost:*; font-src 'self' data:;"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ws://127.0.0.1:* http://127.0.0.1:* ws://localhost:* http://localhost:*; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self';"
     />
-    <title>PROJECT: J.A.R.V.I.S. — Cinematic Superhero AI Command Center</title>
+    <title>JARVIS — Personal Operating Assistant</title>
   </head>
-  <body class="bg-[#05080D] text-[#EAF4FF] select-none font-sans">
-    <div id="root"></div>
+  <body class="font-sans">
+    <div id="root"><div class="boot-screen">J A R V I S<span>Starting your workspace…</span></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

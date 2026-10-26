@@ -1,3 +1,13 @@
+let desktopApiUrl: string | null = null;
+
+export function configureDesktopConnection(url: string, token: string): void {
+  if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(url)) throw new Error("Invalid desktop backend address");
+  desktopApiUrl = url;
+  setSessionToken(token);
+}
+
+export function getDesktopApiUrl(): string | null { return desktopApiUrl; }
+
 export function isPortOverrideAllowed(): boolean {
   // Allowed in non-production environments OR via explicit test build flag
   const isNonProd = import.meta.env.MODE !== "production" && !import.meta.env.PROD;
@@ -8,6 +18,7 @@ export function isPortOverrideAllowed(): boolean {
 }
 
 export function getBaseUrl(): string {
+  if (desktopApiUrl) return desktopApiUrl;
   if (isPortOverrideAllowed() && typeof window !== "undefined" && window.sessionStorage) {
     const port = window.sessionStorage.getItem("jarvis_api_port");
     if (port && /^\d+$/.test(port)) {
@@ -93,6 +104,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  executeTool: (tool_name: string, arguments_: Record<string, unknown> = {}) => request<any>("/tools/execute", {method: "POST", body: JSON.stringify({tool_name, arguments: arguments_})}),
   // Allowlist
   getAllowlist: () => request<any>("/allowlist"),
   addAllowlistApp: (name: string, executables: string[]) =>

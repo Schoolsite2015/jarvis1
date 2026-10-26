@@ -1,5 +1,6 @@
 """FastAPI application for JARVIS Core."""
 
+import asyncio
 import json
 import os
 import sys
@@ -76,6 +77,22 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # Start OS-level global hotkey listener
     global_hotkey_manager.start()
+    loop = asyncio.get_running_loop()
+
+    def halt_connected_sessions() -> None:
+        from backend.api.websocket import active_streaming_tasks
+        from backend.voice.tts import tts_manager
+
+        for task in list(active_streaming_tasks.values()):
+            task.cancel()
+        tts_manager.cancel_speech()
+        asyncio.create_task(ws_manager.broadcast({"type": "kill_switch_state", "active": True,
+                                                 "updated_by": "global_hotkey"}))
+
+    def on_global_stop() -> None:
+        loop.call_soon_threadsafe(halt_connected_sessions)
+
+    global_hotkey_manager.on_emergency_stop_callbacks.append(on_global_stop)
 
     # Start autonomous scheduler engine
     from backend.scheduler.engine import scheduler_engine
@@ -89,6 +106,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     robotics_bridge.shutdown()
     await scheduler_engine.stop()
     global_hotkey_manager.stop()
+    global_hotkey_manager.on_emergency_stop_callbacks.remove(on_global_stop)
     await ws_manager.broadcast(
         {
             "type": "server_shutdown",
@@ -732,7 +750,7 @@ def create_app() -> FastAPI:
             tool_name=req.tool_name,
             arguments=req.arguments,
             autonomy_level=autonomy_enum,
-            is_kill_switch_active=kill_active,
+            is_kill_switch_active=kill_active or get_settings().security.kill_switch_active,
             dry_run=req.dry_run,
             confirmed=req.confirmed,
             approval_id=req.approval_id,

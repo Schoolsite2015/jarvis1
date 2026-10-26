@@ -1,0 +1,5 @@
+Available RAM GB: 1.6
+Logical CPU cores: 12
+Android SDK present: True
+Android devices authorized: 0
+Android devices awaiting authorization: 0

@@ -6,6 +6,7 @@ from typing import Any
 
 from backend.security.permissions import PermissionTier
 from backend.tools.allowlist import allowlist_manager
+from backend.tools.application_launcher import launch_application
 from backend.tools.base import BaseTool
 
 
@@ -17,6 +18,7 @@ class OpenApplicationTool(BaseTool):
         "Launch an allowlisted local desktop application (e.g. 'notepad', 'calculator', 'paint')."
     )
     tier = PermissionTier.T1
+    timeout_seconds = 20.0
     parameters_schema = {
         "type": "object",
         "properties": {
@@ -29,25 +31,7 @@ class OpenApplicationTool(BaseTool):
     }
 
     async def execute(self, app_name: str = "", **kwargs: Any) -> dict[str, Any]:
-        # Validate against strict allowlist (rejects arbitrary binaries)
-        canonical_exe = allowlist_manager.validate_executable(app_name)
-
-        # Execute ONLY as an explicit argument list, NEVER through a shell string (Rule 2.2)
-        proc = subprocess.Popen(
-            [canonical_exe],
-            shell=False,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            close_fds=True,
-        )
-
-        return {
-            "app_name": app_name,
-            "executable": canonical_exe,
-            "pid": proc.pid,
-            "status": "launched",
-        }
+        return await launch_application(app_name)
 
 
 class OpenFolderTool(BaseTool):

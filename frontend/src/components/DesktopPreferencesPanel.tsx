@@ -1,0 +1,25 @@
+import { useEffect, useState } from "react";
+import { api } from "../api/client";
+
+export function DesktopPreferencesPanel() {
+  const [state, setState] = useState<{launcher_available: boolean; launch_at_sign_in: boolean; conflicting_entry: boolean} | null>(null);
+  const [message, setMessage] = useState("");
+  const refresh = () => api.executeTool("get_desktop_settings").then((result) => {
+    if (result.success) setState(result.output);
+  }).catch(() => {});
+  useEffect(() => { refresh(); const timer = setInterval(refresh, 10000); return () => clearInterval(timer); }, []);
+  const requestChange = async () => {
+    try {
+      const result = await api.executeTool("configure_desktop_startup", {enabled: !state?.launch_at_sign_in});
+      setMessage(result.requires_confirmation ? "Approval requested. Open Home or Activity to review the exact Windows startup change." : result.error || "Setting updated.");
+      refresh();
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Startup setting unavailable"); }
+  };
+  return <section className="p-4 rounded-lg bg-black/40 border border-cyanGlow/25 space-y-3" aria-label="Desktop preferences">
+    <h3 className="text-sm text-white">Windows desktop</h3>
+    <p className="text-xs text-steelMuted">Launch at sign-in: {state ? state.launch_at_sign_in ? "Enabled" : "Disabled" : "Checking…"}. Closing the window quits JARVIS; use the system tray to hide the dashboard while reminders continue.</p>
+    <button className="px-3 py-2 rounded border border-cyanGlow/40 text-cyanGlow" disabled={!state?.launcher_available || state.conflicting_entry} onClick={requestChange}>{state?.launch_at_sign_in ? "Disable" : "Enable"} at sign-in · requires approval</button>
+    {state?.conflicting_entry && <p role="alert">An existing startup entry belongs to a different launcher and has been preserved.</p>}
+    {message && <p role="status" className="text-xs text-steelMuted">{message}</p>}
+  </section>;
+}

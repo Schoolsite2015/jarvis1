@@ -20,6 +20,7 @@ import { AllowlistEditorPanel } from "./AllowlistEditorPanel";
 import { SystemHealthPanel } from "./SystemHealthPanel";
 import { OperatorSettingsPanel } from "./OperatorSettingsPanel";
 import { api } from "../api/client";
+import { DesktopPreferencesPanel } from "./DesktopPreferencesPanel";
 
 interface SettingsViewProps {
   autonomyLevel: AutonomyLevel;
@@ -849,6 +850,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {/* 8. ADVANCED */}
           {activeSection === "advanced" && (
             <div className="space-y-6">
+              <DesktopPreferencesPanel />
               <div className="border-b border-cyanGlow/15 pb-2">
                 <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
                   <Sliders size={16} className="text-cyanGlow" />
@@ -864,8 +866,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   Session Token Rotation
                 </span>
                 <p className="text-xs text-steelMuted leading-relaxed">
-                  The backend session token resides at <code className="text-cyanGlow">backend/data/.session_token</code>.
-                  To rotate the token, restart the server with <code className="text-cyanGlow">scripts\dev.ps1</code>.
+                  Session credentials are stored outside the project in your local JARVIS secrets directory.
+                  Use the explicit token rotation script when rotation is needed; a normal restart preserves your session.
                 </p>
               </div>
 

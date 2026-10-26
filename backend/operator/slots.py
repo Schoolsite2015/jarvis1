@@ -27,6 +27,10 @@ def extract_slots(text: str) -> ExtractedSlots:
         raw = cleaned
     norm = raw.lower()
 
+    # Informational questions must never execute an app mentioned in the question.
+    if re.match(r"^(?:what\b|why\b|how\b|explain\b|describe\b|compare\b|tell me about\b)", norm):
+        return ExtractedSlots(action=OperatorAction.GENERAL_COMMAND, raw_prompt=raw, confidence=1.0)
+
     # 1. REMINDER FOLLOW-UP DELETE (Check later then ask to delete)
     # e.g.: "Open Notepad, write hello, save it as notes.txt on the Desktop, remind me in 10 minutes to check it"
     # or: "Desktop pe report.txt banao, remind me in 5 minutes to check it"
@@ -299,7 +303,7 @@ def extract_slots(text: str) -> ExtractedSlots:
     # 9. YOUTUBE IN JARVIS BROWSER (Visible headed Chromium with separate profile)
     # e.g.: "search YouTube for lofi beats and open the first result", "open YouTube and play husn",
     # "youtube pe lofi songs chalao", "youtube kholo aur romantic songs chalao"
-    if ("youtube" in norm or "yt" in norm) and any(
+    if re.search(r"\b(?:youtube|yt)\b", norm) and any(
         kw in norm for kw in ("play", "search", "chalao", "bajao", "first result")
     ):
         yt_query = None
@@ -390,7 +394,7 @@ def extract_slots(text: str) -> ExtractedSlots:
         )
 
     target_url = None
-    if "youtube" in norm or "yt" in norm:
+    if re.search(r"\b(?:youtube|yt)\b", norm):
         target_url = "https://www.youtube.com"
     elif "github" in norm:
         target_url = "https://github.com"

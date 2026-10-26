@@ -147,3 +147,11 @@
 | `voice_toggle` | Client -> Server | Required | T1 | Synthesizer mute / unmute state |
 | `robotics_stream_start` | Client -> Server | Required | T0 | Requests 10-30 Hz lightweight qpos & telemetry WebSocket stream |
 | `robotics_stream_stop` | Client -> Server | Required | T0 | Stops active robotics WebSocket stream to release CPU |
+
+## Native desktop transport (2026-10-26)
+
+The native host adds a separate loopback-only server for compiled UI assets. `GET /_launch/<capability>` authenticates with a random 256-bit per-launch capability and sets an HttpOnly, SameSite=Strict cookie before redirecting. All `GET` and `HEAD` requests for `/index.html`, `/`, and `/assets/*` require that capability cookie and the exact loopback Host. Missing/invalid capability returns 401; Host/path traversal violations return 403. No source, runtime data, or API session credential is served by this asset server. `backend/tests/test_desktop.py::test_native_asset_routes_require_capability_and_strict_host` enforces these cases.
+
+The read-only native `get_bootstrap` bridge returns the API credential only to the exact local dashboard document. It rejects external origins and other paths. The credential is injected at runtime and never bundled. Desktop show-window IPC is loopback-only, accepts only `show`, and verifies the existing session credential with constant-time comparison.
+
+No new REST routes or inbound WebSocket message types were added for the desktop milestone. Conversation restoration is a field on the existing authenticated `connection_ack`. `schedule_reminder` (T1), `get_desktop_settings` (T0), and `configure_desktop_startup` (T4) use the existing authenticated tool executor. Startup always requires an exact, single-use ConfirmationBroker ticket, including in Turbo and with `confirmed=true`. The startup tool saves a pre-change snapshot and verifies the resulting HKCU Run value. Sign-in startup was not enabled during development.

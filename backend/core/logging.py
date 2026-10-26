@@ -5,6 +5,8 @@ import re
 import sys
 from contextvars import ContextVar
 
+from backend.core.config import get_settings
+
 # ContextVar for tracing user interactions end-to-end
 current_trace_id: ContextVar[str] = ContextVar("current_trace_id", default="system")
 
@@ -48,6 +50,11 @@ def setup_logging(level: str = "INFO") -> None:
     console_handler = logging.StreamHandler(sys.stdout)
     console_handler.setFormatter(formatter)
     root_logger.addHandler(console_handler)
+    log_dir = get_settings().paths.logs_dir
+    log_dir.mkdir(parents=True, exist_ok=True)
+    file_handler = logging.FileHandler(log_dir / "jarvis.log", encoding="utf-8")
+    file_handler.setFormatter(formatter)
+    root_logger.addHandler(file_handler)
 
 
 def get_logger(name: str) -> logging.Logger:

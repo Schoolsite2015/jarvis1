@@ -92,6 +92,8 @@ class OllamaProvider:
             "stream": True,
             "options": options,
         }
+        if model.startswith("qwen3"):
+            payload["think"] = False
         if format is not None:
             payload["format"] = format
 

@@ -573,7 +573,6 @@ class OperatorEngine:
         elif tool_name == "operator_launch_app":
             app = slots.get("app", "calc")
             url = slots.get("url")
-            import subprocess
             import urllib.parse
 
             if app.lower() == "spotify":
@@ -585,19 +584,16 @@ class OperatorEngine:
                     uri = "spotify:"
                 try:
                     os.startfile(uri)
-                    return {"launched": True, "app": "Spotify", "uri": uri, "query": song}
+                    from backend.tools.application_launcher import wait_for_running_application
+
+                    pids = await wait_for_running_application("spotify", "spotify.exe")
+                    return {"launched": True, "verified": True, "process_ids": pids, "app": "Spotify", "uri": uri, "query": song}
                 except Exception as e:
                     return {"launched": False, "app": "Spotify", "error": str(e)}
 
-            from backend.tools.allowlist import allowlist_manager
+            from backend.tools.application_launcher import launch_application
 
-            exe = allowlist_manager.validate_executable(app)
-            cmd_args = [exe]
-            if url:
-                valid_url = allowlist_manager.validate_url(url)
-                cmd_args.append(valid_url)
-            subprocess.Popen(cmd_args)
-            return {"launched": True, "app": app, "exe": exe, "url": url}
+            return await launch_application(app, url)
 
         # D. Scheduler Follow-Up Tool
         elif tool_name == "operator_schedule_reminder":
@@ -722,7 +718,7 @@ class OperatorEngine:
             return {"verified": step_output.get("success", False)}
 
         elif check_name == "process_running":
-            return {"verified": step_output.get("launched", False)}
+            return {"verified": bool(step_output.get("verified") and step_output.get("process_ids"))}
 
         elif check_name == "job_scheduled":
             return {"verified": step_output.get("scheduled", False)}
