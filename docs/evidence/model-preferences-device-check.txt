@@ -1,0 +1,1 @@
+Android device validation: authorized devices= 0

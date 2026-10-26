@@ -14,7 +14,8 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from backend.brain.benchmark import HardwareBenchmark
 from backend.brain.context import ContextBuilder
 from backend.brain.ollama import OllamaProvider, OllamaProviderError
-from backend.brain.router import ModelRole, ModelRouter
+from backend.brain.router import ModelRole
+from backend.brain.router import model_router as model_router
 from backend.core.config import get_settings
 from backend.core.logging import current_trace_id, get_logger
 from backend.security.auth import (
@@ -90,7 +91,6 @@ class ConnectionManager:
 # Global instances for WebSocket operations
 ws_manager = ConnectionManager()
 ollama_provider = OllamaProvider()
-model_router = ModelRouter()
 context_builder = ContextBuilder()
 benchmark_runner = HardwareBenchmark(ollama_provider)
 
@@ -1029,16 +1029,18 @@ async def websocket_endpoint(
 
             elif msg_type == "select_model":
                 new_model = message.get("model")
-                if new_model:
-                    model_router.update_role_model(ModelRole.FAST_CHAT, new_model)
-                    logger.info("Fast chat model set to: %s", new_model)
-                    await ws_manager.broadcast(
-                        {
-                            "type": "model_selected",
-                            "model": new_model,
-                            "timestamp": datetime.now(UTC).isoformat(),
-                        }
-                    )
+                try:
+                    if not isinstance(new_model, str):
+                        raise ValueError("Model name must be a string")
+                    selection_result = await model_router.save_role_models({ModelRole.FAST_CHAT: new_model})
+                except ValueError as error:
+                    await ws_manager.send_json(websocket, {"type": "error", "message": str(error)})
+                except Exception as error:
+                    logger.error("Model preference save failed: %s", error)
+                    await ws_manager.send_json(websocket, {"type": "error", "message": "Model preference could not be saved; current selection kept"})
+                else:
+                    await ws_manager.broadcast({"type": "model_selected", "model": selection_result["config"]["fast_chat"],
+                                                "persisted": True, "timestamp": datetime.now(UTC).isoformat()})
 
             elif msg_type == "run_benchmark":
                 bench_model = message.get("model") or model_router.get_model_for_role(

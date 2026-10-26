@@ -37,6 +37,7 @@ describe("Honest diagnostic results", () => {
   it("does not manufacture installed models when discovery is unavailable", async () => {
     await settings([]);
     expect(screen.getByText(/Installed model list unavailable/)).toBeInTheDocument();
+    expect(screen.getByText(/Selected model unavailable/)).toBeInTheDocument();
     expect(screen.queryByText("llama3.2:3b")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Fast interactive model")).not.toBeInTheDocument();
   });

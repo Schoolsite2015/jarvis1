@@ -282,8 +282,12 @@ export function useJarvisWebSocket() {
           case "model_selected":
             if (data.model) {
               setActiveModel(data.model);
-              addNotification("info", "Model Changed", `Active fast chat model: ${data.model}`);
+              addNotification("info", "Model Changed", data.persisted ? `Saved fast chat model: ${data.model}` : `Active fast chat model: ${data.model}`);
             }
+            break;
+
+          case "error":
+            addNotification("error", "Request unavailable", typeof data.message === "string" ? data.message : "The request could not be completed.");
             break;
 
           case "benchmark_started":

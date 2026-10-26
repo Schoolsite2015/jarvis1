@@ -1,0 +1,5 @@
+warning: in the working copy of 'frontend/src/hooks/useJarvisWebSocket.ts', LF will be replaced by CRLF the next time Git touches it
+Existing saved model preferences: {"model_fast_chat": "llama3.2:3b", "model_tool_calling": "llama3.2:3b"}
+PASS consistent pre-deployment SQLite backup; integrity_check=ok
+PASS shared source snapshots saved without modifying the primary checkout
+Backup: C:\Users\pc\AppData\Local\JARVIS\development-backups\model-preferences-integration-a5e8ebbb8be6

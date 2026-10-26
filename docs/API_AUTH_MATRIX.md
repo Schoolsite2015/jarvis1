@@ -143,6 +143,8 @@
 | `approval_decision` | Client -> Server | Required | T2 | Validates broker ticket ID; grants scoped execution |
 | `kill_switch_toggle` | Client -> Server | Required | T4 | Emergency abort; closes network, terminates in-flight tools |
 | `model_benchmark` | Client -> Server | Required | T1 | Real token generation benchmark on local hardware |
+| `select_model` | Client -> Server | Required | T1 | Validates and atomically saves the fast-chat choice to local SQLite before acknowledging |
+| `model_selected` / `error` | Server -> authenticated client | Required | T0 | Selection acknowledgement includes `persisted=true` only after a committed save; failed saves retain the previous selection |
 | `autonomy_update` | Client -> Server | Required | T2 | Modifies runtime security posture (Ask-Everything / Balanced / Turbo) |
 | `voice_toggle` | Client -> Server | Required | T1 | Synthesizer mute / unmute state |
 | `robotics_stream_start` | Client -> Server | Required | T0 | Requests 10-30 Hz lightweight qpos & telemetry WebSocket stream |

@@ -1,5 +1,7 @@
 """Model router for assigning candidate models to specialized roles with safety gating."""
 
+import asyncio
+import re
 from enum import StrEnum
 from typing import Any
 
@@ -7,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from backend.core.config import get_settings
 from backend.core.logging import get_logger
+from backend.storage.settings_store import SettingsStore
 
 logger = get_logger("brain.router")
 
@@ -42,6 +45,7 @@ class ModelRouter:
 
     def __init__(self, config: ModelRoleConfig | None = None) -> None:
         self._manual_roles: set[ModelRole] = set()
+        self._preferences_lock = asyncio.Lock()
         self.settings = get_settings()
         self.config = config or ModelRoleConfig(
             fast_chat=self.settings.brain.default_model,
@@ -62,8 +66,12 @@ class ModelRouter:
         """Resolve model identifier for a given role."""
         return getattr(self.config, role.value, self.settings.brain.default_model)
 
-    def update_role_model(self, role: ModelRole, model_name: str) -> dict[str, Any]:
-        """Update model mapped to a role, enforcing safety policy on agent/tool roles."""
+    def _validate_assignment(self, role: ModelRole, model_name: str) -> tuple[str, str | None]:
+        if not isinstance(model_name, str):
+            raise ValueError("Model name must be a string")
+        model_name = model_name.strip()
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/:@-]{0,255}", model_name):
+            raise ValueError("Model name is empty or contains unsupported characters")
         is_blocked, pattern = self.is_model_blocked_for_agent_roles(model_name)
 
         # Enforce Section A10 model policy:
@@ -80,12 +88,50 @@ class ModelRouter:
                 f"Model '{model_name}' is an uncensored/low-refusal fine-tune. "
                 "Tool-calling and agent capabilities are strictly prohibited with this model."
             )
+        return model_name, warning
+
+    def update_role_model(self, role: ModelRole, model_name: str) -> dict[str, Any]:
+        """Apply an already-authorized assignment in memory with policy validation."""
+        model_name, warning = self._validate_assignment(role, model_name)
+        if warning:
             logger.warning("Safety policy warning for fast_chat: %s", warning)
 
         setattr(self.config, role.value, model_name)
         self._manual_roles.add(role)
         logger.info("Updated role %s -> %s", role.value, model_name)
         return {"role": role.value, "model": model_name, "warning": warning}
+
+    async def save_role_models(self, updates: dict[ModelRole, str], store: SettingsStore | None = None) -> dict[str, Any]:
+        """Validate every role, persist atomically, then publish the in-memory choice."""
+        async with self._preferences_lock:
+            assignments = {role: self._validate_assignment(role, name) for role, name in updates.items()}
+            if assignments:
+                await (store or SettingsStore()).set_many({"model_" + role.value: value[0] for role, value in assignments.items()})
+                for role, (name, _) in assignments.items():
+                    self.update_role_model(role, name)
+            return {"status": "success", "config": self.config.model_dump(),
+                    "warnings": [warning for _, warning in assignments.values() if warning]}
+
+    async def restore_saved_roles(self, store: SettingsStore | None = None) -> dict[str, str]:
+        """Restore explicit choices before discovery, including unavailable local models.
+
+        Missing models stay selected so an unavailable preference is never silently
+        replaced or downloaded. Invalid/blocked privileged assignments are ignored.
+        """
+        async with self._preferences_lock:
+            saved = await (store or SettingsStore()).get_many(["model_" + role.value for role in ModelRole])
+            restored: dict[str, str] = {}
+            for role in ModelRole:
+                name = saved.get("model_" + role.value)
+                if name is None:
+                    continue
+                try:
+                    result = self.update_role_model(role, name)
+                except ValueError:
+                    logger.warning("Ignored invalid or policy-blocked saved model for role %s", role.value)
+                    continue
+                restored[role.value] = result["model"]
+            return restored
 
     def auto_assign_from_installed(self, installed_model_names: list[str]) -> None:
         """Intelligently assign installed models to appropriate roles respecting safety policy."""
