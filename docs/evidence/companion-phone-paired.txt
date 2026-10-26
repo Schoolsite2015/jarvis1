@@ -1,0 +1,20 @@
+Starting: Intent { cmp=app.jarvis.companion/.MainActivity }
+Status: ok
+LaunchState: WARM
+Activity: app.jarvis.companion/.MainActivity
+TotalTime: 75
+WaitTime: 85
+Complete
+Companion foreground: True
+J A R V I S [63,153][1017,202] android.widget.TextView
+Your assistant.
+Within reach. [63,202][1017,492] android.widget.TextView
+Connected · llama3.2:3b · AI online [63,492][1017,535] android.widget.TextView
+TEXT CHAT PILOT  /  LOCAL DESKTOP AI
+Phone actions, voice, calls and notifications are unavailable. [63,535][1017,680] android.widget.TextView
+Pair desktop [63,680][540,806] android.widget.Button
+Check connection [540,680][1017,806] android.widget.Button
+Pair with your desktop to begin. Chat history stays in this session. [63,806][1017,2069] android.widget.TextView
+Message JARVIS [63,2069][1017,2174] android.widget.EditText
+Send message [63,2174][1017,2305] android.widget.Button
+PASS own paired UI screenshot captured: C:\Users\pc\AppData\Local\JARVIS\development-evidence\phone\paired.png

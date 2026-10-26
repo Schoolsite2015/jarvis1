@@ -1,0 +1,3 @@
+PASS deployed native endpoint /status HTTP 200
+PASS deployed native endpoint /companion/devices HTTP 200
+Paired devices: 0

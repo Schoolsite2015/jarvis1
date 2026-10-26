@@ -1,0 +1,13 @@
+Executing: adb -s 00121649R003165 install C:\Users\pc\AppData\Local\JARVIS\releases\android\jarvis-mobile-0.1.0-622851c10cfc.apk
+Performing Streamed Install
+Success
+Executing: adb -s 00121649R003165 shell am start -W -n app.jarvis.companion/.MainActivity
+Starting: Intent { cmp=app.jarvis.companion/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: app.jarvis.companion/.MainActivity
+TotalTime: 1457
+WaitTime: 1460
+Complete
+Installed package: package:/data/app/~~k3v68yeRJMJjRP-1JhOMHQ==/app.jarvis.companion-v15NHI9Pd5q7qSqqKs2aEQ==/base.apk
+Running app PID: 26113

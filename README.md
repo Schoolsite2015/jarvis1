@@ -24,6 +24,8 @@ The native window starts maximized to keep the composer visible across monitors.
 
 Model selections save to local SQLite and restore after a full restart. A missing saved model is reported unavailable until you choose an installed replacement. See [model preference verification](docs/MODEL_PREFERENCES_DELIVERY.md).
 
+The Android text-chat pilot is installed and paired on the user's CMF Phone 1 (Android 16). Real phone-to-desktop clock and local AI replies were verified. Keep Windows JARVIS and the authorized ADB loopback tunnel running; phone voice, calls and standalone network access are not implemented. See [Android companion build, verification, and limitations](docs/ANDROID_COMPANION_DELIVERY.md).
+
 To rebuild locally, run `scripts\build-desktop.ps1`, then `scripts\package-desktop.ps1`. Install `backend\requirements-desktop.txt` and `backend\requirements-packaging.txt` in `.venv` when setting up another checkout. This executable is a local launcher backed by the checkout and its Python environment; it is not a self-contained signed installer. See [desktop delivery and verification](docs/DESKTOP_DELIVERY.md) for precise status and limitations.
 
 ---

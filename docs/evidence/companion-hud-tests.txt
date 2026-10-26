@@ -1,0 +1,12 @@
+npm notice run jarvis-hud@0.1.0 test
+npm notice run vitest run --run src/companion.test.tsx
+
+ RUN  v3.2.7 C:/Users/pc/.codex/worktrees/android-companion/jarvis/frontend
+
+ ✓ src/companion.test.tsx (2 tests) 244ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  18:51:07
+   Duration  4.67s (transform 207ms, setup 517ms, collect 551ms, tests 244ms, environment 1.85s, prepare 260ms)
+

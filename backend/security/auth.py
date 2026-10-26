@@ -275,6 +275,22 @@ class AuthSecurityMiddleware(BaseHTTPMiddleware):
         settings = get_settings()
         valid_token = settings.security.session_token
 
+        # Device credentials have no authority outside these exact chat-only routes.
+        device_routes = {("GET", "/companion/device/status"), ("POST", "/companion/device/chat")}
+        if (request.method, path) in device_routes or (request.method, path) == ("POST", "/companion/device/enroll"):
+            from backend.companion import companion_service
+
+            if path == "/companion/device/enroll":
+                if provided_token and companion_service.check_code_attempt(provided_token):
+                    return cast(Response, await call_next(request))
+            elif provided_token:
+                device = await companion_service.authenticate(provided_token)
+                if device:
+                    request.state.companion = device
+                    return cast(Response, await call_next(request))
+            # Do not fall through to desktop credentials on device-only endpoints.
+            provided_token = None
+
         # Valid token requests proceed immediately: legitimate clients are NEVER rate-limited
         if verify_session_token(provided_token, valid_token):
             return cast(Response, await call_next(request))

@@ -1,0 +1,23 @@
+warning: in the working copy of 'backend/robotics/bridge.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/robotics/models.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/evidence/robotics-fix3-reproduce.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/evidence/robotics-r31-viewer.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/package.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/vite.config.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'robotics/runner.py', LF will be replaced by CRLF the next time Git touches it
+C:/Users/pc/AppData/Local/JARVIS/development-backups/companion-deployment-b506e11890b4/companion-feature.patch:2025: trailing whitespace.
+Daemon will be stopped at the end of the build 
+C:/Users/pc/AppData/Local/JARVIS/development-backups/companion-deployment-b506e11890b4/companion-feature.patch:2103: trailing whitespace.
+Daemon will be stopped at the end of the build 
+C:/Users/pc/AppData/Local/JARVIS/development-backups/companion-deployment-b506e11890b4/companion-feature.patch:2256: trailing whitespace.
+         RUNNING JARVIS TEST SUITE       
+C:/Users/pc/AppData/Local/JARVIS/development-backups/companion-deployment-b506e11890b4/companion-feature.patch:2765: trailing whitespace.
+    
+C:/Users/pc/AppData/Local/JARVIS/development-backups/companion-deployment-b506e11890b4/companion-feature.patch:2769: trailing whitespace.
+    
+warning: squelched 24 whitespace errors
+warning: 29 lines add whitespace errors.
+PASS consistent SQLite backup; integrity_check=ok
+PASS companion patch applied over committed memory M3; original working changes and index preserved
+Backup: C:\Users\pc\AppData\Local\JARVIS\development-backups\companion-deployment-b506e11890b4
+Feature files: 41
