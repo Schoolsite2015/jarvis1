@@ -5,6 +5,7 @@ import functools
 import json
 import os
 import socket
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -18,7 +19,8 @@ from playwright.async_api import async_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-runtime = Path(os.environ["LOCALAPPDATA"]) / "JARVIS/test-runs" / ("forms-live-" + uuid.uuid4().hex)
+REVISIONS = "--revisions" in sys.argv
+runtime = Path(os.environ["LOCALAPPDATA"]) / "JARVIS/test-runs" / (("forms-revisions-" if REVISIONS else "forms-live-") + uuid.uuid4().hex)
 runtime.mkdir(parents=True)
 os.environ["JARVIS_DATA_DIR"] = str(runtime / "data")
 os.environ["JARVIS_SECRETS_DIR"] = str(runtime / "secrets")
@@ -134,6 +136,8 @@ async def main() -> None:
                 return completed["output"]
             await ready()
             assert (await client.get(api + "/forms/reviews")).status_code == 401
+            if REVISIONS:
+                assert (await client.post(api + "/forms/reviews/example/revise", json={})).status_code == 401
             name = await approved("remember_memory", {"content": "Vera Shah", "category": "name"})
             await approved("remember_memory", {"content": "Hindi", "category": "language"})
             file = runtime / "course-note.txt"
@@ -196,6 +200,64 @@ async def main() -> None:
                 await expect(detail).to_contain_text("Course: changed_or_unavailable")
                 await detail.scroll_into_view_if_needed()
                 await page.screenshot(path=str(runtime / "form-review-rechecked.png"))
+                child = None
+                if REVISIONS:
+                    def original_bytes() -> str:
+                        with sqlite3.connect(runtime / "data/jarvis.db") as connection:
+                            return str(connection.execute("SELECT review_json FROM form_reviews WHERE id=?", (sheet["id"],)).fetchone()[0])
+                    before = original_bytes()
+                    await page.get_by_role("button", name="Revise this sheet", exact=True).click()
+                    await expect(page.get_by_label("Proposed value for Full name", exact=True)).to_have_value("")
+                    await expect(page.get_by_label("Proposed value for Course", exact=True)).to_have_value("")
+                    await expect(page.get_by_label("Proposed value for Preferred language", exact=True)).to_have_value("Hindi")
+                    editor = page.get_by_role("region", name="Proposed field mappings", exact=True)
+                    await expect(editor).to_contain_text("historical schema")
+                    await expect(editor).to_contain_text("Full name: Saved source or value changed")
+                    await expect(editor).to_contain_text("Course: Saved source or value changed")
+                    fingerprint = (await client.post(api + "/personal/documents/inspect", headers=headers, json={"source_path": str(file)})).json()
+                    await approved("index_library_document", {"document_id": document["id"], "expected_sha256": fingerprint["sha256"]})
+                    await page.get_by_label("Find mapping sources", exact=True).fill("Vera Rao")
+                    await page.get_by_role("button", name="Find sources", exact=True).click()
+                    await page.get_by_label("Source for Full name", exact=True).select_option(label="Saved name fact")
+                    await expect(page.get_by_label("Proposed value for Full name", exact=True)).to_have_value("Vera Rao")
+                    await page.get_by_label("Find mapping sources", exact=True).fill("Chemistry")
+                    await page.get_by_role("button", name="Find sources", exact=True).click()
+                    await page.get_by_label("Source for Course", exact=True).select_option(label="Course note · Lines 1–1")
+                    await page.get_by_label("Proposed value for Course", exact=True).fill("Chemistry")
+                    await page.get_by_label("Proposed value for Preferred language", exact=True).fill("")
+                    await page.get_by_role("button", name="Preview local review sheet", exact=True).click()
+                    changes = page.get_by_role("region", name="Revision changes", exact=True)
+                    await expect(changes).to_contain_text("Full name: changed")
+                    await expect(changes).to_contain_text("Course: changed")
+                    await expect(changes).to_contain_text("Preferred language: removed")
+                    await expect(changes).to_contain_text("Before: Vera Shah")
+                    await expect(changes).to_contain_text("After: Vera Rao")
+                    assert len((await client.get(api + "/forms/reviews", headers=headers)).json()) == 1
+                    await page.get_by_role("button", name="Deny review", exact=True).click()
+                    await page.get_by_text("Denied. No review was saved.", exact=True).wait_for()
+                    assert len((await client.get(api + "/forms/reviews", headers=headers)).json()) == 1 and original_bytes() == before
+                    await page.get_by_role("button", name="Preview local review sheet", exact=True).click()
+                    await expect(changes).to_contain_text("Course: changed")
+                    await changes.scroll_into_view_if_needed()
+                    await page.screenshot(path=str(runtime / "revision-preview.png"))
+                    await page.get_by_role("button", name="Approve local review", exact=True).click()
+                    await page.get_by_text("Revised sheet saved as a new version. The original sheet and source form are unchanged.", exact=True).wait_for()
+                    summaries = (await client.get(api + "/forms/reviews", headers=headers)).json()
+                    assert len(summaries) == 2
+                    child = next(item for item in summaries if item["parent_review_id"] == sheet["id"])
+                    replay = (await client.post(api + "/forms/reviews", headers=headers, json=bodies[-1])).json()
+                    assert replay["duplicate"] and replay["output"]["id"] == child["id"]
+                    assert original_bytes() == before
+                    await page.get_by_role("button", name="Open original " + sheet["id"], exact=True).click()
+                    await expect(detail).to_contain_text("Full name: Vera Shah")
+                    await page.get_by_role("button", name="Open derived version " + child["id"], exact=True).click()
+                    await expect(detail).to_contain_text("Full name: Vera Rao")
+                    await expect(detail).to_contain_text("Course: Chemistry")
+                    await detail.scroll_into_view_if_needed()
+                    await page.screenshot(path=str(runtime / "revision-lineage.png"))
+                    assert state["last"] == expected and state["autosaves"] == 0 and state["submits"] == 0
+                    print("PASS real revision HUD: stale values excluded; fresh sources explicitly selected; before/after changes and removal reviewed", flush=True)
+                    print("PASS real revision broker/disk: denial saved nothing; approval/replay created one linked version; original SQLite review bytes unchanged", flush=True)
                 assert not errors, errors
                 await browser.close()
             old_pid = backend.pid
@@ -207,9 +269,22 @@ async def main() -> None:
             assert reopened["mappings"][0]["value"] == "Vera Shah"
             unavailable = (await client.post(api + "/forms/inspect", headers=headers, json={"mode": "browser"})).json()
             assert not unavailable["success"] and "unavailable" in unavailable["error"]
+            if REVISIONS:
+                assert child is not None
+                persisted = (await client.get(api + f"/forms/reviews/{child['id']}?verify=true", headers=headers)).json()
+                assert persisted["parent_review_id"] == sheet["id"] and len(persisted["mappings"]) == 2
+                assert all(item["status"] == "current" for item in persisted["source_statuses"])
+                assert reopened["derived_reviews"][0]["id"] == child["id"]
+                revision = (await client.post(api + f"/forms/reviews/{child['id']}/revise", headers=headers, json={})).json()
+                assert revision["success"] and revision["output"]["mode"] == "saved"
+                unavailable = (await client.post(api + "/forms/inspect", headers=headers, json={"mode": "browser"})).json()
+                assert not unavailable["success"] and "unavailable" in unavailable["error"]
+                print("PASS real revision restart: original/child lineage and exact citations persisted; historical revision loads without reopening browser", flush=True)
             print("PASS real restart: saved review/citations retained; changed sources reported; stale browser not reopened", flush=True)
             print("PASS independent source check: values unchanged; zero edit events, zero autosaves, zero form submissions; zero HUD browser errors", flush=True)
             print("SCREENSHOTS", runtime / "form-review-preview.png", runtime / "form-review-rechecked.png", flush=True)
+            if REVISIONS:
+                print("REVISION SCREENSHOTS", runtime / "revision-preview.png", runtime / "revision-lineage.png", flush=True)
     finally:
         stop_owned(backend)
         assets.shutdown()

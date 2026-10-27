@@ -4,10 +4,11 @@ import { getBaseUrl, getSessionToken } from "../api/client";
 interface Field { field_id: string; label: string; type: string; required: boolean; blocked_reason: string; max_length: number; options: { value: string; label: string; disabled: boolean }[]; min: string; max: string }
 interface Mapping { field_id: string; kind: "memory" | "document" | "manual"; quote: string; source_id: string; source_hash: string; displayLabel?: string }
 interface Candidate { kind: "memory" | "document"; quote: string; source_id: string; source_hash: string; label: string }
-interface Inspection { inspection_id: string; source_label: string; schema_hash: string; fields: Field[]; suggestions: Mapping[] }
-interface Review { id: string; created_at: string; source_label: string; mappings: { field_id: string; label: string; value: string; source: { kind: string; label: string; quote: string; location?: string } }[]; unmapped_required: string[]; source_statuses?: { field_id: string; status: string }[]; form_status?: string }
-interface ReviewSummary { id: string; source_label: string; mapping_count: number; created_at: string }
-interface Pending { arguments: { inspection_id: string; mappings: Omit<Mapping, "displayLabel">[] }; task_id: string; approval_id: string; preview: { source: string; mappings: Review["mappings"]; unmapped_required: string[] } }
+interface Inspection { inspection_id: string; source_label: string; schema_hash: string; fields: Field[]; suggestions: Mapping[]; parent_review_id?: string; excluded_mappings?: { field_id: string; label: string; reason: string }[] }
+interface Review { id: string; created_at: string; source_label: string; mappings: { field_id: string; label: string; value: string; source: { kind: string; label: string; quote: string; location?: string; source_hash?: string } }[]; unmapped_required: string[]; source_statuses?: { field_id: string; status: string }[]; form_status?: string; parent_review_id?: string | null; derived_reviews?: { id: string; created_at: string; mapping_count: number }[] }
+interface ReviewSummary { id: string; source_label: string; mapping_count: number; created_at: string; parent_review_id?: string | null }
+interface Change { field_id: string; label: string; change: "added" | "changed" | "removed"; before: Review["mappings"][number] | null; after: Review["mappings"][number] | null }
+interface Pending { arguments: { inspection_id: string; mappings: Omit<Mapping, "displayLabel">[] }; task_id: string; approval_id: string; preview: { source: string; mappings: Review["mappings"]; unmapped_required: string[]; parent_review_id?: string | null; changes?: Change[] } }
 
 export function FormReviewPanel() {
   const [markup, setMarkup] = useState("");
@@ -48,6 +49,14 @@ export function FormReviewPanel() {
     setInspection(data); setMappings(Object.fromEntries(data.suggestions.map(item => [item.field_id, item]))); setCandidates([]); setReview(null);
     setNotice(`Inspected ${data.fields.length} fields. Review ${data.suggestions.length} unambiguous saved-fact suggestions. Nothing is saved yet.`);
   });
+  const revise = () => guarded(async () => {
+    if (!review) return;
+    const result = await request(`/forms/reviews/${review.id}/revise`, {});
+    if (!result.success) throw new Error(result.error || "Saved review unavailable");
+    const data: Inspection = result.output;
+    setInspection(data); setMappings(Object.fromEntries(data.suggestions.map(item => [item.field_id, item]))); setCandidates([]); setMarkup("");
+    setNotice("Revision loaded from a saved schema. Review retained values and choose sources again for excluded values. The original sheet is unchanged.");
+  });
   const findSources = (event: React.FormEvent) => {
     event.preventDefault();
     void guarded(async () => {
@@ -75,7 +84,11 @@ export function FormReviewPanel() {
       const result = await request("/forms/reviews", { ...pending.arguments, task_id: pending.task_id, approval_id: pending.approval_id });
       setPending(null);
       if (!result.success || result.requires_confirmation) throw new Error(result.error || "Review could not be saved");
-      setReview(result.output); await reload(); setNotice("Review saved locally. The source form is unchanged.");
+      setReview(result.output); await reload();
+      if (pending.preview.parent_review_id) {
+        setInspection(null); setMappings({}); setCandidates([]);
+        setNotice("Revised sheet saved as a new version. The original sheet and source form are unchanged.");
+      } else setNotice("Review saved locally. The source form is unchanged.");
     } else { setPending(null); setNotice("Denied. No review was saved."); }
   });
   const blank = (field: Field): Mapping => ({ field_id: field.field_id, kind: "manual", quote: "", source_id: "", source_hash: "" });
@@ -107,6 +120,10 @@ export function FormReviewPanel() {
     </section>
     {inspection && <section aria-label="Proposed field mappings" className="rounded border border-white/10 p-4 space-y-3">
       <h3 className="font-semibold">2. Review proposed values</h3><p className="text-sm text-steelMuted">{inspection.source_label} · Inspection expires after 5 minutes. Source checks confirm text and version, not the truth of personal claims.</p>
+      {inspection.parent_review_id && <div className="space-y-2 text-sm text-amber-200"><p>Correcting {inspection.parent_review_id}. Saving creates a linked version using the historical schema; the current website is not inspected.</p>
+        {inspection.excluded_mappings?.map(item => <p key={item.field_id}>{item.label}: {item.reason}</p>)}
+        <button type="button" disabled={busy || !!pending} onClick={() => { setInspection(null); setMappings({}); setCandidates([]); setNotice("Revision cancelled. No new version was saved."); }} className={buttonClass}>Cancel revision</button>
+      </div>}
       <form onSubmit={findSources} className="flex gap-3"><input aria-label="Find mapping sources" required maxLength={200} value={query} onChange={e => setQuery(e.target.value)} disabled={!!pending} className={fieldClass} placeholder="Search approved facts and indexed document text" /><button disabled={busy || !!pending} className={buttonClass}>Find sources</button></form>
       {inspection.fields.map(field => <div key={field.field_id} className="rounded bg-black/20 p-3 space-y-2 text-sm">
         <p className="font-semibold">{field.label}{field.required ? " · Required" : ""} <span className="text-steelMuted">({field.type})</span></p>
@@ -125,16 +142,29 @@ export function FormReviewPanel() {
     </section>}
     {pending && <section aria-label="Approve local form review" className="rounded border border-amber-300/50 p-4 space-y-3">
       <h3 className="font-semibold">3. Approve the exact local sheet</h3><p className="text-sm">{pending.preview.source} · Saving this sheet does not fill or submit the source form.</p>
+      {pending.preview.parent_review_id && <section aria-label="Revision changes" className="space-y-2 text-sm"><p>New version of {pending.preview.parent_review_id}. Original retained.</p>
+        {pending.preview.changes?.map(change => <div key={change.field_id} className="rounded bg-black/20 p-3 break-words"><p className="font-semibold">{change.label}: {change.change}</p>
+          <p>Before: {change.before ? `${change.before.value} · ${change.before.source.label} · Source text: ${change.before.source.quote}` : "Unmapped"}</p>
+          {change.before?.source.source_hash && <p className="text-xs text-steelMuted">Previous source version: {change.before.source.source_hash.slice(0, 12)}</p>}
+          <p>After: {change.after ? `${change.after.value} · ${change.after.source.label} · Source text: ${change.after.source.quote}` : "Unmapped"}</p>
+          {change.after?.source.source_hash && <p className="text-xs text-steelMuted">Selected source version: {change.after.source.source_hash.slice(0, 12)}</p>}
+        </div>)}
+      </section>}
       {reviewRows(pending.preview.mappings)}{pending.preview.unmapped_required.length > 0 && <p className="text-sm text-amber-200">Required fields still unmapped: {pending.preview.unmapped_required.join(", ")}</p>}
       <button type="button" disabled={busy} onClick={() => void decide(true)} className={buttonClass}>Approve local review</button>{" "}<button type="button" disabled={busy} onClick={() => void decide(false)} className={buttonClass}>Deny review</button>
     </section>}
     <section aria-label="Saved form reviews" className="rounded border border-white/10 p-4 space-y-3">
       <h3 className="font-semibold">Saved review sheets</h3><button type="button" disabled={busy} onClick={() => void guarded(reload)} className={buttonClass}>Refresh saved reviews</button>
       {!summaries.length && <p className="text-sm text-steelMuted">No saved form reviews.</p>}
-      <ul className="space-y-2">{summaries.map(item => <li key={item.id}><button type="button" disabled={busy} onClick={() => void guarded(async () => setReview(await request(`/forms/reviews/${item.id}`)))} className={buttonClass}>Open review {item.id}</button><span className="ml-3 text-xs text-steelMuted">{item.mapping_count} values · {new Date(item.created_at).toLocaleString()}</span></li>)}</ul>
+      <ul className="space-y-2">{summaries.map(item => <li key={item.id}><button type="button" disabled={busy} onClick={() => void guarded(async () => setReview(await request(`/forms/reviews/${item.id}`)))} className={buttonClass}>Open review {item.id}</button><span className="ml-3 text-xs text-steelMuted">{item.mapping_count} values · {new Date(item.created_at).toLocaleString()}{item.parent_review_id ? ` · Revision of ${item.parent_review_id}` : ""}</span></li>)}</ul>
       {review && <section aria-label="Saved review detail" className="space-y-3"><p className="font-semibold">{review.source_label}</p>{reviewRows(review.mappings)}
         {review.unmapped_required.length > 0 && <p className="text-sm text-amber-200">Required fields still unmapped: {review.unmapped_required.join(", ")}</p>}
         <p className="text-xs text-steelMuted">Saved schema snapshot. Recheck sources before future use.</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={busy || !!pending} onClick={() => void revise()} className={buttonClass}>Revise this sheet</button>
+          {review.parent_review_id && <button type="button" disabled={busy} onClick={() => void guarded(async () => setReview(await request(`/forms/reviews/${review.parent_review_id}`)))} className={buttonClass}>Open original {review.parent_review_id}</button>}
+          {review.derived_reviews?.map(child => <button type="button" key={child.id} disabled={busy} onClick={() => void guarded(async () => setReview(await request(`/forms/reviews/${child.id}`)))} className={buttonClass}>Open derived version {child.id}</button>)}
+        </div>
         <button type="button" disabled={busy} onClick={() => void guarded(async () => setReview(await request(`/forms/reviews/${review.id}?verify=true`)))} className={buttonClass}>Recheck saved sources</button>
         {review.source_statuses?.map(status => <p className="text-sm" key={status.field_id}>{review.mappings.find(item => item.field_id === status.field_id)?.label}: {status.status}</p>)}
       </section>}

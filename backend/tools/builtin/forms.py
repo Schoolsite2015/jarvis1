@@ -34,6 +34,23 @@ class FindFormSourcesTool(BaseTool):
         return await form_reviews.sources(query)
 
 
+class ReviseFormReviewTool(BaseTool):
+    name = "revise_form_review"
+    description = "Load a saved review's historical schema for correction. Rechecks sources, omits stale values, and changes no saved record or browser form. New versions need exact save approval."
+    tier = PermissionTier.T0
+    untrusted_output = True
+    redacted_parameters = frozenset({"review_id"})
+    parameters_schema = {"type": "object", "properties": {"review_id": {"type": "string", "minLength": 1, "maxLength": 64}}, "required": ["review_id"]}
+
+    async def dry_run(self, **kwargs: Any) -> dict[str, Any]:
+        return {"description": "Load a historical schema and recheck its saved sources; no saved record or browser changes"}
+
+    async def execute(self, review_id: str = "", **kwargs: Any) -> dict[str, Any]:
+        if not isinstance(review_id, str) or not 1 <= len(review_id) <= 64:
+            raise ValueError("Choose one saved review identifier")
+        return await form_reviews.revise(review_id)
+
+
 class SaveFormReviewTool(BaseTool):
     name = "save_form_review"
     description = "Save an immutable local form-review sheet after exact approval. Verifies source quotes and form schema. Never fills, uploads, or submits."
@@ -49,6 +66,7 @@ class SaveFormReviewTool(BaseTool):
         return {"description": "Save this review sheet locally. No website fields will be filled and nothing will be submitted.",
                 "source": prepared["source_label"], "schema_hash": prepared["schema_hash"],
                 "mappings": prepared["mappings"], "unmapped_required": prepared["unmapped_required"],
+                "parent_review_id": prepared.get("parent_review_id"), "changes": prepared.get("changes", []),
                 "privacy": "Ordinary local AppData SQLite for non-sensitive review data; private fields require manual handling"}
 
     async def execute(self, inspection_id: str = "", mappings: list[dict[str, Any]] | None = None, **kwargs: Any) -> dict[str, Any]:

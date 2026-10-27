@@ -465,6 +465,14 @@ MIGRATIONS: list[tuple[int, str, list[str]]] = [
             );""",
         ],
     ),
+    (
+        10,
+        "0010_form_review_lineage",
+        [
+            "ALTER TABLE form_reviews ADD COLUMN parent_review_id TEXT;",
+            "CREATE INDEX IF NOT EXISTS idx_form_review_parent ON form_reviews(parent_review_id);",
+        ],
+    ),
 ]
 
 
@@ -508,6 +516,10 @@ class MigrationRunner:
                         columns = await self.db.fetch_all("PRAGMA table_info(memories)")
                         if any(column["name"] == "archived_at" for column in columns):
                             continue
+                    if cleaned.startswith("ALTER TABLE form_reviews ADD COLUMN parent_review_id"):
+                        columns = await self.db.fetch_all("PRAGMA table_info(form_reviews)")
+                        if any(column["name"] == "parent_review_id" for column in columns):
+                            continue
                     await self.db.execute_query(cleaned)
 
             now_iso = datetime.now(UTC).isoformat()
@@ -544,6 +556,10 @@ def ensure_schema_sync(con: Any) -> None:
                 if cleaned.startswith("ALTER TABLE memories ADD COLUMN archived_at"):
                     cur.execute("PRAGMA table_info(memories)")
                     if any(column[1] == "archived_at" for column in cur.fetchall()):
+                        continue
+                if cleaned.startswith("ALTER TABLE form_reviews ADD COLUMN parent_review_id"):
+                    cur.execute("PRAGMA table_info(form_reviews)")
+                    if any(column[1] == "parent_review_id" for column in cur.fetchall()):
                         continue
                 cur.execute(cleaned)
         now_iso = datetime.now(UTC).isoformat()

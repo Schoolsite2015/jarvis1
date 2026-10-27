@@ -1,0 +1,10 @@
+REAL isolated runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\forms-revisions-d55b84343e774435a2914691ddfff820
+PASS real isolated browser: loaded owned loopback fixture; initial field values independently observed
+PASS real HUD/broker: sourced name/language/course; exact approval saved one review; duplicate delivery unchanged
+PASS real revision HUD: stale values excluded; fresh sources explicitly selected; before/after changes and removal reviewed
+PASS real revision broker/disk: denial saved nothing; approval/replay created one linked version; original SQLite review bytes unchanged
+PASS real revision restart: original/child lineage and exact citations persisted; historical revision loads without reopening browser
+PASS real restart: saved review/citations retained; changed sources reported; stale browser not reopened
+PASS independent source check: values unchanged; zero edit events, zero autosaves, zero form submissions; zero HUD browser errors
+SCREENSHOTS C:\Users\pc\AppData\Local\JARVIS\test-runs\forms-revisions-d55b84343e774435a2914691ddfff820\form-review-preview.png C:\Users\pc\AppData\Local\JARVIS\test-runs\forms-revisions-d55b84343e774435a2914691ddfff820\form-review-rechecked.png
+REVISION SCREENSHOTS C:\Users\pc\AppData\Local\JARVIS\test-runs\forms-revisions-d55b84343e774435a2914691ddfff820\revision-preview.png C:\Users\pc\AppData\Local\JARVIS\test-runs\forms-revisions-d55b84343e774435a2914691ddfff820\revision-lineage.png

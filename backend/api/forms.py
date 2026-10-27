@@ -73,6 +73,11 @@ async def list_reviews() -> list[dict[str, Any]]:
     return await form_reviews.list_reviews()
 
 
+@router.post("/reviews/{review_id}/revise")
+async def revise_review(review_id: str) -> dict[str, Any]:
+    return await run_form_tool("revise_form_review", {"review_id": review_id})
+
+
 @router.get("/reviews/{review_id}")
 async def get_review(review_id: str, verify: bool = False) -> dict[str, Any]:
     try:

@@ -90,4 +90,69 @@ describe("Local form review", () => {
     expect(container.querySelector("script")).toBeNull();
     expect(screen.queryByRole("region", { name: "Approve local form review" })).toBeNull();
   });
+
+  it("loads a historical revision, excludes stale values, previews changes and preserves original links", async () => {
+    let saved = false;
+    const posts: any[] = [];
+    const revisedRows = [{ ...rows[0], value: "Vera Rao", source: { kind: "manual", label: "User-entered value; not independently verified", quote: "Vera Rao" } }];
+    const child = { ...sheet, id: "review-child", parent_review_id: sheet.id, mappings: revisedRows };
+    vi.spyOn(globalThis, "fetch").mockImplementation((url, init) => {
+      const path = String(url);
+      if (!init?.body) {
+        if (path.endsWith("/forms/reviews")) return reply(saved ? [{ ...child, mapping_count: 1 }, { ...sheet, mapping_count: 1 }] : [{ ...sheet, mapping_count: 1 }]);
+        return reply(path.endsWith(child.id) ? child : { ...sheet, derived_reviews: saved ? [{ id: child.id }] : [] });
+      }
+      if (path.endsWith("/revise")) return reply({ success: true, output: { ...inspection, inspection_id: "revision-fixture", parent_review_id: sheet.id, suggestions: [], excluded_mappings: [{ field_id: "f0", label: "Full name", reason: "Saved source changed; choose again" }] } });
+      if (path.includes("/approvals/")) return reply({ status: "approved" });
+      const body = JSON.parse(String(init.body)); posts.push(body);
+      if (body.approval_id) { saved = true; return reply({ success: true, output: child }); }
+      return reply({ success: true, requires_confirmation: true, approval_id: "revision-approval", preview: { source: "Saved schema (not live)", mappings: revisedRows, unmapped_required: ["Email"], parent_review_id: sheet.id, changes: [{ field_id: "f0", label: "Full name", change: "changed", before: rows[0], after: revisedRows[0] }] } });
+    });
+    render(<FormReviewPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: `Open review ${sheet.id}` }));
+    fireEvent.click(await screen.findByRole("button", { name: "Revise this sheet" }));
+    await screen.findByText("Full name: Saved source changed; choose again");
+    expect(screen.getByLabelText("Proposed value for Full name")).toHaveValue("");
+    expect(screen.queryByLabelText("Proposed value for Email")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Proposed value for Full name"), { target: { value: "Vera Rao" } });
+    fireEvent.click(screen.getByRole("button", { name: "Preview local review sheet" }));
+    const changes = await screen.findByRole("region", { name: "Revision changes" });
+    expect(changes).toHaveTextContent("Before: Vera Shah");
+    expect(changes).toHaveTextContent("After: Vera Rao");
+    expect(saved).toBe(false);
+    expect(screen.getByLabelText("Proposed value for Full name")).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Approve local review" }));
+    await screen.findByText("Revised sheet saved as a new version. The original sheet and source form are unchanged.");
+    expect(posts[0].task_id).toBe(posts[1].task_id);
+    expect(posts[1].inspection_id).toBe("revision-fixture");
+    expect(screen.queryByRole("region", { name: "Proposed field mappings" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: `Open original ${sheet.id}` }));
+    expect(await screen.findByRole("button", { name: `Open derived version ${child.id}` })).toBeVisible();
+  });
+
+  it("cancels or denies a revision without writing another sheet", async () => {
+    const posts: any[] = [];
+    const revisedRows = [{ ...rows[0], value: "Vera Rao" }];
+    vi.spyOn(globalThis, "fetch").mockImplementation((url, init) => {
+      const path = String(url);
+      if (!init?.body) return reply(path.endsWith("/forms/reviews") ? [{ ...sheet, mapping_count: 1 }] : sheet);
+      if (path.endsWith("/revise")) return reply({ success: true, output: { ...inspection, parent_review_id: sheet.id } });
+      const body = JSON.parse(String(init.body)); posts.push(body);
+      if (path.includes("/approvals/")) return reply({ status: "denied" });
+      return reply({ success: true, requires_confirmation: true, approval_id: "revision-denied", preview: { source: "Saved schema", parent_review_id: sheet.id, mappings: revisedRows, unmapped_required: [] } });
+    });
+    render(<FormReviewPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: `Open review ${sheet.id}` }));
+    fireEvent.click(await screen.findByRole("button", { name: "Revise this sheet" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel revision" }));
+    await screen.findByText("Revision cancelled. No new version was saved.");
+    expect(posts).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Revise this sheet" }));
+    await screen.findByRole("region", { name: "Proposed field mappings" });
+    fireEvent.change(screen.getByLabelText("Proposed value for Full name"), { target: { value: "Vera Rao" } });
+    fireEvent.click(screen.getByRole("button", { name: "Preview local review sheet" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Deny review" }));
+    await screen.findByText("Denied. No review was saved.");
+    expect(posts.some(body => body.approval_id)).toBe(false);
+  });
 });

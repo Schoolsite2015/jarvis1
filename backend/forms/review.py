@@ -34,6 +34,24 @@ def active_memory(record: dict[str, Any] | None) -> bool:
     return bool(record and record["user_approved"] and not record["archived_at"] and recallable(record))
 
 
+def review_hash(record: dict[str, Any]) -> str:
+    return hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
+
+
+def mapping_changes(before: list[dict[str, Any]], after: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    old = {item["field_id"]: item for item in before}
+    new = {item["field_id"]: item for item in after}
+    changes = []
+    for field_id in dict.fromkeys([*old, *new]):
+        if old.get(field_id) == new.get(field_id):
+            continue
+        item = new.get(field_id) or old[field_id]
+        changes.append({"field_id": field_id, "label": item["label"],
+                        "change": "added" if field_id not in old else "removed" if field_id not in new else "changed",
+                        "before": old.get(field_id), "after": new.get(field_id)})
+    return changes
+
+
 class FormReviews:
     def __init__(self) -> None:
         self.inspections: dict[str, dict[str, Any]] = {}
@@ -41,6 +59,15 @@ class FormReviews:
     @property
     def db(self) -> DatabaseManager:
         return document_library.db
+
+    def remember_inspection(self, snapshot: dict[str, Any]) -> str:
+        now = time.monotonic()
+        self.inspections = {key: value for key, value in self.inspections.items() if now - value["created"] < 300}
+        if len(self.inspections) >= 20:
+            self.inspections.pop(next(iter(self.inspections)))
+        identifier = uuid.uuid4().hex
+        self.inspections[identifier] = dict(snapshot, inspection_id=identifier, created=now)
+        return identifier
 
     async def inspect(self, mode: str = "pasted", markup: str = "", form_index: int = 0) -> dict[str, Any]:
         if kill_switch.is_halted or not isinstance(form_index, int) or not 0 <= form_index <= 9:
@@ -52,13 +79,8 @@ class FormReviews:
             inspected = {"fields": fields, "schema_hash": schema_hash(fields, "pasted"), "source_label": "Pasted form schema (not a live page)"}
         else:
             raise ValueError("Choose browser or pasted form inspection")
-        now = time.monotonic()
-        self.inspections = {key: value for key, value in self.inspections.items() if now - value["created"] < 300}
-        if len(self.inspections) >= 20:
-            self.inspections.pop(next(iter(self.inspections)))
-        identifier = uuid.uuid4().hex
-        snapshot = dict(inspected, inspection_id=identifier, mode=mode, form_index=form_index, created=now)
-        self.inspections[identifier] = snapshot
+        identifier = self.remember_inspection(dict(inspected, mode=mode, form_index=form_index))
+        snapshot = self.inspections[identifier]
         memories = [record for record in await memory_manager.list_memories(limit=100) if active_memory(record)]
         suggestions = []
         aliases = {"name": {"name", "full name", "applicant name", "student name", "candidate name"},
@@ -79,6 +101,35 @@ class FormReviews:
                 suggestions.append(candidates[0])
         return {key: snapshot[key] for key in ("inspection_id", "mode", "source_label", "schema_hash", "fields")} | {
             "suggestions": suggestions, "expires_in_seconds": 300, "review_only": True}
+
+    async def revise(self, review_id: str) -> dict[str, Any]:
+        if kill_switch.is_halted:
+            raise ValueError("Emergency stop is active")
+        row = await self.db.fetch_one("SELECT * FROM form_reviews WHERE id=?", (review_id,))
+        if not row:
+            raise LookupError("Saved review unavailable")
+        saved = json.loads(row["review_json"])
+        suggestions, excluded = [], []
+        checked: dict[str, str] = {}
+        fields = {field["field_id"]: field for field in saved["fields"]}
+        for item in saved["mappings"]:
+            try:
+                mapping = Mapping(field_id=item["field_id"], **{key: item["source"].get(key, "") for key in ("kind", "quote", "source_id", "source_hash")})
+                await self.resolve(mapping, checked)
+                if target_value(fields[mapping.field_id], mapping.quote) != item["value"]:
+                    raise ValueError("Saved mapping no longer matches its field")
+                suggestions.append(mapping.model_dump())
+            except (ValueError, OSError):
+                excluded.append({"field_id": item["field_id"], "label": item["label"],
+                                 "reason": "Saved source or value changed or is unavailable; choose a source again"})
+        if kill_switch.is_halted:
+            raise ValueError("Emergency stop is active")
+        snapshot = {"mode": "saved", "fields": saved["fields"], "schema_hash": saved["schema_hash"],
+                    "source_label": f"Saved schema from {review_id} (not a live form)",
+                    "parent_review_id": review_id, "parent_hash": review_hash(row)}
+        identifier = self.remember_inspection(snapshot)
+        return {"inspection_id": identifier, **{key: snapshot[key] for key in ("mode", "fields", "schema_hash", "source_label", "parent_review_id")},
+                "suggestions": suggestions, "excluded_mappings": excluded, "expires_in_seconds": 300, "review_only": True}
 
     async def sources(self, query: str) -> dict[str, Any]:
         if not isinstance(query, str) or not 1 <= len(query.strip()) <= 200:
@@ -146,9 +197,18 @@ class FormReviews:
             resolved = await self.resolve(mapping, checked)
             mapped.append({"field_id": field["field_id"], "label": field["label"], "value": target_value(field, mapping.quote), "source": resolved})
         missing = [field["label"] for field in snapshot["fields"] if field["required"] and field["field_id"] not in seen]
-        return {"inspection_id": request.inspection_id, "source_kind": snapshot["mode"], "source_label": snapshot["source_label"],
-                "schema_hash": snapshot["schema_hash"], "fields": snapshot["fields"], "mappings": mapped,
-                "unmapped_required": missing, "review_only": True}
+        prepared = {"inspection_id": request.inspection_id, "source_kind": snapshot["mode"], "source_label": snapshot["source_label"],
+                    "schema_hash": snapshot["schema_hash"], "fields": snapshot["fields"], "mappings": mapped,
+                    "unmapped_required": missing, "review_only": True}
+        if snapshot.get("parent_review_id"):
+            parent = await self.db.fetch_one("SELECT * FROM form_reviews WHERE id=?", (snapshot["parent_review_id"],))
+            if not parent or review_hash(parent) != snapshot["parent_hash"]:
+                raise ValueError("Original review changed or is unavailable; load a fresh revision")
+            changes = mapping_changes(json.loads(parent["review_json"])["mappings"], mapped)
+            if not changes:
+                raise ValueError("No review changes detected; keep the existing sheet")
+            prepared.update(parent_review_id=parent["id"], parent_hash=snapshot["parent_hash"], changes=changes)
+        return prepared
 
     async def save(self, arguments: dict[str, Any]) -> dict[str, Any]:
         prepared = await self.prepare(arguments)
@@ -159,11 +219,15 @@ class FormReviews:
             connection = self.db.get_connection()
             try:
                 connection.execute("BEGIN IMMEDIATE")
+                if prepared.get("parent_review_id"):
+                    parent = connection.execute("SELECT * FROM form_reviews WHERE id=?", (prepared["parent_review_id"],)).fetchone()
+                    if not parent or review_hash(dict(parent)) != prepared["parent_hash"]:
+                        raise ValueError("Original review changed or is unavailable; revision was not saved")
                 connection.execute("INSERT INTO personal_revisions VALUES(?,?,?,?,?,?)", (
                     uuid.uuid4().hex, "form_reviews", identifier, "create", "null", now))
-                connection.execute("INSERT INTO form_reviews VALUES(?,?,?,?,?,?,?)", (
+                connection.execute("INSERT INTO form_reviews(id,source_kind,source_label,schema_hash,review_json,mapping_count,created_at,parent_review_id) VALUES(?,?,?,?,?,?,?,?)", (
                     identifier, prepared["source_kind"], prepared["source_label"], prepared["schema_hash"],
-                    json.dumps(prepared), len(prepared["mappings"]), now,
+                    json.dumps(prepared), len(prepared["mappings"]), now, prepared.get("parent_review_id"),
                 ))
                 if kill_switch.is_halted:
                     raise ValueError("Emergency stop is active; review was not saved")
@@ -178,13 +242,15 @@ class FormReviews:
         return {"id": identifier, "created_at": now, **prepared}
 
     async def list_reviews(self) -> list[dict[str, Any]]:
-        return await self.db.fetch_all("SELECT id,source_kind,source_label,schema_hash,mapping_count,created_at FROM form_reviews ORDER BY created_at DESC LIMIT 30")
+        return await self.db.fetch_all("SELECT id,source_kind,source_label,schema_hash,mapping_count,created_at,parent_review_id FROM form_reviews ORDER BY created_at DESC LIMIT 30")
 
     async def get(self, identifier: str, verify: bool = False) -> dict[str, Any]:
         row = await self.db.fetch_one("SELECT * FROM form_reviews WHERE id=?", (identifier,))
         if not row:
             raise LookupError("Saved review unavailable")
         result = {"id": identifier, "created_at": row["created_at"], **json.loads(row["review_json"])}
+        result["parent_review_id"] = row["parent_review_id"]
+        result["derived_reviews"] = await self.db.fetch_all("SELECT id,created_at,mapping_count FROM form_reviews WHERE parent_review_id=? ORDER BY created_at DESC LIMIT 20", (identifier,))
         if verify:
             if kill_switch.is_halted:
                 raise ValueError("Emergency stop is active; source verification is paused")
