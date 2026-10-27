@@ -38,7 +38,7 @@ Hindi/Hinglish is experimental and **not accurate enough for public reception** 
 
 Public numbers, SIP/WebRTC/provider routing, SIM audio, transfers, actual callback dispatch, Android call controls, phone summary UI, calendar integration and PC-off operation remain unavailable. No Grok/provider credential or paid account is configured. Semantic output guards reduce known unsupported promises but are not a proof of unrestricted model correctness; public calls remain disabled. Summary expiry currently removes records from view after seven days; physical purge/history deletion is not implemented. A cancelled native ASR/TTS computation may finish internally, with its output discarded; concurrent synthesis/recognition is bounded. Raw call audio/full conversation stays transient; summaries contain limited recognized source quotes and unverified identity claims.
 
-The isolated branch/HUD verification does not by itself establish deployment into the concurrently updated primary Windows checkout. Integration and native launch checks must be recorded separately.
+Native integration is now verified separately in `RECEPTIONIST_NATIVE_DELIVERY.md`: the installed Windows app displays the Call Center with its live backend, runs without administrator authority and preserves existing records. The earlier isolated speech/browser checks remain distinct from that native launch check and from a manual physical-microphone test.
 
 ## 7. Security and privacy notes
 
@@ -52,4 +52,4 @@ Preserved the installed Android app, pairing and existing desktop features. Adde
 
 ## 9. Proposed next phase ("Approved to continue?")
 
-Continuous ordinary development remains approved. Integrate the verified lab into the current Windows checkout without overwriting newer forms/operator work or unrelated robotics edits, verify native launch, and improve Hindi before public routing. New phone APK capabilities/permissions, paid providers, forwarding and actual external calls retain their separate approval requirements.
+Continuous ordinary development remains approved. Native integration is complete; add a reviewed app-level Wi-Fi startup control and improve Hindi before public routing. New phone APK capabilities/permissions, paid providers, forwarding and actual external calls retain their separate approval requirements.

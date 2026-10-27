@@ -43,11 +43,11 @@ PASS durable desktop revocation immediately blocks Wi-Fi client
 NOT TESTED: actual phone APK, router peer traffic, Windows inbound firewall
 ```
 
-Screenshot: `%LOCALAPPDATA%\JARVIS\development-evidence\companion-wifi.png`. APK: `%LOCALAPPDATA%\JARVIS\releases\android\jarvis-mobile-0.2.1-77090064a093.apk` (44,315 bytes), SHA-256 `77090064a0936b1c45169155d2a83c551af0011091dd5121f47ca855e0fb02db`. No private key or phone credential is embedded. The temporary standard-user APK download was independently checked against this hash; unknown routes were rejected. Installation was not performed.
+Screenshot: `%LOCALAPPDATA%\JARVIS\development-evidence\companion-wifi.png`. APK: `%LOCALAPPDATA%\JARVIS\releases\android\jarvis-mobile-0.2.1-77090064a093.apk` (44,315 bytes), SHA-256 `77090064a0936b1c45169155d2a83c551af0011091dd5121f47ca855e0fb02db`. No private key or phone credential is embedded. The temporary standard-user APK download was independently checked against this hash; unknown routes were rejected. Codex did not install it; the user installed the approved update and confirmed successful responses.
 
 ## 6. Not done / limitations / known issues
 
-The user approved, installed and manually verified the corrected Wi-Fi update. The live helper is running separately from the existing desktop process; app-level startup is not enabled. The optional in-process desktop lifecycle requires a standard desktop process. Source integration into the concurrently modified primary checkout is separate; its existing running backend already supports this limited gateway. Router peer isolation can block traffic. PC IP changes or certificate expiry require a reviewed connection update; identity never rotates silently. Certificate lifetime: one year. Calls, Android audio, remote access and cloud providers are unavailable in this APK. Existing robotics browser failures remain open.
+The user approved, installed and manually verified the corrected Wi-Fi update. The live helper is running separately from the desktop process; app-level startup is not enabled. Native source integration and the standard-user desktop launch are verified in `RECEPTIONIST_NATIVE_DELIVERY.md`. Router peer isolation can block traffic. PC IP changes or certificate expiry require a reviewed connection update; identity never rotates silently. Certificate lifetime: one year. Calls, Android audio, remote access and cloud providers are unavailable in this APK. Existing robotics browser failures remain open.
 
 ## 7. Security and privacy notes
 

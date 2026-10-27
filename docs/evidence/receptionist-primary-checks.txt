@@ -1,0 +1,19 @@
+........................................................................ [ 86%]
+...........                                                              [100%]
+============================== warnings summary ===============================
+backend\receptionist\engine.py:4
+  C:\Users\pc\OneDrive\Documents\Desktop\jarvis\backend\receptionist\engine.py:4: DeprecationWarning: 'audioop' is deprecated and slated for removal in Python 3.13
+    import audioop
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+83 passed, 1 warning in 7.16s
+vite v6.4.4 building for production...
+transforming...
+✓ 2137 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                0.98 kB │ gzip:   0.56 kB
+dist/assets/index-99EpkzhH.css                62.78 kB │ gzip:  11.80 kB
+dist/assets/index-BDmG6cu6.js                579.82 kB │ gzip: 154.75 kB
+dist/assets/TrainingStudioPanel-C7cucJJx.js  589.73 kB │ gzip: 148.51 kB
+✓ built in 5.24s

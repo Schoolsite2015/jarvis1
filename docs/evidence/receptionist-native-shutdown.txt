@@ -1,0 +1,6 @@
+
+LocalAddress  LocalPort OwningProcess
+------------  --------- -------------
+192.168.31.31      8443         16148
+
+PASS normal native close released core and desktop lock; Wi-Fi bridge retained

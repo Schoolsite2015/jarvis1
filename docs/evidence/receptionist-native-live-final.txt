@@ -1,0 +1,15 @@
+PASS live receptionist auth: anonymous=401, owner=200; active_calls=0
+Actual providers: {"transport": "controlled local WebSocket PCM voice only", "public_incoming": "unavailable: no approved telephony provider", "cloud_voice": "unavailable: no approved credentials/cost configuration", "recognition": "local multilingual Whisper base on CPU", "english_voice": "Windows SAPI", "hindi_voice": "Piper personal noncommercial test voice", "sim_audio": "unavailable to this ordinary third-party app", "transfer": "unavailable", "remote_when_pc_off": "unavailable"}
+PASS existing authenticated core status=200
+PASS retained companion registrations: 3
+PASS actual native/backend PID 20092: Administrators disabled, medium integrity=8192; core binds loopback only
+PASS preserved pre-release records: conversations 1
+PASS preserved pre-release records: messages 56
+PASS preserved pre-release records: memories 0
+PASS preserved pre-release records: tasks 0
+PASS preserved pre-release records: scheduled_jobs 3
+PASS preserved pre-release records: operator_contacts 2
+PASS preserved pre-release records: document_library 0
+PASS preserved pre-release records: form_reviews 0
+PASS preserved pre-release records: companion_devices 3
+PASS live data integrity and companion credential/revocation fields preserved; no phone scope expansion

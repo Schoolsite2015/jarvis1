@@ -1,0 +1,6 @@
+PASS live receptionist auth: anonymous=401, owner=200; active_calls=0
+Actual providers: {"transport": "controlled local WebSocket PCM voice only", "public_incoming": "unavailable: no approved telephony provider", "cloud_voice": "unavailable: no approved credentials/cost configuration", "recognition": "local multilingual Whisper base on CPU", "english_voice": "Windows SAPI", "hindi_voice": "Piper personal noncommercial test voice", "sim_audio": "unavailable to this ordinary third-party app", "transfer": "unavailable", "remote_when_pc_off": "unavailable"}
+PASS existing authenticated core status=200
+Traceback (most recent call last):
+  File "<stdin>", line 23, in <module>
+TypeError: list indices must be integers or slices, not str

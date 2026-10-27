@@ -1,0 +1,11 @@
+warning: in the working copy of 'backend/robotics/bridge.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/robotics/models.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/evidence/robotics-fix3-reproduce.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/evidence/robotics-r31-viewer.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/package.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/vite.config.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'robotics/runner.py', LF will be replaced by CRLF the next time Git touches it
+PASS integrated verified source without changing primary HEAD or index: 46acca285857015bebf351a8c4014f02ec4130ef
+Changed source/evidence files: 105
+PASS unrelated dirty files retained byte-for-byte: 17
+Rollback originals and hash manifest: C:\Users\pc\AppData\Local\JARVIS\development-evidence\source-integration-346002044d7f4ed99871f740bb68ab9b
