@@ -112,7 +112,7 @@ class DocumentIndex:
                 checked[record_id] = await document_library.verify(record_id)
             if not checked[record_id]["verified"]:
                 continue
-            results.append({"document_id": record_id, "title": row["title"], "source_path": row["source_path"],
+            results.append({"document_id": record_id, "chunk_id": row["id"], "title": row["title"], "source_path": row["source_path"],
                             "source_sha256": row["source_sha256"], "indexed_at": row["indexed_at"],
                             "location": row["location"], "excerpt": row["excerpt"][:600], "untrusted": True})
             if len(results) >= min(5, max(1, limit)):

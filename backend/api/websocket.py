@@ -406,15 +406,16 @@ async def stream_chat_generation(
                         tool_append = (
                             f"\n\n**Tool Output (`{t_name}`):**\n```json\n{out_str}\n```\n"
                         )
-                        if tool_res.untrusted_output:
-                            from backend.security.taint import (
-                                DOCUMENT_RESULT_MARKER,
-                                neutralize_untrusted_content,
-                            )
-
-                            tool_append = f"\n\n{DOCUMENT_RESULT_MARKER}\n```json\n{neutralize_untrusted_content(out_str)}\n```\n"
                     else:
                         tool_append = f"\n\n❌ **Tool Error (`{t_name}`):** {tool_res.error}\n"
+
+                    if tool_res.untrusted_output:
+                        from backend.security.taint import (
+                            DOCUMENT_RESULT_MARKER,
+                            neutralize_untrusted_content,
+                        )
+
+                        tool_append = f"\n\n{DOCUMENT_RESULT_MARKER}\n{neutralize_untrusted_content(tool_append)}"
 
                     accumulated_text += tool_append
                     await ws_manager.broadcast(

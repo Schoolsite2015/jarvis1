@@ -217,6 +217,7 @@ class MemoryManager:
                 "student_assignments",
                 "study_sessions",
                 "briefing_logs",
+                "form_reviews",
                 "library_chunks",
                 "library_index",
                 "library_fts",

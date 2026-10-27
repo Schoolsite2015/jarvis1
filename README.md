@@ -18,6 +18,8 @@ The operator reliability milestone adds **ACTIVITY → Operator Workflows → Wi
 
 Selected TXT, PDF text layers, and DOCX files can now be extracted into local text search through a **separate indexing approval**. Results include source locations and hashes; changed/missing/archived sources are excluded. OCR and document question-answering remain unavailable. See [document ingestion milestone 3 and evidence](docs/DOCUMENT_INGESTION_M3.md).
 
+**MEMORY & FILES → Form Review** inspects one isolated-browser form or pasted schema, proposes non-sensitive values from saved facts and cited document quotes, and saves a local review sheet after exact approval. The source form stays unchanged; filling, attachments and submission are unavailable. See [form review milestone 4 and evidence](docs/FORM_REVIEW_M4.md).
+
 Settings also provides live backend diagnostics, real SQLite snapshots, installed model discovery, and CPU benchmark results saved in local AppData. See [diagnostics verification and limits](docs/DIAGNOSTICS_DELIVERY.md) for the measured behavior and remaining robotics test failures.
 
 The native window starts maximized to keep the composer visible across monitors. Window inventory runs separately from the chat event loop; see [native startup verification](docs/DESKTOP_STARTUP_DELIVERY.md).

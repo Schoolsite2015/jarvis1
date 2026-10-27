@@ -28,6 +28,7 @@ from backend.tools.builtin.files import (
     ScreenshotTool,
     SearchFilesTool,
 )
+from backend.tools.builtin.forms import FindFormSourcesTool, InspectFormTool, SaveFormReviewTool
 from backend.tools.builtin.personal import (
     ArchiveDocumentTool,
     ArchiveMemoryTool,
@@ -81,6 +82,8 @@ class ToolRegistry:
     def _register_default_tools(self) -> None:
         """Register the baseline tool suite across T0, T1, T2, and T4 tiers."""
         # T0 Tools
+        for form_tool in (InspectFormTool(), FindFormSourcesTool(), SaveFormReviewTool()):
+            self.register(form_tool)
         self.register(SearchLibraryTextTool())
         self.register(IndexLibraryDocumentTool())
         for tool in (RecallMemoryTool(), FindDocumentTool(), RememberMemoryTool(), UpdateMemoryTool(),

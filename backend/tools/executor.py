@@ -229,6 +229,8 @@ class ToolExecutor:
             else:
                 # No valid consumed approval; create pending approval via broker
                 preview = await tool.dry_run(**args_dict)
+                if tool.untrusted_output and turn_id:
+                    taint_tracker.mark_tainted(turn_id, tool_name, "Preview contains untrusted source data")
                 approval = confirmation_broker.create_request(
                     tool_name=tool_name,
                     arguments=args_dict,
@@ -250,17 +252,21 @@ class ToolExecutor:
                     requires_confirmation=True,
                     approval_id=approval.id,
                     preview=preview,
+                    untrusted_output=tool.untrusted_output,
                     output=f"Action requires user confirmation before execution. Approval ID: {approval.id}",
                 )
 
         # 5. Dry-Run Handling
         if dry_run:
             preview = await tool.dry_run(**args_dict)
+            if tool.untrusted_output and turn_id:
+                taint_tracker.mark_tainted(turn_id, tool_name, "Preview contains untrusted source data")
             return ToolResult(
                 tool_name=tool_name,
                 tier=tool.tier,
                 success=True,
                 preview=preview,
+                untrusted_output=tool.untrusted_output,
                 output="Simulated dry-run executed successfully.",
             )
 

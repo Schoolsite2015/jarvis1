@@ -454,6 +454,17 @@ MIGRATIONS: list[tuple[int, str, list[str]]] = [
             END;""",
         ],
     ),
+    (
+        9,
+        "0009_local_form_review_sheets",
+        [
+            """CREATE TABLE IF NOT EXISTS form_reviews (
+                id TEXT PRIMARY KEY, source_kind TEXT NOT NULL, source_label TEXT NOT NULL,
+                schema_hash TEXT NOT NULL, review_json TEXT NOT NULL,
+                mapping_count INTEGER NOT NULL, created_at TEXT NOT NULL
+            );""",
+        ],
+    ),
 ]
 
 

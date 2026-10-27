@@ -29,6 +29,7 @@ import { ApprovalQueuePanel } from "./components/ApprovalQueuePanel";
 import { AuditViewerPanel } from "./components/AuditViewerPanel";
 import { MemoryManagerPanel } from "./components/MemoryManagerPanel";
 import { PersonalCenterPanel } from "./components/PersonalCenterPanel";
+import { FormReviewPanel } from "./components/FormReviewPanel";
 import { KnowledgeBasePanel } from "./components/KnowledgeBasePanel";
 import { SnapshotsPanel } from "./components/SnapshotsPanel";
 import { ResearchPanel } from "./components/ResearchPanel";
@@ -103,7 +104,7 @@ export const App: React.FC = () => {
   const [activeSection, setActiveSection] = useState<HudSection>("home");
   const [tasksSubTab, setTasksSubTab] = useState<"reminders" | "student" | "briefing">("reminders");
   const [activitySubTab, setActivitySubTab] = useState<"approvals" | "audit" | "agent" | "computer_use" | "operator">("approvals");
-  const [memorySubTab, setMemorySubTab] = useState<"personal" | "memories" | "knowledge" | "snapshots">("personal");
+  const [memorySubTab, setMemorySubTab] = useState<"personal" | "forms" | "memories" | "knowledge" | "snapshots">("personal");
 
   // Sidebar Layout State
   const [isNavCollapsed, setIsNavCollapsed] = useState(false);
@@ -746,6 +747,7 @@ export const App: React.FC = () => {
               {/* Segmented Control Bar */}
               <div className="flex items-center gap-2 border-b border-cyanGlow/20 pb-2.5 font-mono text-xs">
                 <button onClick={() => setMemorySubTab("personal")} className="px-3 py-1.5 rounded border border-amber-300/30 text-amber-200">Memory Center</button>
+                <button onClick={() => setMemorySubTab("forms")} className="px-3 py-1.5 rounded border border-amber-300/30 text-amber-200">Form Review</button>
                 <button
                   onClick={() => setMemorySubTab("memories")}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
@@ -784,6 +786,7 @@ export const App: React.FC = () => {
               {/* Sub-Tab Views */}
               <div className="flex-1 overflow-hidden">
                 {memorySubTab === "personal" && <PersonalCenterPanel />}
+                {memorySubTab === "forms" && <FormReviewPanel />}
                 {memorySubTab === "memories" && (
                   <MemoryManagerPanel
                     memories={memories}
