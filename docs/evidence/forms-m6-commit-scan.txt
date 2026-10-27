@@ -1,0 +1,4 @@
+Scanner checked 31 staged source/document/evidence files and found 0 candidates.
+Local runtime leak comparison passed (7 values; zero matches).
+Exact staged export comparison passed for all 14 changed Python/React sources.
+PASS: selective scope and final release checks clean.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getBaseUrl, getSessionToken } from "../api/client";
+import { FormHandoffPanel } from "./FormHandoffPanel";
 
 interface Field { field_id: string; label: string; type: string; required: boolean; blocked_reason: string; max_length: number; options: { value: string; label: string; disabled: boolean }[]; min: string; max: string }
 interface Mapping { field_id: string; kind: "memory" | "document" | "manual"; quote: string; source_id: string; source_hash: string; displayLabel?: string }
@@ -167,6 +168,7 @@ export function FormReviewPanel() {
         </div>
         <button type="button" disabled={busy} onClick={() => void guarded(async () => setReview(await request(`/forms/reviews/${review.id}?verify=true`)))} className={buttonClass}>Recheck saved sources</button>
         {review.source_statuses?.map(status => <p className="text-sm" key={status.field_id}>{review.mappings.find(item => item.field_id === status.field_id)?.label}: {status.status}</p>)}
+        <FormHandoffPanel key={review.id} reviewId={review.id} disabled={busy || !!pending} />
       </section>}
     </section>
   </section>;

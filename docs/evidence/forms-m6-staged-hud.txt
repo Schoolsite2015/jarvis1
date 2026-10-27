@@ -1,0 +1,16 @@
+npm notice run jarvis-hud@0.1.0 test
+npm notice run vitest run --run src/form-handoff.test.tsx src/form-review.test.tsx src/App.test.tsx
+
+ RUN  v3.2.7 C:/Users/pc/AppData/Local/JARVIS/test-runs/forms-m6-staged-60d4c4a7290f43828943b68fc4812f7b/frontend
+
+ ✓ src/form-review.test.tsx (6 tests) 1042ms
+   ✓ Local form review > clears markup, proposes sourced values and saves only after exact local approval  401ms
+ ✓ src/App.test.tsx (6 tests) 1049ms
+   ✓ JARVIS HUD Shell UI-1 Architecture & Clean Design > renders 6-section slim navigation and navigates between all sections  669ms
+ ✓ src/form-handoff.test.tsx (6 tests) 528ms
+
+ Test Files  3 passed (3)
+      Tests  18 passed (18)
+   Start at  23:11:16
+   Duration  11.80s (transform 1.05s, setup 670ms, collect 2.45s, tests 2.62s, environment 3.42s, prepare 544ms)
+

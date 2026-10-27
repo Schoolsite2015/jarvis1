@@ -1,4 +1,4 @@
-"""Authenticated review-only form API. No external form write or submission route."""
+"""Authenticated reviews and exact-approved local sandbox handoff; no live submission."""
 
 import json
 import uuid
@@ -8,6 +8,8 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from backend.core.config import get_settings
+from backend.forms.handoff import digest as handoff_digest
+from backend.forms.handoff import form_handoffs
 from backend.forms.review import form_reviews
 from backend.operator.execution import execute_once
 from backend.security.permissions import AutonomyLevel
@@ -86,3 +88,60 @@ async def get_review(review_id: str, verify: bool = False) -> dict[str, Any]:
         raise HTTPException(404, "Saved review unavailable") from exc
     except ValueError as exc:
         raise HTTPException(409, str(exc)) from exc
+
+
+class PrepareHandoffRequest(BaseModel):
+    review_id: str = Field(min_length=1, max_length=64)
+    form_index: int = Field(default=0, ge=0, le=9)
+
+
+@router.post("/handoffs/prepare")
+async def prepare_handoff(request: PrepareHandoffRequest) -> dict[str, Any]:
+    return await run_form_tool("prepare_form_handoff", request.model_dump())
+
+
+class ApplyHandoffRequest(BaseModel):
+    handoff_id: str = Field(min_length=1, max_length=64)
+    plan_hash: str = Field(min_length=64, max_length=64)
+    field_ids: list[str] = Field(min_length=1, max_length=20)
+    approval_id: str | None = Field(default=None, max_length=64)
+
+
+@router.post("/handoffs/apply")
+async def apply_handoff(request: ApplyHandoffRequest) -> dict[str, Any]:
+    arguments = request.model_dump(exclude={"approval_id"})
+    arguments["field_ids"] = sorted(arguments["field_ids"])
+    payload = json.dumps(arguments, sort_keys=True)
+    if len(payload) > 4_000:
+        raise HTTPException(400, "Handoff selection exceeds the size limit")
+
+    if request.approval_id is None:
+        return await run_form_tool("apply_form_handoff", arguments)
+
+    async def execute() -> dict[str, Any]:
+        return await run_form_tool("apply_form_handoff", arguments, request.approval_id)
+
+    return await execute_once("fh:" + request.handoff_id + ":" + handoff_digest(arguments)[:16] + ":" + (request.approval_id or "preview"), payload, execute)
+
+
+@router.post("/handoffs/stop")
+async def stop_handoff() -> dict[str, Any]:
+    from backend.storage.audit import audit_manager
+
+    result = await form_handoffs.stop()
+    await audit_manager.log_audit(tier="T0", action="sandbox_handoff_stop", status="completed",
+        details="Stopped owned sandbox; source browser untouched", caller="form_review")
+    return result
+
+
+@router.get("/handoffs")
+async def list_handoffs() -> list[dict[str, Any]]:
+    return await form_handoffs.list()
+
+
+@router.get("/handoffs/{handoff_id}")
+async def get_handoff(handoff_id: str, verify: bool = False) -> dict[str, Any]:
+    try:
+        return await form_handoffs.get(handoff_id, verify)
+    except LookupError as exc:
+        raise HTTPException(404, "Sandbox handoff unavailable") from exc

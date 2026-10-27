@@ -1,0 +1,14 @@
+npm notice run jarvis-hud@0.1.0 test
+npm notice run vitest run --run src/form-handoff.test.tsx src/form-review.test.tsx src/App.test.tsx
+
+ RUN  v3.2.7 C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend
+
+ ✓ src/form-review.test.tsx (6 tests) 552ms
+ ✓ src/form-handoff.test.tsx (6 tests) 374ms
+ ✓ src/App.test.tsx (6 tests) 526ms
+
+ Test Files  3 passed (3)
+      Tests  18 passed (18)
+   Start at  22:57:53
+   Duration  6.34s (transform 543ms, setup 377ms, collect 1.41s, tests 1.45s, environment 1.93s, prepare 356ms)
+

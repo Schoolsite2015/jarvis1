@@ -473,6 +473,17 @@ MIGRATIONS: list[tuple[int, str, list[str]]] = [
             "CREATE INDEX IF NOT EXISTS idx_form_review_parent ON form_reviews(parent_review_id);",
         ],
     ),
+    (
+        11,
+        "0011_local_form_handoffs",
+        [
+            """CREATE TABLE IF NOT EXISTS form_handoffs (
+                id TEXT PRIMARY KEY, review_id TEXT NOT NULL, request_hash TEXT NOT NULL,
+                status TEXT NOT NULL, snapshot_json TEXT, result_json TEXT,
+                created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+            );""",
+        ],
+    ),
 ]
 
 

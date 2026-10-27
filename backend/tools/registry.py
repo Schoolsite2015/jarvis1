@@ -29,8 +29,10 @@ from backend.tools.builtin.files import (
     SearchFilesTool,
 )
 from backend.tools.builtin.forms import (
+    ApplyFormHandoffTool,
     FindFormSourcesTool,
     InspectFormTool,
+    PrepareFormHandoffTool,
     ReviseFormReviewTool,
     SaveFormReviewTool,
 )
@@ -87,7 +89,7 @@ class ToolRegistry:
     def _register_default_tools(self) -> None:
         """Register the baseline tool suite across T0, T1, T2, and T4 tiers."""
         # T0 Tools
-        for form_tool in (InspectFormTool(), FindFormSourcesTool(), ReviseFormReviewTool(), SaveFormReviewTool()):
+        for form_tool in (InspectFormTool(), FindFormSourcesTool(), ReviseFormReviewTool(), SaveFormReviewTool(), PrepareFormHandoffTool(), ApplyFormHandoffTool()):
             self.register(form_tool)
         self.register(SearchLibraryTextTool())
         self.register(IndexLibraryDocumentTool())

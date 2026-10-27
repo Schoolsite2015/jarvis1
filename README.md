@@ -22,6 +22,8 @@ Selected TXT, PDF text layers, and DOCX files can now be extracted into local te
 
 Saved sheets support **Revise this sheet**: load the historical schema, reselect stale sources, review added/changed/removed values, and approve a linked new version. The original remains intact, and version links survive restart. See [review corrections milestone 5](docs/FORM_REVISIONS_M5.md).
 
+**Local sandbox handoff** matches a saved sheet to a freshly inspected local form and, after exact approval, fills and verifies a separate static browser copy. JavaScript, browser network and submission are blocked; the source tab stays unchanged. This is a local rehearsal, with snapshots, stop and replay protection. See [handoff milestone 6](docs/FORM_HANDOFF_M6.md).
+
 Settings also provides live backend diagnostics, real SQLite snapshots, installed model discovery, and CPU benchmark results saved in local AppData. See [diagnostics verification and limits](docs/DIAGNOSTICS_DELIVERY.md) for the measured behavior and remaining robotics test failures.
 
 The native window starts maximized to keep the composer visible across monitors. Window inventory runs separately from the chat event loop; see [native startup verification](docs/DESKTOP_STARTUP_DELIVERY.md).

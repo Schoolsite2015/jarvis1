@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FormReviewPanel } from "./components/FormReviewPanel";
 
+vi.mock("./components/FormHandoffPanel", () => ({ FormHandoffPanel: () => null }));
+
 const reply = (data: unknown) => Promise.resolve({ ok: true, json: async () => data } as Response);
 const field = { field_id: "f0", label: "Full name", type: "text", required: true, blocked_reason: "", max_length: 80, options: [], min: "", max: "" };
 const mapping = { field_id: "f0", kind: "memory", quote: "Vera Shah", source_id: "mem-fixture", source_hash: "a".repeat(64) };

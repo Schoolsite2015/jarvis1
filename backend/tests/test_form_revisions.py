@@ -229,5 +229,6 @@ async def test_async_migration_resumes_partial_column_upgrade(tmp_path, monkeypa
         await runner.run_migrations()
     await database.execute_query("ALTER TABLE form_reviews ADD COLUMN parent_review_id TEXT")
     applied = await runner.run_migrations()
-    assert len(applied) == 1 and "0010_form_review_lineage" in applied[0]
+    assert len(applied) == len([row for row in migrations.MIGRATIONS if row[0] >= 10])
+    assert any("0010_form_review_lineage" in name for name in applied)
     assert await runner.run_migrations() == []

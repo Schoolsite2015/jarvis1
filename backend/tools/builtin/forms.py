@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from backend.forms.handoff import form_handoffs
 from backend.forms.review import form_reviews
 from backend.security.permissions import PermissionTier
 from backend.tools.base import BaseTool
@@ -71,3 +72,35 @@ class SaveFormReviewTool(BaseTool):
 
     async def execute(self, inspection_id: str = "", mappings: list[dict[str, Any]] | None = None, **kwargs: Any) -> dict[str, Any]:
         return await form_reviews.save({"inspection_id": inspection_id, "mappings": mappings, **kwargs})
+
+
+class PrepareFormHandoffTool(BaseTool):
+    name = "prepare_form_handoff"
+    description = "Match a saved review to the current isolated-browser local static form. Produces a bounded sandbox-only plan; no page writes or navigation."
+    tier = PermissionTier.T0
+    untrusted_output = True
+    redacted_parameters = frozenset({"review_id"})
+    parameters_schema = {"type": "object", "properties": {"review_id": {"type": "string"}, "form_index": {"type": "integer", "minimum": 0, "maximum": 9}}, "required": ["review_id"]}
+
+    async def dry_run(self, **kwargs: Any) -> dict[str, Any]:
+        return {"description": "Match saved non-sensitive review values to one inspected local form without writing fields"}
+
+    async def execute(self, review_id: str = "", form_index: int = 0, **kwargs: Any) -> dict[str, Any]:
+        return await form_handoffs.prepare(review_id, form_index)
+
+
+class ApplyFormHandoffTool(BaseTool):
+    name = "apply_form_handoff"
+    description = "After exact approval, fetch one literal loopback static target and fill a separate script-disabled, network-denied sandbox. Snapshots and verifies each selected field. Never fills the source tab, uploads, or submits."
+    tier = PermissionTier.T2
+    untrusted_output = True
+    require_exact_approval = True
+    timeout_seconds = 65.0
+    redacted_parameters = frozenset({"handoff_id", "plan_hash", "field_ids"})
+    parameters_schema = {"type": "object", "properties": {"handoff_id": {"type": "string"}, "plan_hash": {"type": "string"}, "field_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 20}}, "required": ["handoff_id", "plan_hash", "field_ids"]}
+
+    async def dry_run(self, **kwargs: Any) -> dict[str, Any]:
+        return await form_handoffs.preview(kwargs)
+
+    async def execute(self, **kwargs: Any) -> dict[str, Any]:
+        return await form_handoffs.apply(kwargs)

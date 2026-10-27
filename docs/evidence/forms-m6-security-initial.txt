@@ -1,0 +1,2 @@
+Scanner checked 17 staged files and found 0 candidates.
+PASS: explicit staged source scan clean.

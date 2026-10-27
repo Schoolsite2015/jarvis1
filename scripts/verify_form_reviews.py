@@ -19,8 +19,9 @@ from playwright.async_api import async_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-REVISIONS = "--revisions" in sys.argv
-runtime = Path(os.environ["LOCALAPPDATA"]) / "JARVIS/test-runs" / (("forms-revisions-" if REVISIONS else "forms-live-") + uuid.uuid4().hex)
+HANDOFF = "--handoff" in sys.argv
+REVISIONS = "--revisions" in sys.argv or HANDOFF
+runtime = Path(os.environ["LOCALAPPDATA"]) / "JARVIS/test-runs" / (("forms-handoff-" if HANDOFF else "forms-revisions-" if REVISIONS else "forms-live-") + uuid.uuid4().hex)
 runtime.mkdir(parents=True)
 os.environ["JARVIS_DATA_DIR"] = str(runtime / "data")
 os.environ["JARVIS_SECRETS_DIR"] = str(runtime / "secrets")
@@ -38,7 +39,7 @@ FORM = '''<!doctype html><html><head><title>Owned form acceptance</title></head>
 <label for="consent">I accept the declaration</label><input id="consent" type="checkbox" required>
 <label for="upload">Attachment</label><input id="upload" type="file"><button type="submit">Submit fixture</button></form>
 <script>window.edits=0;window.submissions=0;setInterval(()=>fetch('/probe',{method:'POST',body:JSON.stringify({name:document.querySelector('#name').value,language:document.querySelector('#language').value,course:document.querySelector('#course').value,consent:document.querySelector('#consent').checked,edits:window.edits,submissions:window.submissions})}),200);</script></body></html>'''
-state: dict = {"last": None, "autosaves": 0, "submits": 0}
+state: dict = {"last": None, "autosaves": 0, "submits": 0, "gets": 0}
 
 
 class FixtureHandler(BaseHTTPRequestHandler):
@@ -47,6 +48,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         body = FORM.encode("utf-8") if self.path == "/form" else b""
+        if self.path == "/form":
+            state["gets"] += 1
         self.send_response(200 if body else 204)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.end_headers()
@@ -162,10 +165,13 @@ async def main() -> None:
                 page = await context.new_page()
                 errors: list[str] = []
                 bodies: list[dict] = []
+                handoff_bodies: list[dict] = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 def capture(request) -> None:
                     if request.method == "POST" and request.url == api + "/forms/reviews":
                         bodies.append(json.loads(request.post_data or "{}"))
+                    if request.method == "POST" and request.url == api + "/forms/handoffs/apply":
+                        handoff_bodies.append(json.loads(request.post_data or "{}"))
                 page.on("request", capture)
                 await page.goto(origin + "/index.html?desktop=1")
                 await page.get_by_text("CORE CONNECTED", exact=True).wait_for(timeout=30000)
@@ -201,6 +207,7 @@ async def main() -> None:
                 await detail.scroll_into_view_if_needed()
                 await page.screenshot(path=str(runtime / "form-review-rechecked.png"))
                 child = None
+                handoff_result = None
                 if REVISIONS:
                     def original_bytes() -> str:
                         with sqlite3.connect(runtime / "data/jarvis.db") as connection:
@@ -258,6 +265,49 @@ async def main() -> None:
                     assert state["last"] == expected and state["autosaves"] == 0 and state["submits"] == 0
                     print("PASS real revision HUD: stale values excluded; fresh sources explicitly selected; before/after changes and removal reviewed", flush=True)
                     print("PASS real revision broker/disk: denial saved nothing; approval/replay created one linked version; original SQLite review bytes unchanged", flush=True)
+                if HANDOFF:
+                    assert child is not None
+                    assert (await client.post(api + "/forms/handoffs/prepare", json={"review_id": child["id"]})).status_code == 401
+                    await page.get_by_role("button", name="Match current local target", exact=True).click()
+                    selection = page.get_by_role("region", name="Sandbox field selection", exact=True)
+                    await expect(selection).to_contain_text("Full name: Vera Rao")
+                    await expect(selection).to_contain_text("Course: Chemistry")
+                    assert state["gets"] == 1
+                    await page.get_by_role("button", name="Preview sandbox handoff", exact=True).click()
+                    handoff_preview = page.get_by_role("region", name="Approve sandbox handoff", exact=True)
+                    await expect(handoff_preview).to_contain_text(target)
+                    await expect(handoff_preview).to_contain_text("source tab stays unchanged")
+                    assert (await client.get(api + "/forms/handoffs", headers=headers)).json() == []
+                    await page.get_by_role("button", name="Deny sandbox handoff", exact=True).click()
+                    await page.get_by_text("Denied. No sandbox created or fields written.", exact=True).wait_for()
+                    assert state["gets"] == 1
+                    await page.get_by_role("button", name="Preview sandbox handoff", exact=True).click()
+                    await expect(handoff_preview).to_contain_text("Course: Chemistry")
+                    await handoff_preview.scroll_into_view_if_needed()
+                    await page.screenshot(path=str(runtime / "handoff-preview.png"))
+                    await page.get_by_role("button", name="Approve sandbox handoff", exact=True).click()
+                    await page.get_by_text("Selected fields verified in a separate local sandbox. The source tab stays unchanged; network and submission remain blocked.", exact=True).wait_for(timeout=30000)
+                    history = (await client.get(api + "/forms/handoffs", headers=headers)).json()
+                    assert len(history) == 1 and history[0]["status"] == "verified_in_sandbox"
+                    handoff_result = history[0]
+                    replay = (await client.post(api + "/forms/handoffs/apply", headers=headers, json=handoff_bodies[-1])).json()
+                    assert replay["duplicate"] and replay["output"]["id"] == handoff_result["id"]
+                    await page.get_by_role("button", name="Recheck sandbox values", exact=True).click()
+                    result_region = page.get_by_role("region", name="Sandbox handoff result", exact=True)
+                    await expect(result_region).to_contain_text("Live sandbox: verified")
+                    await expect(result_region).to_contain_text("2 fields verified")
+                    with sqlite3.connect(runtime / "data/jarvis.db") as connection:
+                        row = connection.execute("SELECT snapshot_json,result_json FROM form_handoffs WHERE id=?", (handoff_result["id"],)).fetchone()
+                        snapshot = json.loads(row[0])
+                        assert [item["value"] for item in snapshot["before"]] == ["ExistingFixtureName", "ExistingFixtureCourse"]
+                        assert "existing@example.invalid" not in row[0]
+                    assert original_bytes() == before and state["last"] == expected
+                    assert state["gets"] == 2 and state["autosaves"] == 0 and state["submits"] == 0
+                    await result_region.scroll_into_view_if_needed()
+                    await page.screenshot(path=str(runtime / "handoff-result.png"))
+                    print("PASS real handoff HUD/broker: exact local target and values reviewed; denial fetched nothing; approval and replay produced one sandbox operation", flush=True)
+                    print("PASS real handoff verification: selected values read back from sandbox; pre-write SQLite snapshot retained; original review bytes and source inputs unchanged", flush=True)
+                    print("PASS independent fixture network: one approved additional HTML GET; zero autosaves, zero submissions; no source-tab edits", flush=True)
                 assert not errors, errors
                 await browser.close()
             old_pid = backend.pid
@@ -280,11 +330,20 @@ async def main() -> None:
                 unavailable = (await client.post(api + "/forms/inspect", headers=headers, json={"mode": "browser"})).json()
                 assert not unavailable["success"] and "unavailable" in unavailable["error"]
                 print("PASS real revision restart: original/child lineage and exact citations persisted; historical revision loads without reopening browser", flush=True)
+            if HANDOFF:
+                assert handoff_result is not None
+                historical = (await client.get(api + f"/forms/handoffs/{handoff_result['id']}?verify=true", headers=headers)).json()
+                assert historical["status"] == "verified_in_sandbox" and historical["live_status"] == "sandbox_unavailable"
+                replay = (await client.post(api + "/forms/handoffs/apply", headers=headers, json=handoff_bodies[-1])).json()
+                assert replay["duplicate"] and state["gets"] == 2
+                print("PASS real handoff restart: result and snapshot persisted; sandbox unavailable honestly reported; replay did not reopen or fetch target", flush=True)
             print("PASS real restart: saved review/citations retained; changed sources reported; stale browser not reopened", flush=True)
             print("PASS independent source check: values unchanged; zero edit events, zero autosaves, zero form submissions; zero HUD browser errors", flush=True)
             print("SCREENSHOTS", runtime / "form-review-preview.png", runtime / "form-review-rechecked.png", flush=True)
             if REVISIONS:
                 print("REVISION SCREENSHOTS", runtime / "revision-preview.png", runtime / "revision-lineage.png", flush=True)
+            if HANDOFF:
+                print("HANDOFF SCREENSHOTS", runtime / "handoff-preview.png", runtime / "handoff-result.png", flush=True)
     finally:
         stop_owned(backend)
         assets.shutdown()

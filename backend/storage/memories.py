@@ -193,6 +193,16 @@ class MemoryManager:
         """Perform irreversible zero-byte wipe of data, checkpoint WAL, and vacuum."""
         deleted_counts: dict[str, int] = {}
 
+        if scope == "everything":
+            from backend.forms.handoff import form_handoffs
+            from backend.forms.review import form_reviews
+
+            stopped = await form_handoffs.stop()
+            if stopped["status"] != "stopped":
+                raise RuntimeError("Sandbox stop is unconfirmed; full-data wipe was not started")
+            form_handoffs.plans.clear()
+            form_reviews.inspections.clear()
+
         # 1. Delete rows based on scope
         mem_row = await self.db.fetch_one("SELECT COUNT(*) as count FROM memories;")
         deleted_counts["memories"] = int(mem_row["count"]) if mem_row else 0
@@ -217,7 +227,9 @@ class MemoryManager:
                 "student_assignments",
                 "study_sessions",
                 "briefing_logs",
+                "form_handoffs",
                 "form_reviews",
+                "operator_command_receipts",
                 "library_chunks",
                 "library_index",
                 "library_fts",
