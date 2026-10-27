@@ -11,13 +11,28 @@ try {
     $taskArgs = @('-p', (Join-Path $taskRoot 'android'), '--no-daemon', 'assembleDebug', 'lintDebug')
     if ($WifiHost -or $WifiPin) {
         if ($WifiHost -notmatch '^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)' -or $WifiPin -notmatch '^[a-fA-F0-9]{64}$') { throw 'A private Wi-Fi address and complete SHA-256 certificate fingerprint are required.' }
-        $taskArgs += @('-PjarvisWifiHost=' + $WifiHost, '-PjarvisWifiPin=' + $WifiPin)
+        $taskArgs += @(
+            ('-PjarvisWifiHost=' + $WifiHost),
+            ('-PjarvisWifiPin=' + $WifiPin)
+        )
     }
     if ($Offline) { $taskArgs += '--offline' }
     & (Join-Path $taskRoot 'android\gradlew.bat') @taskArgs
     if ($LASTEXITCODE -ne 0) { throw 'Android build or lint failed.' }
     $taskApk = Join-Path $taskRoot 'android\app\build\outputs\apk\debug\app-debug.apk'
     $taskTools = Join-Path $env:ANDROID_HOME 'build-tools\36.0.0'
+    $taskResourceDump = & (Join-Path $taskTools 'aapt2.exe') dump resources $taskApk
+    if ($LASTEXITCODE -ne 0) { throw 'APK resource inspection failed.' }
+    if ($WifiHost -or $WifiPin) {
+        $taskHostValue = $taskResourceDump | Select-String -Pattern 'string/jarvis_wifi_host' -Context 0,1
+        $taskPinValue = $taskResourceDump | Select-String -Pattern 'string/jarvis_wifi_pin' -Context 0,1
+        if ($taskHostValue.Count -ne 1 -or $taskPinValue.Count -ne 1 -or
+            $taskHostValue.Context.PostContext[0].Trim() -ne ('() "' + $WifiHost + '"') -or
+            $taskPinValue.Context.PostContext[0].Trim() -ne ('() "' + $WifiPin + '"')) {
+            throw 'Bundled Wi-Fi configuration differs from the reviewed host or certificate fingerprint.'
+        }
+        Write-Output ('PASS final APK Wi-Fi configuration: host=' + $WifiHost + '; exact certificate SHA256 verified')
+    }
     & (Join-Path $taskTools 'apksigner.bat') verify --print-certs $taskApk
     if ($LASTEXITCODE -ne 0) { throw 'APK signature validation failed.' }
     $taskBadging = & (Join-Path $taskTools 'aapt2.exe') dump badging $taskApk

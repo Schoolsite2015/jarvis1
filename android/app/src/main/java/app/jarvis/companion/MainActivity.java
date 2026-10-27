@@ -26,6 +26,7 @@ public final class MainActivity extends Activity {
     private Button send, pair, check, network;
     private ScrollView conversationScroll;
     private boolean busy = false;
+    private String configurationError = "";
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved); vault = new CredentialVault(this);
@@ -34,7 +35,7 @@ public final class MainActivity extends Activity {
             if(configured==null && !getString(R.string.jarvis_wifi_host).isEmpty()) configured="https://"+getString(R.string.jarvis_wifi_host)+":8443#"+getString(R.string.jarvis_wifi_pin);
             if(configured!=null && !configured.isEmpty()) profile=ConnectionProfile.parse(configured);
             api.configure(profile);
-        } catch(Exception e) { profile=ConnectionProfile.loopback(); }
+        } catch(Exception e) { profile=ConnectionProfile.loopback(); configurationError="Wi-Fi configuration is invalid. Open Connection to review your desktop address."; }
         LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Color.rgb(17,18,16));
         root.setOnApplyWindowInsetsListener((view,insets) -> {
             android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
@@ -55,7 +56,7 @@ public final class MainActivity extends Activity {
         message = input("Message JARVIS",false); message.setContentDescription("Message JARVIS"); message.setMaxLines(4); message.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2000)}); root.addView(message);
         send = button("Send message"); send.setOnClickListener(v -> send()); root.addView(send,new LinearLayout.LayoutParams(-1,dp(50)));
         setContentView(root);
-        try { token = vault.read(); if (!token.isEmpty()) { code.setVisibility(View.GONE); if(saved==null) transcript.setText("Desktop pairing restored. Chat history stays in this session."); check(); } } catch(Exception e) { status.setText("Stored credential unavailable. Pair again."); }
+        try { token = vault.read(); if (!token.isEmpty()) { code.setVisibility(View.GONE); if(saved==null) transcript.setText("Desktop pairing restored. Chat history stays in this session."); if(configurationError.isEmpty()) check(); else status.setText(configurationError); } } catch(Exception e) { status.setText("Stored credential unavailable. Pair again."); }
     }
     private TextView text(String value,int size,int color) { TextView view=new TextView(this); view.setText(value); view.setTextSize(size); view.setTextColor(color); view.setLineSpacing(dp(3),1); return view; }
     private EditText input(String hint,boolean numeric) { EditText view=new EditText(this); view.setHint(hint); view.setTextColor(Color.WHITE); view.setHintTextColor(muted); view.setTextSize(15); view.setPadding(dp(12),dp(10),dp(12),dp(10)); view.setBackground(surface()); return view; }

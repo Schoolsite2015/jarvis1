@@ -1,0 +1,2 @@
+PASS negative regression: the original malformed final APK is rejected
+PASS final 0.2.1 APK resources match the live gateway TLS certificate and IP SAN; unauthenticated status correctly returns 401

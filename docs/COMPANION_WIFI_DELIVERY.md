@@ -1,8 +1,10 @@
 # Android companion: private Wi-Fi delivery
 
+> **0.2.1 correction (2026-10-27):** The user's installed-phone screenshot exposed a build-script bug: PowerShell concatenated the two Gradle property arguments, producing a malformed host and an empty certificate-pin resource. The earlier claim that 0.2.0 had a usable bundled Wi-Fi identity was incorrect. The gateway/Java transport tests passed but did not inspect those final APK values. Version 0.2.1 fixes argument boundaries and checks the actual packaged resources before accepting a release. It also reports invalid configuration explicitly. The old APK download was stopped; the artifact is retained as negative regression evidence.
+
 ## 1. Summary
 
-Implemented Android 0.2.0 and a private TLS gateway so paired chat no longer depends on ADB. PC: 192.168.31.31; CMF Phone 1: 192.168.31.140; router: 192.168.31.1. Real private-IP TLS, authentication, local AI, restart, revocation, Android Java TLS and production HUD tests passed. Actual phone installation/peer traffic remain unverified, pending explicit APK approval.
+Implemented Android 0.2.1 and a private TLS gateway so paired chat no longer depends on ADB. PC: 192.168.31.31; CMF Phone 1: 192.168.31.140; router: 192.168.31.1. Real private-IP TLS, authentication, local AI, restart, revocation, Android Java TLS and production HUD tests passed. Actual phone installation/peer traffic remain unverified, with the Wi-Fi update installation now approved and corrected-phone verification pending.
 
 ## 2. Files changed
 
@@ -27,7 +29,7 @@ Updated desktop Settings → Android Companion displays the independently checke
 - Actual Android Java classes on JVM: trusted identity accepted, wrong pin and IP SAN rejected, invalid/public/plaintext profiles rejected. This does not substitute for running the APK on Android.
 - Offline APK build/signature/lint: success; 0 lint errors, 22 warnings; INTERNET is the only permission. Old and new signing certificate SHA-256 match: `517234eed75e6dc6af942002c2528771fca7b4c2e619f91decd42fa241124250`.
 - Mandated `scripts\test.ps1`: secret scan, Ruff, Mypy (170 files), 469 backend tests, TypeScript build/token hygiene, 61 frontend tests, 54 robotics Python tests passed. Overall FAILED: both existing robotics browser checks could not connect to 127.0.0.1:5173. No robotics source changed. The final pipeline includes the elevation guard and real restricted-child medium-integrity/pipe test.
-- Manual phone test: pending; no updated APK installation or phone call performed.
+- Manual phone test: the supplied 0.2.0 screenshot confirms installation and restored pairing but shows USB fallback. The corrected 0.2.1 phone check is pending. No phone call was performed.
 
 ## 5. Evidence
 
@@ -41,11 +43,11 @@ PASS durable desktop revocation immediately blocks Wi-Fi client
 NOT TESTED: actual phone APK, router peer traffic, Windows inbound firewall
 ```
 
-Screenshot: `%LOCALAPPDATA%\JARVIS\development-evidence\companion-wifi.png`. APK: `%LOCALAPPDATA%\JARVIS\releases\android\jarvis-mobile-0.2.0-7896bd4ce500.apk` (44,171 bytes), SHA-256 `7896bd4ce50009846ee86359b22f8b2aef24ace93dc22356219116debd2ac5b3`. No private key or phone credential is embedded. The temporary standard-user APK download was independently checked against this hash; unknown routes were rejected. Installation was not performed.
+Screenshot: `%LOCALAPPDATA%\JARVIS\development-evidence\companion-wifi.png`. APK: `%LOCALAPPDATA%\JARVIS\releases\android\jarvis-mobile-0.2.1-77090064a093.apk` (44,315 bytes), SHA-256 `77090064a0936b1c45169155d2a83c551af0011091dd5121f47ca855e0fb02db`. No private key or phone credential is embedded. The temporary standard-user APK download was independently checked against this hash; unknown routes were rejected. Installation was not performed.
 
 ## 6. Not done / limitations / known issues
 
-Actual phone Wi-Fi verification awaits installation approval/action. The live helper is running separately from the existing desktop process; app-level startup is not enabled. The optional in-process desktop lifecycle requires a standard desktop process. Source integration into the concurrently modified primary checkout is separate; its existing running backend already supports this limited gateway. Router peer isolation can block traffic. PC IP changes or certificate expiry require a reviewed connection update; identity never rotates silently. Certificate lifetime: one year. Calls, Android audio, remote access and cloud providers are unavailable in this APK. Existing robotics browser failures remain open.
+The user approved the Wi-Fi update. Actual corrected-phone Wi-Fi verification awaits their installation/action. The live helper is running separately from the existing desktop process; app-level startup is not enabled. The optional in-process desktop lifecycle requires a standard desktop process. Source integration into the concurrently modified primary checkout is separate; its existing running backend already supports this limited gateway. Router peer isolation can block traffic. PC IP changes or certificate expiry require a reviewed connection update; identity never rotates silently. Certificate lifetime: one year. Calls, Android audio, remote access and cloud providers are unavailable in this APK. Existing robotics browser failures remain open.
 
 ## 7. Security and privacy notes
 
@@ -61,4 +63,13 @@ The user's cable-free connection request took priority over ongoing receptionist
 
 ## 9. Proposed next phase ("Approved to continue?")
 
-Ordinary development remains authorized. APK installation approval is pending. After approval, deliver the signed update, verify actual CMF Wi-Fi chat without ADB, then resume controlled receptionist voice work. Do not claim the phone connected until verified.
+Ordinary development remains authorized. APK installation is approved for this same Wi-Fi scope, including its corrective update. The corrected signed update is being served. Verify actual CMF Wi-Fi chat without ADB, then resume controlled receptionist voice work. Do not claim the phone connected until verified.
+
+The corrective build command used the real local connection manifest:
+
+```powershell
+$taskWifi=Get-Content "$env:LOCALAPPDATA\JARVIS\secrets\companion-wifi\connection.json" -Raw | ConvertFrom-Json
+& scripts\build_android.ps1 -Offline -WifiHost $taskWifi.host -WifiPin $taskWifi.fingerprint
+```
+
+Actual output: `PASS final APK Wi-Fi configuration: host=192.168.31.31; exact certificate SHA256 verified`. The independent artifact regression rejects malformed 0.2.0, then extracts 0.2.1's values and verifies them against the live gateway's certificate and IP SAN; an unauthenticated request correctly returns 401. See `companion-wifi-config-fix-apk.txt`, `companion-wifi-config-bug-confirmed.txt`, and `companion-wifi-config-artifact-regression.txt`. The repeated mandatory pipeline still passes 469 backend tests / 61 frontend tests and fails the same two robotics browser checks requiring port 5173. The user screenshot is preserved outside Git at `%LOCALAPPDATA%\JARVIS\development-evidence\wifi-0.2-config-failure.png`. No additional permission, credential format or scope changed.
