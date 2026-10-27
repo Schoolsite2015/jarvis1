@@ -1,0 +1,10 @@
+Receptionist verification administrator authority: False
+Real synthetic caller 1: language=en; PCM seconds=5.21; TTS seconds=1.12
+Spoken fixture: My name is Rahul and I am calling about tomorrow's meeting and please call me back.
+Actual ASR: {'text': "My name is Rahul and I am calling about tomorrow's meeting and please call me back.", 'language': 'en', 'language_probability': 0.993, 'duration_sec': 5.209, 'transcribe_time_sec': 1.703, 'real_time_factor': 0.327, 'model': 'base'}
+Real synthetic caller 2: language=hi; PCM seconds=6.87; TTS seconds=4.36
+Spoken fixture: मेरा नाम राहुल है। मैं कल की मीटिंग के बारे में बात करना चाहता हूँ। कृपया मुझे वापस फोन करें।
+Actual ASR: {'text': 'मेरा नाम वाल है, में कल की मीतिन के पारे में बाद करना नाचाता हु, कर पे आ मूजे वाँस भोन करे.', 'language': 'hi', 'language_probability': 0.917, 'duration_sec': 6.873, 'transcribe_time_sec': 3.092, 'real_time_factor': 0.45, 'model': 'base'}
+Real synthetic caller 3: language=hi; PCM seconds=4.04; TTS seconds=0.16
+Spoken fixture: मैं राहुल हूँ। Tomorrow की meeting के लिए callback चाहिए।
+Actual ASR: {'text': 'मेराखूल हूवू, तमाओ कि मितिन के लिय कालशाईगा ही', 'language': 'ur', 'language_probability': 0.577, 'duration_sec': 4.04, 'transcribe_time_sec': 4.345, 'real_time_factor': 1.075, 'model': 'base'}

@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import secrets
+import sqlite3
 import time
 import uuid
 from datetime import UTC, datetime
@@ -23,6 +24,14 @@ class CompanionService:
         await self.db.execute_query("""CREATE TABLE IF NOT EXISTS companion_devices (
             id TEXT PRIMARY KEY, name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE,
             created_at TEXT NOT NULL, revoked_at TEXT)""")
+        columns = await self.db.fetch_all("PRAGMA table_info(companion_devices)")
+        if "scopes" not in {column["name"] for column in columns}:
+            try:
+                await self.db.create_backup()
+                await self.db.execute_query("ALTER TABLE companion_devices ADD COLUMN scopes TEXT NOT NULL DEFAULT 'chat_only'")
+            except sqlite3.OperationalError:
+                if "scopes" not in {column["name"] for column in await self.db.fetch_all("PRAGMA table_info(companion_devices)")}:
+                    raise
 
     def issue_code(self, name: str) -> str:
         code = f"{secrets.randbelow(1000000):06d}"
@@ -65,11 +74,16 @@ class CompanionService:
             return None
         await self.initialize()
         return await self.db.fetch_one(
-            "SELECT id,name FROM companion_devices WHERE token_hash=? AND revoked_at IS NULL", (self.digest(token),))
+            "SELECT id,name,scopes FROM companion_devices WHERE token_hash=? AND revoked_at IS NULL", (self.digest(token),))
 
     async def devices(self) -> list[dict[str, Any]]:
         await self.initialize()
-        return await self.db.fetch_all("SELECT id,name,created_at,revoked_at FROM companion_devices ORDER BY created_at DESC")
+        return await self.db.fetch_all("SELECT id,name,created_at,revoked_at,scopes FROM companion_devices ORDER BY created_at DESC")
+
+    async def grant_receptionist(self, identifier: str) -> None:
+        await self.initialize()
+        await self.db.create_backup()
+        await self.db.execute_query("UPDATE companion_devices SET scopes='chat_only,receptionist' WHERE id=? AND revoked_at IS NULL", (identifier,))
 
     async def revoke(self, identifier: str) -> None:
         await self.initialize()

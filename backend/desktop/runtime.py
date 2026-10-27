@@ -238,6 +238,13 @@ class DesktopRuntime:
                 existing.sendall(json.dumps({"token": token, "action": "show"}).encode())
             return
         self.start_ollama()
+        # Initialize numerical extension modules before the GUI owns the main thread.
+        # Model weights remain lazy; this avoids a first-speech native-import stall.
+        try:
+            import importlib
+            importlib.import_module("faster_whisper")
+        except (ImportError, OSError):
+            logger.warning("Local speech libraries unavailable; desktop tools remain available")
         self.start_backend(api_url, token, settings.server.port)
         from backend.companion_gateway import DesktopWifiGateway
 

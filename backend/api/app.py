@@ -155,6 +155,9 @@ def create_app() -> FastAPI:
     from backend.api.companion_network import router as companion_network_router
 
     app.include_router(companion_network_router)
+    from backend.api.receptionist import router as receptionist_router
+
+    app.include_router(receptionist_router)
     from backend.robotics.router import router as robotics_router
 
     app.include_router(robotics_router)

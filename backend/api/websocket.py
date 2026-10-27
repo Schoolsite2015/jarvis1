@@ -111,6 +111,9 @@ async def stop_command_tasks(websocket: WebSocket | None = None) -> None:
         from backend.companion import companion_service
 
         await companion_service.cancel_all()
+        from backend.receptionist.engine import call_lab
+
+        await call_lab.stop_all()
     targets = [task for task, owner in list(command_tasks.items())
                if (websocket is None or owner is websocket) and task is not asyncio.current_task()]
     for task in targets:

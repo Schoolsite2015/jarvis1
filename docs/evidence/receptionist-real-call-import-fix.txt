@@ -1,0 +1,23 @@
+Receptionist verification administrator authority: False
+Audio event: {"type": "state", "call_id": "7d1a2077-e0d7-4adb-b2c9-782c77c46d7d", "state": "synthesizing"}
+Audio event: {"type": "state", "call_id": "7d1a2077-e0d7-4adb-b2c9-782c77c46d7d", "state": "speaking"}
+PASS real AI disclosure/greeting speech reached authenticated duplex stream
+Audio event: {"type": "clear_audio", "call_id": "7d1a2077-e0d7-4adb-b2c9-782c77c46d7d", "generation": 1}
+Audio event: {"type": "state", "call_id": "7d1a2077-e0d7-4adb-b2c9-782c77c46d7d", "state": "listening"}
+Input frames sent: 250; queued caller frames: 47
+Audio event: {"type": "state", "call_id": "7d1a2077-e0d7-4adb-b2c9-782c77c46d7d", "state": "transcribing"}
+PASS real VAD barge-in and ASR: My name is Rahul and I am calling about tomorrow's meeting and please call me back.
+Audio event: {"type": "state", "call_id": "7d1a2077-e0d7-4adb-b2c9-782c77c46d7d", "state": "thinking"}
+Input frames sent: 500; queued caller frames: 0
+Input frames sent: 750; queued caller frames: 0
+Audio event: {"type": "state", "call_id": "7d1a2077-e0d7-4adb-b2c9-782c77c46d7d", "state": "synthesizing"}
+Audio event: {"type": "state", "call_id": "7d1a2077-e0d7-4adb-b2c9-782c77c46d7d", "state": "speaking"}
+Input frames sent: 1000; queued caller frames: 0
+Input frames sent: 1250; queued caller frames: 0
+PASS actual qwen2.5:3b reply and spoken PCM in 24.49s from caller audio start: Understood, Rahul. Could you please provide a bit more detail about the urgency of this meeting?
+Audio event: {"type": "state", "call_id": "7d1a2077-e0d7-4adb-b2c9-782c77c46d7d", "state": "listening"}
+Audio event: {"type": "state", "call_id": "7d1a2077-e0d7-4adb-b2c9-782c77c46d7d", "state": "ended"}
+PASS real persisted source-grounded summary: {"caller_name": {"value": "Rahul", "evidence": "My name is Rahul and I am calling about tomorrow's meeting and please call me back.", "turn": 1}, "number": null, "reason": {"quote": "My name is Rahul and I am calling about tomorrow's meeting and please call me back.", "turn": 1}, "message": {"quote": "My name is Rahul and I am calling about tomorrow's meeting and please call me back.", "turn": 1}, "callback": {"value": true, "evidence": "My name is Rahul and I am calling about tomorrow's meeting and please call me back.", "turn": 1}, "urgency": null, "unanswered": ["urgency"], "inferences": [], "ended_reason": "caller_disconnected", "status": "message_taken_no_callback_promised", "method": "extractive_source_quotes_from_recognized_speech"}
+Controlled test output WAV: C:\Users\pc\AppData\Local\JARVIS\development-evidence\receptionist\streamed-response.wav
+PASS owned backend shut down gracefully. No PSTN/SIM call or third-party communication occurred.
+Private runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\receptionist-real-8765f63a3f924006ad9c07d6ae069504

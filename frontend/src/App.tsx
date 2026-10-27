@@ -40,6 +40,7 @@ import { StudentDashboardPanel } from "./components/StudentDashboardPanel";
 import { DesktopOperatorPanel } from "./components/DesktopOperatorPanel";
 import { SettingsView } from "./components/SettingsView";
 import { WorkspaceOverview } from "./components/WorkspaceOverview";
+import { CallCenterPanel } from "./components/CallCenterPanel";
 import { api, getBaseUrl } from "./api/client";
 import {
   AgentExecution,
@@ -524,6 +525,7 @@ export const App: React.FC = () => {
         {/* Central Workspace Container */}
         <main className="flex-1 flex overflow-hidden p-3 bg-void">
           {/* SECTION 1: HOME */}
+          {activeSection === "calls" && <CallCenterPanel />}
           {activeSection === "home" && (
             <div className="flex-1 flex overflow-hidden gap-3">
               {/* Center Column: Chat & Stream */}

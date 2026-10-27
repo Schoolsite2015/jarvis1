@@ -1,5 +1,13 @@
 # JARVIS API & WEBSOCKET SECURITY AUTH MATRIX
 
+## Controlled receptionist lab
+
+`GET /receptionist/status`, `POST /receptionist/availability`, `POST /receptionist/lab`, `POST /receptionist/stop`, and `POST /receptionist/devices/grant` require the desktop bearer token and strict loopback Host/Origin. Availability and phone scope grants require exact T2 broker approval; caller speech has no tools or approval authority. Lab creation additionally requires explicit transcription/summary consent. Stop is immediate T0 cancellation of controlled sessions.
+
+`GET /companion/device/receptionist` and `POST /companion/device/receptionist/availability` require a revocable device credential with a separately desktop-approved receptionist scope. Mobile availability confirmation is bound to that same device, tool and argument hash. Phone credentials cannot use desktop approvals or other APIs. Live transcripts are removed from mobile status. These routes are not exposed by the Wi-Fi gateway in this desktop-only milestone.
+
+`WS /receptionist/audio/{identifier}` requires a 60-second single-use caller ticket issued by authenticated consented lab creation; `jarvis-call` plus the ticket are the two WebSocket subprotocols. Query credentials, wrong Hosts/Origins, replay, and kill-switch-active connections are rejected. Client messages are bounded 640-byte PCM frames or `end`. Server events are `connected`, `state`, `transcript`, `audio_start`, `audio_end`, `clear_audio`, `unclear`, `error` and PCM frames, all confined to that authenticated session. No public telephony, third-party call or SIM audio permission is implied.
+
 ## Companion private Wi-Fi gateway
 
 `GET /companion/network` requires the desktop bearer session token and strict loopback Host/Origin. Device tokens cannot read this endpoint. It returns the public certificate fingerprint and independently probes TLS listening state.

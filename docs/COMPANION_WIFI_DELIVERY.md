@@ -4,7 +4,7 @@
 
 ## 1. Summary
 
-Implemented Android 0.2.1 and a private TLS gateway so paired chat no longer depends on ADB. PC: 192.168.31.31; CMF Phone 1: 192.168.31.140; router: 192.168.31.1. Real private-IP TLS, authentication, local AI, restart, revocation, Android Java TLS and production HUD tests passed. Actual phone installation/peer traffic remain unverified, with the Wi-Fi update installation now approved and corrected-phone verification pending.
+Implemented Android 0.2.1 and a private TLS gateway so paired chat no longer depends on ADB. PC: 192.168.31.31; CMF Phone 1: 192.168.31.140; router: 192.168.31.1. Real private-IP TLS, authentication, local AI, restart, revocation, Android Java TLS and production HUD tests passed. The user confirmed the corrected app connected and responded over Wi-Fi. The live desktop audit independently records completed clock and local-model requests on 2026-10-27 at 09:23:53 UTC and 09:24:05 UTC.
 
 ## 2. Files changed
 
@@ -29,7 +29,7 @@ Updated desktop Settings → Android Companion displays the independently checke
 - Actual Android Java classes on JVM: trusted identity accepted, wrong pin and IP SAN rejected, invalid/public/plaintext profiles rejected. This does not substitute for running the APK on Android.
 - Offline APK build/signature/lint: success; 0 lint errors, 22 warnings; INTERNET is the only permission. Old and new signing certificate SHA-256 match: `517234eed75e6dc6af942002c2528771fca7b4c2e619f91decd42fa241124250`.
 - Mandated `scripts\test.ps1`: secret scan, Ruff, Mypy (170 files), 469 backend tests, TypeScript build/token hygiene, 61 frontend tests, 54 robotics Python tests passed. Overall FAILED: both existing robotics browser checks could not connect to 127.0.0.1:5173. No robotics source changed. The final pipeline includes the elevation guard and real restricted-child medium-integrity/pipe test.
-- Manual phone test: the supplied 0.2.0 screenshot confirms installation and restored pairing but shows USB fallback. The corrected 0.2.1 phone check is pending. No phone call was performed.
+- Manual phone test: the supplied 0.2.0 screenshot confirms installation and restored pairing but shows USB fallback. The user subsequently reported 0.2.1 connected and responding; live backend receipts corroborate clock and AI replies. No phone call was performed.
 
 ## 5. Evidence
 
@@ -47,7 +47,7 @@ Screenshot: `%LOCALAPPDATA%\JARVIS\development-evidence\companion-wifi.png`. APK
 
 ## 6. Not done / limitations / known issues
 
-The user approved the Wi-Fi update. Actual corrected-phone Wi-Fi verification awaits their installation/action. The live helper is running separately from the existing desktop process; app-level startup is not enabled. The optional in-process desktop lifecycle requires a standard desktop process. Source integration into the concurrently modified primary checkout is separate; its existing running backend already supports this limited gateway. Router peer isolation can block traffic. PC IP changes or certificate expiry require a reviewed connection update; identity never rotates silently. Certificate lifetime: one year. Calls, Android audio, remote access and cloud providers are unavailable in this APK. Existing robotics browser failures remain open.
+The user approved, installed and manually verified the corrected Wi-Fi update. The live helper is running separately from the existing desktop process; app-level startup is not enabled. The optional in-process desktop lifecycle requires a standard desktop process. Source integration into the concurrently modified primary checkout is separate; its existing running backend already supports this limited gateway. Router peer isolation can block traffic. PC IP changes or certificate expiry require a reviewed connection update; identity never rotates silently. Certificate lifetime: one year. Calls, Android audio, remote access and cloud providers are unavailable in this APK. Existing robotics browser failures remain open.
 
 ## 7. Security and privacy notes
 
@@ -63,7 +63,7 @@ The user's cable-free connection request took priority over ongoing receptionist
 
 ## 9. Proposed next phase ("Approved to continue?")
 
-Ordinary development remains authorized. APK installation is approved for this same Wi-Fi scope, including its corrective update. The corrected signed update is being served. Verify actual CMF Wi-Fi chat without ADB, then resume controlled receptionist voice work. Do not claim the phone connected until verified.
+Ordinary development remains authorized. APK installation is approved for this same Wi-Fi scope, including its corrective update. The corrected signed update is being served. CMF Wi-Fi chat is now manually confirmed and independently corroborated in `companion-wifi-phone-confirmed.txt`. Continue controlled receptionist voice work under the existing authorization.
 
 The corrective build command used the real local connection manifest:
 

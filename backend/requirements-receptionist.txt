@@ -1,0 +1,4 @@
+# Optional isolated Hindi voice runtime. Never installed automatically.
+# Piper engine: GPL-3.0-or-later. Hindi test voice: CC BY-NC-SA 4.0.
+piper-tts==1.8.0
+pathvalidate==3.3.1

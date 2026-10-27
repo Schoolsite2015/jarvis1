@@ -1,0 +1,259 @@
+FFFFFFF.....F..                                                          [100%]
+================================== FAILURES ===================================
+___________ test_endpoint_auth_and_matrix[GET-/receptionist/status] ___________
+
+client = <starlette.testclient.TestClient object at 0x000002229AE66CD0>
+method = 'GET', path = '/receptionist/status'
+
+    @pytest.mark.parametrize(
+        "method,path",
+        [
+            ("GET", "/receptionist/status"),
+            ("POST", "/receptionist/availability"),
+            ("POST", "/receptionist/lab"),
+            ("POST", "/receptionist/stop"),
+            ("POST", "/receptionist/devices/grant"),
+            ("GET", "/companion/device/receptionist"),
+            ("POST", "/companion/device/receptionist/availability"),
+        ],
+    )
+    def test_endpoint_auth_and_matrix(client, method, path):
+        unauth = TestClient(client.app, base_url="http://127.0.0.1:8000")
+        assert unauth.request(method, path, json={}).status_code == 401
+        matrix = (Path(__file__).resolve().parents[2] / "docs/API_AUTH_MATRIX.md").read_text(
+            encoding="utf-8"
+        )
+>       assert method + " " + path in matrix
+E       AssertionError: assert (('GET' + ' ') + '/receptionist/status') in '# JARVIS API & WEBSOCKET SECURITY AUTH MATRIX\n\n## Companion private Wi-Fi gateway\n\n`GET /companion/network` requi...a pre-change snapshot and verifies the resulting HKCU Run value. Sign-in startup was not enabled during development.\n'
+
+backend\tests\test_receptionist.py:96: AssertionError
+------------------------------ Captured log call ------------------------------
+WARNING  security.auth:auth.py:308 Unauthorized access attempt to /receptionist/status from testclient (method: GET)
+_______ test_endpoint_auth_and_matrix[POST-/receptionist/availability] ________
+
+client = <starlette.testclient.TestClient object at 0x000002229B107490>
+method = 'POST', path = '/receptionist/availability'
+
+    @pytest.mark.parametrize(
+        "method,path",
+        [
+            ("GET", "/receptionist/status"),
+            ("POST", "/receptionist/availability"),
+            ("POST", "/receptionist/lab"),
+            ("POST", "/receptionist/stop"),
+            ("POST", "/receptionist/devices/grant"),
+            ("GET", "/companion/device/receptionist"),
+            ("POST", "/companion/device/receptionist/availability"),
+        ],
+    )
+    def test_endpoint_auth_and_matrix(client, method, path):
+        unauth = TestClient(client.app, base_url="http://127.0.0.1:8000")
+        assert unauth.request(method, path, json={}).status_code == 401
+        matrix = (Path(__file__).resolve().parents[2] / "docs/API_AUTH_MATRIX.md").read_text(
+            encoding="utf-8"
+        )
+>       assert method + " " + path in matrix
+E       AssertionError: assert (('POST' + ' ') + '/receptionist/availability') in '# JARVIS API & WEBSOCKET SECURITY AUTH MATRIX\n\n## Companion private Wi-Fi gateway\n\n`GET /companion/network` requi...a pre-change snapshot and verifies the resulting HKCU Run value. Sign-in startup was not enabled during development.\n'
+
+backend\tests\test_receptionist.py:96: AssertionError
+------------------------------ Captured log call ------------------------------
+WARNING  security.auth:auth.py:308 Unauthorized access attempt to /receptionist/availability from testclient (method: POST)
+____________ test_endpoint_auth_and_matrix[POST-/receptionist/lab] ____________
+
+client = <starlette.testclient.TestClient object at 0x000002229B1C7510>
+method = 'POST', path = '/receptionist/lab'
+
+    @pytest.mark.parametrize(
+        "method,path",
+        [
+            ("GET", "/receptionist/status"),
+            ("POST", "/receptionist/availability"),
+            ("POST", "/receptionist/lab"),
+            ("POST", "/receptionist/stop"),
+            ("POST", "/receptionist/devices/grant"),
+            ("GET", "/companion/device/receptionist"),
+            ("POST", "/companion/device/receptionist/availability"),
+        ],
+    )
+    def test_endpoint_auth_and_matrix(client, method, path):
+        unauth = TestClient(client.app, base_url="http://127.0.0.1:8000")
+        assert unauth.request(method, path, json={}).status_code == 401
+        matrix = (Path(__file__).resolve().parents[2] / "docs/API_AUTH_MATRIX.md").read_text(
+            encoding="utf-8"
+        )
+>       assert method + " " + path in matrix
+E       AssertionError: assert (('POST' + ' ') + '/receptionist/lab') in '# JARVIS API & WEBSOCKET SECURITY AUTH MATRIX\n\n## Companion private Wi-Fi gateway\n\n`GET /companion/network` requi...a pre-change snapshot and verifies the resulting HKCU Run value. Sign-in startup was not enabled during development.\n'
+
+backend\tests\test_receptionist.py:96: AssertionError
+------------------------------ Captured log call ------------------------------
+WARNING  security.auth:auth.py:308 Unauthorized access attempt to /receptionist/lab from testclient (method: POST)
+___________ test_endpoint_auth_and_matrix[POST-/receptionist/stop] ____________
+
+client = <starlette.testclient.TestClient object at 0x000002229B3B3550>
+method = 'POST', path = '/receptionist/stop'
+
+    @pytest.mark.parametrize(
+        "method,path",
+        [
+            ("GET", "/receptionist/status"),
+            ("POST", "/receptionist/availability"),
+            ("POST", "/receptionist/lab"),
+            ("POST", "/receptionist/stop"),
+            ("POST", "/receptionist/devices/grant"),
+            ("GET", "/companion/device/receptionist"),
+            ("POST", "/companion/device/receptionist/availability"),
+        ],
+    )
+    def test_endpoint_auth_and_matrix(client, method, path):
+        unauth = TestClient(client.app, base_url="http://127.0.0.1:8000")
+        assert unauth.request(method, path, json={}).status_code == 401
+        matrix = (Path(__file__).resolve().parents[2] / "docs/API_AUTH_MATRIX.md").read_text(
+            encoding="utf-8"
+        )
+>       assert method + " " + path in matrix
+E       AssertionError: assert (('POST' + ' ') + '/receptionist/stop') in '# JARVIS API & WEBSOCKET SECURITY AUTH MATRIX\n\n## Companion private Wi-Fi gateway\n\n`GET /companion/network` requi...a pre-change snapshot and verifies the resulting HKCU Run value. Sign-in startup was not enabled during development.\n'
+
+backend\tests\test_receptionist.py:96: AssertionError
+------------------------------ Captured log call ------------------------------
+WARNING  security.auth:auth.py:308 Unauthorized access attempt to /receptionist/stop from testclient (method: POST)
+_______ test_endpoint_auth_and_matrix[POST-/receptionist/devices/grant] _______
+
+client = <starlette.testclient.TestClient object at 0x000002229B5C6310>
+method = 'POST', path = '/receptionist/devices/grant'
+
+    @pytest.mark.parametrize(
+        "method,path",
+        [
+            ("GET", "/receptionist/status"),
+            ("POST", "/receptionist/availability"),
+            ("POST", "/receptionist/lab"),
+            ("POST", "/receptionist/stop"),
+            ("POST", "/receptionist/devices/grant"),
+            ("GET", "/companion/device/receptionist"),
+            ("POST", "/companion/device/receptionist/availability"),
+        ],
+    )
+    def test_endpoint_auth_and_matrix(client, method, path):
+        unauth = TestClient(client.app, base_url="http://127.0.0.1:8000")
+        assert unauth.request(method, path, json={}).status_code == 401
+        matrix = (Path(__file__).resolve().parents[2] / "docs/API_AUTH_MATRIX.md").read_text(
+            encoding="utf-8"
+        )
+>       assert method + " " + path in matrix
+E       AssertionError: assert (('POST' + ' ') + '/receptionist/devices/grant') in '# JARVIS API & WEBSOCKET SECURITY AUTH MATRIX\n\n## Companion private Wi-Fi gateway\n\n`GET /companion/network` requi...a pre-change snapshot and verifies the resulting HKCU Run value. Sign-in startup was not enabled during development.\n'
+
+backend\tests\test_receptionist.py:96: AssertionError
+------------------------------ Captured log call ------------------------------
+WARNING  security.auth:auth.py:308 Unauthorized access attempt to /receptionist/devices/grant from testclient (method: POST)
+______ test_endpoint_auth_and_matrix[GET-/companion/device/receptionist] ______
+
+client = <starlette.testclient.TestClient object at 0x000002229B7D5810>
+method = 'GET', path = '/companion/device/receptionist'
+
+    @pytest.mark.parametrize(
+        "method,path",
+        [
+            ("GET", "/receptionist/status"),
+            ("POST", "/receptionist/availability"),
+            ("POST", "/receptionist/lab"),
+            ("POST", "/receptionist/stop"),
+            ("POST", "/receptionist/devices/grant"),
+            ("GET", "/companion/device/receptionist"),
+            ("POST", "/companion/device/receptionist/availability"),
+        ],
+    )
+    def test_endpoint_auth_and_matrix(client, method, path):
+        unauth = TestClient(client.app, base_url="http://127.0.0.1:8000")
+        assert unauth.request(method, path, json={}).status_code == 401
+        matrix = (Path(__file__).resolve().parents[2] / "docs/API_AUTH_MATRIX.md").read_text(
+            encoding="utf-8"
+        )
+>       assert method + " " + path in matrix
+E       AssertionError: assert (('GET' + ' ') + '/companion/device/receptionist') in '# JARVIS API & WEBSOCKET SECURITY AUTH MATRIX\n\n## Companion private Wi-Fi gateway\n\n`GET /companion/network` requi...a pre-change snapshot and verifies the resulting HKCU Run value. Sign-in startup was not enabled during development.\n'
+
+backend\tests\test_receptionist.py:96: AssertionError
+------------------------------ Captured log call ------------------------------
+WARNING  security.auth:auth.py:308 Unauthorized access attempt to /companion/device/receptionist from testclient (method: GET)
+_ test_endpoint_auth_and_matrix[POST-/companion/device/receptionist/availability] _
+
+client = <starlette.testclient.TestClient object at 0x000002229B24E3D0>
+method = 'POST', path = '/companion/device/receptionist/availability'
+
+    @pytest.mark.parametrize(
+        "method,path",
+        [
+            ("GET", "/receptionist/status"),
+            ("POST", "/receptionist/availability"),
+            ("POST", "/receptionist/lab"),
+            ("POST", "/receptionist/stop"),
+            ("POST", "/receptionist/devices/grant"),
+            ("GET", "/companion/device/receptionist"),
+            ("POST", "/companion/device/receptionist/availability"),
+        ],
+    )
+    def test_endpoint_auth_and_matrix(client, method, path):
+        unauth = TestClient(client.app, base_url="http://127.0.0.1:8000")
+        assert unauth.request(method, path, json={}).status_code == 401
+        matrix = (Path(__file__).resolve().parents[2] / "docs/API_AUTH_MATRIX.md").read_text(
+            encoding="utf-8"
+        )
+>       assert method + " " + path in matrix
+E       AssertionError: assert (('POST' + ' ') + '/companion/device/receptionist/availability') in '# JARVIS API & WEBSOCKET SECURITY AUTH MATRIX\n\n## Companion private Wi-Fi gateway\n\n`GET /companion/network` requi...a pre-change snapshot and verifies the resulting HKCU Run value. Sign-in startup was not enabled during development.\n'
+
+backend\tests\test_receptionist.py:96: AssertionError
+------------------------------ Captured log call ------------------------------
+WARNING  security.auth:auth.py:308 Unauthorized access attempt to /companion/device/receptionist/availability from testclient (method: POST)
+___________ test_audio_requires_single_use_ticket_and_strict_origin ___________
+
+client = <starlette.testclient.TestClient object at 0x000002229C9DA7D0>
+
+    def test_audio_requires_single_use_ticket_and_strict_origin(client):
+        with (
+            pytest.raises(WebSocketDisconnect),
+            client.websocket_connect(
+                "/receptionist/audio/unknown", subprotocols=["jarvis-call", "invalid"]
+            ),
+        ):
+            pass
+        data = client.post("/receptionist/lab", json={"language": "en", "consent": True}).json()
+        with (
+            pytest.raises(WebSocketDisconnect),
+            client.websocket_connect(
+                "/receptionist/audio/" + data["id"],
+                subprotocols=["jarvis-call", data["ticket"]],
+                headers={"Origin": "https://attacker.invalid"},
+            ),
+        ):
+            pass
+        with client.websocket_connect(
+            "/receptionist/audio/" + data["id"], subprotocols=["jarvis-call", data["ticket"]]
+        ) as socket:
+            assert socket.receive_json()["type"] == "connected"
+            socket.send_text("end")
+        with (
+            pytest.raises(WebSocketDisconnect),
+            client.websocket_connect(
+                "/receptionist/audio/" + data["id"], subprotocols=["jarvis-call", data["ticket"]]
+            ),
+        ):
+            pass
+>       assert client.get("/receptionist/status").json()["summaries"]
+E       assert []
+
+backend\tests\test_receptionist.py:209: AssertionError
+============================== warnings summary ===============================
+backend\receptionist\engine.py:4
+  C:\Users\pc\.codex\worktrees\android-companion\jarvis\backend\receptionist\engine.py:4: DeprecationWarning: 'audioop' is deprecated and slated for removal in Python 3.13
+    import audioop
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED backend\tests\test_receptionist.py::test_endpoint_auth_and_matrix[GET-/receptionist/status]
+FAILED backend\tests\test_receptionist.py::test_endpoint_auth_and_matrix[POST-/receptionist/availability]
+FAILED backend\tests\test_receptionist.py::test_endpoint_auth_and_matrix[POST-/receptionist/lab]
+FAILED backend\tests\test_receptionist.py::test_endpoint_auth_and_matrix[POST-/receptionist/stop]
+FAILED backend\tests\test_receptionist.py::test_endpoint_auth_and_matrix[POST-/receptionist/devices/grant]
+FAILED backend\tests\test_receptionist.py::test_endpoint_auth_and_matrix[GET-/companion/device/receptionist]
+FAILED backend\tests\test_receptionist.py::test_endpoint_auth_and_matrix[POST-/companion/device/receptionist/availability]
+FAILED backend\tests\test_receptionist.py::test_audio_requires_single_use_ticket_and_strict_origin
+8 failed, 7 passed, 1 warning in 2.52s

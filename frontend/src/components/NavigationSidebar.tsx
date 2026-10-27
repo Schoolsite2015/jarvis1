@@ -11,7 +11,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-export type HudSection = "home" | "tasks" | "activity" | "memory" | "research" | "settings" | "robotics";
+export type HudSection = "home" | "tasks" | "activity" | "memory" | "research" | "settings" | "robotics" | "calls";
 
 interface NavigationSidebarProps {
   activeSection: HudSection;
@@ -29,6 +29,7 @@ export const NavigationSidebar: React.FC<NavigationSidebarProps> = ({
   onToggleCollapse,
 }) => {
   const navItems: { id: HudSection; label: string; icon: React.ReactNode; badge?: number }[] = [
+    { id: "calls", label: "CALL CENTER", icon: <MessageSquare size={18} /> },
     {
       id: "home",
       label: "HOME",

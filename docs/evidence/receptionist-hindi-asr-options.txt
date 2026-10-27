@@ -1,0 +1,3 @@
+Options: {'language': 'hi'} detected: hi text: میرا نام راخل ہے, میں کل کی میٹین کے بارے میں بات کرنا چاہتا ہوں, قپیہ مجھے واپس پھون کریں
+Options: {'language': 'hi', 'initial_prompt': 'हिन्दी में देवनागरी लिपि और English में Latin script का प्रयोग करें।'} detected: hi text: मेरा नाम नावाल है, में कल की मیतिं के बारे में बाद करना नाचाता हु, कर पया मूजे वाँस भोन करे
+Options: {'language': None, 'initial_prompt': 'हिन्दी में देवनागरी लिपि और English में Latin script का प्रयोग करें।'} detected: hi text: मेरा नाम नावाल है, में कल की मیतिं के बारे में बाद करना नाचाता हु, कर पया मूजे वाँस भोन करे

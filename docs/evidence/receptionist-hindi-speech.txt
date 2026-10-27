@@ -1,0 +1,2 @@
+PASS actual Hindi synthesized PCM seconds: 6.08 synthesis_seconds: 5.32
+Actual Hindi ASR: {'text': 'میرا نام راخل ہے, میں کل کی میٹین کے بارے میں بات کرنا چاہتا ہوں, قپیہ مجھے واپس پھون کریں', 'language': 'hi', 'language_probability': 0.551, 'duration_sec': 6.084, 'transcribe_time_sec': 1.766, 'real_time_factor': 0.29, 'model': 'base'}

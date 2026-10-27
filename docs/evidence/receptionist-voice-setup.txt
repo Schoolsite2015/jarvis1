@@ -1,0 +1,14 @@
+Free development setup: Piper 1.8.0 + pathvalidate 3.3.1; approximately 98 MB download
+Runtime: C:\Users\pc\AppData\Local\JARVIS\receptionist-voice\python-1.8.0
+Hindi voice license: CC BY-NC-SA 4.0; noncommercial controlled tests only
+Engine license: GPL-3.0-or-later; no paid service or Windows configuration change
+PASS verified SHA-256: piper_tts-1.8.0-cp39-abi3-win_amd64.whl
+PASS verified SHA-256: pathvalidate-3.3.1-py3-none-any.whl
+PASS verified SHA-256: hi_IN-pratham-medium.onnx
+PASS verified SHA-256: hi_IN-pratham-medium.onnx.json
+Processing C:\Users\pc\AppData\Local\JARVIS\receptionist-voice\piper_tts-1.8.0-cp39-abi3-win_amd64.whl
+Processing C:\Users\pc\AppData\Local\JARVIS\receptionist-voice\pathvalidate-3.3.1-py3-none-any.whl
+Installing collected packages: piper-tts, pathvalidate
+
+Successfully installed pathvalidate-3.3.1 piper-tts-1.8.0
+PASS isolated voice runtime prepared; shared environment untouched

@@ -106,6 +106,11 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  receptionistStatus: () => request<any>("/receptionist/status"),
+  receptionistAvailability: (body: any) => request<any>("/receptionist/availability", {method: "POST", body: JSON.stringify(body)}),
+  receptionistGrant: (body: any) => request<any>("/receptionist/devices/grant", {method: "POST", body: JSON.stringify(body)}),
+  receptionistLab: (language: string, consent: boolean) => request<any>("/receptionist/lab", {method: "POST", body: JSON.stringify({language, consent})}),
+  receptionistStop: () => request<any>("/receptionist/stop", {method: "POST", body: "{}"}),
   companionDevices: () => request<any[]>("/companion/devices"),
   companionNetwork: () => request<any>("/companion/network"),
   companionPair: (name: string, approval_id?: string) => request<any>("/companion/pairings", {method: "POST", body: JSON.stringify({name, approval_id})}),

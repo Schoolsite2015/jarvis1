@@ -1,0 +1,47 @@
+Receptionist verification administrator authority: False
+Audio event: {"type": "state", "call_id": "a6cf2685-5234-4426-91d9-3347931d9ea2", "state": "synthesizing"}
+Audio event: {"type": "state", "call_id": "a6cf2685-5234-4426-91d9-3347931d9ea2", "state": "speaking"}
+PASS real AI disclosure/greeting speech reached authenticated duplex stream
+Audio event: {"type": "clear_audio", "call_id": "a6cf2685-5234-4426-91d9-3347931d9ea2", "generation": 1}
+Audio event: {"type": "state", "call_id": "a6cf2685-5234-4426-91d9-3347931d9ea2", "state": "listening"}
+Input frames sent: 250; queued caller frames: 48
+Audio event: {"type": "state", "call_id": "a6cf2685-5234-4426-91d9-3347931d9ea2", "state": "transcribing"}
+Input frames sent: 500; queued caller frames: 0
+Input frames sent: 750; queued caller frames: 0
+Input frames sent: 1000; queued caller frames: 0
+Input frames sent: 1250; queued caller frames: 0
+Input frames sent: 1500; queued caller frames: 0
+Input frames sent: 1750; queued caller frames: 0
+Input frames sent: 2000; queued caller frames: 0
+Input frames sent: 2250; queued caller frames: 0
+Traceback (most recent call last):
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_receptionist.py", line 181, in wait_event
+    await signal.wait()
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\locks.py", line 213, in wait
+    await fut
+asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_receptionist.py", line 291, in <module>
+    main()
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_receptionist.py", line 287, in main
+    asyncio.run(speech_samples() if args.speech_only else voice_call())
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py", line 190, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\base_events.py", line 654, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_receptionist.py", line 193, in voice_call
+    caller = await wait_event(
+             ^^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_receptionist.py", line 175, in wait_event
+    async with asyncio.timeout(seconds):
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\timeouts.py", line 115, in __aexit__
+    raise TimeoutError from exc_val
+TimeoutError

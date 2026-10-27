@@ -1,0 +1,7 @@
+adb.exe: device '00121649R003165' not found
+adb.exe: device '00121649R003165' not found
+adb.exe: device '00121649R003165' not found
+adb.exe: device '00121649R003165' not found
+adb.exe: device '00121649R003165' not found
+adb.exe: device '00121649R003165' not found
+adb.exe: device '00121649R003165' not found

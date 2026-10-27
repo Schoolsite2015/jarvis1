@@ -1,0 +1,24 @@
+Receptionist verification administrator authority: False
+Audio event: {"type": "state", "call_id": "80be14f8-da8e-4bcf-8457-7b91aa1bc28e", "state": "synthesizing"}
+Audio event: {"type": "state", "call_id": "80be14f8-da8e-4bcf-8457-7b91aa1bc28e", "state": "speaking"}
+PASS real AI disclosure/greeting speech reached authenticated duplex stream
+Audio event: {"type": "clear_audio", "call_id": "80be14f8-da8e-4bcf-8457-7b91aa1bc28e", "generation": 1}
+Audio event: {"type": "state", "call_id": "80be14f8-da8e-4bcf-8457-7b91aa1bc28e", "state": "listening"}
+Input frames sent: 250; queued caller frames: 48
+Audio event: {"type": "state", "call_id": "80be14f8-da8e-4bcf-8457-7b91aa1bc28e", "state": "transcribing"}
+PASS real VAD barge-in and ASR: My name is Rahul and I am calling about tomorrow's meeting and please call me back.
+Audio event: {"type": "state", "call_id": "80be14f8-da8e-4bcf-8457-7b91aa1bc28e", "state": "thinking"}
+Input frames sent: 500; queued caller frames: 0
+Audio event: {"type": "state", "call_id": "80be14f8-da8e-4bcf-8457-7b91aa1bc28e", "state": "synthesizing"}
+Audio event: {"type": "state", "call_id": "80be14f8-da8e-4bcf-8457-7b91aa1bc28e", "state": "speaking"}
+Input frames sent: 750; queued caller frames: 0
+PASS actual qwen2.5:3b reply and spoken PCM in 15.66s from caller audio start: I can take your message, but I cannot promise a callback or a transfer.
+Audio event: {"type": "state", "call_id": "80be14f8-da8e-4bcf-8457-7b91aa1bc28e", "state": "listening"}
+Audio event: {"type": "state", "call_id": "80be14f8-da8e-4bcf-8457-7b91aa1bc28e", "state": "ended"}
+PASS real persisted source-grounded summary: {"caller_name": {"value": "Rahul", "evidence": "My name is Rahul and I am calling about tomorrow's meeting and please call me back.", "turn": 1}, "number": null, "reason": {"quote": "My name is Rahul and I am calling about tomorrow's meeting and please call me back.", "turn": 1}, "message": {"quote": "My name is Rahul and I am calling about tomorrow's meeting and please call me back.", "turn": 1}, "callback": {"value": true, "evidence": "My name is Rahul and I am calling about tomorrow's meeting and please call me back.", "turn": 1}, "urgency": null, "unanswered": ["urgency"], "inferences": [], "ended_reason": "caller_disconnected", "status": "message_taken_no_callback_promised", "method": "extractive_source_quotes_from_recognized_speech"}
+Controlled test output WAV: C:\Users\pc\AppData\Local\JARVIS\development-evidence\receptionist\streamed-response.wav
+PASS real browser AudioWorklet microphone frames reached VAD/ASR: [{'role': 'assistant', 'text': "Hello! I'm JARVIS, their AI assistant. You have consented to this controlled test being transcribed for a summary. Who is calling, and what is the call regarding?", 'language': 'en', 'delivery': 'interrupted', 'guarded': False}, {'role': 'user', 'text': "My name is Rahul and I am calling about tomorrow's meeting and please call me back.", 'language': 'en'}]
+PASS real HUD consent/start, live transcript, persisted summary, stop and microphone-track cleanup; zero page errors
+Screenshot: C:\Users\pc\AppData\Local\JARVIS\development-evidence\receptionist\call-center.png
+PASS owned backend shut down gracefully. No PSTN/SIM call or third-party communication occurred.
+Private runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\receptionist-real-4287a4c205b04bf7b5fd8baaf72beb25
