@@ -1,0 +1,1 @@
+PASS standard-user signed APK sharing: correct SHA256 and 44171 bytes; unknown routes rejected; Administrators group disabled; no APK installed

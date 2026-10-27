@@ -6,11 +6,18 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import org.json.JSONObject;
 
-/** Only the authenticated ADB loopback tunnel is supported by this pilot. */
+/** Paired chat over pinned TLS on Wi-Fi, with the original loopback tunnel retained. */
 final class CompanionApi {
     private volatile HttpURLConnection active;
+    private volatile ConnectionProfile profile = ConnectionProfile.loopback();
+    void configure(ConnectionProfile value) { profile=value; }
     JSONObject call(String method, String path, String token, JSONObject body) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL("http://127.0.0.1:8000/companion/device/" + path).openConnection();
+        if (!(path.equals("enroll") || path.equals("status") || path.equals("chat"))) throw new Exception("Unsupported companion request");
+        ConnectionProfile selected=profile;
+        HttpURLConnection connection = (HttpURLConnection) new URL(selected.base+"/companion/device/"+path).openConnection();
+        if (connection instanceof javax.net.ssl.HttpsURLConnection) {
+            ((javax.net.ssl.HttpsURLConnection)connection).setSSLSocketFactory(PinnedTls.factory(selected.host,selected.fingerprint));
+        }
         active = connection;
         try {
             connection.setConnectTimeout(5000); connection.setReadTimeout(150000);

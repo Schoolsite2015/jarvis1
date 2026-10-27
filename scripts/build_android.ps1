@@ -1,4 +1,4 @@
-param([switch]$Offline)
+param([switch]$Offline, [string]$WifiHost = '', [string]$WifiPin = '')
 $ErrorActionPreference = 'Stop'
 $taskRoot = Split-Path -Parent $PSScriptRoot
 $savedJava = $env:JAVA_HOME
@@ -9,6 +9,10 @@ try {
     if (!(Test-Path -LiteralPath (Join-Path $env:JAVA_HOME 'bin\java.exe'))) { throw 'JDK 17 required. Set JAVA_HOME.' }
     if (!(Test-Path -LiteralPath (Join-Path $env:ANDROID_HOME 'platforms\android-36\android.jar'))) { throw 'Android SDK platform 36 required.' }
     $taskArgs = @('-p', (Join-Path $taskRoot 'android'), '--no-daemon', 'assembleDebug', 'lintDebug')
+    if ($WifiHost -or $WifiPin) {
+        if ($WifiHost -notmatch '^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)' -or $WifiPin -notmatch '^[a-fA-F0-9]{64}$') { throw 'A private Wi-Fi address and complete SHA-256 certificate fingerprint are required.' }
+        $taskArgs += @('-PjarvisWifiHost=' + $WifiHost, '-PjarvisWifiPin=' + $WifiPin)
+    }
     if ($Offline) { $taskArgs += '--offline' }
     & (Join-Path $taskRoot 'android\gradlew.bat') @taskArgs
     if ($LASTEXITCODE -ne 0) { throw 'Android build or lint failed.' }
@@ -24,7 +28,9 @@ try {
     $taskHash = (Get-FileHash -LiteralPath $taskApk -Algorithm SHA256).Hash.ToLowerInvariant()
     $taskReleaseDir = Join-Path $env:LOCALAPPDATA 'JARVIS\releases\android'
     New-Item -ItemType Directory -Path $taskReleaseDir -Force | Out-Null
-    $taskRelease = Join-Path $taskReleaseDir ('jarvis-mobile-0.1.0-' + $taskHash.Substring(0,12) + '.apk')
+    $taskVersion = [regex]::Match(($taskBadging -join "`n"), "versionName='([^']+)'").Groups[1].Value
+    if ($taskVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid APK version.' }
+    $taskRelease = Join-Path $taskReleaseDir ('jarvis-mobile-' + $taskVersion + '-' + $taskHash.Substring(0,12) + '.apk')
     if (!(Test-Path -LiteralPath $taskRelease)) { Copy-Item -LiteralPath $taskApk -Destination $taskRelease }
     if ((Get-FileHash -LiteralPath $taskRelease -Algorithm SHA256).Hash.ToLowerInvariant() -ne $taskHash) { throw 'Release copy hash mismatch.' }
     Write-Output ('PASS signed Android APK; only INTERNET permission; SHA256=' + $taskHash)

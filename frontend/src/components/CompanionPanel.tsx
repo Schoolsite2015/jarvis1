@@ -9,8 +9,13 @@ export function CompanionPanel() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [remaining, setRemaining] = useState(0);
+  const [network, setNetwork] = useState<any>(null);
+  const [networkError, setNetworkError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const refreshNetwork = () => api.companionNetwork().then((value) => { setNetwork(value); setNetworkError(""); setCopied(false); }).catch((e) => { setNetwork(null); setNetworkError(e.message); });
   const refresh = () => api.companionDevices().then(setDevices).catch((e) => setError(e.message));
   useEffect(() => { void refresh(); }, []);
+  useEffect(() => { void refreshNetwork(); }, []);
   useEffect(() => {
     if (!code) return;
     const deadline = Date.now() + remaining * 1000;
@@ -44,7 +49,20 @@ export function CompanionPanel() {
   }
   return <section className="space-y-5 text-sm text-gray-200">
     <h3 className="text-lg text-amber-200">Android companion</h3>
-    <p className="text-steelMuted">Development connection through an authorized ADB tunnel. Chat only. Phone actions, calls, notifications and background synchronization are unavailable in this build.</p>
+    <p className="text-steelMuted">Paired text chat through encrypted Wi-Fi or the development USB tunnel. Phone actions, calls, notifications and background synchronization are unavailable in this build.</p>
+    <div className="rounded-lg border border-amber-200/20 bg-black/20 p-4 space-y-3">
+      <div className="flex justify-between items-center"><h4 className="text-amber-100">Connect on your Wi-Fi</h4><button onClick={() => void refreshNetwork()}>Check gateway</button></div>
+      {networkError && <p role="status">Gateway status unavailable · {networkError}</p>}
+      {!network && !networkError && <p>Checking Wi-Fi gateway…</p>}
+      {network && !network.configured && <p>The Wi-Fi gateway is not configured. The backend remains private on this PC.</p>}
+      {network?.configured && <>
+        <p role="status">{network.listening ? "Encrypted gateway is listening" : "Gateway is configured but not listening"} · {network.url}</p>
+        <p className="text-steelMuted">Use Android companion 0.2.0 or later. A desktop-specific APK includes this connection. Otherwise paste the full address below into the phone's Connection setting and verify its fingerprint. Existing pairing stays valid.</p>
+        <label className="block">Secure Wi-Fi connection address<textarea aria-label="Secure Wi-Fi connection address" readOnly value={`${network.url}#${network.fingerprint}`} className="block w-full mt-2 p-3 bg-black/40 rounded border border-white/15 text-xs font-mono break-all" rows={3}/></label>
+        <button onClick={() => { void navigator.clipboard.writeText(`${network.url}#${network.fingerprint}`).then(() => setCopied(true)).catch(() => setNetworkError("Copy unavailable; select the address manually")); }} className="text-amber-200">{copied ? "Connection address copied" : "Copy connection address"}</button>
+        <p className="text-xs text-steelMuted">No ADB is needed for Wi-Fi. Keep JARVIS and its gateway running. Network client isolation or Windows Firewall may block the phone; no firewall settings are changed automatically.</p>
+      </>}
+    </div>
     <div className="rounded-lg border border-amber-200/20 bg-black/20 p-4 space-y-3">
       <label className="block">Device label<input aria-label="Device label" value={name} onChange={(e) => setName(e.target.value)} disabled={busy || !!pending} maxLength={80} className="block w-full mt-2 bg-black/30 border border-white/20 rounded p-2" /></label>
       <button onClick={() => void act("pair")} disabled={busy || !!pending} className="px-4 py-2 border border-amber-200/40 rounded text-amber-200">Review pairing</button>

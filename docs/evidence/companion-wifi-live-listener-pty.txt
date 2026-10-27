@@ -1,0 +1,10 @@
+{
+  "configured": true,
+  "listening": true,
+  "host": "192.168.31.31",
+  "port": 8443,
+  "url": "https://192.168.31.31:8443",
+  "fingerprint": "452295bec0eaff7cbd238e6adeb19cbe9279d99142c9a652122bc9b8f8fad2a9",
+  "expires_at": "2027-10-27T07:59:07+00:00",
+  "start_with_jarvis": false
+}

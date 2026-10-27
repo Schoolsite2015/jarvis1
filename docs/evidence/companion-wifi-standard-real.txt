@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_companion_wifi.py", line 121, in main
+    raise RuntimeError("TLS gateway exited")
+RuntimeError: TLS gateway exited
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_companion_wifi.py", line 362, in <module>
+    main()
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_companion_wifi.py", line 344, in main
+    stop(process)
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_companion_wifi.py", line 73, in stop
+    assert process.returncode == 0, (
+           ^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Owned helper exited 1; inspect private log

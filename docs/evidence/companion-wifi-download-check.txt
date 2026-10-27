@@ -1,0 +1,1 @@
+PASS private LAN APK download: unauthorized route rejected, exact signed release hash verified; no APK installed

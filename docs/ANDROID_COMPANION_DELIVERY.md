@@ -1,5 +1,7 @@
 # Android companion pilot — 2026-10-26
 
+The subsequent [private Wi-Fi delivery](COMPANION_WIFI_DELIVERY.md) adds Android 0.2.0 and a separate TLS gateway. This document records the original verified USB pilot; its Wi-Fi limitation is historical. Actual updated-phone Wi-Fi installation/verification remains pending as recorded in the newer report.
+
 ## 1. Summary
 
 Read-only ADB inspection verified the user's CMF Phone 1 as manufacturer Nothing, model A015, Android 16/API 36, arm64-v8a, with microphone and telephony-calling hardware features. The user explicitly approved installation of the specific pilot APK, which installed and launched successfully. The user completed the desktop-confirmed code exchange manually. Real phone UI tests then displayed a live clock result and a local `llama3.2:3b` answer. The desktop companion panel is deployed alongside the committed memory/document milestone 3; unrelated original robotics work is preserved.

@@ -1,9 +1,20 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CompanionPanel } from "./components/CompanionPanel";
 import { api } from "./api/client";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+beforeEach(() => { vi.spyOn(api, "companionNetwork").mockResolvedValue({configured: false, listening: false}); });
+it("shows verified gateway state without claiming that the phone is connected", async () => {
+  vi.spyOn(api, "companionDevices").mockResolvedValue([]);
+  vi.mocked(api.companionNetwork).mockResolvedValue({configured:true,listening:true,url:"https://192.168.31.31:8443",fingerprint:"a".repeat(64)});
+  render(<CompanionPanel/>);
+  expect(await screen.findByText(/Encrypted gateway is listening/)).toBeInTheDocument();
+  expect(screen.getByLabelText("Secure Wi-Fi connection address")).toHaveValue("https://192.168.31.31:8443#"+"a".repeat(64));
+  vi.mocked(api.companionNetwork).mockResolvedValue({configured:true,listening:false,url:"https://192.168.31.31:8443",fingerprint:"a".repeat(64)});
+  fireEvent.click(screen.getByText("Check gateway"));
+  expect(await screen.findByText(/configured but not listening/)).toBeInTheDocument();
+});
 it("requires review and a desktop decision before displaying a pairing code", async () => {
   vi.spyOn(api, "companionDevices").mockResolvedValue([]);
   const pair = vi.spyOn(api, "companionPair").mockResolvedValueOnce({ requires_confirmation: true, approval_id: "pair-1", preview: "Pair CMF for chat only" }).mockResolvedValueOnce({ code: "123456", expires_in: 120 });

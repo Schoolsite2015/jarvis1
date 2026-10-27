@@ -1,0 +1,9 @@
+PASS real TLS on private IPv4; unauthenticated, desktop credential and desktop routes rejected
+PASS exact desktop approval, real one-use pairing, revocable scoped credential and authenticated status
+PASS real clock over TLS: It is Tuesday, October 27, 2026 01:33:15 PM (India Standard Time).
+PASS real qwen2.5:3b reply in 11.39s: RAM, or Random Access Memory, is temporary electronic storage that allows the CPU to access data quickly.
+PASS actual Android Java TLS/profile code: trusted identity accepted; wrong pin and wrong IP SAN rejected
+PASS gateway restart retains certificate and existing device pairing
+PASS durable desktop revocation immediately blocks Wi-Fi client
+NOT TESTED: actual phone APK, router peer traffic, Windows inbound firewall
+Private isolated runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\wifi-real-ebbd1f2e24454c5496f55bd9a6011e49

@@ -1,0 +1,9 @@
+Verification worker administrator authority: False
+PASS real TLS on private IPv4; unauthenticated, desktop credential and desktop routes rejected
+PASS exact desktop approval, real one-use pairing, revocable scoped credential and authenticated status
+PASS real clock over TLS: It is Tuesday, October 27, 2026 02:00:39 PM (India Standard Time).
+PASS real qwen2.5:3b reply in 7.73s: RAM, or Random Access Memory, is temporary computer memory used for storing data that can be accessed randomly.
+PASS managed desktop gateway restart retains certificate and existing device pairing
+PASS durable desktop revocation immediately blocks Wi-Fi client
+NOT TESTED: actual phone APK, router peer traffic, Windows inbound firewall
+Private isolated runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\wifi-real-049cb4bc4c3143a2a2adae4cdbd8644b

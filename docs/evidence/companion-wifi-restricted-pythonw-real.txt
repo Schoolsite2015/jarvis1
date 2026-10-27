@@ -1,0 +1,17 @@
+Verification worker administrator authority: False
+Traceback (most recent call last):
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_companion_wifi.py", line 364, in <module>
+    main()
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_companion_wifi.py", line 80, in main
+    backend = start(
+              ^^^^^^
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_companion_wifi.py", line 58, in start
+    process = subprocess.Popen(
+              ^^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\subprocess.py", line 992, in __init__
+    errread, errwrite) = self._get_handles(stdin, stdout, stderr)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\subprocess.py", line 1355, in _get_handles
+    p2cread, p2cwrite = _winapi.CreatePipe(None, 0)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] Access is denied

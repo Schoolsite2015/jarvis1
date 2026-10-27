@@ -1,5 +1,11 @@
 # JARVIS API & WEBSOCKET SECURITY AUTH MATRIX
 
+## Companion private Wi-Fi gateway
+
+`GET /companion/network` requires the desktop bearer session token and strict loopback Host/Origin. Device tokens cannot read this endpoint. It returns the public certificate fingerprint and independently probes TLS listening state.
+
+The opt-in TLS gateway binds one specific RFC1918 IPv4 address. Its complete allowlist is `POST /companion/device/enroll` (one-use pairing code), `GET /companion/device/status` and `POST /companion/device/chat` (revocable device credential). The backend still authenticates every forwarded request and enforces scope, kill switch and pairing broker approval. Desktop credentials are rejected. No receptionist, tools, approvals, files, health, OpenAPI or WebSocket endpoint is exposed. Origins, alternate Hosts, queries, encoded paths, redirects, oversized bodies and unexpected methods fail closed. Only Authorization and JSON content type cross into loopback. Gateway access logs are disabled; authenticated backend actions retain audit logging. The phone verifies the reviewed certificate SHA-256, validity and exact IP SAN before credentials cross TLS.
+
 *Auto-generated programmatically from FastAPI route definitions and WebSocket handlers.*
 *Spec: JARVIS Phase 9.5 Hardening (Section A1 & Group E)*
 

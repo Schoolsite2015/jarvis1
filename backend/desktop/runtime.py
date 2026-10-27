@@ -114,6 +114,7 @@ class DesktopRuntime:
         self._ollama: subprocess.Popen[bytes] | None = None
         self._lock_socket: socket.socket | None = None
         self._stopping = threading.Event()
+        self._wifi: Any = None
 
     def start_ollama(self) -> None:
         try:
@@ -167,6 +168,8 @@ class DesktopRuntime:
 
     def stop(self) -> None:
         self._stopping.set()
+        if self._wifi:
+            self._wifi.stop()
         if self._tray:
             self._tray.stop()
         if self._assets:
@@ -236,6 +239,13 @@ class DesktopRuntime:
             return
         self.start_ollama()
         self.start_backend(api_url, token, settings.server.port)
+        from backend.companion_gateway import DesktopWifiGateway
+
+        self._wifi = DesktopWifiGateway()
+        try:
+            self._wifi.start(settings.server.port)
+        except (ValueError, OSError, RuntimeError):
+            logger.exception("Wi-Fi gateway unavailable; desktop tools remain available")
         if self._backend is not None:
             threading.Thread(target=self.supervise_backend, args=(api_url, token, settings.server.port),
                              daemon=True, name="jarvis-recovery").start()

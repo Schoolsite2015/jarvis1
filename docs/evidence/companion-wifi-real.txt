@@ -1,0 +1,20 @@
+PASS real TLS on private IPv4; unauthenticated, desktop credential and desktop routes rejected
+PASS exact desktop approval, real one-use pairing, revocable scoped credential and authenticated status
+PASS real clock over TLS: It is Tuesday, October 27, 2026 01:31:09 PM (India Standard Time).
+PASS real qwen2.5:3b reply in 11.51s: RAM, or Random Access Memory, is temporary memory used by computers to store data and instructions that can be accessed quickly.
+PASS actual Android Java TLS/profile code: trusted identity accepted; wrong pin and wrong IP SAN rejected
+Traceback (most recent call last):
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_companion_wifi.py", line 144, in <module>
+    if __name__=="__main__": main()
+                             ^^^^^^
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_companion_wifi.py", line 124, in main
+    stop(gateway)
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_companion_wifi.py", line 47, in stop
+    process.stdin.write(b"stop\n"); process.stdin.flush(); process.wait(timeout=20)
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\subprocess.py", line 1264, in wait
+    return self._wait(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\subprocess.py", line 1593, in _wait
+    raise TimeoutExpired(self.args, timeout)
+subprocess.TimeoutExpired: Command '['C:\\Users\\pc\\.codex\\worktrees\\android-companion\\jarvis\\.venv\\Scripts\\python.exe', '-u', '-m', 'backend.companion_gateway', '--host', '192.168.31.31', '--port', '33735', '--backend-port', '33734']' timed out after 20 seconds

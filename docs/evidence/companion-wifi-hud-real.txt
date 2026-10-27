@@ -1,0 +1,13 @@
+PASS real TLS on private IPv4; unauthenticated, desktop credential and desktop routes rejected
+PASS exact desktop approval, real one-use pairing, revocable scoped credential and authenticated status
+PASS real clock over TLS: It is Tuesday, October 27, 2026 01:39:06 PM (India Standard Time).
+PASS real qwen2.5:3b reply in 3.35s: RAM, or Random Access Memory, is a form of volatile internal memory used by computers for temporarily storing data that is being used frequently.
+PASS actual Android Java TLS/profile code: trusted identity accepted; wrong pin and wrong IP SAN rejected
+PASS managed desktop gateway restart retains certificate and existing device pairing
+Traceback (most recent call last):
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_companion_wifi.py", line 182, in <module>
+    else: main()
+          ^^^^^^
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_companion_wifi.py", line 140, in main
+    from backend.desktop.runtime import AssetHandler, AssetServer
+ModuleNotFoundError: No module named 'backend'

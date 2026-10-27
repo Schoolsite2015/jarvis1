@@ -1,0 +1,40 @@
+...........................................................F             [100%]
+================================== FAILURES ===================================
+________ test_actual_child_has_no_admin_authority_and_medium_integrity ________
+
+tmp_path = WindowsPath('C:/Users/pc/AppData/Local/Temp/pytest-of-aadi/pytest-143/test_actual_child_has_no_admin0')
+
+    @pytest.mark.skipif(sys.platform != "win32", reason="Windows process token semantics")
+    def test_actual_child_has_no_admin_authority_and_medium_integrity(tmp_path):
+        probe = tmp_path / "probe.py"
+        result = tmp_path / "result.json"
+        probe.write_text("""import ctypes,json,sys
+    from pathlib import Path
+    import win32api,win32con,win32security
+    token=win32security.OpenProcessToken(win32api.GetCurrentProcess(),win32con.TOKEN_QUERY)
+    sid=win32security.GetTokenInformation(token,win32security.TokenIntegrityLevel)[0]
+    integrity=sid.GetSubAuthority(sid.GetSubAuthorityCount()-1)
+    token.Close()
+    Path(sys.argv[1]).write_text(json.dumps({"administrator":bool(ctypes.windll.shell32.IsUserAnAdmin()),"integrity":integrity}))
+    """)
+        launch_standard_user(Path(sys.executable), [str(probe), str(result)], tmp_path)
+        for _ in range(50):
+            if result.exists():
+                break
+            time.sleep(0.1)
+>       assert result.exists(), "Restricted child did not report its actual privilege state"
+E       AssertionError: Restricted child did not report its actual privilege state
+E       assert False
+E        +  where False = exists()
+E        +    where exists = WindowsPath('C:/Users/pc/AppData/Local/Temp/pytest-of-aadi/pytest-143/test_actual_child_has_no_admin0/result.json').exists
+
+backend\tests\test_standard_user.py:31: AssertionError
+============================== warnings summary ===============================
+backend\receptionist\engine.py:4
+  C:\Users\pc\.codex\worktrees\android-companion\jarvis\backend\receptionist\engine.py:4: DeprecationWarning: 'audioop' is deprecated and slated for removal in Python 3.13
+    import audioop
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED backend\tests\test_standard_user.py::test_actual_child_has_no_admin_authority_and_medium_integrity
+1 failed, 59 passed, 1 warning in 11.57s
