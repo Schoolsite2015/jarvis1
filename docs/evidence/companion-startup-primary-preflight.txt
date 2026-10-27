@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "C:\Users\pc\AppData\Local\JARVIS\development-evidence\deploy-startup-source.py", line 80, in <module>
+    main()
+  File "C:\Users\pc\AppData\Local\JARVIS\development-evidence\deploy-startup-source.py", line 42, in main
+    raise RuntimeError("Concurrent primary change; no source was written: " + name)
+RuntimeError: Concurrent primary change; no source was written: docs/API_AUTH_MATRIX.md

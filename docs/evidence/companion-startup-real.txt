@@ -1,0 +1,25 @@
+Success: no issues found in 179 source files
+vite v6.4.4 building for production...
+transforming...
+✓ 2137 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                1.00 kB │ gzip:   0.56 kB
+dist/assets/index-BgzRTiN_.css                61.90 kB │ gzip:  11.65 kB
+dist/assets/TrainingStudioPanel-DeGPCgNB.js  571.83 kB │ gzip: 144.50 kB
+dist/assets/index-DAq7CbmL.js                580.54 kB │ gzip: 155.01 kB
+✓ built in 10.54s
+Verification worker administrator authority: False
+PASS real TLS on private IPv4; unauthenticated, desktop credential and desktop routes rejected
+PASS exact desktop approval, real one-use pairing, revocable scoped credential and authenticated status
+PASS real clock over TLS: It is Tuesday, October 27, 2026 10:24:32 PM (India Standard Time).
+PASS real qwen2.5:3b reply in 10.71s: RAM, or Random Access Memory, is temporary storage that allows the CPU to access data rapidly.
+PASS actual Android Java TLS/profile code: trusted identity accepted; wrong pin and wrong IP SAN rejected
+PASS real broker-approved app startup preference: snapshot saved; identity unchanged
+PASS managed desktop gateway restart retains certificate and existing device pairing
+PASS real HUD startup preview/cancel/disable/enable; live Wi-Fi stays connected and certificate is preserved
+PASS real production HUD displays independently verified TLS gateway state; zero page errors
+Screenshot: C:\Users\pc\AppData\Local\JARVIS\development-evidence\companion-wifi-startup.png
+PASS durable desktop revocation immediately blocks Wi-Fi client
+NOT TESTED: actual phone APK, router peer traffic, Windows inbound firewall
+Private isolated runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\wifi-real-b5c6a1100e8648bcaffdd5d88e315fee

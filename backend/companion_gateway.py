@@ -13,6 +13,7 @@ import ssl
 import sys
 import threading
 import time
+import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
@@ -37,6 +38,7 @@ ROUTES = {
     ("POST", "/companion/device/chat"),
 }
 MAX_BODY = 16384
+_identity_lock = threading.RLock()
 
 
 def private_address(host: str) -> ipaddress.IPv4Address:
@@ -162,6 +164,59 @@ def network_status() -> dict[str, Any]:
         return {"configured": True, "listening": False, **info}
     except (ValueError, KeyError):
         return {"configured": False, "listening": False, "error": "Wi-Fi identity unavailable"}
+
+
+def startup_configuration() -> dict[str, Any]:
+    """Read and validate the existing identity without creating or modifying files."""
+    directory = identity_directory()
+    info = json.loads((directory / "connection.json").read_text(encoding="utf-8"))
+    address = private_address(info["host"])
+    if type(info["port"]) is not int or not 1024 <= info["port"] <= 65535:
+        raise ValueError("Invalid Wi-Fi port")
+    if type(info.get("start_with_jarvis", False)) is not bool:
+        raise ValueError("Invalid Wi-Fi startup preference")
+    cert = x509.load_pem_x509_certificate((directory / "certificate.pem").read_bytes())
+    fingerprint = cert.fingerprint(hashes.SHA256()).hex()
+    if info["fingerprint"] != fingerprint or info["url"] != f"https://{address}:{info['port']}":
+        raise ValueError("Wi-Fi connection identity changed; review the connection first")
+    if address not in cert.extensions.get_extension_for_class(
+        x509.SubjectAlternativeName
+    ).value.get_values_for_type(x509.IPAddress):
+        raise ValueError("Wi-Fi certificate does not match this PC address")
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(directory / "certificate.pem", directory / "private.pem")
+    return {
+        "host": str(address),
+        "port": info["port"],
+        "fingerprint": fingerprint,
+        "expires_at": cert.not_valid_after_utc.isoformat(),
+        "start_with_jarvis": info.get("start_with_jarvis", False),
+    }
+
+
+def configure_startup(enabled: bool, expected: dict[str, Any]) -> dict[str, Any]:
+    """Apply only a broker-approved preference to the same existing identity."""
+    with _identity_lock:
+        current = startup_configuration()
+        if current != expected:
+            raise ValueError("Wi-Fi settings changed after review; review again")
+        if enabled and datetime.fromisoformat(current["expires_at"]) <= datetime.now(UTC):
+            raise ValueError("Wi-Fi certificate expired; renew its identity before enabling startup")
+        path = identity_directory() / "connection.json"
+        original = path.read_bytes()
+        updated = {**json.loads(original), "start_with_jarvis": enabled}
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f")
+        snapshot = path.with_name(f"connection-{stamp}.startup-backup.json")
+        with snapshot.open("xb") as output:
+            output.write(original)
+        staged = path.with_name(f"connection-{uuid.uuid4().hex}.pending.json")
+        with staged.open("x", encoding="utf-8") as output:
+            output.write(json.dumps(updated, indent=2))
+        staged.replace(path)
+        verified = startup_configuration()
+        if verified != {**current, "start_with_jarvis": enabled}:
+            raise RuntimeError("Wi-Fi startup preference could not be verified")
+        return verified
 
 
 def create_gateway(

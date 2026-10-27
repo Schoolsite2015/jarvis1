@@ -113,6 +113,7 @@ export const api = {
   receptionistStop: () => request<any>("/receptionist/stop", {method: "POST", body: "{}"}),
   companionDevices: () => request<any[]>("/companion/devices"),
   companionNetwork: () => request<any>("/companion/network"),
+  companionGatewayStartup: (enabled: boolean, approval_id?: string) => request<any>("/companion/network/startup", {method: "POST", body: JSON.stringify({enabled, approval_id})}),
   companionPair: (name: string, approval_id?: string) => request<any>("/companion/pairings", {method: "POST", body: JSON.stringify({name, approval_id})}),
   companionRevoke: (device_id: string, approval_id?: string) => request<any>("/companion/revoke", {method: "POST", body: JSON.stringify({device_id, approval_id})}),
   companionDecision: (id: string, approved: boolean) => request<any>(`/approvals/${encodeURIComponent(id)}/decision`, {method: "POST", body: JSON.stringify({decision: approved ? "approve" : "deny"})}),

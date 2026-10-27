@@ -259,10 +259,14 @@ public class VerifyPinnedTls {
                 )
                 assert "PASS actual Android Java TLS/profile code" in java_result.stdout
                 print(java_result.stdout.strip(), flush=True)
+                original_identity = (manifest.parent / "certificate.pem").read_bytes()
+                preference = approved("/companion/network/startup", {"enabled": True})
+                assert preference["takes_effect"] == "next_desktop_launch"
+                assert preference["start_with_jarvis"] is True
+                assert (manifest.parent / "certificate.pem").read_bytes() == original_identity
+                assert list(manifest.parent.glob("*.startup-backup.json"))
+                print("PASS real broker-approved app startup preference: snapshot saved; identity unchanged", flush=True)
                 stop(gateway)
-                config = json.loads(manifest.read_text())
-                config["start_with_jarvis"] = True
-                manifest.write_text(json.dumps(config))
                 gateway = start(
                     [str(Path(__file__).resolve()), "--managed-worker"], "gateway-restart.log"
                 )
@@ -322,12 +326,31 @@ public class VerifyPinnedTls {
                                 expect(
                                     page.get_by_label("Secure Wi-Fi connection address")
                                 ).to_have_value(info["url"] + "#" + info["fingerprint"])
+                                startup = page.get_by_role("button", name="Review disable Wi-Fi startup", exact=True)
+                                startup.click()
+                                dialog = page.get_by_role("dialog", name="Confirm companion change")
+                                expect(dialog).to_contain_text(info["fingerprint"])
+                                expect(dialog).to_contain_text(info["url"])
+                                dialog.get_by_role("button", name="Cancel", exact=True).click()
+                                expect(dialog).not_to_be_visible()
+                                assert json.loads(manifest.read_text())["start_with_jarvis"] is True
+                                startup.click()
+                                dialog.get_by_role("button", name="Confirm this change", exact=True).click()
+                                expect(page.get_by_role("button", name="Review enable Wi-Fi startup", exact=True)).to_be_visible()
+                                assert json.loads(manifest.read_text())["start_with_jarvis"] is False
+                                assert phone.get("/companion/device/status").status_code == 200
+                                page.get_by_role("button", name="Review enable Wi-Fi startup", exact=True).click()
+                                dialog.get_by_role("button", name="Confirm this change", exact=True).click()
+                                expect(startup).to_be_visible()
+                                assert json.loads(manifest.read_text())["start_with_jarvis"] is True
+                                assert (manifest.parent / "certificate.pem").read_bytes() == original_identity
+                                print("PASS real HUD startup preview/cancel/disable/enable; live Wi-Fi stays connected and certificate is preserved", flush=True)
                                 page.get_by_label(
                                     "Secure Wi-Fi connection address"
                                 ).scroll_into_view_if_needed()
                                 screenshot = (
                                     Path(os.environ["LOCALAPPDATA"])
-                                    / "JARVIS/development-evidence/companion-wifi.png"
+                                    / "JARVIS/development-evidence/companion-wifi-startup.png"
                                 )
                                 screenshot.parent.mkdir(parents=True, exist_ok=True)
                                 page.screenshot(path=str(screenshot), full_page=True)

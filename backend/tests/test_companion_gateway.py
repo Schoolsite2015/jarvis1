@@ -1,6 +1,7 @@
 """Gateway unit and mocked proxy integration tests, not phone Wi-Fi evidence."""
 
 import ctypes
+import json
 import sys
 from pathlib import Path
 
@@ -63,6 +64,92 @@ def test_desktop_gateway_does_not_start_without_opt_in(tmp_path, monkeypatch):
     managed.stop()
 
 
+def test_startup_preference_is_exact_snapshotted_and_keeps_identity(tmp_path, monkeypatch):
+    import backend.companion_gateway as gateway
+
+    monkeypatch.setattr(gateway, "identity_directory", lambda: tmp_path)
+    prepare_identity("192.168.31.31")
+    before = {name: (tmp_path / name).read_bytes() for name in ("private.pem", "certificate.pem", "connection.json")}
+    current = gateway.startup_configuration()
+    assert (tmp_path / "connection.json").read_bytes() == before["connection.json"]
+    changed = gateway.configure_startup(True, current)
+    assert changed == {**current, "start_with_jarvis": True}
+    assert [path.read_bytes() for path in tmp_path.glob("*.startup-backup.json")] == [before["connection.json"]]
+    for name in ("private.pem", "certificate.pem"):
+        assert (tmp_path / name).read_bytes() == before[name]
+    with pytest.raises(ValueError, match="changed after review"):
+        gateway.configure_startup(False, current)
+    assert gateway.startup_configuration()["start_with_jarvis"] is True
+    gateway.configure_startup(False, changed)
+    assert gateway.startup_configuration() == current
+
+
+def test_startup_rejects_changed_manifest_without_replacing_identity(tmp_path, monkeypatch):
+    import backend.companion_gateway as gateway
+
+    monkeypatch.setattr(gateway, "identity_directory", lambda: tmp_path)
+    info = prepare_identity("192.168.31.31")
+    certificate = (tmp_path / "certificate.pem").read_bytes()
+    (tmp_path / "connection.json").write_text(json.dumps({**info, "fingerprint": "0" * 64}))
+    with pytest.raises(ValueError, match="identity changed"):
+        gateway.startup_configuration()
+    assert (tmp_path / "certificate.pem").read_bytes() == certificate
+
+
+def test_startup_route_requires_owner_exact_single_use_approval(tmp_path, monkeypatch):
+    import backend.companion_gateway as gateway
+    from backend.security.auth import rate_limiter
+    from backend.security.confirmation import confirmation_broker
+
+    monkeypatch.setattr(gateway, "identity_directory", lambda: tmp_path)
+    monkeypatch.setattr(get_settings().security, "kill_switch_active", False)
+    prepare_identity("192.168.31.31")
+    original = (tmp_path / "connection.json").read_bytes()
+    client = TestClient(create_app(), base_url="http://127.0.0.1:8000")
+    rate_limiter._failures.clear()
+    path = "/companion/network/startup"
+    assert client.post(path, json={"enabled": True}).status_code == 401
+    assert client.post(path, json={"enabled": True}, headers={"Authorization": "Bearer jarvis-device-" + "a" * 43}).status_code == 401
+    client.headers["Authorization"] = "Bearer " + get_settings().security.session_token
+    preview = client.post(path, json={"enabled": True}).json()
+    assert preview["requires_confirmation"]
+    assert "192.168.31.31:8443" in preview["preview"]
+    assert gateway.startup_configuration()["fingerprint"] in preview["preview"]
+    assert (tmp_path / "connection.json").read_bytes() == original
+    ticket = preview["approval_id"]
+    assert client.post(path, json={"enabled": True, "approval_id": ticket}).status_code == 403
+    confirmation_broker.resolve_decision(ticket, "approve")
+    assert client.post(path, json={"enabled": False, "approval_id": ticket}).status_code == 403
+    result = client.post(path, json={"enabled": True, "approval_id": ticket})
+    assert result.status_code == 200, result.text
+    assert result.json()["takes_effect"] == "next_desktop_launch"
+    assert gateway.startup_configuration()["start_with_jarvis"] is True
+    assert client.post(path, json={"enabled": True, "approval_id": ticket}).status_code == 403
+    assert client.post(path, json={"enabled": "false"}).status_code == 422
+    assert "POST " + path in (Path(__file__).resolve().parents[2] / "docs/API_AUTH_MATRIX.md").read_text(encoding="utf-8")
+    monkeypatch.setattr(get_settings().security, "kill_switch_active", True)
+    assert client.post(path, json={"enabled": False}).status_code == 423
+    rate_limiter._failures.clear()
+
+
+def test_startup_approval_is_invalidated_by_an_independent_preference_change(tmp_path, monkeypatch):
+    import backend.companion_gateway as gateway
+    from backend.security.confirmation import confirmation_broker
+
+    monkeypatch.setattr(gateway, "identity_directory", lambda: tmp_path)
+    monkeypatch.setattr(get_settings().security, "kill_switch_active", False)
+    prepare_identity("192.168.31.31")
+    client = TestClient(create_app(), base_url="http://127.0.0.1:8000")
+    client.headers["Authorization"] = "Bearer " + get_settings().security.session_token
+    path = "/companion/network/startup"
+    preview = client.post(path, json={"enabled": True}).json()
+    confirmation_broker.resolve_decision(preview["approval_id"], "approve")
+    gateway.configure_startup(True, gateway.startup_configuration())
+    snapshots = len(list(tmp_path.glob("*.startup-backup.json")))
+    assert client.post(path, json={"enabled": True, "approval_id": preview["approval_id"]}).status_code == 403
+    assert len(list(tmp_path.glob("*.startup-backup.json"))) == snapshots
+
+
 def test_only_device_routes_and_credentials_cross_the_boundary():
     requests = []
 
@@ -90,6 +177,7 @@ def test_only_device_routes_and_credentials_cross_the_boundary():
         "/tools/execute",
         "/companion/devices",
         "/companion/device/receptionist",
+        "/companion/network/startup",
         "/companion/device/../devices",
     ):
         assert gateway.get(path, headers=device).status_code == 404

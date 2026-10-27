@@ -1,0 +1,19 @@
+All checks passed!
+.................................................                        [100%]
+============================== warnings summary ===============================
+backend\receptionist\engine.py:4
+  C:\Users\pc\.codex\worktrees\android-companion\jarvis\backend\receptionist\engine.py:4: DeprecationWarning: 'audioop' is deprecated and slated for removal in Python 3.13
+    import audioop
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+49 passed, 1 warning in 9.72s
+
+ RUN  v3.2.7 C:/Users/pc/.codex/worktrees/android-companion/jarvis/frontend
+
+ ✓ src/companion.test.tsx (5 tests) 263ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  22:22:37
+   Duration  41.21s (transform 232ms, setup 4.30s, collect 2.52s, tests 263ms, environment 21.12s, prepare 1.52s)
+

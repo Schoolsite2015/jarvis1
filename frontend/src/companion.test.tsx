@@ -41,3 +41,38 @@ it("shows revocation preview and handles failure without claiming success", asyn
   fireEvent.click(screen.getByText("Cancel"));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
+
+it("reviews the exact Wi-Fi startup change and refreshes only after approved execution", async () => {
+  vi.spyOn(api, "companionDevices").mockResolvedValue([]);
+  const network = {configured:true,listening:true,url:"https://192.168.31.31:8443",fingerprint:"a".repeat(64),start_with_jarvis:false};
+  vi.mocked(api.companionNetwork).mockResolvedValue(network);
+  const startup = vi.spyOn(api, "companionGatewayStartup")
+    .mockResolvedValueOnce({requires_confirmation:true,approval_id:"wifi-1",preview:"Enable 192.168.31.31:8443 with certificate aaa; next JARVIS launch only"})
+    .mockImplementationOnce(async () => {vi.mocked(api.companionNetwork).mockResolvedValue({...network,start_with_jarvis:true});return {requires_confirmation:false,takes_effect:"next_desktop_launch"};});
+  const decision = vi.spyOn(api, "companionDecision").mockResolvedValue({});
+  render(<CompanionPanel/>);
+  fireEvent.click(await screen.findByText("Review enable Wi-Fi startup"));
+  expect(await screen.findByRole("dialog")).toHaveTextContent("192.168.31.31:8443");
+  expect(screen.getByText("Disabled")).toBeInTheDocument();
+  expect(startup).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByText("Confirm this change"));
+  expect(await screen.findByText("Review disable Wi-Fi startup")).toBeInTheDocument();
+  expect(decision).toHaveBeenCalledWith("wifi-1",true);
+  expect(startup).toHaveBeenLastCalledWith(true,"wifi-1");
+  expect(screen.getByText(/Changing this preference does not stop/)).toBeInTheDocument();
+});
+
+it("cancels startup review without saving a preference", async () => {
+  vi.spyOn(api, "companionDevices").mockResolvedValue([]);
+  vi.mocked(api.companionNetwork).mockResolvedValue({configured:true,listening:true,url:"https://192.168.31.31:8443",fingerprint:"a".repeat(64),start_with_jarvis:true});
+  const startup=vi.spyOn(api, "companionGatewayStartup").mockResolvedValue({requires_confirmation:true,approval_id:"wifi-2",preview:"Disable gateway startup"});
+  const decision=vi.spyOn(api, "companionDecision").mockResolvedValue({});
+  render(<CompanionPanel/>);
+  fireEvent.click(await screen.findByText("Review disable Wi-Fi startup"));
+  expect(await screen.findByRole("dialog")).toHaveTextContent("Disable gateway startup");
+  fireEvent.click(screen.getByText("Cancel"));
+  await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
+  expect(decision).toHaveBeenCalledWith("wifi-2",false);
+  expect(startup).toHaveBeenCalledTimes(1);
+  expect(screen.getByText("Enabled")).toBeInTheDocument();
+});
