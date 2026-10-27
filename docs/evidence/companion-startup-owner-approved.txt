@@ -1,0 +1,4 @@
+Reviewed exact production preview: Enable starting the existing encrypted companion gateway with JARVIS. Address: https://192.168.31.31:8443. Certificate SHA-256: 452295bec0eaff7cbd238e6adeb19cbe9279d99142c9a652122bc9b8f8fad2a9. Applies on the next JARVIS launch. Chat/status/enrollment only; existing pairing stays valid. No Windows sign-in startup, firewall change, phone permissions or public listener. The current gateway is not stopped by this preference change.
+Owner explicitly approved this address/certificate and app-only startup in chat.
+PASS actual owner API + single-use ConfirmationBroker: app-level startup enabled; pin unchanged
+PASS consumed production approval cannot be replayed

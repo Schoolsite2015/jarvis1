@@ -47,7 +47,7 @@ Screenshot: `%LOCALAPPDATA%\JARVIS\development-evidence\companion-wifi.png`. APK
 
 ## 6. Not done / limitations / known issues
 
-The user approved, installed and manually verified the corrected Wi-Fi update. The live helper is running separately from the desktop process; app-level startup is not enabled. Native source integration and the standard-user desktop launch are verified in `RECEPTIONIST_NATIVE_DELIVERY.md`. Router peer isolation can block traffic. PC IP changes or certificate expiry require a reviewed connection update; identity never rotates silently. Certificate lifetime: one year. Calls, Android audio, remote access and cloud providers are unavailable in this APK. Existing robotics browser failures remain open.
+The user approved, installed and manually verified the corrected Wi-Fi update. The subsequent approved app-level startup milestone is complete: JARVIS now owns its encrypted gateway after native relaunch; see `COMPANION_APP_STARTUP.md`. Native receptionist integration is verified in `RECEPTIONIST_NATIVE_DELIVERY.md`. Router peer isolation can block traffic. PC IP changes or certificate expiry require a reviewed connection update; identity never rotates silently. Certificate lifetime: one year. Calls, Android audio, remote access and cloud providers are unavailable in this APK. Existing robotics browser failures remain open.
 
 ## 7. Security and privacy notes
 

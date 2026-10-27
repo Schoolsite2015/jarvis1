@@ -52,4 +52,4 @@ Preserved the installed Android app, pairing and existing desktop features. Adde
 
 ## 9. Proposed next phase ("Approved to continue?")
 
-Continuous ordinary development remains approved. Native integration is complete; add a reviewed app-level Wi-Fi startup control and improve Hindi before public routing. New phone APK capabilities/permissions, paid providers, forwarding and actual external calls retain their separate approval requirements.
+Continuous ordinary development remains approved. Native integration and the reviewed app-level Wi-Fi startup control are complete. Next: Android Call Assistant summaries/availability and improved Hindi before public routing. New phone APK capabilities/permissions, paid providers, forwarding and actual external calls retain their separate approval requirements.

@@ -1,0 +1,10 @@
+PASS native relaunch automatically started approved Wi-Fi gateway: https://192.168.31.31:8443
+PASS actual standard-user native PID 14536 owns core, desktop lock and Wi-Fi gateway; medium integrity=8192
+PASS real TLS identity validated; unauthenticated device status=401; desktop status remains unexposed=404
+PASS preserved saved records after relaunch: conversations 1
+PASS preserved saved records after relaunch: messages 56
+PASS preserved saved records after relaunch: scheduled_jobs 3
+PASS preserved saved records after relaunch: operator_contacts 2
+PASS preserved saved records after relaunch: form_reviews 0
+PASS preserved saved records after relaunch: companion_devices 3
+PASS existing pairing credential/revocation/scope fields unchanged; no APK or ADB used

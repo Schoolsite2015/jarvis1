@@ -42,7 +42,7 @@ The unedited native screenshot is `%LOCALAPPDATA%\JARVIS\development-evidence\re
 
 ## 6. Not done / limitations / known issues
 
-This is a controlled local voice session, not SIM or public-number answering. Hindi/Hinglish recognition remains experimental and inaccurate in the measured samples. Phone call-summary UI, physical history purge, callbacks, transfer, calendar integration and PC-off service remain unavailable. The current Wi-Fi bridge runs as a separate standard-user helper; app-level gateway startup is still disabled. The local app does not yet offer a reviewed startup switch. No Windows sign-in setting was changed.
+This is a controlled local voice session, not SIM or public-number answering. Hindi/Hinglish recognition remains experimental and inaccurate in the measured samples. Phone call-summary UI, physical history purge, callbacks, transfer, calendar integration and PC-off service remain unavailable. The initial separate-helper limitation was subsequently resolved by the approved and natively verified control in `COMPANION_APP_STARTUP.md`. No Windows sign-in setting was changed.
 
 ## 7. Security and privacy notes
 
@@ -54,4 +54,4 @@ Preserved newer committed features and unrelated dirty work by integrating verif
 
 ## 9. Proposed next phase ("Approved to continue?")
 
-Continuous ordinary development remains approved. Add an exact, broker-confirmed app-level Wi-Fi startup control with its HUD and tests. Keep the existing gateway until an approved lifecycle handoff. Physical microphone testing, new APK permissions, phone grants, paid providers and external calls retain their applicable user controls.
+Continuous ordinary development remains approved. The broker-confirmed app-level Wi-Fi startup control is now complete. Next is the Android Call Assistant UI. Physical microphone testing, new APK permissions, phone grants, paid providers and external calls retain their applicable user controls.

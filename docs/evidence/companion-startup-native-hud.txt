@@ -1,0 +1,6 @@
+PASS actual native window text: CORE CONNECTED
+PASS actual native window text: Encrypted gateway is listening
+PASS actual native window text: https://192.168.31.31:8443
+PASS actual native window text: Start Wi-Fi with JARVIS: Enabled
+PASS actual native window text: Review disable Wi-Fi startup
+Raw native screenshot: C:\Users\pc\AppData\Local\JARVIS\development-evidence\receptionist\native-companion-startup.png

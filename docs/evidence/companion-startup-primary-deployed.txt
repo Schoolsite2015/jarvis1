@@ -1,0 +1,37 @@
+warning: in the working copy of 'backend/assistant/local_commands.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/desktop/runtime.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/robotics/bridge.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/robotics/models.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/test_desktop.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tools/registry.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/voice/stt.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/evidence/robotics-fix3-reproduce.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/evidence/robotics-r31-viewer.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/package.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/NavigationSidebar.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/vite.config.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'robotics/runner.py', LF will be replaced by CRLF the next time Git touches it
+PASS clean three-way auth matrix merge retains concurrent form-revision documentation
+PASS all eight source files preflighted; concurrent auth documentation preserved
+PASS deployed eight verified source files from 9242824c84e486f5d153b7ce23830ebada073a2f
+PASS retained primary HEAD/index and other dirty/untracked files: 293
+Source rollback originals and hashes: C:\Users\pc\AppData\Local\JARVIS\development-evidence\startup-source-integration-08b2c3c9ec5a4c03b27b4196ebd7c699
+........................................................................ [ 72%]
+............................                                             [100%]
+============================== warnings summary ===============================
+backend\receptionist\engine.py:4
+  C:\Users\pc\OneDrive\Documents\Desktop\jarvis\backend\receptionist\engine.py:4: DeprecationWarning: 'audioop' is deprecated and slated for removal in Python 3.13
+    import audioop
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+100 passed, 1 warning in 35.86s
+vite v6.4.4 building for production...
+transforming...
+✓ 2137 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                0.98 kB │ gzip:   0.56 kB
+dist/assets/index-99EpkzhH.css                62.78 kB │ gzip:  11.80 kB
+dist/assets/index-CVwNADHn.js                583.57 kB │ gzip: 155.77 kB
+dist/assets/TrainingStudioPanel-6HzLVodP.js  589.73 kB │ gzip: 148.51 kB
+✓ built in 7.53s

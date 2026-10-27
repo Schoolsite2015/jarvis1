@@ -2,7 +2,7 @@
 
 ## 1. Summary
 
-Added an exact-confirmation control for starting the already configured encrypted Wi-Fi gateway with JARVIS. This removes the need to launch a separate helper on subsequent app launches after the owner enables the preference. It does not enable Windows sign-in startup. The live owner's preference remains unchanged until explicitly approved.
+Added an exact-confirmation control for starting the already configured encrypted Wi-Fi gateway with JARVIS. The user approved the live address/certificate, and the real owner API consumed the exact broker ticket. Native relaunch automatically started the gateway with the same pin. The actual standard-user JARVIS process now owns core, desktop lock and gateway; a separate helper is no longer needed. Windows sign-in startup remains separate.
 
 ## 2. Files changed
 
@@ -28,9 +28,11 @@ Focused backend tests: `49 passed, 1 warning in 9.72s`. Companion HUD tests: `5 
 
 Raw command output: `docs/evidence/companion-startup-focused-initial.txt`, `companion-startup-real.txt` and `companion-startup-pipeline.txt`, captured with `*>&1 | Tee-Object -FilePath ...`. The unedited browser test screenshot is `%LOCALAPPDATA%\JARVIS\development-evidence\companion-wifi-startup.png`; its test identity/port are isolated from the phone's live identity. Native/source deployment evidence is recorded separately when applied.
 
+Native delivery is verified in `companion-startup-primary-deployed.txt` (eight source files, clean auth-documentation merge, primary HEAD/index and 293 other dirty/untracked files preserved; 100 focused primary tests and production build passed), `companion-startup-native-backup.txt` (three online SQLite backups), `companion-startup-owner-approved.txt` (real API/broker application and replay rejection), `companion-startup-native-shutdown.txt`, `companion-startup-native-live.txt` (same PID 14536 owns all three exact listeners, medium integrity 8192, real TLS and retained saved records), and `companion-startup-native-hud.txt` (actual native window text). The raw native screenshot/state are under `%LOCALAPPDATA%\JARVIS\development-evidence\receptionist\native-companion-*`. Rollback sources/hash manifest are under local `startup-source-integration-08b2c3c9ec5a4c03b27b4196ebd7c699`; database snapshots are under `wifi-startup-backup-9483b4196434454f9b7fb7f25e675959`, both within development-evidence.
+
 ## 6. Not done / limitations / known issues
 
-The owner must approve this saved preference before it is enabled. An already running separate helper retains ownership until gracefully stopped; this switch does not seize its listener. App startup still requires a usable configured PC address and unexpired pinned certificate. PC-off operation, public routing and calls remain unavailable. This app setting is independent of Windows sign-in startup. The existing two robotics browser pipeline checks require their separate port-5173 server.
+App startup still requires a usable configured PC address and unexpired pinned certificate. An independently running verified gateway retains its ownership; the switch does not seize its listener. The earlier temporary helper was no longer running during final delivery, so no process termination was required. PC-off operation, public routing and calls remain unavailable. This app setting is independent of Windows sign-in startup. The existing two robotics browser pipeline checks require their separate port-5173 server. The phone's previously confirmed Wi-Fi chat and unchanged credential fields are preserved; this native restart check is not a second physical-phone manual test.
 
 ## 7. Security and privacy notes
 
@@ -38,8 +40,8 @@ Desktop Bearer authentication, strict JSON and an exact single-use broker ticket
 
 ## 8. Decisions and deviations
 
-Reused the existing standard-user desktop gateway lifecycle and companion confirmation flow. The user explicitly approved activation for the live address and certificate on 2026-10-27; activation and native delivery are recorded below after execution. The new control applies next launch so it cannot interrupt an active phone conversation. Production Android remains the approved chat-only 0.2.1 build. Deployment preflight detected concurrent form-revision documentation, so that file requires a clean three-way merge rather than replacement; unrelated source/index work is preserved.
+Reused the existing standard-user desktop gateway lifecycle and companion confirmation flow. The user explicitly approved activation for `https://192.168.31.31:8443`, certificate `452295bec0eaff7cbd238e6adeb19cbe9279d99142c9a652122bc9b8f8fad2a9`, on 2026-10-27. Applied that approval through the real owner route and confirmation broker, then normally closed/reopened the idle app to verify startup. No forced process termination occurred. The new control applies next launch so it cannot interrupt an active phone conversation. Production Android remains the approved chat-only 0.2.1 build. Deployment preflight detected concurrent form-revision documentation; a clean three-way merge preserved it, and unrelated source/index work was retained.
 
 ## 9. Proposed next phase ("Approved to continue?")
 
-Continuous development remains approved. Finish native delivery and, only after the exact owner approval, hand the existing helper's lifecycle to JARVIS and verify the same pinned identity. Physical microphone testing and broader receptionist capabilities remain separate from these gateway tests.
+Continuous development remains approved. Native delivery and approved app-level gateway startup are complete. Next: Android Call Assistant summaries/availability, retaining separate exact phone-scope and APK installation approvals. Physical microphone testing and broader receptionist capabilities remain separate from these gateway tests.
