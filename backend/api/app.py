@@ -149,6 +149,9 @@ def create_app() -> FastAPI:
     from backend.api.personal import router as personal_router
 
     app.include_router(personal_router)
+    from backend.api.forms import router as forms_router
+
+    app.include_router(forms_router)
     from backend.api.companion import router as companion_router
 
     app.include_router(companion_router)

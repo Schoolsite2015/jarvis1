@@ -25,6 +25,16 @@ def enable_test_mode(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def reset_failed_auth_test_state():
+    """Unauthenticated-route tests must not consume another test's failure budget."""
+    from backend.security.auth import rate_limiter
+
+    rate_limiter._failures.clear()
+    yield
+    rate_limiter._failures.clear()
+
+
+@pytest.fixture(autouse=True)
 def reset_operator_state():
     """Ensure singleton operator engine does not leak state across tests."""
     from backend.operator.engine import operator_engine

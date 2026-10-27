@@ -322,6 +322,12 @@ class DesktopRuntime:
 
 
 def main() -> None:
+    from backend.desktop.standard_user import is_administrator, launch_standard_user
+
+    if is_administrator():
+        # The user's desktop session can itself be elevated. The actual app need not be.
+        launch_standard_user(Path(sys.executable).with_name("pythonw.exe"), ["-m", "backend.desktop"], ROOT)
+        return
     log_dir = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "JARVIS/data/logs"
     log_dir.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(level=logging.INFO, handlers=[logging.FileHandler(log_dir / "desktop.log", encoding="utf-8")])

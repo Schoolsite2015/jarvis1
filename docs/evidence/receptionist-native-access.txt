@@ -1,0 +1,4 @@
+Probe administrator authority: False
+PASS standard-user access without reading or changing contents: data/jarvis.db
+PASS standard-user access without reading or changing contents: data/companion.sqlite3
+PASS standard-user access without reading or changing contents: secrets/session_token.txt

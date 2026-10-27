@@ -1,0 +1,13 @@
+npm notice run jarvis-hud@0.1.0 npx
+npm notice run vitest run src/form-review.test.tsx src/App.test.tsx
+
+ RUN  v3.2.7 C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend
+
+ ✓ src/form-review.test.tsx (4 tests) 322ms
+ ✓ src/App.test.tsx (6 tests) 436ms
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+   Start at  19:22:04
+   Duration  3.98s (transform 421ms, setup 220ms, collect 1.06s, tests 758ms, environment 1.19s, prepare 424ms)
+
