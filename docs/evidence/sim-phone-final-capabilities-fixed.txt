@@ -1,0 +1,26 @@
+Starting: Intent { flg=0x20000 cmp=app.jarvis.companion/.SimCallActivity }
+Status: ok
+LaunchState: WARM
+Activity: app.jarvis.companion/.SimCallActivity
+TotalTime: 170
+WaitTime: 172
+Complete
+ACTUAL PHYSICAL PHONE APP CAPABILITIES:
+Device: Nothing A015 · Android 16 / API 36
+Telecom calling feature: true
+Dialer role available: true
+JARVIS default dialer: false
+Current default dialer: com.google.android.dialer
+CAPTURE_AUDIO_OUTPUT granted: false
+CALL_AUDIO_INTERCEPTION granted: false
+AI SIM audio: unavailable. Answering a call does not grant its audio.
+PASS actual installed app reports platform capabilities; no dialer-role assignment or runtime-permission prompt was automated
+NOT TESTED: incoming/answer/end, cellular audio capture/injection, real two-way AI or outgoing cellular call
+Raw physical screenshot: C:\Users\pc\AppData\Local\JARVIS\development-evidence\phone\sim\capabilities.png
+Starting: Intent { flg=0x20000 cmp=app.jarvis.companion/.MainActivity }
+Status: ok
+LaunchState: WARM
+Activity: app.jarvis.companion/.MainActivity
+TotalTime: 89
+WaitTime: 100
+Complete

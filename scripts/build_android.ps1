@@ -8,7 +8,9 @@ try {
     if (!$env:ANDROID_HOME) { $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
     if (!(Test-Path -LiteralPath (Join-Path $env:JAVA_HOME 'bin\java.exe'))) { throw 'JDK 17 required. Set JAVA_HOME.' }
     if (!(Test-Path -LiteralPath (Join-Path $env:ANDROID_HOME 'platforms\android-36\android.jar'))) { throw 'Android SDK platform 36 required.' }
-    $taskArgs = @('-p', (Join-Path $taskRoot 'android'), '--no-daemon', 'assembleDebug', 'lintDebug')
+    & (Join-Path $taskRoot '.venv\Scripts\python.exe') (Join-Path $taskRoot 'scripts\test_android_sim.py')
+    if ($LASTEXITCODE -ne 0) { throw 'Android SIM control tests failed.' }
+    $taskArgs = @('-p', (Join-Path $taskRoot 'android'), '--no-daemon', 'assembleDebug', 'testDebugUnitTest', 'lintDebug')
     if ($WifiHost -or $WifiPin) {
         if ($WifiHost -notmatch '^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)' -or $WifiPin -notmatch '^[a-fA-F0-9]{64}$') { throw 'A private Wi-Fi address and complete SHA-256 certificate fingerprint are required.' }
         $taskArgs += @(
@@ -39,7 +41,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'APK manifest validation failed.' }
     $taskBadging | Select-String -Pattern '^package:|^sdkVersion:|^targetSdkVersion:|^uses-permission:|^launchable-activity:'
     $taskPermissions = @($taskBadging | Select-String -Pattern '^uses-permission:')
-    if ($taskPermissions.Count -ne 1 -or $taskPermissions[0].ToString() -notmatch "name='android.permission.INTERNET'") { throw 'Unexpected APK permissions; review before installation.' }
+    $taskExpectedPermissions = @('android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.USE_FULL_SCREEN_INTENT')
+    $taskActualPermissions = @($taskPermissions | ForEach-Object { [regex]::Match($_.ToString(), "name='([^']+)'").Groups[1].Value })
+    if (@(Compare-Object $taskExpectedPermissions $taskActualPermissions).Count -ne 0) { throw 'Unexpected APK permissions; review before installation.' }
     $taskHash = (Get-FileHash -LiteralPath $taskApk -Algorithm SHA256).Hash.ToLowerInvariant()
     $taskReleaseDir = Join-Path $env:LOCALAPPDATA 'JARVIS\releases\android'
     New-Item -ItemType Directory -Path $taskReleaseDir -Force | Out-Null
@@ -48,7 +52,7 @@ try {
     $taskRelease = Join-Path $taskReleaseDir ('jarvis-mobile-' + $taskVersion + '-' + $taskHash.Substring(0,12) + '.apk')
     if (!(Test-Path -LiteralPath $taskRelease)) { Copy-Item -LiteralPath $taskApk -Destination $taskRelease }
     if ((Get-FileHash -LiteralPath $taskRelease -Algorithm SHA256).Hash.ToLowerInvariant() -ne $taskHash) { throw 'Release copy hash mismatch.' }
-    Write-Output ('PASS signed Android APK; only INTERNET permission; SHA256=' + $taskHash)
+    Write-Output ('PASS signed Android APK; exact INTERNET/notifications/full-screen-call-alert permissions; SHA256=' + $taskHash)
     Write-Output ('APK: ' + $taskRelease)
     Write-Output 'Not installed. Device installation requires explicit user approval.'
 } finally {

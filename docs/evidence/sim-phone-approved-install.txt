@@ -1,0 +1,36 @@
+Starting: Intent { cmp=app.jarvis.companion/.MainActivity }
+Status: ok
+LaunchState: WARM
+Activity: app.jarvis.companion/.MainActivity
+TotalTime: 168
+WaitTime: 172
+Complete
+PASS existing phone chat has no unsaved draft; installation may proceed only with owner approval
+Performing Streamed Install
+Success
+com.google.android.dialer
+
+    versionCode=4 minSdk=30 targetSdk=36
+    versionName=0.3.0
+      android.permission.INTERNET: granted=true
+      android.permission.USE_FULL_SCREEN_INTENT: granted=true
+Starting: Intent { cmp=app.jarvis.companion/.SimCallActivity }
+Status: ok
+LaunchState: COLD
+Activity: app.jarvis.companion/.SimCallActivity
+TotalTime: 870
+WaitTime: 873
+Complete
+ACTUAL PHYSICAL PHONE APP CAPABILITIES:
+Device: Nothing A015 � Android 16 / API 36
+Telecom calling feature: true
+Dialer role available: true
+JARVIS default dialer: false
+Current default dialer: com.google.android.dialer
+CAPTURE_AUDIO_OUTPUT granted: false
+CALL_AUDIO_INTERCEPTION granted: false
+AI SIM audio: unavailable. Answering a call does not grant its audio.
+PASS actual installed app reports platform capabilities; no default role or permission was granted
+NOT TESTED: incoming/answer/end, cellular audio capture/injection, real two-way AI or outgoing cellular call
+Raw physical screenshot: C:\Users\pc\AppData\Local\JARVIS\development-evidence\phone\sim\capabilities.png
+

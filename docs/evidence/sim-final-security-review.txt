@@ -1,0 +1,2 @@
+Final Android lint: 0 errors; 24 warnings
+PASS exact permission manifest; Telecom service binding requires BIND_INCALL_SERVICE; no requested cellular audio, contacts, call log or CALL_PHONE permission

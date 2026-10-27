@@ -1,0 +1,26 @@
+
+> + permission:android.permission.CAPTURE_AUDIO_OUTPUT
+    package:android
+    label:null
+    description:null
+    protectionLevel:signature|privileged|role
+  + permission:com.google.android.finsky.permission.DCK_BROADCAST
+    package:com.android.vending
+    label:null
+> + permission:android.permission.CALL_AUDIO_INTERCEPTION
+    package:android
+    label:null
+    description:null
+    protectionLevel:signature|privileged|role
+  + permission:com.google.android.gm.email.permission.READ_ATTACHMENT
+    package:com.google.android.gm
+    label:Read email attachments
+> + permission:android.permission.MODIFY_PHONE_STATE
+    package:android
+    label:null
+    description:null
+    protectionLevel:signature|privileged|role
+  + permission:com.google.android.gm.email.permission.GET_WIDGET_UPDATE
+    package:com.google.android.gm
+    label:Update widget
+

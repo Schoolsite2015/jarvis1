@@ -1,0 +1,36 @@
+List of devices attached
+00121649R003165        device product:TetrisIND model:A015 device:Tetris transport_id:1
+
+Nothing
+A015
+16
+36
+B4.1-260928-1140
+user
+0
+com.google.android.dialer
+
+feature:android.hardware.audio.output
+feature:android.hardware.telephony
+feature:android.hardware.telephony.calling
+feature:android.hardware.telephony.data
+feature:android.hardware.telephony.gsm
+feature:android.hardware.telephony.ims
+feature:android.hardware.telephony.messaging
+feature:android.hardware.telephony.radio.access
+feature:android.hardware.telephony.subscription
+feature:android.software.telecom
+Unknown command: check-permission
+Unknown command: check-permission
+    versionCode=3 minSdk=30 targetSdk=36
+    versionName=0.2.1
+    scannedAsStoppedSystemApp=false
+    requested permissions:
+      android.permission.INTERNET
+      android.permission.INTERNET: granted=true
+        /data/resource-cache/com.android.systemui-neutral-b4fH.frro
+        /data/resource-cache/com.android.systemui-accent-rIwx.frro
+        /data/resource-cache/com.android.systemui-dynamic-dxu2.frro
+  system apps queryable: false
+      [com.nothing.logkit,com.nothing.ntgamedashboard,com.nothing.audioeffect,com.tools.fps,com.android.dynsystem,com.mediatek.location.lppe.main,com.wapi.wapicertmanager,com.nothing.thirdparty,com.android.inputdevices,com.android.settings,com.nothing.OfflineOTAUpgradeApp,com.mediatek,com.nothing.ntfactorytest,com.android.providers.settings,com.nothing.experience,android,com.mediatek.simprocessor,com.android.location.fused,com.android.keychain,com.nothing.applocker,com.android.server.telecom,com.nothing.proxy,com.android.localtransport]:
+

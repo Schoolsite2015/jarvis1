@@ -1,0 +1,8 @@
+List of devices attached
+
+
+Status FriendlyName
+------ ------------
+OK     HDMI (NVIDIA High Definition Audio)
+OK     Microphone (Iriun Webcam)
+

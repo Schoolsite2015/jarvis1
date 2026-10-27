@@ -45,7 +45,8 @@ public final class MainActivity extends Activity {
         TextView title = text("Your assistant.\nWithin reach.", 30, Color.WHITE); title.setPadding(0,dp(18),0,dp(14)); root.addView(title);
         status = text("Not paired · "+profile.label(), 12, muted); status.setContentDescription("Connection status"); root.addView(status);
         network=button("Connection · "+profile.label()); network.setOnClickListener(v -> network()); root.addView(network,new LinearLayout.LayoutParams(-1,dp(44)));
-        TextView scope = text("TEXT CHAT PILOT  /  LOCAL DESKTOP AI\nPhone actions, voice, calls and notifications are unavailable.",11,muted); scope.setPadding(0,dp(12),0,dp(12)); root.addView(scope);
+        Button sim=button("SIM call controls · AI audio unavailable");sim.setOnClickListener(v->startActivity(new android.content.Intent(this,SimCallActivity.class)));root.addView(sim,new LinearLayout.LayoutParams(-1,dp(44)));
+        TextView scope = text("PAIRED LOCAL DESKTOP AI\nOptional normal SIM controls require separate approval. AI cellular audio is unavailable.",11,muted); scope.setPadding(0,dp(12),0,dp(12)); root.addView(scope);
         code = input("Desktop pairing code",true); code.setContentDescription("Desktop pairing code"); code.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD); code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)}); code.setSaveEnabled(false); root.addView(code);
         LinearLayout controls = new LinearLayout(this);
         pair = button("Pair desktop"); pair.setOnClickListener(v -> pair()); controls.addView(pair,new LinearLayout.LayoutParams(0,dp(48),1));
@@ -102,7 +103,7 @@ public final class MainActivity extends Activity {
         if(token.isEmpty()) { status.setText("Pair with your desktop first."); return; }
         status.setText("JARVIS is thinking…");
         run(() -> { JSONObject result=api.call("POST","chat",token,new JSONObject().put("text",value));
-            runOnUiThread(() -> { transcript.append("\n\nYOU\n"+value+"\n\nJARVIS\n"+result.optString("text")); message.setText(""); status.setText("Connected · "+profile.label()+" · "+result.optString("model")); conversationScroll.post(() -> conversationScroll.fullScroll(View.FOCUS_DOWN)); }); });
+            runOnUiThread(() -> { transcript.append("\n\nYOU\n"+value+"\n\nJARVIS · "+result.optString("source","unavailable")+"\n"+result.optString("text")); message.setText(""); status.setText("Connected · "+profile.label()+" · "+result.optString("model")); conversationScroll.post(() -> conversationScroll.fullScroll(View.FOCUS_DOWN)); }); });
     }
     @Override protected void onSaveInstanceState(Bundle state) { state.putString("transcript",transcript.getText().toString()); super.onSaveInstanceState(state); }
     @Override protected void onDestroy() { api.cancel(); worker.shutdownNow(); super.onDestroy(); }

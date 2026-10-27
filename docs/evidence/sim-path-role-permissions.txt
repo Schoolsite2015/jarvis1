@@ -1,0 +1,146 @@
+
+>           holders=com.google.android.contacts
+          }
+>           holders=com.android.settings.intelligence
+          }
+>           name=android.app.role.SYSTEM_CALL_STREAMING
+            fallback_enabled=false
+>           name=android.app.role.CALL_SCREENING
+            fallback_enabled=true
+>           holders=com.google.android.dialer
+          }
+>           holders=com.google.android.as
+          }
+>           holders=com.android.bluetooth
+          }
+>           holders=com.google.android.documentsui
+          }
+>           holders=com.nothing.gallery
+          }
+>           holders=com.google.android.odad
+          }
+>           holders=com.android.shell
+          }
+>           holders=com.google.android.apps.wellbeing
+          }
+>           holders=com.google.android.as
+          }
+>           holders=com.google.android.as
+          }
+>           holders=com.google.android.projection.gearhead
+          }
+>           holders=com.google.android.gms
+          }
+>           holders=com.google.android.gms
+          }
+>           holders=com.google.android.apps.messaging
+          }
+>           holders=com.google.android.as
+          }
+>           name=android.app.role.DIALER
+            fallback_enabled=false
+>           holders=com.google.android.dialer
+          }
+>           holders=com.nothing.launcher
+          }
+>           holders=com.google.android.tts
+          }
+>           holders=com.android.systemui
+          }
+>           holders=com.google.android.googlequicksearchbox
+          }
+>           holders=com.google.android.devicelockcontroller
+          }
+>           holders=com.google.android.apps.safetyhub
+          }
+>           holders=com.google.android.as
+          }
+>           holders=com.android.chrome
+          }
+>           holders=com.google.android.contacts
+          }
+>           name=android.app.role.SYSTEM_CALL_STREAMING
+            fallback_enabled=true
+>           name=android.app.role.CALL_SCREENING
+            fallback_enabled=true
+>           holders=com.google.android.documentsui
+          }
+>           holders=com.nothing.gallery
+          }
+>           holders=com.google.android.gms
+          }
+>           holders=com.google.android.gms
+          }
+>           holders=com.google.android.tts
+          }
+>           holders=com.android.systemui
+          }
+>           holders=com.android.chrome
+          }
+>           holders=com.google.android.contacts
+          }
+>           holders=com.android.settings.intelligence
+          }
+>           name=android.app.role.SYSTEM_CALL_STREAMING
+            fallback_enabled=true
+>           name=android.app.role.CALL_SCREENING
+            fallback_enabled=true
+>           holders=com.google.android.as
+          }
+>           holders=com.android.bluetooth
+          }
+>           holders=com.google.android.documentsui
+          }
+>           holders=com.nothing.gallery
+          }
+>           holders=com.google.android.odad
+          }
+>           holders=com.google.android.apps.wellbeing
+          }
+>           holders=com.google.android.as
+          }
+>           holders=com.google.android.as
+          }
+>           holders=com.google.android.projection.gearhead
+          }
+>           holders=com.google.android.gms
+          }
+>           holders=com.google.android.gms
+          }
+>           holders=com.google.android.as
+          }
+>           name=android.app.role.DIALER
+            fallback_enabled=true
+>           holders=com.google.android.dialer
+          }
+>           holders=com.google.android.tts
+          }
+>           holders=com.android.systemui
+          }
+>           holders=com.google.android.devicelockcontroller
+          }
+>           holders=com.google.android.as
+          }
+>           holders=com.android.chrome
+          }
+      android.permission.CAPTURE_AUDIO_OUTPUT
+      android.permission.READ_PHONE_STATE
+      android.permission.CALL_PHONE
+      android.permission.CAPTURE_AUDIO_OUTPUT: granted=true
+        android.permission.READ_PHONE_STATE: granted=true, flags=[ GRANTED_BY_DEFAULT|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.CALL_PHONE: granted=true, flags=[ GRANTED_BY_DEFAULT|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.READ_PHONE_STATE: granted=true, flags=[ GRANTED_BY_DEFAULT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.CALL_PHONE: granted=true, flags=[ GRANTED_BY_DEFAULT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.READ_PHONE_STATE: granted=true, flags=[ GRANTED_BY_DEFAULT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.CALL_PHONE: granted=true, flags=[ GRANTED_BY_DEFAULT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+      android.permission.CAPTURE_AUDIO_OUTPUT
+      android.permission.READ_PHONE_STATE
+      android.permission.CALL_PHONE
+      android.permission.CAPTURE_AUDIO_OUTPUT: granted=true
+        android.permission.READ_PHONE_STATE: granted=true, flags=[ GRANTED_BY_DEFAULT|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.CALL_PHONE: granted=true, flags=[ GRANTED_BY_DEFAULT|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.READ_PHONE_STATE: granted=true, flags=[ GRANTED_BY_DEFAULT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.CALL_PHONE: granted=true, flags=[ GRANTED_BY_DEFAULT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.READ_PHONE_STATE: granted=true, flags=[ GRANTED_BY_DEFAULT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.CALL_PHONE: granted=true, flags=[ GRANTED_BY_DEFAULT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+
