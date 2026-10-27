@@ -8,6 +8,8 @@ The user's highest-priority goal, a remote caller hearing and conversing with JA
 
 Android `SimCallActivity`, `SimCallService`, and `SimConfirmationBroker` implement an optional owner-operated normal SIM control path, real Telecom callbacks and bounded single-use confirmations. MainActivity retains paired chat and links to those controls. The manifest adds only notification/full-screen-call-alert declarations alongside INTERNET. It protects the Telecom service with BIND_INCALL_SERVICE; there is no microphone, contacts, call-log, CALL_PHONE, privileged capture permission, Accessibility service or automatic role request. Build/version tooling, a production-Java broker verifier and an own-app physical capability verifier accompany it. No desktop call dashboard, summary feature, cloud SDK, public server or new REST/WebSocket route was added.
 
+Verified source commit: `bc721bc`. Ten Android/tool/report files were integrated into the primary checkout after complete preflight and per-file hash verification, without touching its HEAD/index, backend, runtime data or unrelated source. Prior originals and hashes are retained in local `sim-source-integration-76ad52c0fa9b4fd1a94dc6f63a4dfc41` under development-evidence.
+
 ## 3. How to run and verify
 
 The installed application is `app.jarvis.companion`, 0.3.0/versionCode 4. Its signing certificate matches the previous app. Approved APK: `%LOCALAPPDATA%\JARVIS\releases\android\jarvis-mobile-0.3.0-1a65524f6fcb.apk`; SHA-256 `1a65524f6fcb0646e6b7eadd7d5be88d23a487ef088ed32ce2af6064caf69bdb`.
@@ -33,7 +35,7 @@ Actual output: `Success`; `PASS actual installed app reports platform capabiliti
 
 Raw command logs are `docs/evidence/sim-*.txt`, captured directly with `*>&1 | Tee-Object -FilePath ...`. Key logs: `sim-path-physical-inventory.txt`, `sim-path-physical-permissions.txt`, `sim-path-role-permissions.txt`, `sim-android-reviewed-release.txt`, `sim-phone-approved-install.txt`, `sim-phone-wifi-pairing-preserved.txt`, `sim-final-unchanged-dialer.txt`, `sim-final-security-review.txt`, `sim-core-regression-pipeline.txt` and `sim-regression-failures-recheck.txt`. Unsupported package-manager check commands are retained as initial failures, not treated as successful permission checks. The authoritative app-process permission checks are in the installed app's capability result.
 
-The raw own-app screenshot/XML is under `%LOCALAPPDATA%\JARVIS\development-evidence\phone\sim\capabilities.*`. It is outside Git/OneDrive and does not contain a caller conversation. Initial/intermediate APKs remain preserved; only the exact approved hash above was installed.
+The raw own-app screenshot/XML is under `%LOCALAPPDATA%\JARVIS\development-evidence\phone\sim\capabilities.*`. It is outside Git/OneDrive and does not contain a caller conversation. `sim-phone-final-capabilities-fixed.txt` is the final UTF-8 app-process inspection. An earlier verifier attempt brought the existing task forward instead of selecting its capability activity; the original failure is retained, and the corrected read-only navigation reorders the own-app activity without clearing drafts. `sim-primary-source-integrated.txt` records verified source delivery. Initial/intermediate APKs remain preserved; only the exact approved hash above was installed.
 
 ## 6. Not done / limitations / known issues
 
