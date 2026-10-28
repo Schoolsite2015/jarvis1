@@ -11,6 +11,7 @@ import psutil
 
 from backend.operator.adapters.secure_blocklist import assert_safe_target
 from backend.security.kill_switch import kill_switch
+from backend.security.private_mode import refuse, shield
 
 
 class ComputerOperatorError(RuntimeError):
@@ -37,6 +38,7 @@ class ComputerOperator:
                 raise ComputerOperatorError(f"Timed out observing {description}; no side effect will be retried")
             self.cancelled.wait(0.1)
 
+    @shield(refuse)
     def window(self, handle: int) -> Any:
         self.check_active()
         sys.coinit_flags = 0  # type: ignore[attr-defined]
@@ -52,6 +54,7 @@ class ComputerOperator:
             raise ComputerOperatorError("Target window unavailable or blocked by a modal dialog")
         return win
 
+    @shield(refuse)
     def focus_window(self, win: Any) -> None:
         self.check_active()
         assert_safe_target(win.window_text(), psutil.Process(win.process_id()).name())
@@ -60,6 +63,7 @@ class ComputerOperator:
         user.GetForegroundWindow.restype = ctypes.c_void_p
         self.wait_for_state(lambda: int(user.GetForegroundWindow() or 0) == win.handle, 3)
 
+    @shield(refuse)
     def assert_focus(self, win: Any) -> None:
         self.check_active()
         user = ctypes.WinDLL("user32")
@@ -67,6 +71,7 @@ class ComputerOperator:
         if int(user.GetForegroundWindow() or 0) != win.handle:
             raise ComputerOperatorError("Focus changed unexpectedly; input stopped without replay")
 
+    @shield(refuse)
     def inspect_ui(self, handle: int) -> list[dict[str, Any]]:
         win = self.window(handle)
         results = []
@@ -78,6 +83,7 @@ class ComputerOperator:
                             "name": info.name, "enabled": control.is_enabled()})
         return results
 
+    @shield(refuse)
     def editor(self, win: Any) -> Any:
         controls = [c for c in win.descendants() if c.element_info.control_type in ("Document", "Edit")
                     and c.is_visible() and c.is_enabled()]
@@ -94,6 +100,7 @@ class ComputerOperator:
         return control
 
     @staticmethod
+    @shield(refuse)
     def read_text(control: Any) -> str:
         try:
             return str(control.iface_value.CurrentValue)
@@ -103,10 +110,12 @@ class ComputerOperator:
             except Exception as exc:
                 raise ComputerOperatorError("Accessible editor readback unavailable") from exc
 
+    @shield(refuse)
     def verify_text(self, handle: int, text: str) -> dict[str, Any]:
         actual = self.read_text(self.editor(self.window(handle)))
         return {"verified": actual == text, "characters": len(actual)}
 
+    @shield(refuse)
     def type_text(self, handle: int, text: str) -> bool:
         win = self.window(handle)
         self.focus_window(win)
@@ -137,6 +146,7 @@ class ComputerOperator:
         self.wait_for_state(lambda: self.verify_text(handle, text)["verified"], 3)
         return True
 
+    @shield(refuse)
     def save_as(self, handle: int, target_file_path: str, content: str) -> str:
         target = Path(target_file_path)
         if target.exists():
@@ -200,6 +210,7 @@ class ComputerOperator:
             for key in (0x10, 0x11, 0x12):
                 user.keybd_event(key, 0, 2, 0)
 
+    @shield(refuse)
     def new_document(self, handle: int) -> None:
         win = self.window(handle)
         self.focus_window(win)

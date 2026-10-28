@@ -163,6 +163,8 @@ class AllowlistManager:
     def validate_folder_path(self, folder: str | Path) -> Path:
         """Validate folder path is canonical, non-traversing, and within roots."""
         path_str = str(folder)
+        if "private_vault" in {part.casefold() for part in Path(path_str).parts}:
+            raise SecurityValidationError("Private vault storage is outside generic file-tool scope.")
         # 1. Reject path traversal sequences explicitly
         if ".." in path_str:
             raise SecurityValidationError(
@@ -179,6 +181,8 @@ class AllowlistManager:
 
         # 4. Resolve canonical real path
         resolved = Path(path_str).resolve()
+        if "private_vault" in {part.casefold() for part in resolved.parts}:
+            raise SecurityValidationError("Private vault storage is outside generic file-tool scope.")
 
         if not resolved.exists():
             raise SecurityValidationError(f"Path does not exist: {path_str}")

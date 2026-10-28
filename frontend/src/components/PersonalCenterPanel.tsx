@@ -112,7 +112,7 @@ export function PersonalCenterPanel() {
   return <section aria-label="Memory Center" className="h-full overflow-y-auto space-y-4 p-1">
     <header className="space-y-2">
       <h2 className="text-lg text-hudText">Memory Center</h2>
-      <p className="text-sm text-steelMuted">Save only facts you choose. Recall uses up to five approved active facts. Expiry stops recall; expired and archived records remain locally for review. Passwords and private IDs belong in a separate vault, which is unavailable.</p>
+      <p className="text-sm text-steelMuted">Save only facts you choose. Recall uses up to five approved active facts. Expiry stops recall; expired and archived records remain locally for review. Passwords and private IDs belong in the separate Private Vault tab; they are never recalled here.</p>
       <div className="flex flex-wrap gap-3 items-center">
         <input aria-label="Search saved information" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search memories and document titles" className={fieldClass + " max-w-md"} />
         <label className="text-sm"><input type="checkbox" checked={showArchived} onChange={e => setShowArchived(e.target.checked)} /> Show archived records</label>

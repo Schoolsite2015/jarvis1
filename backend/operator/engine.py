@@ -31,6 +31,7 @@ from backend.scheduler.engine import scheduler_engine
 from backend.security.confirmation import confirmation_broker
 from backend.security.kill_switch import kill_switch
 from backend.security.permissions import PermissionTier
+from backend.security.private_mode import browser_shield
 from backend.storage.audit import audit_manager
 from backend.storage.operator import (
     artifact_registry,
@@ -431,6 +432,7 @@ class OperatorEngine:
         await workflow_run_store.save_run(run_state)
         return await self._execute_workflow_steps(run_state, recipe)
 
+    @browser_shield
     async def _execute_workflow_steps(
         self,
         run_state: WorkflowRunState,
@@ -945,6 +947,7 @@ class OperatorEngine:
             "tier": "T4",
         }
 
+    @browser_shield
     async def execute_approved_recycle_delete(self, artifact_id: str, approval_id: str | None = None) -> dict[str, Any]:
         """Move artifact to Recycle Bin with pre-delete snapshot after explicit T4 approval."""
         import send2trash

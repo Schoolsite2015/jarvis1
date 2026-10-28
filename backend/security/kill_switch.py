@@ -14,6 +14,9 @@ class KillSwitchManager:
     def halt(self, reason: str = "") -> None:
         """Engage the global kill switch immediately."""
         get_settings().security.kill_switch_active = True
+        from backend.vault.service import vault
+
+        vault.revoke()
 
     def reset(self) -> None:
         """Disengage the kill switch and restore normal operations."""

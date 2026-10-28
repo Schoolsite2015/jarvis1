@@ -7,6 +7,7 @@ UAC prompts, banking software, or masked password fields.
 from typing import Any
 
 from backend.core.logging import get_logger
+from backend.security.private_mode import protected
 
 logger = get_logger("operator.security_blocklist")
 
@@ -46,6 +47,8 @@ class SecurityBlocklistError(RuntimeError):
 
 def is_window_blocked(window_title: str, process_name: str = "") -> bool:
     """Check if target window title or process belongs to blocked/sensitive list."""
+    if protected():
+        return True
     title_lower = window_title.strip().lower()
     proc_lower = process_name.strip().lower()
 

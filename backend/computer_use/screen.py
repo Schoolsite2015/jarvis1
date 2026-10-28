@@ -15,6 +15,7 @@ from PIL import ImageGrab
 
 from backend.core.config import get_settings
 from backend.core.logging import get_logger
+from backend.security.private_mode import shield
 
 logger = get_logger("computer_use.screen")
 
@@ -96,6 +97,7 @@ class ScreenCapturer:
 
         return deleted
 
+    @shield((None, 0, 0))
     def capture_full_screen(self, custom_path: Path | None = None) -> tuple[Path | None, int, int]:
         """Capture full desktop screen and save to disk. Returns (None, 0, 0) if disabled or sensitive."""
         settings = get_settings()
@@ -130,6 +132,7 @@ class ScreenCapturer:
 
         return (target_path, width, height)
 
+    @shield(lambda: (None, {}))
     def capture_window(self, window_title: str | None = None) -> tuple[Path | None, dict[str, Any]]:
         """Capture specific window bounds if possible, falling back to full screen."""
         rect_info: dict[str, Any] = {}
@@ -168,11 +171,7 @@ class ScreenCapturer:
                     try:
                         screenshot = ImageGrab.grab(bbox=bbox)
                     except Exception:
-                        from PIL import Image
-
-                        screenshot = Image.new(
-                            "RGB", (max(10, r.width()), max(10, r.height())), color=(15, 23, 42)
-                        )
+                        return (None, {})
                     out_path = (
                         self.storage_dir / f"win_{int(time.time())}_{uuid.uuid4().hex[:6]}.png"
                     )
@@ -218,6 +217,7 @@ class ScreenCapturer:
             logger.info("Pruned %d expired or excess UI screenshots.", deleted_count)
         return deleted_count
 
+    @shield(list)
     def detect_elements(
         self, window_title: str | None = None, max_elements: int = 50
     ) -> list[dict[str, Any]]:

@@ -1022,6 +1022,10 @@ async def websocket_endpoint(
             elif msg_type == "kill_switch":
                 active = bool(message.get("active", False))
                 settings.security.kill_switch_active = active
+                if active:
+                    from backend.vault.service import vault
+
+                    vault.revoke()
                 logger.warning("Kill switch state updated: ACTIVE=%s", active)
 
                 # If active, cancel any currently streaming generation immediately

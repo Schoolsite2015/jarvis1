@@ -19,6 +19,7 @@ from backend.core.config import get_settings
 from backend.core.events import Event, event_bus
 from backend.core.logging import get_logger
 from backend.security.kill_switch import kill_switch_manager
+from backend.security.private_mode import browser_shield
 
 logger = get_logger("computer_use.browser")
 
@@ -133,6 +134,7 @@ class BrowserController:
 
         return False, ""
 
+    @browser_shield
     async def navigate(self, url: str) -> dict[str, Any]:
         """Navigate to URL after validating against domain allowlist."""
         if kill_switch_manager.is_halted:
@@ -180,6 +182,7 @@ class BrowserController:
             "allowlisted": True,
         }
 
+    @browser_shield
     async def extract_data(self, selector: str | None = None) -> dict[str, Any]:
         """Extract visible text content or matching elements from the current page."""
         page = await self._ensure_browser()
@@ -196,6 +199,7 @@ class BrowserController:
             "total_chars": len(text),
         }
 
+    @browser_shield
     async def click(self, selector: str) -> bool:
         """Click an element on the page, halting if sensitive inputs are present."""
         if kill_switch_manager.is_halted:
@@ -209,6 +213,7 @@ class BrowserController:
         await page.click(selector, timeout=10000)
         return True
 
+    @browser_shield
     async def fill(self, selector: str, text: str) -> bool:
         """Fill an input field on the page, halting if sensitive inputs are present."""
         if kill_switch_manager.is_halted:
@@ -222,6 +227,7 @@ class BrowserController:
         await page.fill(selector, text, timeout=10000)
         return True
 
+    @browser_shield
     async def capture_screenshot(self, target_path: Path) -> Path:
         """Capture screenshot of the active browser viewport."""
         page = await self._ensure_browser()

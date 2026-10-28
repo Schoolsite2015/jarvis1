@@ -33,6 +33,8 @@ SENSITIVE_FILENAME_PATTERNS = {
 
 def is_sensitive_path(path: Path) -> bool:
     """Return True if path matches sensitive credential/secret filenames."""
+    if "private_vault" in {part.casefold() for part in path.resolve().parts}:
+        return True
     name_lower = path.name.lower()
     suffix_lower = path.suffix.lower()
     if name_lower in SENSITIVE_FILENAME_PATTERNS:

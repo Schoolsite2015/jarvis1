@@ -20,6 +20,7 @@ from backend.computer_use.screen import screen_capturer
 from backend.computer_use.uia import uia_controller
 from backend.core.logging import get_logger
 from backend.security.kill_switch import kill_switch_manager
+from backend.security.private_mode import browser_shield
 
 logger = get_logger("computer_use.strategy")
 
@@ -89,6 +90,7 @@ class ComputerUseStrategy:
             "Selected Tier 4 Direct OS Input (simulated mouse/keyboard) as LAST RESORT",
         )
 
+    @browser_shield
     async def execute_action(
         self,
         intent: str,

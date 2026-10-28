@@ -51,6 +51,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Lifecycle startup and shutdown context."""
     settings = get_settings()
     setup_logging(settings.server.log_level)
+    from backend.vault.service import vault
+
+    await asyncio.to_thread(vault.status)  # Restore durable private-display claims before accepting clients.
     logger.info("Initializing JARVIS Core v0.1.0...")
     logger.info("Host: %s, Port: %d", settings.server.host, settings.server.port)
     logger.info("Autonomy Level: %s", settings.security.autonomy_level)
@@ -107,6 +110,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info("Shutting down JARVIS Core...")
     from backend.robotics.bridge import robotics_bridge
 
+    vault.revoke()
     robotics_bridge.shutdown()
     await scheduler_engine.stop()
     global_hotkey_manager.stop()
@@ -152,6 +156,9 @@ def create_app() -> FastAPI:
     from backend.api.forms import router as forms_router
 
     app.include_router(forms_router)
+    from backend.api.vault import router as vault_router
+
+    app.include_router(vault_router)
     from backend.api.companion import router as companion_router
 
     app.include_router(companion_router)
@@ -537,7 +544,7 @@ def create_app() -> FastAPI:
                 tool_name="forget_all_memories",
                 arguments=args,
                 tier=PermissionTier.T4,
-                human_readable_preview=f"Permanently wipe system data (scope: {request_data.scope}, purge backups: {request_data.delete_backups}).",
+                human_readable_preview=f"Permanently wipe system data (scope: {request_data.scope}, purge backups: {request_data.delete_backups}). Encrypted private vault is preserved; vault deletion is not implemented.",
             )
             await audit_manager.log_audit(
                 tier="T4",

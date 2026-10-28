@@ -1,0 +1,7 @@
+REAL isolated runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\vault-live-75add66bcb224c31a10641d444899b6f
+PASS real HTTP: all eight vault routes reject unauthenticated requests
+PASS real HUD + SQLite: preview creates no entry; approval saves one verified ciphertext entry
+PASS real HUD: exact single-entry reveal automatically hides after ten seconds
+PASS real backend restart: current-user DPAPI reopens persisted ciphertext; reveal ticket replay is rejected
+PASS real restart privacy: abandoned display claim stays shielded; exact T4 recovery preserves the entry and a display-claim snapshot
+PASS real storage/log privacy: disposable label and value absent from all runtime DB and backend log bytes

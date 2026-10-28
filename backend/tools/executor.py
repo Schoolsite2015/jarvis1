@@ -118,6 +118,12 @@ class ToolExecutor:
                 error=f"Tool '{tool_name}' not found in registry.",
             )
 
+        from backend.security.private_mode import protected
+
+        if protected() and (tool.__class__.__module__.endswith((".computer_use", ".desktop", ".forms")) or tool_name.startswith("operator_")):
+            return ToolResult(tool_name=tool_name, tier=tool.tier, success=False,
+                              error="Screen/UI tools paused while a private vault display is open")
+
         if not tool.is_enabled:
             return ToolResult(
                 tool_name=tool_name,

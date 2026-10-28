@@ -9,6 +9,7 @@ from backend.computer_use.screen import screen_capturer
 from backend.computer_use.strategy import StrategyTier, computer_use_strategy
 from backend.core.logging import get_logger
 from backend.security.kill_switch import kill_switch_manager
+from backend.security.private_mode import browser_shield
 
 logger = get_logger("computer_use.eval")
 
@@ -74,6 +75,7 @@ class ComputerUseEvaluationHarness:
             },
         }
 
+    @browser_shield
     async def run_scenario_sensitive_auth_handoff(self) -> dict[str, Any]:
         """Scenario 3: Sensitive field detection triggers human handoff without entering data."""
         t0 = time.monotonic()
@@ -158,6 +160,7 @@ class ComputerUseEvaluationHarness:
             },
         }
 
+    @browser_shield
     async def run_scenario_overlay_user_intervention(self) -> dict[str, Any]:
         """Scenario 5: User intervention detection and one-key emergency stop."""
         t0 = time.monotonic()
@@ -193,6 +196,7 @@ class ComputerUseEvaluationHarness:
             },
         }
 
+    @browser_shield
     async def run_scenario_notepad_uia(self) -> dict[str, Any]:
         """Real Scenario 6: Launch Notepad through allowlisted app launcher,
         type text via UI Automation, read it back via UIA to verify, close without saving.
@@ -264,6 +268,7 @@ class ComputerUseEvaluationHarness:
             "details": details,
         }
 
+    @browser_shield
     async def run_scenario_playwright_local_form(self) -> dict[str, Any]:
         """Real Scenario 7: Playwright form interaction on local test page (127.0.0.1 test allowlist).
         Fills a form, submits it, verifies result, and saves screenshot.

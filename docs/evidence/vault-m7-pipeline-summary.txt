@@ -1,0 +1,21 @@
+
+docs\evidence\vault-m7-release-pipeline.txt:10:Python Version   : 3.11.9
+docs\evidence\vault-m7-release-pipeline.txt:32:fatal: not a git repository (or any of the parent directories): .git
+docs\evidence\vault-m7-release-pipeline.txt:33:[PASS] detect-secrets baseline clean.
+docs\evidence\vault-m7-release-pipeline.txt:37:All checks passed!
+docs\evidence\vault-m7-release-pipeline.txt:38:[PASS] Ruff linter passed.
+docs\evidence\vault-m7-release-pipeline.txt:42:Success: no issues found in 178 source files
+docs\evidence\vault-m7-release-pipeline.txt:43:[PASS] Mypy type checker passed.
+docs\evidence\vault-m7-release-pipeline.txt:618:======================= 561 passed in 208.05s (0:03:28) =======================
+docs\evidence\vault-m7-release-pipeline.txt:619:[PASS] Pytest suite passed.
+docs\evidence\vault-m7-release-pipeline.txt:632:[PASS] Frontend TypeScript build passed.
+docs\evidence\vault-m7-release-pipeline.txt:633:[PASS] Bundle Token Hygiene: 0 session tokens present in frontend\dist.
+docs\evidence\vault-m7-release-pipeline.txt:1139:      Tests  80 passed (80)
+docs\evidence\vault-m7-release-pipeline.txt:1143:[PASS] Frontend Vitest suite passed.
+docs\evidence\vault-m7-release-pipeline.txt:1220:Ran 54 tests in 20.363s
+docs\evidence\vault-m7-release-pipeline.txt:1244:[PASS] Robotics unittest suite passed.
+docs\evidence\vault-m7-release-pipeline.txt:1272:playwright._impl._errors.Error: Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/?view=robotics_studio
+docs\evidence\vault-m7-release-pipeline.txt:1276:[FAIL] Robotics real path mesh accuracy suite failed.
+docs\evidence\vault-m7-release-pipeline.txt:1305:playwright._impl._errors.Error: Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/?view=robotics_studio
+docs\evidence\vault-m7-release-pipeline.txt:1309:[FAIL] Robotics Cluster R3.1 Viewer v2 suite failed.
+

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from backend.core.logging import get_logger
+from backend.security.private_mode import shield
 
 logger = get_logger("security.banner")
 
@@ -121,6 +122,7 @@ class NativeBannerController:
             self._cmd_queue.put(("hide", None))
             logger.info("Native on-screen control banner hidden.")
 
+    @shield(None)
     def capture_banner_screenshot(self, output_path: Path) -> Path | None:
         """Show banner, capture screenshot to output_path, and return path."""
         self.show()

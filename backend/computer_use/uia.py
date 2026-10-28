@@ -9,6 +9,7 @@ from typing import Any
 
 from backend.core.logging import get_logger
 from backend.security.kill_switch import kill_switch_manager
+from backend.security.private_mode import refuse, shield
 
 logger = get_logger("computer_use.uia")
 
@@ -19,6 +20,7 @@ class UIAController:
     def __init__(self) -> None:
         self._backend = "uia"
 
+    @shield(refuse)
     def list_windows(self) -> list[dict[str, Any]]:
         """Enumerate visible top-level desktop windows."""
         results: list[dict[str, Any]] = []
@@ -54,6 +56,7 @@ class UIAController:
             logger.error("Failed to enumerate desktop windows: %s", e)
         return results
 
+    @shield(refuse)
     def find_window(self, title_substr: str) -> Any:
         """Locate a visible top-level window by case-insensitive title match."""
         try:
@@ -70,6 +73,7 @@ class UIAController:
             logger.warning("Error finding window '%s': %s", title_substr, e)
         return None
 
+    @shield(refuse)
     def focus_window(self, title_substr: str) -> bool:
         """Bring target window to the foreground."""
         if kill_switch_manager.is_halted:
@@ -89,6 +93,7 @@ class UIAController:
             logger.error("Failed to focus window '%s': %s", title_substr, e)
             return False
 
+    @shield(refuse)
     def inspect_controls(
         self, title_substr: str, max_depth: int = 3, max_controls: int = 50
     ) -> list[dict[str, Any]]:
@@ -124,6 +129,7 @@ class UIAController:
             logger.warning("Control inspection error for '%s': %s", title_substr, e)
         return controls
 
+    @shield(refuse)
     def click_control(
         self,
         title_substr: str,
@@ -168,6 +174,7 @@ class UIAController:
             logger.error("Failed to click control in window '%s': %s", title_substr, e)
             return False
 
+    @shield(refuse)
     def set_text(
         self,
         title_substr: str,
@@ -211,6 +218,7 @@ class UIAController:
             logger.error("Failed to set text in window '%s': %s", title_substr, e)
             return False
 
+    @shield(refuse)
     def close_window(self, title_substr: str) -> bool:
         """Gracefully close the target window."""
         if kill_switch_manager.is_halted:

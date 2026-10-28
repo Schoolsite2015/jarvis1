@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from backend.core.logging import get_logger
+from backend.security.private_mode import shield
 
 logger = get_logger("operator.windows_ocr")
 
@@ -140,6 +141,7 @@ $output | ConvertTo-Json -Compress
             logger.warning("Windows OCR execution error: %s", e)
             return {"status": "error", "error": str(e), "text": "", "installed_languages": langs}
 
+    @shield(lambda: {"status": "unavailable", "text": "", "error": "Private display open"})
     def capture_window_and_ocr(self, hwnd: int, language: str = "en-US") -> dict[str, Any]:
         """Capture specified window rect and perform OCR text extraction."""
         if not self.is_interactive_session():

@@ -202,7 +202,7 @@ export const MemoryManagerPanel: React.FC<MemoryManagerPanelProps> = ({
               <h3 className="font-bold text-base uppercase">Irreversible True Wipe</h3>
             </div>
             <p className="text-xs text-hudText">
-              Zero-byte purge of database records, FTS5 inverted search indices, WAL journal truncation, and VACUUM compaction.
+              Encrypted private vault is preserved. Vault deletion is not implemented. Zero-byte purge of general database records, FTS5 inverted search indices, WAL journal truncation, and VACUUM compaction.
             </p>
 
             <div className="space-y-2 text-xs">

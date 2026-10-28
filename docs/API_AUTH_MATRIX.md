@@ -186,3 +186,14 @@ The native host adds a separate loopback-only server for compiled UI assets. `GE
 The read-only native `get_bootstrap` bridge returns the API credential only to the exact local dashboard document. It rejects external origins and other paths. The credential is injected at runtime and never bundled. Desktop show-window IPC is loopback-only, accepts only `show`, and verifies the existing session credential with constant-time comparison.
 
 No new REST routes or inbound WebSocket message types were added for the desktop milestone. Conversation restoration is a field on the existing authenticated `connection_ack`. `schedule_reminder` (T1), `get_desktop_settings` (T0), and `configure_desktop_startup` (T4) use the existing authenticated tool executor. Startup always requires an exact, single-use ConfirmationBroker ticket, including in Turbo and with `confirmed=true`. The startup tool saves a pre-change snapshot and verifies the resulting HKCU Run value. Sign-in startup was not enabled during development.
+
+### Private Vault M7 — direct desktop HUD only
+
+- `GET /vault/status`: desktop bearer required; T0 status, no private catalog or value.
+- `POST /vault/unlock`: desktop bearer required; exact single-use T2 broker approval, timed HUD capability issued only in direct response.
+- `POST /vault/lock`: desktop bearer required; HUD capability + client binding required; private no-store response; no model plaintext access.
+- `GET /vault/items`: desktop bearer required; HUD capability + client binding required; private no-store response; no model plaintext access.
+- `POST /vault/stage`: desktop bearer required; HUD capability + client binding required; private no-store response; no model plaintext access.
+- `POST /vault/commit`: desktop bearer required; HUD capability + client binding required; exact single-use T2 approval, no Turbo/trust bypass. No tool/receipt plaintext.
+- `POST /vault/reveal`: desktop bearer required; HUD capability + client binding required; exact single-use T2 approval, no Turbo/trust bypass. No tool/receipt plaintext.
+- `POST /vault/display-reset`: desktop bearer; exact single-use T4 approval bound to display state and every opaque client target. Only abandoned displays, no live lease. Snapshot retained; vault entries preserved. Never bypassed by Turbo/trust.

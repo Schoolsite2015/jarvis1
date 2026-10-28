@@ -1,0 +1,14 @@
+
+ RUN  v3.2.7 C:/Users/pc/AppData/Local/JARVIS/test-runs/vault-m7-staged-5170fd99f6c04239928c8275e287370a/frontend
+
+ ✓ src/vault.test.tsx (8 tests) 909ms
+ ✓ src/form-review.test.tsx (6 tests) 891ms
+   ✓ Local form review > clears markup, proposes sourced values and saves only after exact local approval  303ms
+ ✓ src/form-handoff.test.tsx (6 tests) 554ms
+ ✓ src/personal-center.test.tsx (4 tests) 457ms
+
+ Test Files  4 passed (4)
+      Tests  24 passed (24)
+   Start at  21:03:30
+   Duration  11.29s (transform 338ms, setup 761ms, collect 1.02s, tests 2.81s, environment 3.99s, prepare 853ms)
+

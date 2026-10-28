@@ -34,7 +34,7 @@ def normalize_fields(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if CONSENT.search(identity):
             reason = "Consent, declaration, or signature requires manual handling in the source form"
         elif kind in {"email", "tel"} or PRIVATE.search(identity):
-            reason = "Private field: enter it manually in the source form; vault unavailable"
+            reason = "Private field: enter it manually in the source form; vault-to-form transfer is unavailable"
         elif kind not in SUPPORTED:
             reason = "Attachment, consent, choice-group, or custom control requires manual handling"
         elif item.get("disabled") or item.get("readonly"):

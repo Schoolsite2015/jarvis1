@@ -147,7 +147,7 @@ class FormReviews:
 
     async def resolve(self, mapping: Mapping, checked: dict[str, str]) -> dict[str, Any]:
         if detect_sensitive_data(mapping.quote):
-            raise ValueError("Sensitive values require manual handling; vault unavailable")
+            raise ValueError("Sensitive values require manual handling; vault-to-form transfer is unavailable")
         if mapping.kind == "manual":
             return {"kind": "manual", "label": "User-entered value; not independently verified", "quote": mapping.quote}
         if mapping.kind == "memory":

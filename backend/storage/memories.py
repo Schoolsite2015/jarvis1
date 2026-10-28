@@ -72,7 +72,7 @@ def detect_sensitive_data(text: str) -> str | None:
 
 def validate_memory(content: str, category: str) -> None:
     if detect_sensitive_data(content) or category.strip().lower() in {"private", "vault", "credentials", "identity", "address", "phone"}:
-        raise SensitiveDataRefusalError("Sensitive information requires the separate vault, which is unavailable in this milestone")
+        raise SensitiveDataRefusalError("Sensitive information must be entered directly in the separate Private Vault HUD; ordinary memory refuses it")
     if not 1 <= len(content.strip()) <= 1000 or not 1 <= len(category.strip()) <= 50:
         raise ValueError("Memory requires 1–1000 content characters and a 1–50 character category")
 
@@ -194,6 +194,9 @@ class MemoryManager:
         deleted_counts: dict[str, int] = {}
 
         if scope == "everything":
+            from backend.vault.service import vault
+
+            vault.revoke()  # Encrypted vault is explicitly outside the general-data wipe.
             from backend.forms.handoff import form_handoffs
             from backend.forms.review import form_reviews
 

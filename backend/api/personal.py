@@ -51,7 +51,7 @@ async def run_personal_action(tool_name: str, arguments: dict[str, Any], approva
 async def personal_center(query: str = "", include_archived: bool = False) -> dict[str, Any]:
     return {"memories": await memory_manager.list_memories(limit=100, include_archived=include_archived),
             "documents": await document_library.list_documents(query, include_archived),
-            "retrieval": "local FTS5, maximum five approved active facts", "vault": "unavailable"}
+            "retrieval": "local FTS5, maximum five approved active facts", "vault": "Private Vault HUD only; no memory retrieval or form autofill"}
 
 
 @router.post("/actions")
