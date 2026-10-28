@@ -4,7 +4,7 @@
 
 The first device-aware slice reuses local Whisper, native Windows app discovery/allowlists, the existing operator/confirmation broker, secure chat pairing and task receipts. Owner voice/text can select PC explicitly; a phone command never falls through to PC tools. SIM/call-center development is on hold under the new directive. No new dependency or paid service was introduced.
 
-Delivery status: source merged into the primary checkout with pre-change snapshots and its index preserved; primary production build passed and 64 focused routing/operator/WebSocket/auth tests passed. After the user's continuation, the idle native app closed normally through Alt+F4. Automatic approval review then blocked launching its existing installed EXE (`blocked by policy`, no more specific reason). The user was asked to launch the shortcut manually; no new window/listener was visible at the subsequent read-only checks. Final native verification remains outstanding. The verified source changes are saved as a focused milestone; no all-native-delivered claim is made.
+Delivery status: source merged into the primary checkout with pre-change snapshots and its index preserved; primary production build passed and 64 focused routing/operator/WebSocket/auth tests passed. Later native acceptance found and fixed a restricted-user executable-path observation bug. The real installed app now shows a completed voice-to-PC task; see `DEVICE_OPERATOR_WINDOWS_IMAGE_FIX.md` and `device-routing-native-voice-recheck.txt`. Generated speech was used; a physical microphone action test remains outstanding. The source milestone is commit `edbe05d`; the subsequent repair has its own evidence.
 
 ## 2. Files changed
 

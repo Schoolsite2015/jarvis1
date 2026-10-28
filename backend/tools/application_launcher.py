@@ -12,7 +12,7 @@ from typing import Any
 
 import psutil
 
-from backend.operator.native_windows import visible_windows
+from backend.operator.native_windows import process_image_path, visible_windows
 from backend.security.kill_switch import kill_switch
 from backend.tools.allowlist import SecurityValidationError, allowlist_manager
 from backend.tools.application_index import (
@@ -51,7 +51,10 @@ def running_app_processes(app_name: str, executable: str, package_family: str | 
                 if process_package_family(process.pid) == package_family:
                     matches.append(process.pid)
             elif Path(executable).is_absolute():
-                if os.path.normcase(process.info["exe"] or "") == os.path.normcase(executable):
+                image = process.info["exe"] or ""
+                if not Path(image).is_absolute() and (process.info["name"] or "").casefold() == Path(executable).name.casefold():
+                    image = process_image_path(process.pid) or ""
+                if os.path.normcase(image) == os.path.normcase(executable):
                     matches.append(process.pid)
             elif (process.info["name"] or "").casefold() == executable.casefold():
                 matches.append(process.pid)

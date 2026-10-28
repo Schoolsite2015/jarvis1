@@ -1,0 +1,22 @@
+Target window title 'Registry Editor' matched security blocklist 'registry editor'
+Target window title 'Task Manager' matched security blocklist 'task manager'
+Target window title 'Windows Security' matched security blocklist 'windows security'
+Target process 'cmd.exe' matched security blocklist
+Target process 'powershell.exe' matched security blocklist
+Target process 'powershell.exe' matched security blocklist
+Target window title 'Registry Editor' matched security blocklist 'registry editor'
+REAL exact registered target: C:\Program Files\Google\Chrome\Application\chrome.exe
+REAL matching process/window IDs: ([], [])
+REAL Chrome metadata 2284 '\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+REAL Chrome metadata 6620 '\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+REAL Chrome metadata 7888 '\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+REAL Chrome metadata 8416 '\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+REAL Chrome metadata 13364 '\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+REAL Chrome metadata 19804 '\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+REAL Chrome metadata 19824 '\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+REAL Chrome metadata 20024 '\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+REAL Chrome metadata 20040 '\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+REAL Chrome metadata 20140 '\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+REAL Chrome metadata 22904 '\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+REAL Chrome metadata 25616 '\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+PROBE EXIT 0

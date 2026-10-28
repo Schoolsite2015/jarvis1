@@ -1,0 +1,24 @@
+Target window title 'Registry Editor' matched security blocklist 'registry editor'
+Target window title 'Task Manager' matched security blocklist 'task manager'
+Target window title 'Windows Security' matched security blocklist 'windows security'
+Target process 'cmd.exe' matched security blocklist
+Target process 'powershell.exe' matched security blocklist
+Target process 'powershell.exe' matched security blocklist
+Target window title 'Registry Editor' matched security blocklist 'registry editor'
+REAL native voice transcript {'type': 'voice_transcript', 'text': 'Open Chrome on my PC.', 'language': 'en', 'language_probability': 1, 'duration_sec': 2.354, 'transcribe_time_sec': 0.748, 'real_time_factor': 0.318, 'model': 'base', 'transcript': 'Open Chrome on my PC.', 'task_id': 'cea7b918-93ae-4805-b2c4-89508ac5ed28'}
+Traceback (most recent call last):
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_native_device_voice.py", line 55, in <module>
+    asyncio.run(main())
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py", line 190, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\base_events.py", line 654, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_native_device_voice.py", line 42, in main
+    assert result["status"] == "completed" and result["device"] == "pc", result
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'status': 'failed', 'run_id': 'run-1432ea5a81', 'failed_step': 'launch', 'error': "Failed: Step 'launch' (Launch designated allowlisted desktop application) failed: Launch requested once for 'Chrome', but expected window unavailable; inspect state before retrying.", 'message': "Failed: Step 'launch' (Launch designated allowlisted desktop application) failed: Launch requested once for 'Chrome', but expected window unavailable; inspect state before retrying.", 'results': [{'step_id': 'launch', 'execution_id': 'run-1432ea5a81:launch', 'tool': 'operator_launch_app', 'status': 'uncertain', 'error': "Failed: Step 'launch' (Launch designated allowlisted desktop application) failed: Launch requested once for 'Chrome', but expected window unavailable; inspect state before retrying."}], 'device': 'pc', 'task_id': 'cea7b918-93ae-4805-b2c4-89508ac5ed28'}

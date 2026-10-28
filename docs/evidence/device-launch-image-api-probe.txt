@@ -1,0 +1,1 @@
+REAL restricted image API 2284 True 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' psutil '\\Program Files\\Google\\Chrome\\Application\\chrome.exe'

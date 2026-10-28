@@ -5,6 +5,35 @@ import sys
 from ctypes import wintypes
 
 
+def process_image_path(pid: int) -> str | None:
+    """Read the OS's full Win32 image identity with limited query rights only.
+
+    psutil's device-path conversion can lose the drive letter in a restricted
+    user token. Never reconstruct a drive or accept a basename as identity.
+    """
+    if sys.platform != "win32":
+        return None
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.QueryFullProcessImageNameW.argtypes = [
+        wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)
+    ]
+    kernel.QueryFullProcessImageNameW.restype = wintypes.BOOL
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    handle = kernel.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return None
+    try:
+        buffer = ctypes.create_unicode_buffer(32768)
+        length = wintypes.DWORD(len(buffer))
+        if kernel.QueryFullProcessImageNameW(handle, 0, buffer, ctypes.byref(length)):
+            return buffer.value
+        return None
+    finally:
+        kernel.CloseHandle(handle)
+
+
 def visible_windows(process_ids: list[int]) -> list[int]:
     if sys.platform != "win32":
         return []

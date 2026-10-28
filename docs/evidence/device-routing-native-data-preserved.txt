@@ -1,0 +1,7 @@
+PASS preserved rows companion.sqlite3 companion_devices 3 -> 3
+PASS current database integrity companion.sqlite3
+PASS preserved rows jarvis.db messages 56 -> 56
+PASS preserved rows jarvis.db conversations 1 -> 1
+PASS preserved rows jarvis.db operator_contacts 2 -> 2
+PASS current database integrity jarvis.db
+PASS current database integrity receptionist.sqlite3

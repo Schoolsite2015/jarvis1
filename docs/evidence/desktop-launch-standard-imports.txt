@@ -1,0 +1,6 @@
+READ-ONLY standard-user startup import probe; no GUI or server will launch
+PROBE non-admin: True
+PASS full primary backend import
+PASS installed webview import
+PASS cached native speech library import
+PROBE EXIT 0

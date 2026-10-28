@@ -1,0 +1,3 @@
+READ-ONLY launcher targets {"project": true, "pythonw": true, "runtime": true, "dashboard": true}
+READ-ONLY process bootstrap variables {}
+PASS primary native runtime imports; host elevated: True

@@ -1,0 +1,9 @@
+Target window title 'Registry Editor' matched security blocklist 'registry editor'
+Target window title 'Task Manager' matched security blocklist 'task manager'
+Target window title 'Windows Security' matched security blocklist 'windows security'
+Target process 'cmd.exe' matched security blocklist
+Target process 'powershell.exe' matched security blocklist
+Target process 'powershell.exe' matched security blocklist
+Target window title 'Registry Editor' matched security blocklist 'registry editor'
+REAL fixed restricted-user identity C:\Program Files\Google\Chrome\Application\chrome.exe processes [2112, 2284, 6620, 8416, 13364, 19804, 19824, 20024, 20040, 20140, 22904, 25616, 26128] windows [985056]
+PASS exact OS image matched and existing Chrome window independently observed without launching

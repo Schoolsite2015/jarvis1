@@ -1,0 +1,5 @@
+PASS online snapshot companion.sqlite3
+PASS online snapshot jarvis.db
+PASS online snapshot receptionist.sqlite3
+PASS exact image-query delta applied; unrelated primary edits/index preserved
+BACKUP C:\Users\pc\AppData\Local\JARVIS\backups\device-image-20261028-205044

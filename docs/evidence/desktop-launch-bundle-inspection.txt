@@ -1,0 +1,2 @@
+BUNDLED CODE <module> names: ('__doc__', 'ctypes', 'json', 'os', 'subprocess', 'sys', 'pathlib', 'Path', 'main', '__name__')
+BUNDLED CODE main names: ('Path', 'sys', 'executable', 'resolve', 'parent', 'json', 'loads', 'read_text', 'is_file', 'RuntimeError', 'os', 'environ', 'copy', 'pop', 'ctypes', 'windll', 'kernel32', 'SetDllDirectoryW', 'mkdir', 'open', 'subprocess', 'Popen', 'str', 'CREATE_NO_WINDOW', 'Exception', 'user32', 'MessageBoxW')

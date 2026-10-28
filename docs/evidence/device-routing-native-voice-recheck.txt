@@ -1,0 +1,11 @@
+Target window title 'Registry Editor' matched security blocklist 'registry editor'
+Target window title 'Task Manager' matched security blocklist 'task manager'
+Target window title 'Windows Security' matched security blocklist 'windows security'
+Target process 'cmd.exe' matched security blocklist
+Target process 'powershell.exe' matched security blocklist
+Target process 'powershell.exe' matched security blocklist
+Target window title 'Registry Editor' matched security blocklist 'registry editor'
+REAL native voice transcript {'type': 'voice_transcript', 'text': 'Open Chrome on my PC.', 'language': 'en', 'language_probability': 1, 'duration_sec': 2.354, 'transcribe_time_sec': 0.892, 'real_time_factor': 0.379, 'model': 'base', 'transcript': 'Open Chrome on my PC.', 'task_id': 'dd87cd78-79de-4a82-9abe-e38ed5ff1afa'}
+PASS native voice task dd87cd78-79de-4a82-9abe-e38ed5ff1afa run run-699a3c14f6 completed on pc
+PASS independent native Chrome window observation [985056] -> [985056]
+LIMIT generated Windows speech, not a physical microphone recording

@@ -1,0 +1,4 @@
+REAL native PID 23988 integrity 8192 elevated True
+Traceback (most recent call last):
+  File "<stdin>", line 10, in <module>
+AssertionError

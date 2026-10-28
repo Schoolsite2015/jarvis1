@@ -1,0 +1,3 @@
+REAL native token: integrity= 8192 administrators_group_flags= 16 deny_only= True
+PASS native app has medium integrity and no enabled Administrators group authority
+NOTE TokenElevation remains true on this restricted token; it is not used as evidence of effective administrator authority
