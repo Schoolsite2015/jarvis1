@@ -1,0 +1,3 @@
+BROKER DECISION 200
+GRANT 200 {'requires_confirmation': False, 'enabled': True}
+VERIFIED grant enabled: True phone session active: False

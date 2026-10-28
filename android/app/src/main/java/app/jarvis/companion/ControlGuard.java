@@ -8,6 +8,14 @@ public final class ControlGuard {
     public synchronized boolean active(long epoch,long now) { return epoch==generation && expires>now; }
     public synchronized long remaining(long now) { return Math.max(0,expires-now); }
     public synchronized boolean expired(long now) { return expires>0 && expires<=now; }
+    public synchronized boolean noticeReady(long epoch,long now,boolean allowed,boolean visible){return active(epoch,now)&&allowed&&visible;}
+    public static String startProblem(boolean accessibility,boolean notifications,boolean unlocked,boolean paired){
+        if(!accessibility)return "Enable JARVIS Accessibility in Android settings first";
+        if(!notifications)return "Allow JARVIS control notifications in Notification settings";
+        if(!unlocked)return "Unlock the phone before starting control";
+        if(!paired)return "Pair with your desktop in JARVIS first";
+        return null;
+    }
     public static boolean allowed(String action) { return "launch_app".equals(action)||"list_apps".equals(action)||"navigate_home".equals(action); }
     public static String normalized(String value) {
         return java.text.Normalizer.normalize(value,java.text.Normalizer.Form.NFKC).toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{M}\\p{N}]","");

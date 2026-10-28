@@ -1,0 +1,2 @@
+CONTROL API 200
+{'device_id': '45f95b98-b20b-45fb-9183-dfbedd907b36', 'name': 'CMF Phone 1 (A015)', 'enabled': False, 'revision': 'none', 'active': False, 'session_id': None, 'tasks': []}

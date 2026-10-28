@@ -1,0 +1,19 @@
+All checks passed!
+usage: verify_phone_app_control.py [-h] --device-id DEVICE_ID --action
+                                   {list_apps,launch_app,navigate_home}
+                                   [--app APP] [--voice] [--deliveries {1,5}]
+
+Opt-in real paired-phone acceptance through the already-running native JARVIS.
+Finite app discovery/launch/Home only. Requires an approved grant and phone-
+started session. Never starts a session, grants permissions, retries effects,
+or uses ADB. Voice mode uses generated Windows speech, not a human microphone
+recording.
+
+options:
+  -h, --help            show this help message and exit
+  --device-id DEVICE_ID
+  --action {list_apps,launch_app,navigate_home}
+  --app APP
+  --voice
+  --deliveries {1,5}
+PASS production ControlGuard: 56 real JVM checks; session expiry/generation/stop, finite actions, Unicode identity and protected apps

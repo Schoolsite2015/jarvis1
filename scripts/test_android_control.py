@@ -16,6 +16,7 @@ def main() -> None:
         folder = Path(name)
         runner = folder / "VerifyControl.java"
         runner.write_text('''import app.jarvis.companion.ControlGuard;
+import app.jarvis.companion.ControlPresentation;
 public class VerifyControl {
  static int count=0;static void check(boolean value){count++;if(!value)throw new AssertionError("Check "+count);}
  public static void main(String[] args){
@@ -32,11 +33,28 @@ public class VerifyControl {
   check(!ControlGuard.normalized("रामा").equals(ControlGuard.normalized("रीमा")));
   for(String p:new String[]{"com.android.permissioncontroller","com.android.systemui","com.x8bit.bitwarden","proton.android.pass","com.google.android.apps.authenticator2"})check(ControlGuard.protectedApp(p,"Control test"));
   check(ControlGuard.protectedApp("example.test","Password manager"));check(!ControlGuard.protectedApp("example.reader","Reader"));
+  check(ControlGuard.startProblem(true,true,true,true)==null);
+  check(ControlGuard.startProblem(false,true,true,true).contains("Accessibility"));
+  check(ControlGuard.startProblem(true,false,true,true).contains("notifications"));
+  check(ControlGuard.startProblem(true,true,false,true).contains("Unlock"));
+  check(ControlGuard.startProblem(true,true,true,false).contains("Pair"));
+  ControlGuard notifications=new ControlGuard();long epoch=notifications.start(1000);
+  check(!notifications.noticeReady(epoch,1001,true,false));
+  check(!notifications.noticeReady(epoch,1001,false,true));
+  check(notifications.noticeReady(epoch,1001,true,true));
+  notifications.stop();check(!notifications.noticeReady(epoch,1001,true,true));
+  epoch=notifications.start(2000);check(!notifications.noticeReady(epoch,902000,true,true));
+  ControlPresentation page=new ControlPresentation("");page.failed("Control notifications are off");
+  for(int tick=0;tick<10;tick++)check(page.render("Accessibility ready · control off").contains("Last start failed: Control notifications are off"));
+  ControlPresentation recreated=new ControlPresentation(page.savedFailure());check(recreated.render("control off").contains("Control notifications are off"));
+  recreated.starting();check(recreated.render("Control on").equals("Control on"));
+  recreated.failed(null);check(!recreated.savedFailure().isEmpty());
   System.out.println("PASS production ControlGuard: "+count+" real JVM checks; session expiry/generation/stop, finite actions, Unicode identity and protected apps");
  }
 }''', encoding="utf-8")
         source = ROOT / "android/app/src/main/java/app/jarvis/companion/ControlGuard.java"
-        subprocess.run([str(java / "javac.exe"), "-encoding", "UTF-8", "-d", str(folder), str(source), str(runner)], check=True)
+        presentation = source.with_name("ControlPresentation.java")
+        subprocess.run([str(java / "javac.exe"), "-encoding", "UTF-8", "-d", str(folder), str(source), str(presentation), str(runner)], check=True)
         subprocess.run([str(java / "java.exe"), "-cp", str(folder), "VerifyControl"], check=True)
 
 

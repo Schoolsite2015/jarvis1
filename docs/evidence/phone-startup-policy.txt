@@ -1,0 +1,1 @@
+PASS production ControlGuard: 56 real JVM checks; session expiry/generation/stop, finite actions, Unicode identity and protected apps

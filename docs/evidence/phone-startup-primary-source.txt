@@ -1,0 +1,8 @@
+warning: in the working copy of 'android/app/build.gradle', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/ControlGuard.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/CredentialVault.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/PhoneControlActivity.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/PhoneControlService.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'scripts/test_android_control.py', LF will be replaced by CRLF the next time Git touches it
+PASS Android source fix applied; primary index/unrelated changes preserved; no desktop restart needed
+BACKUP C:\Users\pc\AppData\Local\JARVIS\backups\phone-startup-primary-20261028-233542

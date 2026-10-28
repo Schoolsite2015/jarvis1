@@ -1,0 +1,4 @@
+CONTROL API 200
+PHONE CMF Phone 1 (A015) grant= True active= False tasks= 0
+GATEWAY 200
+Configured= True listening= True URL= https://192.168.31.31:8443

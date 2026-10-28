@@ -33,32 +33,38 @@ public final class PhoneControlService extends AccessibilityService {
     @Override public void onDestroy(){stopSession("Service stopped");instance=null;worker.shutdownNow();super.onDestroy();}
 
     private boolean ready(){
-        NotificationManager n=getSystemService(NotificationManager.class);
-        NotificationChannel c=n.getNotificationChannel("phone_control");
-        return !getSystemService(KeyguardManager.class).isKeyguardLocked() && n.areNotificationsEnabled()
-            && (c==null||c.getImportance()!=NotificationManager.IMPORTANCE_NONE);
+        return !getSystemService(KeyguardManager.class).isKeyguardLocked() && ControlNotifications.allowed(this);
     }
     private boolean noticeVisible(){for(android.service.notification.StatusBarNotification n:getSystemService(NotificationManager.class).getActiveNotifications())if(n.getId()==NOTICE)return true;return false;}
     private void startSession(ConnectionProfile profile,String token){
-        if(token.isEmpty())throw new IllegalStateException("Pair with your desktop first");
-        if(!ready())throw new IllegalStateException("Unlock the phone and allow control notifications first");
+        String problem=ControlGuard.startProblem(true,ControlNotifications.allowed(this),!getSystemService(KeyguardManager.class).isKeyguardLocked(),!token.isEmpty());
+        if(problem!=null)throw new IllegalStateException(problem);
         stopSession("Starting a new session");
         api.configure(profile);pending.set(null);executing=false;sessionId=UUID.randomUUID().toString();
         long epoch=guard.start(SystemClock.elapsedRealtime());String sid=sessionId;
         NotificationManager n=getSystemService(NotificationManager.class);
-        n.createNotificationChannel(new NotificationChannel("phone_control","JARVIS phone control",NotificationManager.IMPORTANCE_LOW));
+        ControlNotifications.ensureChannel(this);
         PendingIntent stop=PendingIntent.getBroadcast(this,0,new Intent(this,ControlStopReceiver.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent open=PendingIntent.getActivity(this,1,new Intent(this,PhoneControlActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         n.notify(NOTICE,new Notification.Builder(this,"phone_control").setSmallIcon(android.R.drawable.ic_menu_view)
             .setContentTitle("JARVIS phone control is on").setContentText("Timed session · app launch and Home only")
             .setOngoing(true).setContentIntent(open).setDeleteIntent(stop).setTimeoutAfter(900000)
             .addAction(new Notification.Action.Builder(null,"STOP",stop).build()).build());
-        message="Connecting control session…";
+        message="Preparing visible control notification…";
         worker.execute(()->{
             boolean first=true;
             try{
+                // Android posts notifications asynchronously. Wait for the actual
+                // notification before any device handshake, without weakening Stop.
+                long noticeDeadline=SystemClock.elapsedRealtime()+2500;
+                while(!guard.noticeReady(epoch,SystemClock.elapsedRealtime(),ready(),noticeVisible())){
+                    if(!guard.active(epoch,SystemClock.elapsedRealtime()))return;
+                    if(!ready()||SystemClock.elapsedRealtime()>=noticeDeadline)throw new IllegalStateException("Control notification is not visible. Review Notification settings");
+                    Thread.sleep(100);
+                }
+                message="Connecting control session…";
                 while(guard.active(epoch,SystemClock.elapsedRealtime())){
-                    if(!ready()||!noticeVisible())throw new IllegalStateException("Control notification unavailable or phone locked");
+                    if(!guard.noticeReady(epoch,SystemClock.elapsedRealtime(),ready(),noticeVisible()))throw new IllegalStateException("Control notification unavailable or phone locked");
                     JSONObject receipt=pending.get();
                     JSONObject body=new JSONObject().put("session_id",sid).put("start",first).put("ready",true);
                     if(receipt!=null)body.put("receipt",receipt);

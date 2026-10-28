@@ -1,0 +1,2 @@
+APPROVAL_ID appr-5e85e572a02f
+PREVIEW Enable app discovery/launch and Home for CMF Phone 1 (A015) (45f95b98-b20b-45fb-9183-dfbedd907b36). Requires user-enabled Accessibility and a visible 15-minute phone session. No screen contents, messages, calls, files or settings changes.

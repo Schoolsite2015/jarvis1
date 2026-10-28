@@ -1,0 +1,2 @@
+GET /companion/control HTTP 200
+PHONE CMF Phone 1 (A015) grant= True active= False tasks= 0
