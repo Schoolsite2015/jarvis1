@@ -1,0 +1,6 @@
+REAL isolated runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\vault-lifecycle-live-758fb2f866ed4b9d86e3685f03ff8645
+PASS real HTTP: archive catalog and lifecycle actions reject unauthenticated requests
+PASS real T4 HUD + SQLite: preview makes no migration; approval archives both versions, preserves ciphertext/key/receipts and blocks value/history access
+PASS real T2 HUD: archived review changes preserve data, restoration invalidates old approvals, and format-3 corrections/reveals work
+PASS real restart: lifecycle, review date and three content versions persist; no automatic deletion occurred
+PASS real privacy: all disposable labels/values absent from database and backend-log bytes

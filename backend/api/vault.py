@@ -189,6 +189,8 @@ async def operation(request: Request, response: Response, reveal: bool) -> dict[
     try:
         preview = await asyncio.to_thread(function, client, capability, arguments)
         preview["description"] = "Reveal this single entry in this HUD for 10 seconds" if reveal else "Save this explicitly entered encrypted draft as a new immutable entry"
+        if "lifecycle_hash" in preview:
+            arguments["lifecycle_hash"] = preview["lifecycle_hash"]
         pending = await consent("vault_reveal" if reveal else "vault_commit", arguments, data.get("approval_id"), preview)
         if pending:
             return pending
@@ -244,6 +246,7 @@ async def commit_version(request: Request, response: Response) -> dict[str, Any]
     arguments["client_id"] = client
     try:
         preview = await asyncio.to_thread(vault.revision, client, capability, arguments)
+        arguments["lifecycle_hash"] = preview["lifecycle_hash"]
         pending = await consent("vault_commit_version", arguments, data.get("approval_id"), preview)
         if pending:
             return pending
@@ -266,6 +269,7 @@ async def restore_version(request: Request, response: Response) -> dict[str, Any
     arguments["client_id"] = client
     try:
         preview = await asyncio.to_thread(vault.restore_version, client, capability, arguments)
+        arguments["lifecycle_hash"] = preview["lifecycle_hash"]
         pending = await consent("vault_restore_version", arguments, data.get("approval_id"), preview)
         if pending:
             return pending
@@ -274,3 +278,42 @@ async def restore_version(request: Request, response: Response) -> dict[str, Any
         return result
     except (VaultError, OSError) as exc:
         raise HTTPException(409, "Vault restore unavailable, stale or locked") from exc
+
+
+@router.get("/archived")
+async def archived_items(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    try:
+        result = await asyncio.to_thread(vault.catalog, client, capability, True)
+        vault.active(client, capability)
+        return {"items": result}
+    except (VaultError, OSError, ValueError) as exc:
+        raise HTTPException(409, "Archived catalog unavailable or locked") from exc
+
+
+@router.post("/lifecycle")
+async def lifecycle_action(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    keys = {"action", "entry_id", "record_hash", "state_hash", "lease_id"}
+    data = await body(request, keys | {"review_on", "approval_id"})
+    if not keys <= data.keys() or any(len(data[key]) > 128 for key in keys) or len(data.get("review_on", "")) > 10:
+        raise HTTPException(400, "Select one current vault entry and lifecycle action")
+    if data["action"] not in {"archive", "restore", "review"} or (data["action"] == "restore" and "review_on" in data):
+        raise HTTPException(400, "Unsupported lifecycle action")
+    arguments = {key: data[key] for key in sorted(keys)}
+    if data["action"] != "restore":
+        arguments["review_on"] = data.get("review_on", "")
+    arguments["client_id"] = client
+    try:
+        preview = await asyncio.to_thread(vault.lifecycle_action, client, capability, arguments)
+        tier = PermissionTier.T4 if data["action"] == "archive" else PermissionTier.T2
+        pending = await consent("vault_lifecycle_" + data["action"], arguments, data.get("approval_id"), preview, tier)
+        if pending:
+            return pending
+        result = await asyncio.to_thread(vault.lifecycle_action, client, capability, arguments, data["approval_id"])
+        vault.active(client, capability)
+        return result
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, "Vault lifecycle unavailable, stale or locked; refresh and preview again") from exc

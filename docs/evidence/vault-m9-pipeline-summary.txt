@@ -1,0 +1,20 @@
+
+docs\evidence\vault-m9-pipeline.txt:10:Python Version   : 3.11.9
+docs\evidence\vault-m9-pipeline.txt:32:[PASS] detect-secrets baseline clean.
+docs\evidence\vault-m9-pipeline.txt:36:All checks passed!
+docs\evidence\vault-m9-pipeline.txt:37:[PASS] Ruff linter passed.
+docs\evidence\vault-m9-pipeline.txt:41:Success: no issues found in 182 source files
+docs\evidence\vault-m9-pipeline.txt:42:[PASS] Mypy type checker passed.
+docs\evidence\vault-m9-pipeline.txt:687:======================= 631 passed in 253.47s (0:04:13) =======================
+docs\evidence\vault-m9-pipeline.txt:688:[PASS] Pytest suite passed.
+docs\evidence\vault-m9-pipeline.txt:701:[PASS] Frontend TypeScript build passed.
+docs\evidence\vault-m9-pipeline.txt:702:[PASS] Bundle Token Hygiene: 0 session tokens present in frontend\dist.
+docs\evidence\vault-m9-pipeline.txt:1212:      Tests  92 passed (92)
+docs\evidence\vault-m9-pipeline.txt:1216:[PASS] Frontend Vitest suite passed.
+docs\evidence\vault-m9-pipeline.txt:1293:Ran 54 tests in 19.332s
+docs\evidence\vault-m9-pipeline.txt:1317:[PASS] Robotics unittest suite passed.
+docs\evidence\vault-m9-pipeline.txt:1345:playwright._impl._errors.Error: Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/?view=robotics_studio
+docs\evidence\vault-m9-pipeline.txt:1349:[FAIL] Robotics real path mesh accuracy suite failed.
+docs\evidence\vault-m9-pipeline.txt:1378:playwright._impl._errors.Error: Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/?view=robotics_studio
+docs\evidence\vault-m9-pipeline.txt:1382:[FAIL] Robotics Cluster R3.1 Viewer v2 suite failed.
+

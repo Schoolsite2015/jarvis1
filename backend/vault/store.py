@@ -73,10 +73,12 @@ class VaultStore:
         try:
             with self.connect() as connection:
                 row = connection.execute("SELECT * FROM vault_meta").fetchone()
-                if not row or row["format"] not in (1, 2):
+                if not row or row["format"] not in (1, 2, 3):
                     raise VaultError("Vault format unavailable")
-                if row["format"] == 2 and connection.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('entry_versions','version_changes')").fetchone()[0] != 2:
+                if row["format"] >= 2 and connection.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('entry_versions','version_changes')").fetchone()[0] != 2:
                     raise VaultError("Vault history format incomplete; existing data preserved")
+                if row["format"] == 3 and connection.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('vault_lifecycle','vault_lifecycle_receipts')").fetchone()[0] != 2:
+                    raise VaultError("Vault lifecycle format incomplete; existing data preserved")
                 return fingerprint([row["id"], row["format"], row["wrapped"].hex(), row["check_nonce"].hex(), row["check_cipher"].hex()])
         except (sqlite3.Error, KeyError, TypeError) as exc:
             raise VaultError("Vault store unavailable; existing data was preserved") from exc

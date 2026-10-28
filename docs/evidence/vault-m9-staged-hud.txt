@@ -1,0 +1,12 @@
+
+ RUN  v3.2.7 C:/Users/pc/AppData/Local/JARVIS/test-runs/vault-m9-staged-1a72379030cd41f49b2fd92db72dd2e7/frontend
+
+ ✓ src/vault-history.test.tsx (6 tests) 859ms
+ ✓ src/vault.test.tsx (8 tests) 797ms
+ ✓ src/vault-lifecycle.test.tsx (6 tests) 1005ms
+
+ Test Files  3 passed (3)
+      Tests  20 passed (20)
+   Start at  23:42:23
+   Duration  7.09s (transform 149ms, setup 443ms, collect 546ms, tests 2.66s, environment 2.00s, prepare 371ms)
+

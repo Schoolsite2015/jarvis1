@@ -204,3 +204,10 @@ No new REST routes or inbound WebSocket message types were added for the desktop
 - `POST /vault/versions/stage`: desktop bearer + timed HUD capability/client; explicit manual correction encrypted in RAM, bound to the current version; no persistent write before exact commit approval. Input-free errors.
 - `POST /vault/versions/commit`: desktop bearer + timed HUD capability/client + exact single-use T2 approval bound to the encrypted draft/lease; transactional compare-and-swap, encrypted preimage and immutable append. No Turbo/trust bypass.
 - `POST /vault/versions/restore`: desktop bearer + timed HUD capability/client + exact single-use T2 approval bound to current and historical version IDs/hashes; appends a fresh encrypted version, never reveals/deletes/overwrites historical values. No Turbo/trust bypass.
+
+### Private Vault M9 — reversible archive and manual review
+
+- `GET /vault/archived`: desktop bearer + timed HUD capability/client. Archived current labels/kinds and lifecycle metadata only; no values or content history.
+- `POST /vault/lifecycle`: desktop bearer + timed HUD capability/client + exact single-use broker approval bound to action, head ID/hash, lifecycle hash, lease and review date. Archive always T4; restore and review-date changes T2. No Turbo/trust bypass. Atomic snapshots, format upgrade and independent readback. No automatic deletion.
+
+Existing reveal, correction and historical restore approvals also bind the current lifecycle hash. Archived roots are rejected by every value/history/correction entry point; archival invalidates all drafts for that root.

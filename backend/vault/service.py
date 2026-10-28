@@ -14,6 +14,7 @@ from backend.core.config import get_settings
 from backend.security import private_mode
 from backend.vault.crypto import VaultError
 from backend.vault.history import VaultHistory
+from backend.vault.lifecycle import VaultLifecycle
 from backend.vault.store import VaultStore, fingerprint
 
 
@@ -79,7 +80,10 @@ class VaultService:
                 return {"available": False, "reason": "Vault storage unavailable; existing files preserved"}
 
     def active(self, client: str, capability: str) -> dict[str, Any]:
-        self.status()
+        status = self.status()
+        if not status.get("available"):
+            self.revoke()
+            raise VaultError("Vault storage unavailable; active access revoked")
         lease = self.lease
         if get_settings().security.kill_switch_active or not lease or lease["client"] != client or not hmac.compare_digest(lease["digest"], digest(capability)):
             raise VaultError("Vault locked or access expired")
@@ -137,12 +141,18 @@ class VaultService:
                 result["cleared"] = True
             return result
 
-    def catalog(self, client: str, capability: str) -> list[dict[str, Any]]:
+    def catalog(self, client: str, capability: str, archived: bool = False) -> list[dict[str, Any]]:
         with private_mode.mutex:
             lease = self.active(client, capability)
             history = VaultHistory(self.store)
-            result = [{**history.metadata(row), **json.loads(self.store.decrypt(lease["identity"], lease["key"], row, "title"))}
-                      for row in history.heads(lease["identity"], lease["key"])]
+            lifecycle = VaultLifecycle(self.store)
+            result = []
+            with self.store.connect() as connection:
+                for row in history.heads(lease["identity"], lease["key"]):
+                    state = lifecycle.state(connection, row.get("root_id", row["id"]), lease["identity"], lease["key"])
+                    if state["archived"] == archived:
+                        result.append({**history.metadata(row), **json.loads(self.store.decrypt(lease["identity"], lease["key"], row, "title")),
+                                       "lifecycle": lifecycle.public(state)})
             self.active(client, capability)
             return result
 
@@ -176,9 +186,10 @@ class VaultService:
             row = next((row for row in chain if row["id"] == arguments["entry_id"]), None)
             if not row or self.store.metadata(row)["record_hash"] != arguments["record_hash"]:
                 raise VaultError("Entry unavailable or changed")
+            state = self.entry_state(lease, chain[0]["id"], arguments)
             if not reveal:
                 return {"entry_id": row["id"], "sequence": row.get("sequence", 1), "current": row["id"] == chain[-1]["id"],
-                        "destination": "This private Vault HUD only", "display_seconds": 10}
+                        "destination": "This private Vault HUD only", "display_seconds": 10, "lifecycle_hash": state["state_hash"]}
             value = self.store.decrypt(lease["identity"], lease["key"], row, "value")
             self.active(client, capability)
             return {"entry_id": row["id"], "value": value, "display_seconds": 10}
@@ -200,7 +211,8 @@ class VaultService:
             _, binding = VaultHistory(self.store).prepare(lease["identity"], lease["key"], arguments)
             row = self.store.encrypt(lease["identity"], lease["key"], label, kind, value, binding)
             operation = uuid.uuid4().hex
-            self.drafts[operation] = {"row": row, "lease_id": lease["id"], "revision": True}
+            state = self.entry_state(lease, binding["root_id"], {})
+            self.drafts[operation] = {"row": row, "lease_id": lease["id"], "revision": True, "lifecycle_hash": state["state_hash"]}
             return {"draft_id": operation, "record_hash": self.store.metadata(row)["record_hash"], "lease_id": lease["id"],
                     "root_id": binding["root_id"], "sequence": binding["sequence"]}
 
@@ -211,11 +223,13 @@ class VaultService:
             if not draft or not draft.get("revision") or draft["lease_id"] != lease["id"] or arguments["lease_id"] != lease["id"] or arguments["record_hash"] != self.store.metadata(draft["row"])["record_hash"]:
                 raise VaultError("Encrypted correction draft unavailable or changed")
             row = draft["row"]
+            state = self.entry_state(lease, row["root_id"], {"lifecycle_hash": draft["lifecycle_hash"]})
             history = VaultHistory(self.store)
             history.prepare(lease["identity"], lease["key"], {"entry_id": row["parent_id"], "record_hash": row["parent_hash"]})
             if commit:
                 return history.commit(arguments["draft_id"], row, lease["identity"], lease["key"], lambda: self.active(client, capability))
             return {"root_id": row["root_id"], "parent_id": row["parent_id"], "new_version_id": row["id"], "sequence": row["sequence"],
+                    "lifecycle_hash": state["state_hash"],
                     "description": "Append this encrypted correction as a new current version. Original and every prior version remain encrypted and unchanged. On first use, upgrades the store to format 2 so older builds refuse it; the wrapped key stays unchanged. Saves a ciphertext preimage and prior format."}
 
     def restore_version(self, client: str, capability: str, arguments: dict[str, Any], operation_id: str | None = None) -> dict[str, Any]:
@@ -225,15 +239,54 @@ class VaultService:
                 raise VaultError("Vault lease changed; preview again")
             history = VaultHistory(self.store)
             chain, binding = history.prepare(lease["identity"], lease["key"], arguments, restore=True)
+            state = self.entry_state(lease, chain[0]["id"], arguments)
             if not operation_id:
                 return {"root_id": chain[0]["id"], "parent_id": chain[-1]["id"], "source_id": arguments["source_id"],
-                        "sequence": binding["sequence"], "description": "Restore the selected historical label, kind and value as a NEW current version. Every prior version remains unchanged; a ciphertext preimage is retained. Nothing is revealed or deleted."}
+                        "sequence": binding["sequence"], "lifecycle_hash": state["state_hash"], "description": "Restore the selected historical label, kind and value as a NEW current version. Every prior version remains unchanged; a ciphertext preimage is retained. Nothing is revealed or deleted."}
             source = next(row for row in chain if row["id"] == arguments["source_id"])
             title = json.loads(self.store.decrypt(lease["identity"], lease["key"], source, "title"))
             value = self.store.decrypt(lease["identity"], lease["key"], source, "value")
             row = self.store.encrypt(lease["identity"], lease["key"], title["label"], title["kind"], value, binding)
             self.active(client, capability)
             return history.commit(operation_id, row, lease["identity"], lease["key"], lambda: self.active(client, capability))
+
+    def entry_state(self, lease: dict[str, Any], root_id: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        with self.store.connect() as connection:
+            state = VaultLifecycle(self.store).assert_active(connection, root_id, lease["identity"], lease["key"])
+        if "lifecycle_hash" in arguments and arguments["lifecycle_hash"] != state["state_hash"]:
+            raise VaultError("Vault lifecycle changed; request a fresh approval")
+        return state
+
+    def lifecycle_action(self, client: str, capability: str, arguments: dict[str, Any], operation_id: str | None = None) -> dict[str, Any]:
+        with private_mode.mutex:
+            lease = self.active(client, capability)
+            if arguments["lease_id"] != lease["id"]:
+                raise VaultError("Vault session changed; preview again")
+            history = VaultHistory(self.store)
+            # Locate the root without allowing archived value/history entry points.
+            with self.store.connect() as connection:
+                root = connection.execute("SELECT id FROM entries WHERE id=?", (arguments["entry_id"],)).fetchone()
+                if not root and history.schema(connection):
+                    root = connection.execute("SELECT root_id FROM entry_versions WHERE id=?", (arguments["entry_id"],)).fetchone()
+                if not root:
+                    raise VaultError("Vault entry unavailable")
+                chain = history.chain(connection, str(root[0]), lease["identity"], lease["key"])
+                lifecycle = VaultLifecycle(self.store)
+                state = lifecycle.state(connection, chain[0]["id"], lease["identity"], lease["key"])
+                next_review = lifecycle.prepare(chain[-1], state, arguments)
+                previous_format = connection.execute("SELECT format FROM vault_meta").fetchone()[0]
+            if not operation_id:
+                return {"root_id": chain[0]["id"], "entry_id": chain[-1]["id"], "versions_retained": len(chain),
+                        "action": arguments["action"], "review_on": next_review, "previous_state": "archived" if state["archived"] else "active",
+                        "upgrades_format": previous_format < 3,
+                        "description": ("Archive this entire entry and block every value, correction and version-history access until exact-approved restoration. " if arguments["action"] == "archive"
+                            else "Restore this archived entry to active access. " if arguments["action"] == "restore"
+                            else "Change this entry's manual review date. ") + "All encrypted versions are retained. Review dates never delete or reveal data. On first use upgrades the store to format 3, retaining a receipt-table backup so older builds refuse the store."}
+            result = lifecycle.apply(operation_id, {**arguments, "root_id": chain[0]["id"]}, lease["identity"], lease["key"], lambda: self.active(client, capability))
+            if arguments["action"] == "archive":
+                self.drafts = {identifier: draft for identifier, draft in self.drafts.items()
+                               if draft["row"].get("root_id", draft["row"]["id"]) != chain[0]["id"]}
+            return result
 
 
 vault = VaultService()

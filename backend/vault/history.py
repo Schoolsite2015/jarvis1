@@ -6,7 +6,10 @@ from collections.abc import Callable
 from typing import Any
 
 from backend.vault.crypto import VaultError
+from backend.vault.lifecycle import VaultLifecycle
 from backend.vault.store import VaultStore
+
+VERSION_RECEIPT_SCHEMA = "CREATE TABLE version_changes(operation_id TEXT PRIMARY KEY, version_id TEXT NOT NULL UNIQUE, root_id TEXT NOT NULL, record_hash TEXT NOT NULL, preimage TEXT NOT NULL, created TEXT NOT NULL, pre_format INTEGER NOT NULL CHECK(pre_format IN (1,2,3)))"
 
 
 class VaultHistory:
@@ -26,7 +29,7 @@ class VaultHistory:
                     raise VaultError("Vault history schema unavailable; existing data preserved")
         if not names and create:
             connection.execute("CREATE TABLE entry_versions(id TEXT PRIMARY KEY, created TEXT NOT NULL, title_nonce BLOB NOT NULL, title_cipher BLOB NOT NULL, value_nonce BLOB NOT NULL, value_cipher BLOB NOT NULL, root_id TEXT NOT NULL, parent_id TEXT NOT NULL UNIQUE, parent_hash TEXT NOT NULL, sequence INTEGER NOT NULL CHECK(sequence BETWEEN 2 AND 20), action TEXT NOT NULL CHECK(action IN ('correction','restore')), restored_id TEXT NOT NULL, restored_hash TEXT NOT NULL, UNIQUE(root_id,sequence))")
-            connection.execute("CREATE TABLE version_changes(operation_id TEXT PRIMARY KEY, version_id TEXT NOT NULL UNIQUE, root_id TEXT NOT NULL, record_hash TEXT NOT NULL, preimage TEXT NOT NULL, created TEXT NOT NULL, pre_format INTEGER NOT NULL CHECK(pre_format IN (1,2)))")
+            connection.execute(VERSION_RECEIPT_SCHEMA)
             return True
         return bool(names)
 
@@ -71,6 +74,7 @@ class VaultHistory:
                 root = connection.execute("SELECT root_id FROM entry_versions WHERE id=?", (entry_id,)).fetchone()
             if not root:
                 raise VaultError("Vault version unavailable")
+            VaultLifecycle(self.store).assert_active(connection, str(root[0]), identity, key)
             return self.chain(connection, str(root[0]), identity, key)
 
     def heads(self, identity: str, key: bytearray) -> list[dict[str, Any]]:
@@ -109,6 +113,7 @@ class VaultHistory:
             self.schema(connection, create=True)  # DDL participates in this exact-approved transaction.
             old = connection.execute("SELECT * FROM version_changes WHERE operation_id=?", (operation_id,)).fetchone()
             chain = self.chain(connection, row["root_id"], identity, key)
+            VaultLifecycle(self.store).assert_active(connection, row["root_id"], identity, key)
             if old:
                 saved = next((item for item in chain if item["id"] == old["version_id"]), None)
                 if old["record_hash"] != meta["record_hash"] or not saved or self.metadata(saved) != meta:
