@@ -1,0 +1,127 @@
+REAL runtime C:\Users\pc\AppData\Local\JARVIS\test-runs\device-voice-d0178126f05648298e9eb6fd823c79a8
+2026-10-28 20:30:24 | INFO    | [system] | api : Initializing JARVIS Core v0.1.0...
+2026-10-28 20:30:24 | INFO    | [system] | api : Host: 127.0.0.1, Port: 4107
+2026-10-28 20:30:24 | INFO    | [system] | api : Autonomy Level: Balanced
+2026-10-28 20:30:24 | INFO    | [system] | api : Database schema up to date.
+2026-10-28 20:30:24 | ERROR   | [system] | security.hotkey : Failed to register OS global hotkey Ctrl+Alt+Shift+K (Win32 Error: 1409). Hotkey may be in use.
+2026-10-28 20:30:24 | INFO    | [system] | scheduler.engine : Starting JARVIS autonomous scheduler engine...
+2026-10-28 20:30:24 | WARNING | [system] | security.auth : Unauthorized access attempt to /operator/command from 127.0.0.1 (method: POST)
+2026-10-28 20:30:24 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:4107/operator/command "HTTP/1.1 401 Unauthorized"
+2026-10-28 20:30:27 | INFO    | [system] | websocket : WS connection attempt: host='127.0.0.1:4107', origin='http://127.0.0.1:4108' (authentication redacted)
+2026-10-28 20:30:27 | INFO    | [system] | websocket : WebSocket client connected. Total clients: 1
+2026-10-28 20:30:28 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/version "HTTP/1.1 200 OK"
+2026-10-28 20:30:29 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2026-10-28 20:30:31 | WARNING | [system] | operator.security_blocklist : Target window title 'Registry Editor' matched security blocklist 'registry editor'
+2026-10-28 20:30:31 | WARNING | [system] | operator.security_blocklist : Target window title 'Task Manager' matched security blocklist 'task manager'
+2026-10-28 20:30:31 | WARNING | [system] | operator.security_blocklist : Target window title 'Windows Security' matched security blocklist 'windows security'
+2026-10-28 20:30:31 | WARNING | [system] | operator.security_blocklist : Target process 'cmd.exe' matched security blocklist
+2026-10-28 20:30:31 | WARNING | [system] | operator.security_blocklist : Target process 'powershell.exe' matched security blocklist
+2026-10-28 20:30:31 | WARNING | [system] | operator.security_blocklist : Target process 'powershell.exe' matched security blocklist
+2026-10-28 20:30:31 | WARNING | [system] | operator.security_blocklist : Target window title 'Registry Editor' matched security blocklist 'registry editor'
+2026-10-28 20:30:32 | INFO    | [system] | httpx : HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=25.3176&longitude=82.9739&current_weather=true "HTTP/1.1 200 OK"
+2026-10-28 20:30:32 | INFO    | [system] | websocket : WS connection attempt: host='127.0.0.1:4107', origin='http://127.0.0.1:4108' (authentication redacted)
+2026-10-28 20:30:32 | INFO    | [system] | websocket : WebSocket client connected. Total clients: 2
+2026-10-28 20:30:32 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/version "HTTP/1.1 200 OK"
+2026-10-28 20:30:33 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2026-10-28 20:30:33 | INFO    | [ws-turn] | faster_whisper : Processing audio with duration 00:02.354
+2026-10-28 20:30:34 | INFO    | [ws-turn] | faster_whisper : VAD filter removed 00:00.354 of audio
+2026-10-28 20:30:35 | INFO    | [ws-turn] | websocket : WebSocket client disconnected. Total clients: 1
+REAL generated-speech transcript {'type': 'voice_transcript', 'text': 'Open Chrome on my PC.', 'language': 'en', 'language_probability': 1, 'duration_sec': 2.354, 'transcribe_time_sec': 1.497, 'real_time_factor': 0.636, 'model': 'base', 'transcript': 'Open Chrome on my PC.', 'task_id': 'bc9e207f-519e-496e-b02b-7798409a2dc5'}
+REAL voice operator result {'status': 'completed', 'run_id': 'run-a7c35b6549', 'recipe': 'open_app', 'results': [{'step_id': 'launch', 'execution_id': 'run-a7c35b6549:launch', 'tool': 'operator_launch_app', 'status': 'completed', 'output': {'launched': False, 'reused': True, 'verified': True, 'status': 'reused', 'app': 'Chrome', 'app_name': 'chrome', 'executable': 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'process_ids': [2284, 2992, 3252, 6620, 8416, 9440, 10028, 11744, 13364, 14008, 17160, 19204, 19804, 19824, 20024, 20040, 20140, 20688, 22904, 23388, 23660, 23684, 24528], 'window_handles': [722092, 985056], 'handle': 722092, 'app_id': None, 'url': None}, 'verification': {'verified': True}}], 'artifact_id': None, 'device': 'pc', 'task_id': 'bc9e207f-519e-496e-b02b-7798409a2dc5'}
+PASS independent Chrome process/window observation [722092, 985056] -> [722092, 985056] seconds 3.01
+2026-10-28 20:30:40 | INFO    | [ws-turn] | websocket : WebSocket client disconnected. Total clients: 0
+2026-10-28 20:30:40 | INFO    | [system] | api : Shutting down JARVIS Core...
+2026-10-28 20:30:40 | INFO    | [system] | scheduler.engine : JARVIS autonomous scheduler stopped.
+PASS isolated service stopped gracefully; running native JARVIS was not restarted
+Traceback (most recent call last):
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_device_voice.py", line 139, in <module>
+    asyncio.run(main())
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py", line 190, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\base_events.py", line 654, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_device_voice.py", line 108, in main
+    await expect(status).to_contain_text("PC")
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Lib\site-packages\playwright\async_api\_generated.py", line 14857, in to_contain_text
+    await self._impl_obj.to_contain_text(
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Lib\site-packages\playwright\_impl\_assertions.py", line 303, in to_contain_text
+    await self._expect_impl(
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Lib\site-packages\playwright\_impl\_assertions.py", line 128, in _expect_impl
+    _record_soft_or_raise(
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Lib\site-packages\playwright\_impl\_assertions.py", line 60, in _record_soft_or_raise
+    raise error
+AssertionError: Locator expected to contain text 'PC'
+Actual value: None
+Error: element(s) not found 
+Call log:
+  - Expect "to_contain_text" get_by_label("Device task status") with timeout 5000ms
+  - waiting for get_by_label("Device task status")
+
+Aria snapshot:
+- banner:
+  - heading "JARVIS." [level=1]
+  - text: CORE CONNECTED
+  - button "qwen3:0.6b"
+  - 'button "Ollama: Online [CPU-Only]"'
+  - text: Mic off
+  - button "Toggle Voice Audio"
+  - button "Settings"
+  - button "Global Kill Switch": "[CTRL+SHIFT+K] KILL SWITCH"
+- navigation "Primary Navigation":
+  - button "CALL CENTER"
+  - button "HOME"
+  - button "TASKS"
+  - button "ACTIVITY"
+  - button "MEMORY & FILES"
+  - button "RESEARCH"
+  - button "ROBOTICS"
+  - button "SETTINGS"
+  - button "Collapse sidebar": Collapse
+- main:
+  - region "Assistant overview":
+    - text: PERSONAL OPERATING ASSISTANT
+    - heading "Your world. Under control." [level=2]
+    - paragraph: A clear mind for your digital life. Speak naturally, take action, and keep the important things close.
+    - text: Permissions enforced 47% CPU 14.1 / 15.8 GB J IDLE LOCAL INTELLIGENCE
+    - button "System overview"
+    - button "Open Calculator"
+    - button "Check the time"
+  - region "JARVIS Conversation Stream":
+    - text: WORKSPACE / 01
+    - heading "Conversation" [level=3]
+    - 'status "JARVIS Status: idle"': IDLE
+    - log "Messages stream":
+      - article:
+        - text: YOU
+        - time: 20:30
+        - paragraph: Open Chrome on my PC.
+      - article:
+        - text: JARVIS
+        - time: 20:30
+        - paragraph: Workflow executed successfully.
+    - button "Toggle Microphone"
+    - textbox "Message JARVIS or enter directive":
+      - /placeholder: Message JARVIS or enter directive...
+    - button "Send message" [disabled]
+    - text: Local processing · qwen3:0.6b ENTER TO SEND
+  - complementary "Today Overview":
+    - heading "Today" [level=2]
+    - button "Collapse Today Column"
+    - text: Daily Briefing
+    - button "Generate"
+    - text: "Conditions in Varanasi, India: 27.3°C, Wind: 8.1 km/h. [Outbound External Request: Open-Meteo Public API] (this request left your machine) Next Reminders"
+    - button "View All"
+    - text: No upcoming reminders Due This Week
+    - button "Tracker"
+    - text: No assignments due this week
+- complementary "System Notifications":
+  - region "System Notifications":
+    - alert:
+      - text: Core Connected
+      - paragraph: WebSocket stream established with 127.0.0.1:8000
+      - button "Dismiss notification"

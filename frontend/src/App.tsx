@@ -92,6 +92,7 @@ export const App: React.FC = () => {
     pendingApprovals,
     decideApproval,
     activeOperatorRun,
+    deviceTask,
     setActiveOperatorRun,
     roboticsTelemetry,
     startRoboticsStream,
@@ -568,6 +569,7 @@ export const App: React.FC = () => {
                   onStopGeneration={stopGeneration}
                   activeModel={activeModel}
                   orbState={orbState}
+                  deviceTask={deviceTask}
                 />
               </div>
 

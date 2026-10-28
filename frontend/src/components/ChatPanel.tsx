@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import { ArrowUp, Mic, Square, AudioLines } from "lucide-react";
-import { ChatMessage, OrbState } from "../types/hud";
+import { ChatMessage, DeviceTaskStatus, OrbState } from "../types/hud";
 
 interface ChatPanelProps {
   messages: ChatMessage[];
@@ -13,11 +13,12 @@ interface ChatPanelProps {
   onStopGeneration?: () => void;
   activeModel?: string;
   orbState?: OrbState;
+  deviceTask?: DeviceTaskStatus | null;
 }
 
 export const ChatPanel: React.FC<ChatPanelProps> = ({ messages, onSendMessage, onMicToggle,
   isListening, isKillSwitchActive, isStreaming = false, onStopGeneration,
-  activeModel = "unavailable", orbState = "idle" }) => {
+  activeModel = "unavailable", orbState = "idle", deviceTask }) => {
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -34,6 +35,12 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ messages, onSendMessage, o
     <div className="conversation-heading"><div><span className="eyebrow">WORKSPACE / 01</span><h3>Conversation</h3></div>
       <span className="conversation-state" role="status" aria-label={`JARVIS Status: ${orbState}`}><span className={orbState === 'error' ? 'offline-dot' : 'live-dot'} />{isKillSwitchActive ? "PAUSED" : orbState.toUpperCase()}</span>
     </div>
+    {deviceTask && <div className="device-task-status" role="status" aria-label="Device task status">
+      <strong>{deviceTask.device === "android" ? "PHONE" : deviceTask.device === "pc" ? "PC" : deviceTask.device === "all" ? "ALL DEVICES" : "SELECT DEVICE"}</strong>
+      <span>{deviceTask.status.replace(/_/g, " ")}{deviceTask.duplicate ? " · duplicate suppressed" : ""}</span>
+      <code title={deviceTask.task_id}>Task {deviceTask.task_id.slice(0, 8)}</code>
+      {deviceTask.message && <small>{deviceTask.message}</small>}
+    </div>}
     <div ref={scrollRef} tabIndex={0} role="log" aria-label="Messages stream" className="conversation-messages" id="command-stream-container" aria-live="polite">
       {messages.length === 0 ? <div className="conversation-empty"><AudioLines size={23} /><div><h4>What would you like to do?</h4><p>Ask a question, open an approved app, or check your computer.<br />Tap the microphone to speak. Tap again to send.</p></div></div> : messages.map((message) => <article key={message.id} className={`conversation-message message-${message.sender}`}>
         <div className="message-meta"><span>{message.sender === "user" ? "YOU" : message.sender === "system" ? "SYSTEM" : "JARVIS"}</span><time>{new Date(message.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time></div>

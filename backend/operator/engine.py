@@ -237,9 +237,28 @@ class OperatorEngine:
             }
         return await self.start_workflow(recipe, slots)
 
-    async def handle_user_command(self, raw_prompt: str, task_id: str | None = None) -> dict[str, Any]:
-        return await execute_once(task_id or str(uuid.uuid4()), raw_prompt,
-                                  lambda: self._handle_user_command(raw_prompt))
+    async def handle_user_command(
+        self, raw_prompt: str, task_id: str | None = None, *, device_context: str = "operator_api"
+    ) -> dict[str, Any]:
+        from backend.operator.device_routing import device_router
+
+        async def routed() -> dict[str, Any]:
+            plan = device_router.plan(raw_prompt, device_context)
+            if plan.question:
+                return {"status": "clarification_needed", "question": plan.question, "device": None}
+            if plan.device == "android":
+                return {"status": "permission_required", "device": "android",
+                        "message": "Phone control is not enabled yet. This command has not been executed on the PC."}
+            if plan.unavailable_reason:
+                return {"status": "unsupported", "device": plan.device, "message": plan.unavailable_reason}
+            if plan.action == "stop":
+                from backend.api.websocket import halt_all_actions
+
+                await halt_all_actions("operator_api")
+                return {"status": "cancelled", "device": "all", "message": "Operator actions stopped."}
+            return {**await self._handle_user_command(plan.prompt), "device": "pc"}
+
+        return await execute_once(task_id or str(uuid.uuid4()), raw_prompt, routed)
 
     async def _handle_user_command(self, raw_prompt: str) -> dict[str, Any]:
         """Entry point for natural-language desktop operator commands with hybrid extraction."""

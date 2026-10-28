@@ -1,0 +1,39 @@
+REAL runtime C:\Users\pc\AppData\Local\JARVIS\test-runs\device-voice-2c3c624cadc54194be6c5a444290bb8a
+2026-10-28 20:32:43 | INFO    | [system] | api : Initializing JARVIS Core v0.1.0...
+2026-10-28 20:32:43 | INFO    | [system] | api : Host: 127.0.0.1, Port: 3977
+2026-10-28 20:32:43 | INFO    | [system] | api : Autonomy Level: Balanced
+2026-10-28 20:32:43 | INFO    | [system] | api : Database schema up to date.
+2026-10-28 20:32:43 | ERROR   | [system] | security.hotkey : Failed to register OS global hotkey Ctrl+Alt+Shift+K (Win32 Error: 1409). Hotkey may be in use.
+2026-10-28 20:32:44 | INFO    | [system] | scheduler.engine : Starting JARVIS autonomous scheduler engine...
+2026-10-28 20:32:44 | WARNING | [system] | security.auth : Unauthorized access attempt to /operator/command from 127.0.0.1 (method: POST)
+2026-10-28 20:32:44 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:3977/operator/command "HTTP/1.1 401 Unauthorized"
+2026-10-28 20:32:46 | INFO    | [system] | websocket : WS connection attempt: host='127.0.0.1:3977', origin='http://127.0.0.1:3978' (authentication redacted)
+2026-10-28 20:32:46 | INFO    | [system] | websocket : WebSocket client connected. Total clients: 1
+2026-10-28 20:32:47 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/version "HTTP/1.1 200 OK"
+2026-10-28 20:32:49 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2026-10-28 20:32:51 | WARNING | [system] | operator.security_blocklist : Target window title 'Registry Editor' matched security blocklist 'registry editor'
+2026-10-28 20:32:51 | WARNING | [system] | operator.security_blocklist : Target window title 'Task Manager' matched security blocklist 'task manager'
+2026-10-28 20:32:51 | WARNING | [system] | operator.security_blocklist : Target window title 'Windows Security' matched security blocklist 'windows security'
+2026-10-28 20:32:51 | WARNING | [system] | operator.security_blocklist : Target process 'cmd.exe' matched security blocklist
+2026-10-28 20:32:51 | WARNING | [system] | operator.security_blocklist : Target process 'powershell.exe' matched security blocklist
+2026-10-28 20:32:51 | WARNING | [system] | operator.security_blocklist : Target process 'powershell.exe' matched security blocklist
+2026-10-28 20:32:51 | WARNING | [system] | operator.security_blocklist : Target window title 'Registry Editor' matched security blocklist 'registry editor'
+2026-10-28 20:32:51 | INFO    | [system] | httpx : HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=25.3176&longitude=82.9739&current_weather=true "HTTP/1.1 200 OK"
+2026-10-28 20:32:51 | INFO    | [system] | websocket : WS connection attempt: host='127.0.0.1:3977', origin='http://127.0.0.1:3978' (authentication redacted)
+2026-10-28 20:32:51 | INFO    | [system] | websocket : WebSocket client connected. Total clients: 2
+2026-10-28 20:32:52 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/version "HTTP/1.1 200 OK"
+2026-10-28 20:32:53 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2026-10-28 20:32:54 | INFO    | [ws-turn] | faster_whisper : Processing audio with duration 00:02.354
+2026-10-28 20:32:54 | INFO    | [ws-turn] | faster_whisper : VAD filter removed 00:00.354 of audio
+2026-10-28 20:32:57 | INFO    | [ws-turn] | websocket : WebSocket client disconnected. Total clients: 1
+REAL generated-speech transcript {'type': 'voice_transcript', 'text': 'Open Chrome on my PC.', 'language': 'en', 'language_probability': 1, 'duration_sec': 2.354, 'transcribe_time_sec': 1.973, 'real_time_factor': 0.838, 'model': 'base', 'transcript': 'Open Chrome on my PC.', 'task_id': '6f25a5f0-c3de-4679-94e4-72bebd8b6c94'}
+REAL voice operator result {'status': 'completed', 'run_id': 'run-68b68fb07e', 'recipe': 'open_app', 'results': [{'step_id': 'launch', 'execution_id': 'run-68b68fb07e:launch', 'tool': 'operator_launch_app', 'status': 'completed', 'output': {'launched': False, 'reused': True, 'verified': True, 'status': 'reused', 'app': 'Chrome', 'app_name': 'chrome', 'executable': 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'process_ids': [2284, 2992, 3068, 3252, 6620, 8416, 10028, 11732, 11744, 13364, 14008, 19804, 19824, 20024, 20040, 20140, 20688, 22896, 22904, 23660, 24080, 25024], 'window_handles': [722092, 985056], 'handle': 722092, 'app_id': None, 'url': None}, 'verification': {'verified': True}}], 'artifact_id': None, 'device': 'pc', 'task_id': '6f25a5f0-c3de-4679-94e4-72bebd8b6c94'}
+PASS independent Chrome process/window observation [722092, 985056] -> [722092, 985056] seconds 5.22
+2026-10-28 20:32:57 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:3977/operator/command "HTTP/1.1 200 OK"
+PASS cross-entry duplicate suppressed completed
+PASS production HUD: PC completion, phone permission boundary, text emergency stop; zero browser errors
+LIMIT: generated speech is not a physical microphone test; phone control is not implemented in this milestone
+2026-10-28 20:32:58 | INFO    | [ws-turn] | websocket : WebSocket client disconnected. Total clients: 0
+2026-10-28 20:32:58 | INFO    | [system] | api : Shutting down JARVIS Core...
+2026-10-28 20:32:58 | INFO    | [system] | scheduler.engine : JARVIS autonomous scheduler stopped.
+PASS isolated service stopped gracefully; running native JARVIS was not restarted

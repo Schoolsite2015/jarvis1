@@ -122,6 +122,18 @@ async def stop_command_tasks(websocket: WebSocket | None = None) -> None:
     if targets:
         await asyncio.gather(*targets, return_exceptions=True)
     tts_manager.cancel_speech()
+
+
+async def halt_all_actions(updated_by: str) -> None:
+    """Shared owner stop boundary for voice, text and direct operator commands."""
+    from backend.operator.engine import operator_engine
+
+    get_settings().security.kill_switch_active = True
+    await operator_engine.stop_all()
+    await stop_command_tasks()
+    await ws_manager.broadcast({"type": "kill_switch_state", "active": True, "updated_by": updated_by})
+
+
 active_robotics_tasks: dict[WebSocket, asyncio.Task[None]] = {}
 
 
@@ -575,15 +587,46 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
         await _dispatch_user_turn(websocket, user_text, user_msg_id)
         return {"status": "dispatched"}
 
-    await execute_once("turn:" + user_msg_id, user_text, dispatch)
+    receipt = await execute_once("turn:" + user_msg_id, user_text, dispatch)
+    if receipt.get("duplicate") or receipt.get("status") == "failed":
+        await ws_manager.send_json(websocket, {"type": "operator_command_result", "result": {
+            **receipt, "task_id": user_msg_id, "device": None,
+            "message": receipt.get("error") or "This task was already received. No action was repeated."}})
 
 
 async def _dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: str) -> None:
     """Route user input (from chat text or voice transcript) to Operator or Brain streaming."""
+    from backend.operator.device_routing import device_router
     from backend.operator.engine import operator_engine
     from backend.operator.models import OperatorAction
     from backend.operator.slots import extract_slots, extract_slots_hybrid
     from backend.storage.operator import workflow_run_store
+
+    context = websocket.scope.get("jarvis_device_context")
+    if not isinstance(context, str):
+        context = uuid.uuid4().hex
+        websocket.scope["jarvis_device_context"] = context
+    plan = device_router.plan(user_text, context)
+    if plan.action == "stop":
+        await halt_all_actions("voice_or_text")
+        await ws_manager.broadcast({"type": "operator_command_result", "result": {
+            "status": "cancelled", "task_id": user_msg_id, "device": "all", "message": "Emergency stop active"}})
+        await ws_manager.broadcast({"type": "chat_message", "id": "stop-" + user_msg_id, "sender": "assistant",
+                                   "text": "Stopped JARVIS actions and speech.", "timestamp": datetime.now(UTC).isoformat()})
+        await ws_manager.broadcast({"type": "state_change", "state": "idle"})
+        return
+    if plan.question or plan.device == "android" or plan.unavailable_reason:
+        result = {"status": "clarification_needed" if plan.question else "unsupported" if plan.unavailable_reason else "permission_required", "task_id": user_msg_id,
+                  "device": plan.device, "message": plan.question or plan.unavailable_reason or "Phone control is not enabled yet. No PC action was executed."}
+        await ws_manager.send_json(websocket, {"type": "operator_command_result", "result": result})
+        await ws_manager.send_json(websocket, {"type": "chat_message", "id": "route-" + user_msg_id, "sender": "assistant",
+                                            "text": result["message"], "timestamp": datetime.now(UTC).isoformat()})
+        await ws_manager.send_json(websocket, {"type": "state_change", "state": "idle"})
+        return
+    if plan.explicit:
+        await ws_manager.send_json(websocket, {"type": "operator_command_result", "result": {
+            "status": "routing", "task_id": user_msg_id, "device": "pc", "message": "Target: PC"}})
+        user_text = plan.prompt
 
     lower_text = user_text.lower().strip()
 
@@ -775,7 +818,7 @@ async def _dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id:
             slots = await extract_slots_hybrid(user_text)
         if slots.action != OperatorAction.GENERAL_COMMAND:
             await ws_manager.broadcast({"type": "state_change", "state": "thinking"})
-            op_result = await operator_engine.handle_user_command(user_text, user_msg_id)
+            op_result = await operator_engine.handle_user_command(user_text, user_msg_id, device_context=context)
             await ws_manager.broadcast(
                 {
                     "type": "operator_command_result",
@@ -857,11 +900,12 @@ async def process_voice_audio(websocket: WebSocket, audio_b64: str, language: st
         if get_settings().security.kill_switch_active:
             return
         transcript = result.get("text", "").strip()
-        await ws_manager.send_json(websocket, {"type": "voice_transcript", **result, "transcript": transcript})
+        user_id = task_id or str(uuid.uuid4())
+        await ws_manager.send_json(websocket, {"type": "voice_transcript", **result, "transcript": transcript,
+                                             "task_id": user_id})
         if not transcript:
             await ws_manager.send_json(websocket, {"type": "state_change", "state": "idle"})
             return
-        user_id = task_id or str(uuid.uuid4())
         await ws_manager.broadcast({"type": "chat_message", "id": user_id, "sender": "user",
                                    "text": transcript, "timestamp": datetime.now(UTC).isoformat()})
         await dispatch_user_turn(websocket, transcript, user_id)

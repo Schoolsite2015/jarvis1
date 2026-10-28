@@ -1,0 +1,8 @@
+src/components/ChatPanel.tsx(40,32): error TS2550: Property 'replaceAll' does not exist on type 'string'. Do you need to change your target library? Try changing the 'lib' compiler option to 'es2021' or later.
+src/hooks/useJarvisWebSocket.ts(381,29): error TS2345: Argument of type '(prev: DeviceTaskStatus | null) => { status: any; task_id?: string | undefined; device?: "pc" | "android" | "all" | null | undefined; message?: string | undefined; run_id?: string | undefined; duplicate?: boolean | undefined; } | null' is not assignable to parameter of type 'SetStateAction<DeviceTaskStatus | null>'.
+  Type '(prev: DeviceTaskStatus | null) => { status: any; task_id?: string | undefined; device?: "pc" | "android" | "all" | null | undefined; message?: string | undefined; run_id?: string | undefined; duplicate?: boolean | undefined; } | null' is not assignable to type '(prevState: DeviceTaskStatus | null) => DeviceTaskStatus | null'.
+    Type '{ status: any; task_id?: string | undefined; device?: "pc" | "android" | "all" | null | undefined; message?: string | undefined; run_id?: string | undefined; duplicate?: boolean | undefined; } | null' is not assignable to type 'DeviceTaskStatus | null'.
+      Type '{ status: any; task_id?: string | undefined; device?: "pc" | "android" | "all" | null | undefined; message?: string; run_id?: string; duplicate?: boolean; }' is not assignable to type 'DeviceTaskStatus'.
+        Types of property 'task_id' are incompatible.
+          Type 'string | undefined' is not assignable to type 'string'.
+            Type 'undefined' is not assignable to type 'string'.

@@ -9,6 +9,7 @@ import {
   SystemMetrics,
   TaskItem,
   VoiceStackStatus,
+  DeviceTaskStatus,
 } from "../types/hud";
 import { getSessionToken, clearSessionToken, isPortOverrideAllowed, getDesktopApiUrl } from "../api/client";
 
@@ -56,6 +57,7 @@ export function useJarvisWebSocket() {
   const [notifications, setNotifications] = useState<HudNotification[]>([]);
   const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
   const [activeOperatorRun, setActiveOperatorRun] = useState<any | null>(null);
+  const [deviceTask, setDeviceTask] = useState<DeviceTaskStatus | null>(null);
   const [roboticsTelemetry, setRoboticsTelemetry] = useState<any>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
@@ -373,6 +375,12 @@ export function useJarvisWebSocket() {
 
           case "operator_command_result":
           case "operator_follow_up_result":
+            if (data.result?.task_id) {
+              setDeviceTask(data.result);
+            } else if (data.result?.run_id) {
+              setDeviceTask((prev) => prev && prev.run_id === data.result.run_id
+                ? { ...prev, status: data.result.status } : prev);
+            }
             if (data.result && data.result.run_id) {
               setActiveOperatorRun({
                 id: data.result.run_id,
@@ -816,6 +824,7 @@ export function useJarvisWebSocket() {
     pendingApprovals,
     decideApproval,
     activeOperatorRun,
+    deviceTask,
     setActiveOperatorRun,
     roboticsTelemetry,
     startRoboticsStream,

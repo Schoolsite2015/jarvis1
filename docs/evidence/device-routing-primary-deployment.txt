@@ -1,0 +1,6 @@
+PASS primary patch preflight: 8 tracked paths
+PASS online database snapshot companion.sqlite3
+PASS online database snapshot jarvis.db
+PASS online database snapshot receptionist.sqlite3
+PASS source delta applied; primary index and unrelated changes preserved
+BACKUP C:\Users\pc\AppData\Local\JARVIS\backups\device-routing-20261028-203507
