@@ -1,0 +1,6 @@
+REAL isolated runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\vault-handoff-live-10d3001f87324267949e2ed531aefd1d
+PASS real HTTP: both private handoff routes reject missing desktop authentication
+PASS real T2 HUD + Chromium: exact selected current fields delivered once, native values verified; unselected field blank; denial wrote nothing; source ciphertext unchanged
+PASS real containment: fixed readonly text fields, script/form-disabled iframe, CSP network probe denied, private display shield retained
+PASS real read-back and clearing: changed field detected, all values cleared, ten-second timeout removed sandbox, lock acknowledged only after private display removal
+PASS real restart/privacy: three encrypted claims persist, old delivery cannot resume, all private labels/values absent from database and backend-log bytes

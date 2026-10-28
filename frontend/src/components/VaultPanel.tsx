@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getBaseUrl, getSessionToken } from "../api/client";
 import { VaultHistoryPanel, type VaultHistory, type VaultVersion } from "./VaultHistoryPanel";
+import { PrivateSandbox, VaultSandboxSelection, type PrivateField, type PrivateMapping } from "./VaultSandboxPanel";
 import { VaultRetentionControls, type VaultLifecycleAction, type VaultLifecycleState } from "./VaultRetentionControls";
 
 type Entry = VaultVersion & { label: string; kind: string; lifecycle?: VaultLifecycleState };
 type Access = { capability: string; lease_id: string };
-type Pending = { path: string; body: Record<string, string>; approval_id: string; description: string; label?: string; targets?: string[]; sequence?: number; parent?: string; source?: string; viewVersion?: number; current?: boolean; lifecycle?: { root_id: string; entry_id: string; action: string; versions_retained: number; review_on: string; upgrades_format: boolean } };
+type Pending = { path: string; body: Record<string, string>; approval_id: string; description: string; label?: string; targets?: string[]; sequence?: number; parent?: string; source?: string; viewVersion?: number; current?: boolean; handoff?: PrivateMapping[]; lifecycle?: { root_id: string; entry_id: string; action: string; versions_retained: number; review_on: string; upgrades_format: boolean } };
 
 export function VaultPanel({ halted = false }: { halted?: boolean }) {
   const client = useRef(crypto.randomUUID().replace(/-/g, ""));
@@ -27,6 +28,8 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
   const [value, setValue] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
   const [revealed, setRevealed] = useState<{ id: string; value: string } | null>(null);
+  const [sandboxFields, setSandboxFields] = useState<PrivateField[] | null>(null);
+  const clearSandbox = useCallback(() => setSandboxFields(null), []);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [seconds, setSeconds] = useState(0);
@@ -47,6 +50,7 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
 
   const clear = useCallback(async () => {
     generation.current++;
+    setSandboxFields(null);
     deadline.current = 0;
     setValue(""); setLabel(""); setItems([]); setRevealed(null); setPending(null); setUnlocked(false); setSeconds(0);
     setEditing(null); setHistory(null); setViewMode("active");
@@ -103,7 +107,7 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
 
   const guarded = async (action: (epoch: number) => Promise<void>) => {
     if (busyRef.current) return;
-    busyRef.current = true; setBusy(true); setError(""); setNotice("");
+    busyRef.current = true; setBusy(true); setSandboxFields(null); setError(""); setNotice("");
     const epoch = generation.current;
     try { await action(epoch); }
     catch (err) { if (mounted.current && epoch === generation.current) setError(err instanceof Error ? err.message : "Vault unavailable"); }
@@ -116,6 +120,7 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
     setPending({ path, body, approval_id: data.approval_id, description: data.preview.description, label: displayLabel, targets: data.preview.clients,
       sequence: data.preview.parent_id ? data.preview.sequence : undefined, parent: data.preview.parent_id, source: data.preview.source_id,
       viewVersion: path === "/vault/reveal" ? data.preview.sequence : undefined, current: data.preview.current,
+      handoff: path === "/vault/handoff/deliver" ? data.preview.mappings : undefined,
       lifecycle: path === "/vault/lifecycle" ? data.preview : undefined });
   };
   const unlock = () => guarded(async epoch => {
@@ -169,6 +174,13 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
       state_hash: entry.lifecycle.state_hash, lease_id: access.current.lease_id,
       ...(action === "restore" ? {} : { review_on: reviewOn }) }, epoch, entry.label);
   });
+  const prepareHandoff = (mappings: PrivateMapping[]) => guarded(async epoch => {
+    if (!access.current) return;
+    setRevealed(null); setHistory(null);
+    const plan = await request("/vault/handoff/prepare", { lease_id: access.current.lease_id, mappings: JSON.stringify(mappings) });
+    if (!mounted.current || generation.current !== epoch) return;
+    await preview("/vault/handoff/deliver", { plan_id: plan.plan_id, plan_hash: plan.plan_hash, lease_id: plan.lease_id }, epoch);
+  });
   const decide = (approve: boolean) => guarded(async epoch => {
     if (!pending) return;
     const chosen = pending;
@@ -184,6 +196,10 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
     }
     if (!mounted.current || generation.current !== epoch) return;
     if (chosen.path === "/vault/display-reset") { setShielded(false); setNotice("Abandoned display claims cleared after exact T4 approval. Encrypted entries preserved."); return; }
+    if (chosen.path === "/vault/handoff/deliver") {
+      if (data.status !== "released_to_hud" || !Array.isArray(data.fields)) throw new Error("Private handoff delivery unavailable");
+      setSandboxFields(data.fields); setNotice("One-use delivery received. The private sandbox checks its own DOM values."); return;
+    }
     if (chosen.path === "/vault/reveal") setRevealed({ id: data.entry_id, value: data.value });
     else {
       const catalog = await request(viewMode === "archived" && chosen.path !== "/vault/unlock" ? "/vault/archived" : "/vault/items");
@@ -215,8 +231,9 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
       <p>{pending.description}</p>{pending.label && <p>Selected entry: {pending.label} · value masked</p>}
       {pending.sequence && <p>New version {pending.sequence} · previous version ID {pending.parent}{pending.source ? ` · restored from ${pending.source}` : ""}</p>}
       {pending.viewVersion && <p>Reveal version {pending.viewVersion} · {pending.current ? "current" : "historical"} · exact version ID {pending.body.entry_id}</p>}
+      {pending.handoff && <ul>{pending.handoff.map(mapping => <li key={mapping.slot}>Exact field: {mapping.slot} · source {items.find(entry => entry.id === mapping.entry_id)?.label || mapping.entry_id} · version ID {mapping.entry_id} · value masked · this private HUD only</li>)}</ul>}
       {pending.lifecycle && <p>Exact target: root {pending.lifecycle.root_id}, current version {pending.lifecycle.entry_id}. Action: {pending.lifecycle.action}. Encrypted versions retained: {pending.lifecycle.versions_retained}. Review date: {pending.lifecycle.review_on || "none"}.{pending.lifecycle.upgrades_format ? " Store format upgrade to 3 and an encrypted receipt-table backup are included." : ""}</p>}
-      {pending.targets ? <p>Exact abandoned display targets ({pending.targets.length}): {pending.targets.join(", ")}. Close every old Vault window first.</p> : <p>Approval applies only to this entry or draft and this timed HUD session.</p>}
+      {pending.targets ? <p>Exact abandoned display targets ({pending.targets.length}): {pending.targets.join(", ")}. Close every old Vault window first.</p> : <p>{pending.handoff ? "Approval applies only to these selected versions and fixed local fields in this timed HUD session." : "Approval applies only to this entry or draft and this timed HUD session."}</p>}
       <button disabled={busy || halted} onClick={() => void decide(true)}>Approve this exact action</button>{" "}
       <button disabled={busy} onClick={() => void decide(false)}>Deny</button>
     </div>}
@@ -236,6 +253,8 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
         <label>Private value<input type="password" aria-label="Private value" disabled={busy || !!pending} value={value} maxLength={2048} required autoComplete="new-password" spellCheck={false} onChange={event => setValue(event.target.value)} className="block bg-black border p-2 w-full" /></label>
         <button disabled={busy || !!pending || halted}>{editing ? "Stage encrypted correction · preview save" : "Stage encrypted entry · preview save"}</button>
       </form>}
+      {viewMode === "active" && <VaultSandboxSelection entries={items} disabled={busy || !!pending || halted || !!editing} onPrepare={mappings => void prepareHandoff(mappings)} />}
+      {sandboxFields && <PrivateSandbox fields={sandboxFields} onClear={clearSandbox} />}
       <ul className="space-y-3">{items.map(entry => <li key={entry.id} className="border border-white/20 p-3">
         <span>{entry.label} · {entry.kind} · version {entry.sequence || 1}</span>{" "}{viewMode === "active" && <><button disabled={busy || !!pending || halted} onClick={() => void view(entry)}>Preview single-entry reveal</button>{" "}
         <button disabled={busy || !!pending || halted || !!editing} onClick={() => correct(entry)}>Correct entry</button>{" "}
@@ -245,6 +264,6 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
       {history && <VaultHistoryPanel history={history} disabled={busy || !!pending || halted || !!editing} onReveal={version => void view(version)} onRestore={(head, source) => void restore(head, source)} onClose={() => { setHistory(null); setRevealed(null); }} />}
       {revealed && <div><output aria-label="Revealed private value" className="whitespace-pre-wrap break-all">{revealed.value}</output>{" "}<button onClick={() => setRevealed(null)}>Hide now</button></div>}
     </>}
-    <p className="text-xs">Archives are reversible and retain every encrypted version. Review dates flag manual attention; no automatic deletion or capacity recovery. Limits: 100 entries including archives, 20 content versions and 50 archive/review changes per entry. Permanent deletion, import, export and automatic credential/form use are not implemented. General memory wipe preserves this encrypted vault. Display claims survive restart; clearing abandoned displays requires exact T4 recovery.</p>
+    <p className="text-xs">Archives are reversible and retain every encrypted version. Review dates flag manual attention; no automatic deletion or capacity recovery. Limits: 100 entries including archives, 20 content versions and 50 archive/review changes per entry. Selected noncredential fields can be rehearsed in this private HUD only. Permanent deletion, import, export, credential automation and live-form use are not implemented. General memory wipe preserves this encrypted vault. Display claims survive restart; clearing abandoned displays requires exact T4 recovery.</p>
   </section>;
 }

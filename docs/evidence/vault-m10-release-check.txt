@@ -1,0 +1,6 @@
+Staged source/doc files matching tested export: 10
+Staged source/docs/evidence files explicitly scanned: 15
+Secret scan candidates: 0
+Known local session credentials excluded without printing: 7
+Production JavaScript bundles checked: 4
+Credential matches: 0

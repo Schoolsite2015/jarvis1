@@ -211,3 +211,11 @@ No new REST routes or inbound WebSocket message types were added for the desktop
 - `POST /vault/lifecycle`: desktop bearer + timed HUD capability/client + exact single-use broker approval bound to action, head ID/hash, lifecycle hash, lease and review date. Archive always T4; restore and review-date changes T2. No Turbo/trust bypass. Atomic snapshots, format upgrade and independent readback. No automatic deletion.
 
 Existing reveal, correction and historical restore approvals also bind the current lifecycle hash. Archived roots are rejected by every value/history/correction entry point; archival invalidates all drafts for that root.
+
+
+## Private vault sandbox handoff — milestone 10
+
+| Method + route | Authentication | Approval and privacy |
+| --- | --- | --- |
+| POST /vault/handoff/prepare | Desktop bearer + current timed vault capability + client + lease | Fixed field/source metadata only; current active matching noncredential kinds; no value decryption, write or delivery. |
+| POST /vault/handoff/deliver | Desktop bearer + current timed vault capability + client + lease | Exact single-use T2 broker ticket binds opaque plan/hash, client and lease; plan binds source versions, lifecycle states and fixed HUD fields. Snapshot and durable claim precede plaintext delivery. No replay/cache. No-store; no tool/model endpoint. |

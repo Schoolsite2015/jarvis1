@@ -13,6 +13,7 @@ from backend.security.confirmation import confirmation_broker
 from backend.security.permissions import PermissionTier
 from backend.storage.audit import audit_manager
 from backend.vault.crypto import VaultError
+from backend.vault.handoff import VaultHandoff
 from backend.vault.service import vault as vault
 
 
@@ -317,3 +318,38 @@ async def lifecycle_action(request: Request, response: Response) -> dict[str, An
         return result
     except (VaultError, OSError) as exc:
         raise HTTPException(409, "Vault lifecycle unavailable, stale or locked; refresh and preview again") from exc
+
+
+@router.post("/handoff/prepare")
+async def prepare_handoff(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    data = await body(request, {"lease_id", "mappings"})
+    try:
+        mappings = json.loads(data.get("mappings", ""))
+        return await asyncio.to_thread(VaultHandoff(vault).prepare, client, capability, data.get("lease_id", ""), mappings)
+    except (VaultError, OSError, ValueError) as exc:
+        raise HTTPException(409, "Private handoff selection unavailable, invalid or stale") from exc
+
+
+@router.post("/handoff/deliver")
+async def deliver_handoff(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    keys = {"plan_id", "plan_hash", "lease_id"}
+    data = await body(request, keys | {"approval_id"})
+    if not keys <= data.keys() or any(not 1 <= len(data[key]) <= 128 for key in keys):
+        raise HTTPException(400, "Select one private handoff plan")
+    arguments = {key: data[key] for key in sorted(keys)}
+    arguments["client_id"] = client
+    handoff = VaultHandoff(vault)
+    try:
+        preview = await asyncio.to_thread(handoff.deliver, client, capability, arguments)
+        pending = await consent("vault_private_handoff", arguments, data.get("approval_id"), preview)
+        if pending:
+            return pending
+        result = await asyncio.to_thread(handoff.deliver, client, capability, arguments, data["approval_id"])
+        vault.active(client, capability)
+        return result
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, "Private handoff unavailable, consumed, stale or locked; no replay is available") from exc

@@ -1,0 +1,25 @@
+Python Version   : 3.11.9
+[PASS] detect-secrets baseline clean.
+All checks passed!
+[PASS] Ruff linter passed.
+Success: no issues found in 184 source files
+[PASS] Mypy type checker passed.
+E           TimeoutError: Robotics command 'state' timed out after 5.0s.
+FAILED backend\tests\test_robotics_bridge_stress.py::test_client_abort_mid_request
+================== 1 failed, 663 passed in 287.12s (0:04:47) ==================
+[FAIL] Pytest suite failed.
+[PASS] Frontend TypeScript build passed.
+[PASS] Bundle Token Hygiene: 0 session tokens present in frontend\dist.
+ Test Files  19 passed (19)
+      Tests  98 passed (98)
+[PASS] Frontend Vitest suite passed.
+ok
+ok
+Ran 54 tests in 21.172s
+OK
+[PASS] Robotics unittest suite passed.
+playwright._impl._errors.Error: Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/?view=robotics_studio
+[FAIL] Robotics real path mesh accuracy suite failed.
+playwright._impl._errors.Error: Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/?view=robotics_studio
+[FAIL] Robotics Cluster R3.1 Viewer v2 suite failed.
+  SOME TEST SUITES FAILED - SEE ABOVE     
