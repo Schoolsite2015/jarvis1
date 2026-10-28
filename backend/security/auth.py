@@ -277,6 +277,7 @@ class AuthSecurityMiddleware(BaseHTTPMiddleware):
 
         # Device credentials have no authority outside these exact chat-only routes.
         device_routes = {("GET", "/companion/device/status"), ("POST", "/companion/device/chat")}
+        device_routes.add(("POST", "/companion/device/control/poll"))
         device_routes.update({("GET", "/companion/device/receptionist"), ("POST", "/companion/device/receptionist/availability")})
         if (request.method, path) in device_routes or (request.method, path) == ("POST", "/companion/device/enroll"):
             from backend.companion import companion_service

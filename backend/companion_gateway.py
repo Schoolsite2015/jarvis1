@@ -36,6 +36,7 @@ ROUTES = {
     ("POST", "/companion/device/enroll"),
     ("GET", "/companion/device/status"),
     ("POST", "/companion/device/chat"),
+    ("POST", "/companion/device/control/poll"),
 }
 MAX_BODY = 16384
 _identity_lock = threading.RLock()

@@ -4,7 +4,7 @@ import { CompanionPanel } from "./components/CompanionPanel";
 import { api } from "./api/client";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
-beforeEach(() => { vi.spyOn(api, "companionNetwork").mockResolvedValue({configured: false, listening: false}); });
+beforeEach(() => { vi.spyOn(api, "companionNetwork").mockResolvedValue({configured: false, listening: false}); vi.spyOn(api, "phoneControlStatus").mockResolvedValue([]); });
 it("shows verified gateway state without claiming that the phone is connected", async () => {
   vi.spyOn(api, "companionDevices").mockResolvedValue([]);
   vi.mocked(api.companionNetwork).mockResolvedValue({configured:true,listening:true,url:"https://192.168.31.31:8443",fingerprint:"a".repeat(64)});
@@ -37,7 +37,7 @@ it("shows revocation preview and handles failure without claiming success", asyn
   expect(await screen.findByRole("dialog")).toHaveTextContent("phone-1");
   fireEvent.click(screen.getByText("Confirm this change"));
   await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Approval expired"));
-  expect(screen.getByText(/Authorized for chat only/)).toBeInTheDocument();
+  expect(screen.getByText(/Paired · chat enabled/)).toBeInTheDocument();
   fireEvent.click(screen.getByText("Cancel"));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });

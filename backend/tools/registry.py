@@ -40,6 +40,7 @@ from backend.tools.builtin.personal import (
     RestoreMemoryTool,
     UpdateMemoryTool,
 )
+from backend.tools.builtin.phone import PhoneActionTool
 from backend.tools.builtin.receptionist import AvailabilityTool
 from backend.tools.builtin.research import (
     DeepResearchTool,
@@ -111,6 +112,7 @@ class ToolRegistry:
         self.register(InspectUIElementsTool())
 
         # T1 Tools
+        self.register(PhoneActionTool())
         self.register(OpenApplicationTool())
         self.register(OpenFolderTool())
         self.register(OpenUrlTool())

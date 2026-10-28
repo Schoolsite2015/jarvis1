@@ -1,5 +1,15 @@
 # JARVIS API & WEBSOCKET SECURITY AUTH MATRIX
 
+## Timed phone app control (operator APK)
+
+- `GET /companion/control`: owner Bearer only, T0; grants, session liveness and recent receipts. Device credentials are refused.
+- `POST /companion/control/grant`: owner Bearer only, exact single-use T2 broker approval even in Turbo. Binds paired device, current grant revision, enabled state and the three finite actions; snapshots before mutation. Does not enable Android Accessibility or a phone session.
+- `POST /companion/control/command`: owner Bearer only. `phone_app_action` passes the existing ToolExecutor T1/Ask-Everything/taint broker path and requires a current grant plus a live timed session. Task IDs suppress duplicate delivery; a changed session/content cannot reuse an old task ID.
+- `POST /companion/control/stop`: owner Bearer only, T0 halt; cancels pending phone tasks and invalidates the local session. It never sends a Home/Back or other device action.
+- `POST /companion/device/control/poll`: paired device Bearer only; desktop credentials are refused. Only this device's reviewed grant/session can receive a one-use lease. Receipts must match device/session/task/lease and cannot report completed without verification. No grant means no control; chat pairing alone is insufficient. This exact POST path is the only added LAN gateway path; size, TLS pin, Host/Origin, redirect and credential restrictions remain in force. A revoked token cannot poll or acknowledge.
+
+Sessions require a phone Start handshake, expire after 15 minutes, and are not restored after backend/phone restart, Stop, grant change, lock or disconnect. Leases are never redelivered after a lost HTTP reply. Expired leased actions become uncertain. Scope: installed-launcher app discovery/launch and Home; arbitrary taps, text input, URLs, files, sends, calls, purchases and settings changes are not exposed. Global Stop invalidates sessions; network Stop latency is bounded by phone polling/network timeouts, not claimed instantaneous across Wi-Fi. New inbound WebSocket types: none. `test_phone_control.py` covers the auth matrix, broker, scope, lease, replay, restart and receipt boundaries; OS effects are simulated in those protocol tests.
+
 ## Controlled receptionist lab
 
 `GET /receptionist/status`, `POST /receptionist/availability`, `POST /receptionist/lab`, `POST /receptionist/stop`, and `POST /receptionist/devices/grant` require the desktop bearer token and strict loopback Host/Origin. Availability and phone scope grants require exact T2 broker approval; caller speech has no tools or approval authority. Lab creation additionally requires explicit transcription/summary consent. Stop is immediate T0 cancellation of controlled sessions.

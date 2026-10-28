@@ -105,8 +105,8 @@ def dispatch_io(monkeypatch):
 @pytest.mark.asyncio
 async def test_voice_transcript_has_same_task_id_and_no_wrong_device_action(monkeypatch, dispatch_io):
     socket, send, _ = dispatch_io
-    execute = AsyncMock(side_effect=AssertionError("phone request reached PC"))
-    monkeypatch.setattr("backend.operator.engine.operator_engine.handle_user_command", execute)
+    execute = AsyncMock(side_effect=AssertionError("phone request reached PC executor"))
+    monkeypatch.setattr("backend.operator.engine.operator_engine._handle_user_command", execute)
     monkeypatch.setattr(stt_engine, "transcribe_bytes", AsyncMock(return_value={"text": "Open YouTube on my phone"}))
     await ws.process_voice_audio(socket, base64.b64encode(b"test audio").decode(), "en")
     messages = [call.args[1] for call in send.await_args_list]

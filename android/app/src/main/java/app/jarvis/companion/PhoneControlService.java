@@ -1,0 +1,162 @@
+package app.jarvis.companion;
+
+import android.accessibilityservice.AccessibilityService;
+import android.app.*;
+import android.content.*;
+import android.content.pm.*;
+import android.os.*;
+import android.view.accessibility.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicReference;
+import org.json.*;
+
+/** Explicit timed session only; no boot start, coordinates, text reading or typing. */
+public final class PhoneControlService extends AccessibilityService {
+    private static volatile PhoneControlService instance;
+    private static volatile String message="Control off";
+    private static final int NOTICE=410;
+    private final ControlGuard guard=new ControlGuard();
+    private final Handler main=new Handler(Looper.getMainLooper());
+    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final CompanionApi api=new CompanionApi();
+    private final AtomicReference<JSONObject> pending=new AtomicReference<>();
+    private volatile String sessionId="";
+    private volatile boolean executing;
+    public static boolean connected(){return instance!=null;}
+    public static String status(){PhoneControlService s=instance;return message+(s!=null&&s.guard.remaining(SystemClock.elapsedRealtime())>0?" · "+s.guard.remaining(SystemClock.elapsedRealtime())/1000+"s left":"");}
+    public static void stopFromOwner(){PhoneControlService s=instance;if(s!=null)s.stopSession("Stopped on phone");}
+    public static void begin(ConnectionProfile profile,String token){PhoneControlService s=instance;if(s==null)throw new IllegalStateException("Enable JARVIS Accessibility first");s.startSession(profile,token);}
+    @Override protected void onServiceConnected(){getSystemService(NotificationManager.class).cancel(NOTICE);instance=this;message="Accessibility ready · control off";}
+    @Override public void onAccessibilityEvent(AccessibilityEvent event){/* No passive screen collection. */}
+    @Override public void onInterrupt(){stopSession("Accessibility interrupted");}
+    @Override public void onDestroy(){stopSession("Service stopped");instance=null;worker.shutdownNow();super.onDestroy();}
+
+    private boolean ready(){
+        NotificationManager n=getSystemService(NotificationManager.class);
+        NotificationChannel c=n.getNotificationChannel("phone_control");
+        return !getSystemService(KeyguardManager.class).isKeyguardLocked() && n.areNotificationsEnabled()
+            && (c==null||c.getImportance()!=NotificationManager.IMPORTANCE_NONE);
+    }
+    private boolean noticeVisible(){for(android.service.notification.StatusBarNotification n:getSystemService(NotificationManager.class).getActiveNotifications())if(n.getId()==NOTICE)return true;return false;}
+    private void startSession(ConnectionProfile profile,String token){
+        if(token.isEmpty())throw new IllegalStateException("Pair with your desktop first");
+        if(!ready())throw new IllegalStateException("Unlock the phone and allow control notifications first");
+        stopSession("Starting a new session");
+        api.configure(profile);pending.set(null);executing=false;sessionId=UUID.randomUUID().toString();
+        long epoch=guard.start(SystemClock.elapsedRealtime());String sid=sessionId;
+        NotificationManager n=getSystemService(NotificationManager.class);
+        n.createNotificationChannel(new NotificationChannel("phone_control","JARVIS phone control",NotificationManager.IMPORTANCE_LOW));
+        PendingIntent stop=PendingIntent.getBroadcast(this,0,new Intent(this,ControlStopReceiver.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent open=PendingIntent.getActivity(this,1,new Intent(this,PhoneControlActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        n.notify(NOTICE,new Notification.Builder(this,"phone_control").setSmallIcon(android.R.drawable.ic_menu_view)
+            .setContentTitle("JARVIS phone control is on").setContentText("Timed session · app launch and Home only")
+            .setOngoing(true).setContentIntent(open).setDeleteIntent(stop).setTimeoutAfter(900000)
+            .addAction(new Notification.Action.Builder(null,"STOP",stop).build()).build());
+        message="Connecting control session…";
+        worker.execute(()->{
+            boolean first=true;
+            try{
+                while(guard.active(epoch,SystemClock.elapsedRealtime())){
+                    if(!ready()||!noticeVisible())throw new IllegalStateException("Control notification unavailable or phone locked");
+                    JSONObject receipt=pending.get();
+                    JSONObject body=new JSONObject().put("session_id",sid).put("start",first).put("ready",true);
+                    if(receipt!=null)body.put("receipt",receipt);
+                    JSONObject response=api.call("POST","control/poll",token,body);first=false;
+                    if(receipt!=null)pending.compareAndSet(receipt,null);
+                    if(!response.optBoolean("active")){stopSession(response.optString("message","Stopped by desktop"));break;}
+                    if(!guard.active(epoch,SystemClock.elapsedRealtime()))break;
+                    message=executing?"Executing phone task":"Control on · waiting for a command";
+                    JSONObject task=response.optJSONObject("task");
+                    if(task!=null)main.post(()->execute(task,epoch));
+                    Thread.sleep(1000);
+                }
+            }catch(Exception e){if(sid.equals(sessionId))stopSession("Control stopped · "+e.getMessage());}
+            finally{
+                if(sid.equals(sessionId)){
+                    if(guard.expired(SystemClock.elapsedRealtime()))message="Timed session ended";
+                    try{api.call("POST","control/poll",token,new JSONObject().put("session_id",sid).put("ready",false));}catch(Exception ignored){/* Offline is shown; no action is retried. */}
+                    stopSession(message);
+                }
+            }
+        });
+    }
+    private void stopSession(String reason){guard.stop();api.cancel();message=reason;getSystemService(NotificationManager.class).cancel(NOTICE);}
+
+    private String foreground(){AccessibilityNodeInfo root=getRootInActiveWindow();return root==null||root.getPackageName()==null?"":root.getPackageName().toString();}
+    private void shield(){
+        if(!ready())throw new IllegalStateException("Phone locked or control alerts unavailable");
+        AccessibilityNodeInfo root=getRootInActiveWindow();if(root==null)throw new IllegalStateException("Current window unavailable");
+        String pkg=String.valueOf(root.getPackageName()),label="";
+        try{label=getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg,0)).toString();}catch(PackageManager.NameNotFoundException ignored){}
+        if(ControlGuard.protectedApp(pkg,label))throw new IllegalStateException("Protected window; no action executed");
+        ArrayDeque<AccessibilityNodeInfo> nodes=new ArrayDeque<>();nodes.add(root);int count=0;
+        while(!nodes.isEmpty()&&count++<500){
+            AccessibilityNodeInfo node=nodes.remove();if(node.isPassword())throw new IllegalStateException("Password field shielded; no action executed");
+            if(node.getChildCount()>500)throw new IllegalStateException("Window safety inspection exceeds limit");
+            for(int i=0;i<node.getChildCount();i++){AccessibilityNodeInfo child=node.getChild(i);if(child!=null)nodes.add(child);if(nodes.size()>500)throw new IllegalStateException("Window safety inspection exceeds limit");}
+        }
+        if(!nodes.isEmpty())throw new IllegalStateException("Window safety inspection exceeds limit");
+    }
+    private List<ResolveInfo> apps(){
+        List<ResolveInfo> all=getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0);
+        LinkedHashMap<String,ResolveInfo> unique=new LinkedHashMap<>();
+        for(ResolveInfo r:all){String p=r.activityInfo.packageName,l=r.loadLabel(getPackageManager()).toString();if(r.activityInfo.enabled&&r.activityInfo.exported&&!ControlGuard.protectedApp(p,l))unique.putIfAbsent(p,r);}
+        List<ResolveInfo> result=new ArrayList<>(unique.values());result.sort(Comparator.comparing(r->r.loadLabel(getPackageManager()).toString()));return result;
+    }
+    private void execute(JSONObject task,long epoch){
+        if(!guard.active(epoch,SystemClock.elapsedRealtime()))return;
+        if(executing){stopSession("Overlapping phone task refused");return;}
+        try{
+            String id=task.getString("task_id"),lease=task.getString("lease"),action=task.getString("action"),query=task.optString("query");
+            if(id.isEmpty()||id.length()>160||lease.isEmpty()||lease.length()>64||query.length()>100||!ControlGuard.allowed(action))throw new IllegalStateException("Unsupported task schema");
+            android.content.SharedPreferences claims=getSharedPreferences("phone_control_claims",MODE_PRIVATE);
+            if(claims.contains(id)){finish(task,"uncertain",false,"Task already claimed; no action repeated",null);return;}
+            if(claims.getAll().size()>=4096)throw new IllegalStateException("Task receipt store is full; no action executed");
+            if(!claims.edit().putString(id,lease).commit())throw new IllegalStateException("Cannot persist task claim; no action executed");
+            shield();executing=true;
+            if(action.equals("list_apps")){
+                JSONArray list=new JSONArray();List<ResolveInfo> found=apps();
+                for(ResolveInfo r:found.subList(0,Math.min(25,found.size()))){String label=r.loadLabel(getPackageManager()).toString();list.put(new JSONObject().put("label",label.substring(0,Math.min(80,label.length()))).put("package",r.activityInfo.packageName));}
+                finish(task,"completed",true,"Found "+found.size()+" launchable apps; showing up to 25",list);return;
+            }
+            String target;
+            if(action.equals("navigate_home")){
+                ResolveInfo home=getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),PackageManager.MATCH_DEFAULT_ONLY);
+                if(home==null||home.activityInfo.packageName.equals("android"))throw new IllegalStateException("Default Home app unavailable");
+                target=home.activityInfo.packageName;
+                if(!guard.active(epoch,SystemClock.elapsedRealtime()))return;
+                if(!performGlobalAction(GLOBAL_ACTION_HOME))throw new IllegalStateException("Android refused Home");
+            }else{
+                String needle=ControlGuard.normalized(query);if(needle.isEmpty())throw new IllegalStateException("Provide an app name");
+                List<ResolveInfo> exact=new ArrayList<>(),partial=new ArrayList<>();
+                for(ResolveInfo r:apps()){String label=ControlGuard.normalized(r.loadLabel(getPackageManager()).toString()),pkg=ControlGuard.normalized(r.activityInfo.packageName);if(label.equals(needle)||pkg.equals(needle))exact.add(r);else if(label.contains(needle))partial.add(r);}
+                List<ResolveInfo> matches=exact.isEmpty()?partial:exact;
+                if(matches.size()!=1){finish(task,matches.isEmpty()?"failed":"ambiguous",false,matches.isEmpty()?"No installed launcher app matches":"Several apps match; specify the exact app name",null);return;}
+                target=matches.get(0).activityInfo.packageName;
+                Intent launch=getPackageManager().getLaunchIntentForPackage(target);
+                if(launch==null||launch.getComponent()==null||!launch.getComponent().getPackageName().equals(target))throw new IllegalStateException("Launcher identity unavailable");
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                if(!guard.active(epoch,SystemClock.elapsedRealtime()))return;
+                startActivity(launch);
+            }
+            verify(task,epoch,target,SystemClock.elapsedRealtime()+8000);
+        }catch(Exception e){finish(task,"failed",false,"Unavailable · "+e.getMessage(),null);}
+    }
+    private void verify(JSONObject task,long epoch,String target,long deadline){
+        if(!guard.active(epoch,SystemClock.elapsedRealtime()))return;
+        String observed=foreground();
+        if(!guard.active(epoch,SystemClock.elapsedRealtime()))return;
+        if(target.equals(observed)){finish(task,"completed",true,"Verified foreground app: "+target,null);return;}
+        if(SystemClock.elapsedRealtime()>=deadline){finish(task,"uncertain",false,"Expected foreground app not verified; no retry performed",null);return;}
+        main.postDelayed(()->verify(task,epoch,target,deadline),150);
+    }
+    private void finish(JSONObject task,String status,boolean verified,String detail,JSONArray apps){
+        try{
+            JSONObject receipt=new JSONObject().put("task_id",task.getString("task_id")).put("lease",task.getString("lease"))
+                .put("status",status).put("verified",verified).put("detail",detail.substring(0,Math.min(240,detail.length())));
+            if(apps!=null)receipt.put("apps",apps);pending.set(receipt);message=receipt.getString("detail");
+        }catch(JSONException e){stopSession("Invalid task receipt");}
+        executing=false;
+    }
+}

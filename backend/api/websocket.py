@@ -109,8 +109,10 @@ def track_command_task(websocket: WebSocket, task: asyncio.Task[None]) -> None:
 async def stop_command_tasks(websocket: WebSocket | None = None) -> None:
     if websocket is None:
         from backend.companion import companion_service
+        from backend.phone_control import phone_control
 
         await companion_service.cancel_all()
+        await phone_control.cancel()
         from backend.receptionist.engine import call_lab
 
         await call_lab.stop_all()
@@ -615,7 +617,17 @@ async def _dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id:
                                    "text": "Stopped JARVIS actions and speech.", "timestamp": datetime.now(UTC).isoformat()})
         await ws_manager.broadcast({"type": "state_change", "state": "idle"})
         return
-    if plan.question or plan.device == "android" or plan.unavailable_reason:
+    if plan.device == "android" and not plan.question:
+        result = await operator_engine.handle_user_command(user_text, user_msg_id, device_context=context)
+        await ws_manager.send_json(websocket, {"type": "operator_command_result", "result": result})
+        if result.get("approval_id"):
+            await ws_manager.broadcast({"type": "approval_requested", "approval": {
+                "id": result["approval_id"], "tool_name": "phone_app_action", "tier": "T1", "preview": result.get("preview")}})
+        await ws_manager.send_json(websocket, {"type": "chat_message", "id": "route-" + user_msg_id, "sender": "assistant",
+                                            "text": result.get("message", "Phone action unavailable."), "timestamp": datetime.now(UTC).isoformat()})
+        await ws_manager.send_json(websocket, {"type": "state_change", "state": "idle"})
+        return
+    if plan.question or plan.unavailable_reason:
         result = {"status": "clarification_needed" if plan.question else "unsupported" if plan.unavailable_reason else "permission_required", "task_id": user_msg_id,
                   "device": plan.device, "message": plan.question or plan.unavailable_reason or "Phone control is not enabled yet. No PC action was executed."}
         await ws_manager.send_json(websocket, {"type": "operator_command_result", "result": result})
@@ -1346,9 +1358,12 @@ async def websocket_endpoint(
                                 approval_id=res.id, turn_id=res.trace_id, caller="approved_hud_action",
                             )
                             await ws_manager.broadcast({"type": "tool_executed", **tool_result.model_dump(mode="json")})
+                            phone_queued = res.tool_name == "phone_app_action" and tool_result.success and not tool_result.requires_confirmation
+                            if phone_queued:
+                                await ws_manager.broadcast({"type": "operator_command_result", "result": tool_result.output})
                             await ws_manager.broadcast({"type": "chat_message",
                                 "id": f"approval-result-{res.id}", "sender": "assistant",
-                                "text": f"Approved action `{res.tool_name}` completed: {json.dumps(tool_result.output)}" if tool_result.success and not tool_result.requires_confirmation else f"Action unavailable: {tool_result.error or 'approval required'}",
+                                "text": "Phone task queued; awaiting device verification." if phone_queued else f"Approved action `{res.tool_name}` completed: {json.dumps(tool_result.output)}" if tool_result.success and not tool_result.requires_confirmation else f"Action unavailable: {tool_result.error or 'approval required'}",
                                 "timestamp": datetime.now(UTC).isoformat()})
                     elif decision == "deny":
                         reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"

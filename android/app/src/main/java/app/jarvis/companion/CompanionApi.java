@@ -12,7 +12,7 @@ final class CompanionApi {
     private volatile ConnectionProfile profile = ConnectionProfile.loopback();
     void configure(ConnectionProfile value) { profile=value; }
     JSONObject call(String method, String path, String token, JSONObject body) throws Exception {
-        if (!(path.equals("enroll") || path.equals("status") || path.equals("chat"))) throw new Exception("Unsupported companion request");
+        if (!(path.equals("enroll") || path.equals("status") || path.equals("chat") || path.equals("control/poll"))) throw new Exception("Unsupported companion request");
         ConnectionProfile selected=profile;
         HttpURLConnection connection = (HttpURLConnection) new URL(selected.base+"/companion/device/"+path).openConnection();
         if (connection instanceof javax.net.ssl.HttpsURLConnection) {
@@ -20,7 +20,7 @@ final class CompanionApi {
         }
         active = connection;
         try {
-            connection.setConnectTimeout(5000); connection.setReadTimeout(150000);
+            connection.setConnectTimeout(5000); connection.setReadTimeout(path.equals("control/poll")?5000:150000);
             connection.setInstanceFollowRedirects(false); connection.setRequestMethod(method);
             connection.setRequestProperty("Authorization", "Bearer " + token);
             if (body != null) {

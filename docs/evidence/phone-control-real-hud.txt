@@ -1,0 +1,25 @@
+2026-10-28 21:17:17 | INFO    | [system] | api : Initializing JARVIS Core v0.1.0...
+2026-10-28 21:17:17 | INFO    | [system] | api : Host: 127.0.0.1, Port: 3715
+2026-10-28 21:17:17 | INFO    | [system] | api : Autonomy Level: Balanced
+2026-10-28 21:17:17 | INFO    | [system] | api : Database schema up to date.
+2026-10-28 21:17:17 | ERROR   | [system] | security.hotkey : Failed to register OS global hotkey Ctrl+Alt+Shift+K (Win32 Error: 1409). Hotkey may be in use.
+2026-10-28 21:17:17 | INFO    | [system] | scheduler.engine : Starting JARVIS autonomous scheduler engine...
+2026-10-28 21:17:18 | INFO    | [system] | storage.database : Database snapshot backup created: C:\Users\pc\AppData\Local\JARVIS\test-runs\phone-hud-f92b8be010d8427ea7d67e7a00e524a0\data\backups\jarvis_20261028_154718_wf6yb9dz.db
+2026-10-28 21:17:18 | INFO    | [system] | storage.database : Database snapshot backup created: C:\Users\pc\AppData\Local\JARVIS\test-runs\phone-hud-f92b8be010d8427ea7d67e7a00e524a0\data\backups\jarvis_20261028_154718_1cb83v73.db
+2026-10-28 21:17:18 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:3715/companion/device/enroll "HTTP/1.1 200 OK"
+2026-10-28 21:17:19 | INFO    | [system] | websocket : WS connection attempt: host='127.0.0.1:3715', origin='http://127.0.0.1:3716' (authentication redacted)
+2026-10-28 21:17:19 | INFO    | [system] | websocket : WebSocket client connected. Total clients: 1
+2026-10-28 21:17:20 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/version "HTTP/1.1 200 OK"
+2026-10-28 21:17:20 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2026-10-28 21:17:21 | INFO    | [system] | security.confirmation : Created pending approval [appr-0751ddbb0195] for tool 'grant_phone_app_control' (Tier T2). Hash: a53fa647d3. Expires in 120s.
+2026-10-28 21:17:21 | WARNING | [system] | security.confirmation : Approval [appr-0751ddbb0195] DENIED by user for tool 'grant_phone_app_control'
+2026-10-28 21:17:21 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:3715/companion/device/control/poll "HTTP/1.1 200 OK"
+PASS real production HUD: authenticated paired fixture, exact grant preview, cancellation and disabled phone actions; zero page errors
+PASS chat-only device cannot start control after cancellation
+SCREENSHOT C:\Users\pc\AppData\Local\JARVIS\test-runs\phone-hud-f92b8be010d8427ea7d67e7a00e524a0\phone-control-grant-preview.png
+LIMIT test device fixture only; no physical phone, Accessibility grant, installation or OS action
+2026-10-28 21:17:21 | INFO    | [ws-turn] | websocket : WebSocket client disconnected. Total clients: 0
+2026-10-28 21:17:22 | INFO    | [system] | httpx : HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=25.3176&longitude=82.9739&current_weather=true "HTTP/1.1 200 OK"
+2026-10-28 21:17:22 | INFO    | [system] | api : Shutting down JARVIS Core...
+2026-10-28 21:17:22 | INFO    | [system] | scheduler.engine : JARVIS autonomous scheduler stopped.
+PASS isolated backend stopped gracefully; native JARVIS untouched

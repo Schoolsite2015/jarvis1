@@ -1,0 +1,26 @@
+warning: in the working copy of 'android/app/build.gradle', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/AndroidManifest.xml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/CompanionApi.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/MainActivity.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/companion_gateway.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/operator/device_routing.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/test_device_routing.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/companion.test.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/CompanionPanel.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'scripts/build_android.ps1', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/build.gradle', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/AndroidManifest.xml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/CompanionApi.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/MainActivity.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/companion_gateway.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/operator/device_routing.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/test_device_routing.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/companion.test.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/CompanionPanel.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'scripts/build_android.ps1', LF will be replaced by CRLF the next time Git touches it
+PASS primary preflight 17 tracked paths 14 new source paths
+PASS online snapshot companion.sqlite3
+PASS online snapshot jarvis.db
+PASS online snapshot receptionist.sqlite3
+PASS source applied with primary index and unrelated changes preserved
+BACKUP C:\Users\pc\AppData\Local\JARVIS\backups\phone-control-20261028-212111

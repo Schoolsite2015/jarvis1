@@ -61,6 +61,8 @@ class DeviceRouter:
             action = "navigate_home"
         elif re.fullmatch(r"scroll(?: a little)?(?: down| up)?|(?:नीचे|ऊपर) स्क्रॉल(?: करो)?", cleaned, re.I):
             action = "scroll"
+        elif re.fullmatch(r"(?:list|show|discover|find)(?: installed)? apps", cleaned, re.I):
+            action = "list_apps"
         elif re.match(r"^(?:please\s+)?(?:open|launch|start)\s+", cleaned, re.I) or re.search(r"\s+(?:kholo|khol do|खोलो|खोल दो)$", cleaned, re.I):
             action = "launch_app"
         command_like = action != "legacy_pc" or bool(re.match(r"(?:click|tap|search|find|select|type|write|send|create|move|copy|take|show)\b", cleaned, re.I))

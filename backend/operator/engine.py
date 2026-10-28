@@ -242,13 +242,16 @@ class OperatorEngine:
     ) -> dict[str, Any]:
         from backend.operator.device_routing import device_router
 
+        command_id = task_id or str(uuid.uuid4())
+
         async def routed() -> dict[str, Any]:
             plan = device_router.plan(raw_prompt, device_context)
             if plan.question:
                 return {"status": "clarification_needed", "question": plan.question, "device": None}
             if plan.device == "android":
-                return {"status": "permission_required", "device": "android",
-                        "message": "Phone control is not enabled yet. This command has not been executed on the PC."}
+                from backend.phone_control import route_phone_prompt
+
+                return await route_phone_prompt(plan.prompt, plan.action, command_id)
             if plan.unavailable_reason:
                 return {"status": "unsupported", "device": plan.device, "message": plan.unavailable_reason}
             if plan.action == "stop":
@@ -258,7 +261,7 @@ class OperatorEngine:
                 return {"status": "cancelled", "device": "all", "message": "Operator actions stopped."}
             return {**await self._handle_user_command(plan.prompt), "device": "pc"}
 
-        return await execute_once(task_id or str(uuid.uuid4()), raw_prompt, routed)
+        return await execute_once(command_id, raw_prompt, routed)
 
     async def _handle_user_command(self, raw_prompt: str) -> dict[str, Any]:
         """Entry point for natural-language desktop operator commands with hybrid extraction."""
