@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getBaseUrl, getSessionToken } from "../api/client";
+import { VaultHistoryPanel, type VaultHistory, type VaultVersion } from "./VaultHistoryPanel";
 
-type Entry = { id: string; label: string; kind: string; record_hash: string };
+type Entry = VaultVersion & { label: string; kind: string };
 type Access = { capability: string; lease_id: string };
-type Pending = { path: string; body: Record<string, string>; approval_id: string; description: string; label?: string; targets?: string[] };
+type Pending = { path: string; body: Record<string, string>; approval_id: string; description: string; label?: string; targets?: string[]; sequence?: number; parent?: string; source?: string; viewVersion?: number; current?: boolean };
 
 export function VaultPanel({ halted = false }: { halted?: boolean }) {
   const client = useRef(crypto.randomUUID().replace(/-/g, ""));
@@ -17,6 +18,8 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
   const [available, setAvailable] = useState(false);
   const [initialized, setInitialized] = useState(false);
   const [items, setItems] = useState<Entry[]>([]);
+  const [editing, setEditing] = useState<Entry | null>(null);
+  const [history, setHistory] = useState<VaultHistory | null>(null);
   const [label, setLabel] = useState("");
   const [kind, setKind] = useState("note");
   const [value, setValue] = useState("");
@@ -44,6 +47,7 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
     generation.current++;
     deadline.current = 0;
     setValue(""); setLabel(""); setItems([]); setRevealed(null); setPending(null); setUnlocked(false); setSeconds(0);
+    setEditing(null); setHistory(null);
     const previous = access.current;
     if (previous && !clearing.current) {
       clearing.current = true;
@@ -107,7 +111,9 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
     const data = await request(path, body);
     if (!mounted.current || generation.current !== epoch) return;
     if (!data.requires_confirmation) throw new Error("Exact approval preview unavailable");
-    setPending({ path, body, approval_id: data.approval_id, description: data.preview.description, label: displayLabel, targets: data.preview.clients });
+    setPending({ path, body, approval_id: data.approval_id, description: data.preview.description, label: displayLabel, targets: data.preview.clients,
+      sequence: data.preview.parent_id ? data.preview.sequence : undefined, parent: data.preview.parent_id, source: data.preview.source_id,
+      viewVersion: path === "/vault/reveal" ? data.preview.sequence : undefined, current: data.preview.current });
   };
   const unlock = () => guarded(async epoch => {
     if (access.current) { await clear(); return; }
@@ -123,14 +129,35 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
     const displayLabel = label;
     const captured = value;
     setValue("");
-    const draft = await request("/vault/stage", { label, kind, value: captured });
+    const selected = editing;
+    const draft = await request(selected ? "/vault/versions/stage" : "/vault/stage", { label, kind, value: captured,
+      ...(selected && access.current ? { entry_id: selected.id, record_hash: selected.record_hash, lease_id: access.current.lease_id } : {}) });
     if (generation.current !== epoch) return;
-    await preview("/vault/commit", { draft_id: draft.draft_id, record_hash: draft.record_hash, lease_id: draft.lease_id }, epoch, displayLabel);
+    await preview(selected ? "/vault/versions/commit" : "/vault/commit", { draft_id: draft.draft_id, record_hash: draft.record_hash, lease_id: draft.lease_id }, epoch, displayLabel);
   });
-  const view = (entry: Entry) => guarded(async epoch => {
+  const view = (entry: VaultVersion) => guarded(async epoch => {
     setRevealed(null);
     if (!access.current) return;
-    await preview("/vault/reveal", { entry_id: entry.id, record_hash: entry.record_hash, lease_id: access.current.lease_id }, epoch, entry.label);
+    await preview("/vault/reveal", { entry_id: entry.id, record_hash: entry.record_hash, lease_id: access.current.lease_id }, epoch);
+  });
+  const loadHistory = (entry: Entry) => guarded(async epoch => {
+    setRevealed(null);
+    const data = await request("/vault/versions", { entry_id: entry.id });
+    if (mounted.current && generation.current === epoch) setHistory(data);
+  });
+  const restore = (head: VaultVersion, source: VaultVersion) => guarded(async epoch => {
+    if (!access.current) return;
+    setRevealed(null);
+    await preview("/vault/versions/restore", { entry_id: head.id, record_hash: head.record_hash,
+      source_id: source.id, source_hash: source.record_hash, lease_id: access.current.lease_id }, epoch);
+  });
+  const correct = (entry: Entry) => {
+    setEditing(entry); setLabel(entry.label); setKind(entry.kind); setValue(""); setRevealed(null); setHistory(null);
+  };
+  const refresh = () => guarded(async epoch => {
+    setValue(""); setLabel(""); setEditing(null); setHistory(null); setRevealed(null);
+    const catalog = await request("/vault/items");
+    if (mounted.current && generation.current === epoch) setItems(catalog.items);
   });
   const decide = (approve: boolean) => guarded(async epoch => {
     if (!pending) return;
@@ -152,8 +179,10 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
       const catalog = await request("/vault/items");
       if (mounted.current && generation.current === epoch) {
         setItems(catalog.items);
-        if (chosen.path === "/vault/commit") setLabel("");
-        setNotice(chosen.path === "/vault/commit" ? "Encrypted entry saved and verified." : "Unlocked for this HUD.");
+        if (chosen.path !== "/vault/unlock") { setLabel(""); setValue(""); setEditing(null); setHistory(null); }
+        setNotice(chosen.path === "/vault/versions/restore" ? "Historical version restored as a new encrypted version. Every prior version is preserved."
+          : chosen.path === "/vault/versions/commit" ? "Encrypted correction saved and verified. Every prior version is preserved."
+          : chosen.path === "/vault/commit" ? "Encrypted entry saved and verified." : "Unlocked for this HUD.");
       }
     }
   });
@@ -172,24 +201,32 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
     </div>
     {pending && <div role="dialog" aria-label="Vault exact approval" className="border border-amber-300 p-3 space-y-2">
       <p>{pending.description}</p>{pending.label && <p>Selected entry: {pending.label} · value masked</p>}
+      {pending.sequence && <p>New version {pending.sequence} · previous version ID {pending.parent}{pending.source ? ` · restored from ${pending.source}` : ""}</p>}
+      {pending.viewVersion && <p>Reveal version {pending.viewVersion} · {pending.current ? "current" : "historical"} · exact version ID {pending.body.entry_id}</p>}
       {pending.targets ? <p>Exact abandoned display targets ({pending.targets.length}): {pending.targets.join(", ")}. Close every old Vault window first.</p> : <p>Approval applies only to this entry or draft and this timed HUD session.</p>}
       <button disabled={busy || halted} onClick={() => void decide(true)}>Approve this exact action</button>{" "}
       <button disabled={busy} onClick={() => void decide(false)}>Deny</button>
     </div>}
     {unlocked && <>
+      <button disabled={busy || !!pending || halted} onClick={() => void refresh()}>Refresh entries · discard unsaved input</button>
       <form autoComplete="off" onSubmit={event => { event.preventDefault(); void stage(); }} className="flex flex-col gap-2 max-w-lg">
+        {editing && <div role="status">Correction from version {editing.sequence || 1}. Enter the new value manually; the saved value is not loaded into this form.
+          <button type="button" disabled={busy || !!pending} onClick={() => { setEditing(null); setLabel(""); setValue(""); }}>Cancel correction</button></div>}
         <label>Entry label<input aria-label="Entry label" disabled={busy || !!pending} value={label} maxLength={80} required onChange={event => setLabel(event.target.value)} autoComplete="off" className="block bg-black border p-2 w-full" /></label>
         <label>Entry kind<select aria-label="Entry kind" disabled={busy || !!pending} value={kind} onChange={event => setKind(event.target.value)} className="block bg-black border p-2">
           {['note', 'identity', 'contact', 'credential'].map(item => <option key={item}>{item}</option>)}
         </select></label>
         <label>Private value<input type="password" aria-label="Private value" disabled={busy || !!pending} value={value} maxLength={2048} required autoComplete="new-password" spellCheck={false} onChange={event => setValue(event.target.value)} className="block bg-black border p-2 w-full" /></label>
-        <button disabled={busy || !!pending || halted}>Stage encrypted entry · preview save</button>
+        <button disabled={busy || !!pending || halted}>{editing ? "Stage encrypted correction · preview save" : "Stage encrypted entry · preview save"}</button>
       </form>
       <ul className="space-y-3">{items.map(entry => <li key={entry.id} className="border border-white/20 p-3">
-        <span>{entry.label} · {entry.kind}</span>{" "}<button disabled={busy || !!pending || halted} onClick={() => void view(entry)}>Preview single-entry reveal</button>
-        {revealed?.id === entry.id && <div><output aria-label="Revealed private value" className="whitespace-pre-wrap break-all">{revealed.value}</output>{" "}<button onClick={() => setRevealed(null)}>Hide now</button></div>}
+        <span>{entry.label} · {entry.kind} · version {entry.sequence || 1}</span>{" "}<button disabled={busy || !!pending || halted} onClick={() => void view(entry)}>Preview single-entry reveal</button>{" "}
+        <button disabled={busy || !!pending || halted || !!editing} onClick={() => correct(entry)}>Correct entry</button>{" "}
+        <button disabled={busy || !!pending || halted || !!editing} onClick={() => void loadHistory(entry)}>View encrypted version history</button>
       </li>)}</ul>
+      {history && <VaultHistoryPanel history={history} disabled={busy || !!pending || halted || !!editing} onReveal={version => void view(version)} onRestore={(head, source) => void restore(head, source)} onClose={() => { setHistory(null); setRevealed(null); }} />}
+      {revealed && <div><output aria-label="Revealed private value" className="whitespace-pre-wrap break-all">{revealed.value}</output>{" "}<button onClick={() => setRevealed(null)}>Hide now</button></div>}
     </>}
-    <p className="text-xs">Add and single-entry reveal only. Editing, deletion, import, export and automatic credential/form use are not implemented. General memory wipe preserves this encrypted vault. Display claims survive restart. If acknowledgement fails, retry Lock; recovery requires closing all old Vault displays and an exact T4 confirmation.</p>
+    <p className="text-xs">Corrections and restores append encrypted versions, up to 20 per entry. Every prior version is retained. Deletion, import, export and automatic credential/form use are not implemented. General memory wipe preserves this encrypted vault. Display claims survive restart. If acknowledgement fails, retry Lock; recovery requires closing all old Vault displays and an exact T4 confirmation.</p>
   </section>;
 }

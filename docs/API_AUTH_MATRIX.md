@@ -197,3 +197,10 @@ No new REST routes or inbound WebSocket message types were added for the desktop
 - `POST /vault/commit`: desktop bearer required; HUD capability + client binding required; exact single-use T2 approval, no Turbo/trust bypass. No tool/receipt plaintext.
 - `POST /vault/reveal`: desktop bearer required; HUD capability + client binding required; exact single-use T2 approval, no Turbo/trust bypass. No tool/receipt plaintext.
 - `POST /vault/display-reset`: desktop bearer; exact single-use T4 approval bound to display state and every opaque client target. Only abandoned displays, no live lease. Snapshot retained; vault entries preserved. Never bypassed by Turbo/trust.
+
+### Private Vault M8 — immutable encrypted versions
+
+- `POST /vault/versions`: desktop bearer + timed HUD capability/client; at most 20 authenticated version metadata records for one entry. No values or historical labels are returned.
+- `POST /vault/versions/stage`: desktop bearer + timed HUD capability/client; explicit manual correction encrypted in RAM, bound to the current version; no persistent write before exact commit approval. Input-free errors.
+- `POST /vault/versions/commit`: desktop bearer + timed HUD capability/client + exact single-use T2 approval bound to the encrypted draft/lease; transactional compare-and-swap, encrypted preimage and immutable append. No Turbo/trust bypass.
+- `POST /vault/versions/restore`: desktop bearer + timed HUD capability/client + exact single-use T2 approval bound to current and historical version IDs/hashes; appends a fresh encrypted version, never reveals/deletes/overwrites historical values. No Turbo/trust bypass.

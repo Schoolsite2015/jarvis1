@@ -13,6 +13,7 @@ from typing import Any
 from backend.core.config import get_settings
 from backend.security import private_mode
 from backend.vault.crypto import VaultError
+from backend.vault.history import VaultHistory
 from backend.vault.store import VaultStore, fingerprint
 
 
@@ -139,7 +140,9 @@ class VaultService:
     def catalog(self, client: str, capability: str) -> list[dict[str, Any]]:
         with private_mode.mutex:
             lease = self.active(client, capability)
-            result = [{**self.store.metadata(row), **json.loads(self.store.decrypt(lease["identity"], lease["key"], row, "title"))} for row in self.store.rows()]
+            history = VaultHistory(self.store)
+            result = [{**history.metadata(row), **json.loads(self.store.decrypt(lease["identity"], lease["key"], row, "title"))}
+                      for row in history.heads(lease["identity"], lease["key"])]
             self.active(client, capability)
             return result
 
@@ -157,7 +160,7 @@ class VaultService:
         with private_mode.mutex:
             lease = self.active(client, capability)
             draft = self.drafts.get(arguments["draft_id"])
-            if not draft or draft["lease_id"] != lease["id"] or arguments["lease_id"] != lease["id"] or arguments["record_hash"] != self.store.metadata(draft["row"])["record_hash"]:
+            if not draft or draft.get("revision") or draft["lease_id"] != lease["id"] or arguments["lease_id"] != lease["id"] or arguments["record_hash"] != self.store.metadata(draft["row"])["record_hash"]:
                 raise VaultError("Draft unavailable or changed; stage the entry again")
             if commit:
                 return self.store.commit(arguments["draft_id"], draft["row"])
@@ -168,14 +171,69 @@ class VaultService:
             lease = self.active(client, capability)
             if arguments["lease_id"] != lease["id"]:
                 raise VaultError("Vault lease changed; request approval again")
-            row = next((row for row in self.store.rows() if row["id"] == arguments["entry_id"]), None)
+            history = VaultHistory(self.store)
+            chain = history.locate(arguments["entry_id"], lease["identity"], lease["key"])
+            row = next((row for row in chain if row["id"] == arguments["entry_id"]), None)
             if not row or self.store.metadata(row)["record_hash"] != arguments["record_hash"]:
                 raise VaultError("Entry unavailable or changed")
             if not reveal:
-                return {"entry_id": row["id"], "destination": "This private Vault HUD only", "display_seconds": 10}
+                return {"entry_id": row["id"], "sequence": row.get("sequence", 1), "current": row["id"] == chain[-1]["id"],
+                        "destination": "This private Vault HUD only", "display_seconds": 10}
             value = self.store.decrypt(lease["identity"], lease["key"], row, "value")
             self.active(client, capability)
             return {"entry_id": row["id"], "value": value, "display_seconds": 10}
+
+    def versions(self, client: str, capability: str, entry_id: str) -> dict[str, Any]:
+        with private_mode.mutex:
+            lease = self.active(client, capability)
+            history = VaultHistory(self.store)
+            chain = history.locate(entry_id, lease["identity"], lease["key"])
+            self.active(client, capability)
+            return {"root_id": chain[0]["id"], "current_id": chain[-1]["id"],
+                    "versions": [{**history.metadata(row), "current": row["id"] == chain[-1]["id"]} for row in reversed(chain)]}
+
+    def stage_version(self, client: str, capability: str, arguments: dict[str, Any], label: str, kind: str, value: str) -> dict[str, Any]:
+        with private_mode.mutex:
+            lease = self.active(client, capability)
+            if arguments["lease_id"] != lease["id"] or len(self.drafts) >= 10:
+                raise VaultError("Lease changed or draft capacity reached")
+            _, binding = VaultHistory(self.store).prepare(lease["identity"], lease["key"], arguments)
+            row = self.store.encrypt(lease["identity"], lease["key"], label, kind, value, binding)
+            operation = uuid.uuid4().hex
+            self.drafts[operation] = {"row": row, "lease_id": lease["id"], "revision": True}
+            return {"draft_id": operation, "record_hash": self.store.metadata(row)["record_hash"], "lease_id": lease["id"],
+                    "root_id": binding["root_id"], "sequence": binding["sequence"]}
+
+    def revision(self, client: str, capability: str, arguments: dict[str, Any], commit: bool = False) -> dict[str, Any]:
+        with private_mode.mutex:
+            lease = self.active(client, capability)
+            draft = self.drafts.get(arguments["draft_id"])
+            if not draft or not draft.get("revision") or draft["lease_id"] != lease["id"] or arguments["lease_id"] != lease["id"] or arguments["record_hash"] != self.store.metadata(draft["row"])["record_hash"]:
+                raise VaultError("Encrypted correction draft unavailable or changed")
+            row = draft["row"]
+            history = VaultHistory(self.store)
+            history.prepare(lease["identity"], lease["key"], {"entry_id": row["parent_id"], "record_hash": row["parent_hash"]})
+            if commit:
+                return history.commit(arguments["draft_id"], row, lease["identity"], lease["key"], lambda: self.active(client, capability))
+            return {"root_id": row["root_id"], "parent_id": row["parent_id"], "new_version_id": row["id"], "sequence": row["sequence"],
+                    "description": "Append this encrypted correction as a new current version. Original and every prior version remain encrypted and unchanged. On first use, upgrades the store to format 2 so older builds refuse it; the wrapped key stays unchanged. Saves a ciphertext preimage and prior format."}
+
+    def restore_version(self, client: str, capability: str, arguments: dict[str, Any], operation_id: str | None = None) -> dict[str, Any]:
+        with private_mode.mutex:
+            lease = self.active(client, capability)
+            if arguments["lease_id"] != lease["id"]:
+                raise VaultError("Vault lease changed; preview again")
+            history = VaultHistory(self.store)
+            chain, binding = history.prepare(lease["identity"], lease["key"], arguments, restore=True)
+            if not operation_id:
+                return {"root_id": chain[0]["id"], "parent_id": chain[-1]["id"], "source_id": arguments["source_id"],
+                        "sequence": binding["sequence"], "description": "Restore the selected historical label, kind and value as a NEW current version. Every prior version remains unchanged; a ciphertext preimage is retained. Nothing is revealed or deleted."}
+            source = next(row for row in chain if row["id"] == arguments["source_id"])
+            title = json.loads(self.store.decrypt(lease["identity"], lease["key"], source, "title"))
+            value = self.store.decrypt(lease["identity"], lease["key"], source, "value")
+            row = self.store.encrypt(lease["identity"], lease["key"], title["label"], title["kind"], value, binding)
+            self.active(client, capability)
+            return history.commit(operation_id, row, lease["identity"], lease["key"], lambda: self.active(client, capability))
 
 
 vault = VaultService()

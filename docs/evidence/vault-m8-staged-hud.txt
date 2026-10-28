@@ -1,0 +1,12 @@
+
+ RUN  v3.2.7 C:/Users/pc/AppData/Local/JARVIS/test-runs/vault-m8-staged-e4d7d475204647a9b4b458d815c03de4/frontend
+
+ ✓ src/vault-history.test.tsx (6 tests) 1009ms
+ ✓ src/vault.test.tsx (8 tests) 968ms
+   ✓ Private Vault HUD > requires unlock and save approvals; plaintext stays out of the broker and commit  314ms
+
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+   Start at  21:43:17
+   Duration  7.67s (transform 196ms, setup 489ms, collect 544ms, tests 1.98s, environment 2.46s, prepare 451ms)
+

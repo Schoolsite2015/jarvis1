@@ -197,3 +197,80 @@ async def operation(request: Request, response: Response, reveal: bool) -> dict[
         return result
     except (VaultError, OSError) as exc:
         raise HTTPException(409, "Vault operation unavailable, changed or locked") from exc
+
+
+@router.post("/versions")
+async def versions(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    data = await body(request, {"entry_id"})
+    if not data.get("entry_id") or len(data["entry_id"]) > 128:
+        raise HTTPException(400, "Select one vault entry")
+    try:
+        result = await asyncio.to_thread(vault.versions, client, capability, data["entry_id"])
+        vault.active(client, capability)
+        return result
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, "Vault history unavailable or locked") from exc
+
+
+@router.post("/versions/stage")
+async def stage_version(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    data = await body(request, {"entry_id", "record_hash", "lease_id", "label", "kind", "value"})
+    keys = {"entry_id", "record_hash", "lease_id"}
+    if not keys <= data.keys() or any(len(data[key]) > 128 for key in keys):
+        raise HTTPException(400, "Select a current vault version")
+    label, kind, value = data.get("label", ""), data.get("kind", ""), data.get("value", "")
+    if not 1 <= len(label.strip()) <= 80 or kind not in {"identity", "contact", "credential", "note"} or not 1 <= len(value) <= 2048:
+        raise HTTPException(400, "Enter a label (1–80 characters), valid kind and value (1–2048 characters)")
+    try:
+        await audit_manager.log_audit("T2", "vault_stage_version", "draft_attempt", "Explicit HUD correction; content omitted", "vault_hud")
+        return await asyncio.to_thread(vault.stage_version, client, capability, {key: data[key] for key in keys}, label.strip(), kind, value)
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, "Vault correction unavailable, stale or locked") from exc
+
+
+@router.post("/versions/commit")
+async def commit_version(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    data = await body(request, {"draft_id", "record_hash", "lease_id", "approval_id"})
+    keys = {"draft_id", "record_hash", "lease_id"}
+    if not keys <= data.keys() or any(len(data[key]) > 128 for key in keys):
+        raise HTTPException(400, "Invalid encrypted correction")
+    arguments = {key: data[key] for key in sorted(keys)}
+    arguments["client_id"] = client
+    try:
+        preview = await asyncio.to_thread(vault.revision, client, capability, arguments)
+        pending = await consent("vault_commit_version", arguments, data.get("approval_id"), preview)
+        if pending:
+            return pending
+        result = await asyncio.to_thread(vault.revision, client, capability, arguments, True)
+        vault.active(client, capability)
+        return result
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, "Vault correction unavailable, stale or locked") from exc
+
+
+@router.post("/versions/restore")
+async def restore_version(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    keys = {"entry_id", "record_hash", "source_id", "source_hash", "lease_id"}
+    data = await body(request, keys | {"approval_id"})
+    if not keys <= data.keys() or any(len(data[key]) > 128 for key in keys):
+        raise HTTPException(400, "Select current and historical versions")
+    arguments = {key: data[key] for key in sorted(keys)}
+    arguments["client_id"] = client
+    try:
+        preview = await asyncio.to_thread(vault.restore_version, client, capability, arguments)
+        pending = await consent("vault_restore_version", arguments, data.get("approval_id"), preview)
+        if pending:
+            return pending
+        result = await asyncio.to_thread(vault.restore_version, client, capability, arguments, data["approval_id"])
+        vault.active(client, capability)
+        return result
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, "Vault restore unavailable, stale or locked") from exc

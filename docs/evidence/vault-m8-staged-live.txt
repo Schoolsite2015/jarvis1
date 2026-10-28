@@ -1,0 +1,6 @@
+REAL isolated runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\vault-history-live-081009572e194355a294bb79d3ce0922
+PASS real HTTP: four new version routes reject unauthenticated requests
+PASS real HUD + SQLite: legacy root remains byte-identical; correction approval atomically adds version 2 and its ciphertext preimage
+PASS real HUD: metadata-only history, separately approved historical reveal, and exact restore append version 3 without replacing versions 1 or 2
+PASS real restart + HTTP: version 3 and complete lineage persist; stale restore and reveal replay are rejected
+PASS real privacy: all disposable labels/values absent from runtime database and backend-log bytes

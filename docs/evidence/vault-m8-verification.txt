@@ -1,0 +1,5 @@
+Scanner checked 17 staged files; candidate count: 0
+All 11 staged source/document blobs match the isolated test export.
+Source manifest SHA256: 73fc515ffa2ab68ecf464cf360d5ea6a35ddc3b96655f05ea60e41a59c14e1c9
+Checked 16 known local session credentials against staged blobs and 4 production bundles; matches: 0.
+Parent unchanged; only milestone source, documentation and curated evidence are staged.

@@ -73,9 +73,11 @@ class VaultStore:
         try:
             with self.connect() as connection:
                 row = connection.execute("SELECT * FROM vault_meta").fetchone()
-                if not row or row["format"] != 1:
+                if not row or row["format"] not in (1, 2):
                     raise VaultError("Vault format unavailable")
-                return fingerprint([row["id"], row["wrapped"].hex(), row["check_nonce"].hex(), row["check_cipher"].hex()])
+                if row["format"] == 2 and connection.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('entry_versions','version_changes')").fetchone()[0] != 2:
+                    raise VaultError("Vault history format incomplete; existing data preserved")
+                return fingerprint([row["id"], row["format"], row["wrapped"].hex(), row["check_nonce"].hex(), row["check_cipher"].hex()])
         except (sqlite3.Error, KeyError, TypeError) as exc:
             raise VaultError("Vault store unavailable; existing data was preserved") from exc
 
@@ -115,10 +117,14 @@ class VaultStore:
 
     @staticmethod
     def aad(identity: str, row: dict[str, Any], part: str) -> bytes:
+        if "root_id" in row:
+            return json.dumps(["jarvis-vault-history-1", identity, row["id"], row["created"], part,
+                *[row[key] for key in ("root_id", "parent_id", "parent_hash", "sequence", "action", "restored_id", "restored_hash")]]).encode()
         return json.dumps(["jarvis-vault-1", identity, row["id"], row["created"], part]).encode()
 
-    def encrypt(self, identity: str, key: bytearray, label: str, kind: str, value: str) -> dict[str, Any]:
-        row: dict[str, Any] = {"id": uuid.uuid4().hex, "created": datetime.now(UTC).isoformat()}
+    def encrypt(self, identity: str, key: bytearray, label: str, kind: str, value: str,
+                binding: dict[str, Any] | None = None) -> dict[str, Any]:
+        row: dict[str, Any] = {"id": uuid.uuid4().hex, "created": datetime.now(UTC).isoformat(), **(binding or {})}
         for part, data in (("title", json.dumps({"label": label, "kind": kind})), ("value", value)):
             nonce = secrets.token_bytes(12)
             row[part + "_nonce"] = nonce
