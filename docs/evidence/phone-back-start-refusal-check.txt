@@ -1,0 +1,2 @@
+REAL post-refusal grant= True active= True actions= ['list_apps', 'launch_app', 'navigate_home', 'navigate_back']
+Refused voice task queued= False

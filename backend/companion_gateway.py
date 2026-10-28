@@ -17,6 +17,7 @@ import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +31,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from backend.core.config import get_settings, is_onedrive_path
+from backend.core.logging import get_logger
 from backend.security.auth import FailedAuthRateLimiter, set_user_only_file_permissions
 
 ROUTES = {
@@ -39,7 +41,19 @@ ROUTES = {
     ("POST", "/companion/device/control/poll"),
 }
 MAX_BODY = 16384
+CONTROL_FORWARD_TIMEOUT_SECONDS = 4.0
+logger = get_logger("companion.gateway")
 _identity_lock = threading.RLock()
+
+
+class _RejectCookies(DefaultCookiePolicy):
+    """Pooling must not introduce cross-device cookie state."""
+
+    def set_ok(self, cookie: Any, request: Any) -> bool:
+        return False
+
+    def return_ok(self, cookie: Any, request: Any) -> bool:
+        return False
 
 
 def private_address(host: str) -> ipaddress.IPv4Address:
@@ -230,10 +244,36 @@ def create_gateway(
     private_address(host)
     limiter = FailedAuthRateLimiter(max_attempts=10)
     slots = asyncio.Semaphore(4)
+    pooled: httpx.AsyncClient | None = None
+
+    def make_client() -> httpx.AsyncClient:
+        return httpx.AsyncClient(
+            transport=transport, trust_env=False, follow_redirects=False, timeout=150,
+            cookies=CookieJar(policy=_RejectCookies()),
+            limits=httpx.Limits(max_connections=4, max_keepalive_connections=4, keepalive_expiry=15),
+        )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        yield
+        nonlocal pooled
+        async with make_client() as client:
+            pooled = client
+            app.state.upstream_client = client
+            try:
+                yield
+            finally:
+                pooled = None
+
+    @asynccontextmanager
+    async def backend_client() -> AsyncIterator[httpx.AsyncClient]:
+        # Uvicorn uses the lifespan pool. ASGI callers without lifespan still get
+        # a correctly closed request-local client, without background resources.
+        current = pooled
+        if current is not None:
+            yield current
+        else:
+            async with make_client() as client:
+                yield client
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
@@ -282,17 +322,19 @@ def create_gateway(
             return error(408, "Request timed out")
         if slots.locked():
             return error(429, "Companion is busy")
+        control = request.url.path.endswith("/control/poll")
+        started = time.monotonic()
         try:
             async with (
                 slots,
-                httpx.AsyncClient(
-                    transport=transport, trust_env=False, follow_redirects=False, timeout=150
-                ) as client,
+                asyncio.timeout(CONTROL_FORWARD_TIMEOUT_SECONDS if control else 150),
+                backend_client() as client,
                 client.stream(
                     request.method,
                     f"http://127.0.0.1:{backend_port}{request.url.path}",
                     headers={"Authorization": authorization, "Content-Type": "application/json"},
                     content=bytes(body),
+                    timeout=httpx.Timeout(3, connect=1, write=1, pool=0.5) if control else 150,
                 ) as reply,
             ):
                 content = bytearray()
@@ -312,7 +354,11 @@ def create_gateway(
                 return JSONResponse(
                     data, status_code=reply.status_code, headers={"Cache-Control": "no-store"}
                 )
-        except (httpx.HTTPError, ValueError):
+        except (httpx.TimeoutException, TimeoutError):
+            logger.warning("Companion forwarding timeout: control=%s elapsed=%.3fs", control, time.monotonic()-started)
+            return error(503, "Desktop control request timed out; no automatic retry. Check desktop responsiveness" if control else "Desktop request timed out")
+        except (httpx.HTTPError, ValueError) as failure:
+            logger.warning("Companion transport unavailable: %s elapsed=%.3fs", type(failure).__name__, time.monotonic()-started)
             return error(503, "Desktop unavailable; start JARVIS on this PC")
 
     return app

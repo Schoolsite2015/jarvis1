@@ -1,0 +1,5 @@
+POST user-reported lock: grant= True active= False
+LOCKED-SESSION COMMAND HTTP 200
+STATUS permission_required
+PASS post-lock control inactive; command refused; no new task queued; grant preserved
+LIMIT lock and prior manual Start are user-reported; transition latency was not measured

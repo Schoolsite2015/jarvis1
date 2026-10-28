@@ -1,0 +1,3 @@
+BACK GRANT PREVIEW HTTP 200
+APPROVAL_ID appr-a530ef5544d0
+PREVIEW Enable app discovery, app opening, Home, Back navigation for CMF Phone 1 (A015) (5b9045ae-2f32-4e5b-86e7-cc75e2dc91ee). Requires user-enabled Accessibility and a visible 15-minute phone session. Back requires the navigation update and checks window identity; same-window changes may remain unverified. No screen text, typing, messages, calls, files or settings changes.

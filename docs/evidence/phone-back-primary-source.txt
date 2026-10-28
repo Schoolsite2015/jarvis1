@@ -1,0 +1,23 @@
+warning: in the working copy of 'android/app/build.gradle', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/ControlGuard.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/MainActivity.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/PhoneControlActivity.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/PhoneControlService.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/res/values/control_strings.xml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/api/phone_control.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/phone_control.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/test_phone_control.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tools/builtin/phone.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/PhoneControl.test.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/PhoneControlPanel.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'scripts/test_android_control.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'scripts/verify_phone_app_control.py', LF will be replaced by CRLF the next time Git touches it
+Traceback (most recent call last):
+  File "<stdin>", line 14, in <module>
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1050, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1044, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\pc\\OneDrive\\Documents\\Desktop\\jarvis\\scripts\\verify_phone_app_control.py'

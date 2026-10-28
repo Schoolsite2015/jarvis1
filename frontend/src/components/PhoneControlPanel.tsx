@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 
+const baseActions = ["list_apps", "launch_app", "navigate_home"];
+const actionNames: Record<string, string> = { list_apps: "Discover apps", launch_app: "Open apps", navigate_home: "Home", navigate_back: "Back" };
+
 function PhoneReceipt({ task }: {task: any}) {
   let receipt: any = null;
   try { receipt = JSON.parse(task.result || "null"); } catch { /* A malformed receipt is never verified. */ }
@@ -10,6 +13,7 @@ function PhoneReceipt({ task }: {task: any}) {
   if (task.status === "completed" && !verified) detail = "Completion unverified. Inspect your phone before repeating this action.";
   if (verified && task.action === "launch_app") detail = task.query ? `Opened ${task.query}` : "Opened app";
   if (verified && task.action === "navigate_home") detail = "Returned to the Home screen";
+  if (verified && task.action === "navigate_back") detail = "Back changed the active window";
   return <article className="text-sm border-t border-white/10 pt-3 space-y-1">
     <p className="text-xs text-steelMuted">Task {task.id.slice(0, 8)} · {task.status}</p>
     <p>{detail}</p>
@@ -57,13 +61,19 @@ export function PhoneControlPanel() {
     };
   }, [refresh]);
   const fresh = updatedAt !== null && now - updatedAt < 8000 && !statusError;
-  async function grant(device_id: string, enabled: boolean, approval_id?: string) {
+  const canUse = (device: any, action: string) => fresh && device.enabled && device.active && (device.actions ?? baseActions).includes(action) && (device.supported_actions ?? baseActions).includes(action);
+  async function grant(device_id: string, enabled: boolean, approval_id?: string, actions?: string[]) {
     setBusy(true); setError("");
     try {
-      const result = await api.phoneControlGrant(device_id, enabled, approval_id);
-      setPending(result.requires_confirmation ? { ...result, kind: "grant", device_id, enabled } : null);
+      const result = actions ? await api.phoneControlGrant(device_id, enabled, approval_id, actions) : await api.phoneControlGrant(device_id, enabled, approval_id);
+      setPending(result.requires_confirmation ? { ...result, kind: "grant", device_id, enabled, actions } : null);
       await refresh();
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
+  }
+  function reviewBack(device: any, enabled: boolean) {
+    const current: string[] = device.actions ?? baseActions;
+    const actions = enabled ? [...current, "navigate_back"] : current.filter(action => action !== "navigate_back");
+    void grant(device.device_id, !!actions.length, undefined, actions.length ? actions : undefined);
   }
   async function command(device_id: string, action: string, task_id = crypto.randomUUID(), appQuery = query, approval_id?: string) {
     setBusy(true); setError("");
@@ -80,13 +90,13 @@ export function PhoneControlPanel() {
     try {
       await api.companionDecision(ticket.approval_id, approve);
       setPending(null);
-      if (approve && ticket.kind === "grant") await grant(ticket.device_id, ticket.enabled, ticket.approval_id);
+      if (approve && ticket.kind === "grant") await grant(ticket.device_id, ticket.enabled, ticket.approval_id, ticket.actions);
       if (approve && ticket.kind === "command") await command(ticket.device_id, ticket.action, ticket.task_id, ticket.appQuery, ticket.approval_id);
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   }
   return <section aria-label="Phone app control" className="space-y-3 border border-amber-200/20 rounded-lg p-4">
     <div className="flex items-center justify-between gap-3"><h4 className="text-amber-200">Phone app control</h4><button className="text-amber-200" onClick={() => void refresh()}>Refresh phone status</button></div>
-    <p>Discover apps, open an app, or go Home. Requires the operator APK, user-enabled Accessibility and a visible 15-minute session on your phone. Screen reading, typing, messages, calls and file transfer are unavailable.</p>
+    <p>Discover apps, open an app, or go Home. Back needs its own reviewed grant and an updated phone session. Requires user-enabled Accessibility and a visible 15-minute session. Screen reading, typing, messages, calls and file transfer are unavailable.</p>
     <p role="status" className="text-xs text-steelMuted">{fresh ? "Desktop status connected · refreshes while visible" : updatedAt === null && !statusError ? "Checking phone status…" : "Phone status unavailable · actions paused"}</p>
     {statusError && <p role="alert">{statusError}</p>}
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
@@ -100,11 +110,14 @@ export function PhoneControlPanel() {
     {devices.map(device => <div key={device.device_id} className="border border-white/15 rounded p-3 space-y-2">
       <p>{device.name} · {device.enabled ? "App control granted" : "Chat only"} · {fresh ? device.active ? "Phone session active" : "Phone session off" : "Session status unavailable"}</p>
       <p className="text-xs text-steelMuted" title={device.device_id}>Pairing {device.device_id.slice(0, 8)}</p>
+      {device.enabled && <p className="text-xs text-steelMuted">Allowed: {(device.actions ?? baseActions).map((action: string) => actionNames[action] || "Unavailable action").join(" · ")}</p>}
       <div className="flex gap-3 flex-wrap text-amber-200">
         <button disabled={busy || !!pending} onClick={() => void grant(device.device_id, !device.enabled)}>Review {device.enabled ? "disable" : "enable"} app control</button>
-        <button disabled={busy || !!pending || !fresh || !device.enabled || !device.active} onClick={() => void command(device.device_id, "list_apps", undefined, "")}>List phone apps</button>
-        <button disabled={busy || !!pending || !fresh || !device.enabled || !device.active || !query.trim()} onClick={() => void command(device.device_id, "launch_app")}>Open phone app</button>
-        <button disabled={busy || !!pending || !fresh || !device.enabled || !device.active} onClick={() => void command(device.device_id, "navigate_home", undefined, "")}>Phone Home</button>
+        {device.enabled && <button disabled={busy || !!pending} onClick={() => reviewBack(device, !(device.actions ?? baseActions).includes("navigate_back"))}>Review {(device.actions ?? baseActions).includes("navigate_back") ? "remove" : "enable"} Back</button>}
+        <button disabled={busy || !!pending || !canUse(device, "list_apps")} onClick={() => void command(device.device_id, "list_apps", undefined, "")}>List phone apps</button>
+        <button disabled={busy || !!pending || !canUse(device, "launch_app") || !query.trim()} onClick={() => void command(device.device_id, "launch_app")}>Open phone app</button>
+        <button disabled={busy || !!pending || !canUse(device, "navigate_home")} onClick={() => void command(device.device_id, "navigate_home", undefined, "")}>Phone Home</button>
+        <button disabled={busy || !!pending || !canUse(device, "navigate_back")} onClick={() => void command(device.device_id, "navigate_back", undefined, "")}>Phone Back</button>
         <button onClick={() => void api.phoneControlStop(device.device_id).then(() => { setNotice("Phone session stopped"); return refresh(); }).catch(e => setError(e.message))}>Stop phone session</button>
       </div>
       {device.tasks.map((task: any) => <PhoneReceipt key={task.id} task={task} />)}

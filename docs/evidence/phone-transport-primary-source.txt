@@ -1,0 +1,3 @@
+PASS transport delta applied; primary index, unrelated changes and current Back grant preserved
+PASS database snapshots saved before deployment
+Snapshot: C:\Users\pc\AppData\Local\JARVIS\backups\phone-transport-primary-20261029-033421

@@ -1,5 +1,6 @@
 """Gateway unit and mocked proxy integration tests, not phone Wi-Fi evidence."""
 
+import asyncio
 import ctypes
 import json
 import sys
@@ -313,3 +314,55 @@ def test_public_peer_cannot_use_gateway():
         "/companion/device/status", headers={"Authorization": "Bearer jarvis-device-" + "a" * 43}
     )
     assert result.status_code == 403
+
+
+def test_lifespan_pool_closes_and_never_shares_cookie_or_authorization_state():
+    requests = []
+
+    def reply(request):
+        requests.append(request)
+        return httpx.Response(200, json={"scope": "chat_only"}, headers={"Set-Cookie": "device_state=fixture; Path=/"})
+
+    app = create_gateway("192.168.31.31", transport=httpx.MockTransport(reply))
+    with TestClient(app, base_url="https://192.168.31.31:8443", client=("192.168.31.140", 50000)) as gateway:
+        pool = app.state.upstream_client
+        for letter in ("a", "b"):
+            response = gateway.get("/companion/device/status", headers={"Authorization": "Bearer jarvis-device-" + letter * 43, "Cookie": "do_not_forward=fixture"})
+            assert response.status_code == 200 and "set-cookie" not in response.headers
+            assert app.state.upstream_client is pool and not pool.is_closed
+        assert not list(pool.cookies.jar)
+    assert pool.is_closed
+    assert [request.headers["authorization"] for request in requests] == ["Bearer jarvis-device-" + letter * 43 for letter in ("a", "b")]
+    assert all("cookie" not in request.headers for request in requests)
+
+
+def test_control_forward_deadline_fails_closed_without_retry(monkeypatch):
+    import backend.companion_gateway as module
+
+    calls = []
+
+    async def delayed(request):
+        calls.append(request)
+        await asyncio.sleep(1)
+        return httpx.Response(200, json={"active": True})
+
+    monkeypatch.setattr(module, "CONTROL_FORWARD_TIMEOUT_SECONDS", 0.03)
+    app = create_gateway("192.168.31.31", transport=httpx.MockTransport(delayed))
+    with TestClient(app, base_url="https://192.168.31.31:8443", client=("192.168.31.140", 50000)) as gateway:
+        response = gateway.post("/companion/device/control/poll", headers={"Authorization": "Bearer jarvis-device-" + "a" * 43}, json={"session_id": "fixture", "ready": True})
+    assert response.status_code == 503 and "timed out" in response.json()["detail"]
+    assert len(calls) == 1
+
+
+def test_chat_does_not_inherit_short_control_timeout(monkeypatch):
+    import backend.companion_gateway as module
+
+    async def delayed(request):
+        await asyncio.sleep(0.03)
+        return httpx.Response(200, json={"text": "Isolated chat fixture"})
+
+    monkeypatch.setattr(module, "CONTROL_FORWARD_TIMEOUT_SECONDS", 0.01)
+    app = create_gateway("192.168.31.31", transport=httpx.MockTransport(delayed))
+    with TestClient(app, base_url="https://192.168.31.31:8443", client=("192.168.31.140", 50000)) as gateway:
+        response = gateway.post("/companion/device/chat", headers={"Authorization": "Bearer jarvis-device-" + "a" * 43}, json={"text": "Fixture request"})
+    assert response.status_code == 200

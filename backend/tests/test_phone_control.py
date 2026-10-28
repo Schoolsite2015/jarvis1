@@ -11,7 +11,13 @@ from fastapi.testclient import TestClient
 from backend.api.app import create_app
 from backend.companion import companion_service
 from backend.core.config import get_settings
-from backend.phone_control import PhoneAction, phone_control
+from backend.phone_control import (
+    ALL_ACTIONS,
+    BASE_ACTIONS,
+    PhoneAction,
+    PhoneControl,
+    phone_control,
+)
 from backend.security.taint import taint_tracker
 from backend.storage.database import DatabaseManager
 
@@ -41,8 +47,10 @@ def enroll(client: TestClient) -> tuple[str, dict[str, str]]:
     return data["device_id"], {"Authorization": "Bearer " + data["token"]}
 
 
-def grant(client: TestClient, device: str) -> str:
-    body = {"device_id": device, "enabled": True}
+def grant(client: TestClient, device: str, actions: list[str] | None = None) -> str:
+    body: dict[str, Any] = {"device_id": device, "enabled": True}
+    if actions is not None:
+        body["actions"] = actions
     preview = client.post("/companion/control/grant", json=body).json()
     assert preview["requires_confirmation"]
     client.post(f"/approvals/{preview['approval_id']}/decision", json={"decision": "approve"})
@@ -262,3 +270,104 @@ async def test_twenty_concurrent_deliveries_create_one_phone_task(client):
     assert sum(not result.get("duplicate") for result in results) == 1
     assert (await phone_control.poll(device, "session", False, True, None))["task"]
     assert (await phone_control.poll(device, "session", False, True, None))["task"] is None
+
+
+def test_legacy_grant_does_not_acquire_back_even_when_new_phone_advertises_it(client):
+    device, headers = enroll(client)
+    phone_control.initialize()
+    con = phone_control.db.get_connection()
+    try:
+        con.execute("INSERT INTO grants VALUES(?,?,?)", (device, "legacy-review", 1))
+        con.commit()
+    finally:
+        con.close()
+    assert phone_control.grant(device)["actions"] == list(BASE_ACTIONS)
+    assert session(client, headers, supported_actions=list(ALL_ACTIONS)).json()["active"]
+    response = client.post("/companion/control/command", json={"device_id": device, "action": "navigate_back"}).json()
+    assert response["status"] == "permission_required" and "outside" in response["message"]
+    assert session(client, headers, start=False, supported_actions=list(ALL_ACTIONS)).json()["task"] is None
+    request = PhoneAction(device_id=device, session_id="test-session", grant_revision="legacy-review", task_id=uuid.uuid4().hex, action="navigate_back")
+    with pytest.raises(PermissionError, match="outside"):
+        asyncio.run(phone_control.queue(request))
+
+
+def test_scope_schema_extension_snapshots_existing_grants_before_change(tmp_path):
+    import sqlite3
+
+    store = DatabaseManager(tmp_path / "legacy.sqlite3", auto_migrate=False)
+    with store.get_connection() as con:
+        con.execute("CREATE TABLE grants (device_id TEXT PRIMARY KEY, revision TEXT NOT NULL, enabled INTEGER NOT NULL)")
+        con.execute("INSERT INTO grants VALUES('legacy-device','approved-legacy',1)")
+        con.commit()
+    migrated = PhoneControl(store)
+    assert migrated.grant("legacy-device")["actions"] == list(BASE_ACTIONS)
+    backups = list((tmp_path / "backups").glob("phone_control_before_scopes_*.sqlite3"))
+    assert len(backups) == 1
+    with sqlite3.connect(backups[0]) as con:
+        assert con.execute("SELECT revision,enabled FROM grants").fetchone() == ("approved-legacy", 1)
+        assert con.execute("SELECT 1 FROM sqlite_master WHERE name='grant_actions'").fetchone() is None
+    migrated.grant("legacy-device")
+    assert len(list((tmp_path / "backups").glob("phone_control_before_scopes_*.sqlite3"))) == 1
+
+
+def test_grant_approval_cannot_be_reused_with_expanded_actions(client):
+    device, _ = enroll(client)
+    body = {"device_id": device, "enabled": True}
+    preview = client.post("/companion/control/grant", json=body).json()
+    client.post(f"/approvals/{preview['approval_id']}/decision", json={"decision": "approve"})
+    changed = client.post("/companion/control/grant", json={**body, "approval_id": preview["approval_id"], "actions": list(ALL_ACTIONS)})
+    assert changed.status_code == 403
+    assert not phone_control.grant(device)["enabled"]
+    correct = client.post("/companion/control/grant", json={**body, "approval_id": preview["approval_id"]})
+    assert correct.status_code == 200
+    assert phone_control.grant(device)["actions"] == list(BASE_ACTIONS)
+
+
+@pytest.mark.parametrize("verified", [False, True])
+def test_back_needs_both_exact_grant_and_matching_phone_capability(client, verified):
+    device, headers = enroll(client)
+    grant(client, device, list(ALL_ACTIONS))
+    assert session(client, headers).json()["active"]  # Old APK remains compatible with its three actions.
+    refused = client.post("/companion/control/command", json={"device_id": device, "action": "navigate_back"}).json()
+    assert refused["status"] == "permission_required" and "does not support" in refused["message"]
+    assert not session(client, headers, start=False, supported_actions=list(ALL_ACTIONS)).json()["active"]
+    assert session(client, headers, "navigation-session", supported_actions=list(ALL_ACTIONS)).json()["active"]
+    task = uuid.uuid4().hex
+    queued = client.post("/companion/control/command", json={"device_id": device, "action": "navigate_back", "task_id": task}).json()
+    assert queued["status"] == "queued"
+    leased = session(client, headers, "navigation-session", start=False, supported_actions=list(ALL_ACTIONS)).json()["task"]
+    assert leased["action"] == "navigate_back"
+    receipt = {"task_id": task, "lease": leased["lease"], "status": "completed", "verified": verified, "detail": "Isolated simulated window transition"}
+    response = session(client, headers, "navigation-session", start=False, supported_actions=list(ALL_ACTIONS), receipt=receipt)
+    assert response.status_code == 200
+    state = client.get("/companion/control").json()[0]
+    assert state["actions"] == list(ALL_ACTIONS) and state["supported_actions"] == list(ALL_ACTIONS)
+    assert state["tasks"][0]["status"] == ("completed" if verified else "uncertain")
+
+
+def test_reducing_scope_invalidates_back_lease_and_session(client):
+    device, headers = enroll(client)
+    grant(client, device, list(ALL_ACTIONS))
+    session(client, headers, supported_actions=list(ALL_ACTIONS))
+    client.post("/companion/control/command", json={"device_id": device, "action": "navigate_back"})
+    assert session(client, headers, start=False, supported_actions=list(ALL_ACTIONS)).json()["task"]
+    grant(client, device)  # Exact reviewed reduction to the original three actions.
+    assert not session(client, headers, start=False, supported_actions=list(ALL_ACTIONS)).json()["active"]
+    state = client.get("/companion/control").json()[0]
+    assert state["actions"] == list(BASE_ACTIONS)
+    assert state["tasks"][0]["status"] == "uncertain"
+
+
+def test_unknown_or_corrupt_scopes_fail_closed(client):
+    device, headers = enroll(client)
+    assert client.post("/companion/control/grant", json={"device_id": device, "enabled": True, "actions": ["shell"]}).status_code == 422
+    assert session(client, headers, supported_actions=["tap"]).status_code == 422
+    grant(client, device)
+    con = phone_control.db.get_connection()
+    try:
+        con.execute("UPDATE grant_actions SET actions=? WHERE device_id=?", ('["shell"]', device))
+        con.commit()
+    finally:
+        con.close()
+    assert phone_control.grant(device)["actions"] == []
+    assert not session(client, headers).json()["active"]

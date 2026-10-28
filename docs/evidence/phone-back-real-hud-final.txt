@@ -1,0 +1,45 @@
+2026-10-29 03:08:49 | INFO    | [system] | api : Initializing JARVIS Core v0.1.0...
+2026-10-29 03:08:49 | INFO    | [system] | api : Host: 127.0.0.1, Port: 2078
+2026-10-29 03:08:49 | INFO    | [system] | api : Autonomy Level: Balanced
+2026-10-29 03:08:50 | INFO    | [system] | api : Database schema up to date.
+2026-10-29 03:08:50 | ERROR   | [system] | security.hotkey : Failed to register OS global hotkey Ctrl+Alt+Shift+K (Win32 Error: 1409). Hotkey may be in use.
+2026-10-29 03:08:50 | INFO    | [system] | scheduler.engine : Starting JARVIS autonomous scheduler engine...
+2026-10-29 03:08:50 | INFO    | [system] | storage.database : Database snapshot backup created: C:\Users\pc\AppData\Local\JARVIS\test-runs\phone-hud-34764f0434a849bc9c1b4b7b5311ec33\data\backups\jarvis_20261028_213850_2fgf7izc.db
+2026-10-29 03:08:50 | INFO    | [system] | storage.database : Database snapshot backup created: C:\Users\pc\AppData\Local\JARVIS\test-runs\phone-hud-34764f0434a849bc9c1b4b7b5311ec33\data\backups\jarvis_20261028_213850_boefqnho.db
+2026-10-29 03:08:50 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:2078/companion/device/enroll "HTTP/1.1 200 OK"
+2026-10-29 03:08:52 | INFO    | [system] | websocket : WS connection attempt: host='127.0.0.1:2078', origin='http://127.0.0.1:2079' (authentication redacted)
+2026-10-29 03:08:52 | INFO    | [system] | websocket : WebSocket client connected. Total clients: 1
+2026-10-29 03:08:52 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/version "HTTP/1.1 200 OK"
+2026-10-29 03:08:53 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2026-10-29 03:08:54 | INFO    | [system] | security.confirmation : Created pending approval [appr-568563d3858b] for tool 'grant_phone_app_control' (Tier T2). Hash: 0e6a842c35. Expires in 120s.
+2026-10-29 03:08:54 | WARNING | [system] | security.confirmation : Approval [appr-568563d3858b] DENIED by user for tool 'grant_phone_app_control'
+2026-10-29 03:08:54 | INFO    | [system] | httpx : HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=25.3176&longitude=82.9739&current_weather=true "HTTP/1.1 200 OK"
+2026-10-29 03:08:55 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:2078/companion/device/control/poll "HTTP/1.1 200 OK"
+2026-10-29 03:08:55 | INFO    | [system] | security.confirmation : Created pending approval [appr-38aef1ceea78] for tool 'grant_phone_app_control' (Tier T2). Hash: 0e6a842c35. Expires in 120s.
+2026-10-29 03:08:55 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:2078/companion/control/grant "HTTP/1.1 200 OK"
+2026-10-29 03:08:55 | INFO    | [system] | security.confirmation : Approval [appr-38aef1ceea78] APPROVED by user for tool 'grant_phone_app_control'
+2026-10-29 03:08:55 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:2078/approvals/appr-38aef1ceea78/decision "HTTP/1.1 200 OK"
+2026-10-29 03:08:55 | INFO    | [system] | security.confirmation : Approval [appr-38aef1ceea78] successfully consumed for tool 'grant_phone_app_control'. Replay is now blocked.
+2026-10-29 03:08:55 | INFO    | [system] | storage.database : Database snapshot backup created: C:\Users\pc\AppData\Local\JARVIS\test-runs\phone-hud-34764f0434a849bc9c1b4b7b5311ec33\data\backups\jarvis_20261028_213855__6n8ngua.db
+2026-10-29 03:08:55 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:2078/companion/control/grant "HTTP/1.1 200 OK"
+2026-10-29 03:08:55 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:2078/companion/device/control/poll "HTTP/1.1 200 OK"
+2026-10-29 03:08:57 | INFO    | [system] | security.confirmation : Created pending approval [appr-12bba1f3cde5] for tool 'grant_phone_app_control' (Tier T2). Hash: 09afa80647. Expires in 120s.
+2026-10-29 03:08:57 | WARNING | [system] | security.confirmation : Approval [appr-12bba1f3cde5] DENIED by user for tool 'grant_phone_app_control'
+2026-10-29 03:08:57 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:2078/companion/control "HTTP/1.1 200 OK"
+2026-10-29 03:08:57 | INFO    | [system] | security.confirmation : Created pending approval [appr-b51e208fb72e] for tool 'grant_phone_app_control' (Tier T2). Hash: 09afa80647. Expires in 120s.
+2026-10-29 03:08:57 | INFO    | [system] | security.confirmation : Approval [appr-b51e208fb72e] APPROVED by user for tool 'grant_phone_app_control'
+2026-10-29 03:08:57 | INFO    | [system] | security.confirmation : Approval [appr-b51e208fb72e] successfully consumed for tool 'grant_phone_app_control'. Replay is now blocked.
+2026-10-29 03:08:57 | INFO    | [system] | storage.database : Database snapshot backup created: C:\Users\pc\AppData\Local\JARVIS\test-runs\phone-hud-34764f0434a849bc9c1b4b7b5311ec33\data\backups\jarvis_20261028_213857_ybovt35s.db
+2026-10-29 03:08:57 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:2078/companion/device/control/poll "HTTP/1.1 200 OK"
+2026-10-29 03:09:00 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:2078/companion/device/control/poll "HTTP/1.1 200 OK"
+2026-10-29 03:09:00 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:2078/companion/device/control/poll "HTTP/1.1 200 OK"
+2026-10-29 03:09:02 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:2078/companion/control "HTTP/1.1 200 OK"
+PASS real production HUD: authenticated paired fixture, exact grant preview, cancellation and disabled phone actions; zero page errors
+PASS chat-only device cannot start control after cancellation
+PASS isolated Back grant review/cancel/confirm; manual Start still required; uncertain device receipt stays unverified; no replay
+SCREENSHOT C:\Users\pc\AppData\Local\JARVIS\test-runs\phone-hud-34764f0434a849bc9c1b4b7b5311ec33\phone-control-grant-preview.png
+LIMIT test device fixture only; no physical phone, Accessibility grant, installation or OS action
+2026-10-29 03:09:02 | INFO    | [ws-turn] | websocket : WebSocket client disconnected. Total clients: 0
+2026-10-29 03:09:03 | INFO    | [system] | api : Shutting down JARVIS Core...
+2026-10-29 03:09:03 | INFO    | [system] | scheduler.engine : JARVIS autonomous scheduler stopped.
+PASS isolated backend stopped gracefully; native JARVIS untouched

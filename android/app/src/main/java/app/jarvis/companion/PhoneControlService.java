@@ -47,7 +47,7 @@ public final class PhoneControlService extends AccessibilityService {
         PendingIntent stop=PendingIntent.getBroadcast(this,0,new Intent(this,ControlStopReceiver.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent open=PendingIntent.getActivity(this,1,new Intent(this,PhoneControlActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         n.notify(NOTICE,new Notification.Builder(this,"phone_control").setSmallIcon(android.R.drawable.ic_menu_view)
-            .setContentTitle("JARVIS phone control is on").setContentText("Timed session · app launch and Home only")
+            .setContentTitle("JARVIS phone control is on").setContentText("Timed session · only desktop-approved app/navigation actions")
             .setOngoing(true).setContentIntent(open).setDeleteIntent(stop).setTimeoutAfter(900000)
             .addAction(new Notification.Action.Builder(null,"STOP",stop).build()).build());
         message="Preparing visible control notification…";
@@ -66,9 +66,12 @@ public final class PhoneControlService extends AccessibilityService {
                 while(guard.active(epoch,SystemClock.elapsedRealtime())){
                     if(!guard.noticeReady(epoch,SystemClock.elapsedRealtime(),ready(),noticeVisible()))throw new IllegalStateException("Control notification unavailable or phone locked");
                     JSONObject receipt=pending.get();
-                    JSONObject body=new JSONObject().put("session_id",sid).put("start",first).put("ready",true);
+                    JSONObject body=new JSONObject().put("session_id",sid).put("start",first).put("ready",true)
+                        .put("supported_actions",new JSONArray(Arrays.asList(ControlGuard.supported())));
                     if(receipt!=null)body.put("receipt",receipt);
-                    JSONObject response=api.call("POST","control/poll",token,body);first=false;
+                    JSONObject response=api.call("POST","control/poll",token,body);
+                    if(!guard.responseCurrent(epoch,SystemClock.elapsedRealtime(),sid,sessionId))return;
+                    first=false;
                     if(receipt!=null)pending.compareAndSet(receipt,null);
                     if(!response.optBoolean("active")){stopSession(response.optString("message","Stopped by desktop"));break;}
                     if(!guard.active(epoch,SystemClock.elapsedRealtime()))break;
@@ -81,7 +84,7 @@ public final class PhoneControlService extends AccessibilityService {
             finally{
                 if(sid.equals(sessionId)){
                     if(guard.expired(SystemClock.elapsedRealtime()))message="Timed session ended";
-                    try{api.call("POST","control/poll",token,new JSONObject().put("session_id",sid).put("ready",false));}catch(Exception ignored){/* Offline is shown; no action is retried. */}
+                    try{api.call("POST","control/poll",token,new JSONObject().put("session_id",sid).put("ready",false).put("supported_actions",new JSONArray(Arrays.asList(ControlGuard.supported()))));}catch(Exception ignored){/* Offline is shown; no action is retried. */}
                     stopSession(message);
                 }
             }
@@ -90,7 +93,7 @@ public final class PhoneControlService extends AccessibilityService {
     private void stopSession(String reason){guard.stop();api.cancel();message=reason;getSystemService(NotificationManager.class).cancel(NOTICE);}
 
     private String foreground(){AccessibilityNodeInfo root=getRootInActiveWindow();return root==null||root.getPackageName()==null?"":root.getPackageName().toString();}
-    private void shield(){
+    private AccessibilityNodeInfo shield(){
         if(!ready())throw new IllegalStateException("Phone locked or control alerts unavailable");
         AccessibilityNodeInfo root=getRootInActiveWindow();if(root==null)throw new IllegalStateException("Current window unavailable");
         String pkg=String.valueOf(root.getPackageName()),label="";
@@ -103,6 +106,7 @@ public final class PhoneControlService extends AccessibilityService {
             for(int i=0;i<node.getChildCount();i++){AccessibilityNodeInfo child=node.getChild(i);if(child!=null)nodes.add(child);if(nodes.size()>500)throw new IllegalStateException("Window safety inspection exceeds limit");}
         }
         if(!nodes.isEmpty())throw new IllegalStateException("Window safety inspection exceeds limit");
+        return root;
     }
     private List<ResolveInfo> apps(){
         List<ResolveInfo> all=getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0);
@@ -125,6 +129,14 @@ public final class PhoneControlService extends AccessibilityService {
                 JSONArray list=new JSONArray();List<ResolveInfo> found=apps();
                 for(ResolveInfo r:found.subList(0,Math.min(25,found.size()))){String label=r.loadLabel(getPackageManager()).toString();list.put(new JSONObject().put("label",label.substring(0,Math.min(80,label.length()))).put("package",r.activityInfo.packageName));}
                 finish(task,"completed",true,"Found "+found.size()+" launchable apps; showing up to 25",list);return;
+            }
+            if(action.equals("navigate_back")){
+                AccessibilityNodeInfo before=shield();
+                if(before.getPackageName()==null)throw new IllegalStateException("Current window identity unavailable; Back not executed");
+                String beforePackage=String.valueOf(before.getPackageName());int beforeWindow=before.getWindowId();
+                if(!guard.active(epoch,SystemClock.elapsedRealtime()))return;
+                if(!performGlobalAction(GLOBAL_ACTION_BACK))throw new IllegalStateException("Android refused Back");
+                verifyBack(task,epoch,beforePackage,beforeWindow,SystemClock.elapsedRealtime()+8000);return;
             }
             String target;
             if(action.equals("navigate_home")){
@@ -156,6 +168,18 @@ public final class PhoneControlService extends AccessibilityService {
         if(target.equals(observed)){finish(task,"completed",true,"Verified foreground app: "+target,null);return;}
         if(SystemClock.elapsedRealtime()>=deadline){finish(task,"uncertain",false,"Expected foreground app not verified; no retry performed",null);return;}
         main.postDelayed(()->verify(task,epoch,target,deadline),150);
+    }
+    private void verifyBack(JSONObject task,long epoch,String beforePackage,int beforeWindow,long deadline){
+        if(!guard.active(epoch,SystemClock.elapsedRealtime()))return;
+        try{
+            AccessibilityNodeInfo after=shield();
+            if(!guard.active(epoch,SystemClock.elapsedRealtime()))return;
+            if(ControlGuard.windowChanged(beforePackage,beforeWindow,after.getPackageName()==null?null:after.getPackageName().toString(),after.getWindowId())){
+                finish(task,"completed",true,"Back accepted; active window change verified",null);return;
+            }
+        }catch(Exception error){finish(task,"uncertain",false,"Back accepted; current window protected or unavailable. Verify on your phone",null);return;}
+        if(SystemClock.elapsedRealtime()>=deadline){finish(task,"uncertain",false,"Back accepted; window change not verified. No retry performed",null);return;}
+        main.postDelayed(()->verifyBack(task,epoch,beforePackage,beforeWindow,deadline),150);
     }
     private void finish(JSONObject task,String status,boolean verified,String detail,JSONArray apps){
         try{

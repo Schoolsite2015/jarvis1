@@ -1,6 +1,6 @@
 """Opt-in real paired-phone acceptance through the already-running native JARVIS.
 
-Finite app discovery/launch/Home only. Requires an approved grant and phone-started
+Finite app discovery/launch/Home/Back only. Requires an approved grant and phone-started
 session. Never starts a session, grants permissions, retries effects, or uses ADB.
 Voice mode uses generated Windows speech, not a human microphone recording.
 """
@@ -44,13 +44,13 @@ def wait_receipt(client: httpx.Client, device_id: str, task_id: str) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--device-id", required=True)
-    parser.add_argument("--action", choices=("list_apps", "launch_app", "navigate_home"), required=True)
+    parser.add_argument("--action", choices=("list_apps", "launch_app", "navigate_home", "navigate_back"), required=True)
     parser.add_argument("--app", default="")
     parser.add_argument("--voice", action="store_true")
     parser.add_argument("--deliveries", type=int, choices=(1, 5), default=1)
     args = parser.parse_args()
-    if args.voice and (args.action != "launch_app" or args.deliveries != 1):
-        parser.error("Voice acceptance supports one app-launch command only")
+    if args.voice and (args.action == "list_apps" or args.deliveries != 1):
+        parser.error("Voice acceptance supports one launch/Home/Back command only")
     if args.action == "launch_app" and (not args.app.strip() or len(args.app) > 80):
         parser.error("Provide the exact app name (1–80 characters)")
     settings = get_settings()
@@ -64,7 +64,7 @@ def main() -> None:
         print("REAL live paired phone", state["device_id"], "action", args.action, "task", task_id, flush=True)
         started = time.monotonic()
         if args.voice:
-            command = f"Open {args.app.strip()} on my phone."
+            command = {"launch_app": f"Open {args.app.strip()} on my phone.", "navigate_home": "Go home on my phone.", "navigate_back": "Go back on my phone."}[args.action]
             audio = asyncio.run(WindowsSpeechTTS().synthesize(command))
             assert len(audio) > 44, "Windows speech unavailable"
             with connect(f"ws://127.0.0.1:{settings.server.port}/ws",

@@ -7,8 +7,8 @@ android {
         applicationId 'app.jarvis.companion'
         minSdk 30
         targetSdk 36
-        versionCode 6
-        versionName '0.4.1'
+        versionCode 8
+        versionName '0.5.1'
         resValue 'string', 'jarvis_wifi_host', project.findProperty('jarvisWifiHost') ?: ''
         resValue 'string', 'jarvis_wifi_pin', project.findProperty('jarvisWifiPin') ?: ''
         testInstrumentationRunner 'android.test.InstrumentationTestRunner'

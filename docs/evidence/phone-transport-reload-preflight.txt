@@ -1,0 +1,2 @@
+Before transport reload phone active= False
+Requested graceful stop of the completed 0.5.0 APK share via its owned signal

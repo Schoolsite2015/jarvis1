@@ -1,0 +1,10 @@
+REAL live paired phone 5b9045ae-2f32-4e5b-86e7-cc75e2dc91ee action launch_app task f01db030-b971-455c-b8fe-dcc7f31ca660
+REAL local ASR Open calculator on my phone. seconds 1.108
+REAL voice route permission_required device android
+Traceback (most recent call last):
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_phone_app_control.py", line 119, in <module>
+    main()
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_phone_app_control.py", line 91, in main
+    assert result["status"] == "completed", result
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'device': 'android', 'task_id': 'f01db030-b971-455c-b8fe-dcc7f31ca660', 'status': 'permission_required', 'message': 'Start a visible control session in JARVIS Mobile first'}

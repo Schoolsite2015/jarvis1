@@ -9,7 +9,7 @@ from backend.tools.base import BaseTool
 
 class PhoneActionTool(BaseTool):
     name = "phone_app_action"
-    description = "Discover or launch installed phone apps, or return Home, in an owner-enabled timed phone session. No calls, messages or settings changes."
+    description = "Discover or launch phone apps, return Home, or navigate Back only within this device's exact approved scope and timed session. No calls, messages or settings changes."
     tier = PermissionTier.T1
     parameters_schema = PhoneAction.model_json_schema()
     redacted_parameters = frozenset({"query"})

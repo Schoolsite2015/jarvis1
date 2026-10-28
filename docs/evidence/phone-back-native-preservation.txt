@@ -1,0 +1,6 @@
+PASS existing records unchanged: phone_control.sqlite3
+PASS existing records unchanged: companion.sqlite3
+NATIVE CONTROL HTTP 200
+CURRENT grant= True active= False exact actions= ['list_apps', 'launch_app', 'navigate_home']
+GATEWAY listening= True
+Migration snapshots present: 1

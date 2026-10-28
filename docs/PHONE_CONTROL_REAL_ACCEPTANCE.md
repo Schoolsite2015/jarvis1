@@ -1,10 +1,14 @@
 # Real Wi-Fi phone control and readable desktop receipts — 2026-10-29
 
+This report covers the historical 0.4.1 acceptance and subsequent lock/unlock check. Later Back scope and transport work is recorded in `PHONE_BACK_AND_TRANSPORT.md`.
+
 ## 1. Summary
 
 JARVIS Mobile 0.4.1 executed real app discovery, a voice-routed YouTube launch, and Home on the user's CMF Phone 1 through the existing encrypted Wi-Fi gateway. Android returned verified receipts. The user independently confirmed that YouTube opened and Home appeared. No ADB runtime control was used.
 
 Follow-up acceptance: the user spoke `Open YouTube on my phone` through desktop push-to-talk and confirmed that YouTube opened. A new device task completed with verified foreground package `com.google.android.youtube`. Desktop Stop then ended an actually active phone session, preserved its grant and refused a subsequent command; the user confirmed notification removal and control off. The prior session ending was also confirmed to have been a manual phone Stop.
+
+Further manual acceptance: the user started a fresh session, locked the phone and reported `Locked`. The owner API then observed control off, refused a command without queuing it and preserved the grant. After manually unlocking without Start, the user confirmed control stayed off; the API confirmed this. Lock/Start are user-reported preconditions; lock transition latency was not measured. The separately reviewed Back expansion and subsequent Wi-Fi timeout investigation are tracked in `PHONE_BACK_AND_TRANSPORT.md`; Back has not yet passed physical-phone acceptance.
 
 The remaining startup blocker was a pairing mismatch: the earlier approved pairing had been revoked and two new chat-only records created. A harmless phone chat identified the current record, `5b9045ae-2f32-4e5b-86e7-cc75e2dc91ee`. The user explicitly approved that identity's finite app-control grant, and broker ticket `appr-4619eede11a3` was approved/consumed through the owner API. The revoked identity's approval was not transferred. The current grant survived two normal desktop relaunches.
 
@@ -62,11 +66,22 @@ PASS active desktop session stopped; grant preserved; later command refused and 
 
 The user then confirmed `Yes, notification gone and control off`. The 0.016-second measurement covers the local owner API response only, not phone notification latency. This tested stopping an idle active session after the launch had completed; it did not interrupt an Android effect in flight. Production source did not change during this manual acceptance follow-up; the build/regression checks above apply to the same deployed code.
 
+The later lock/unlock checks, using authenticated read/command requests from the project Python environment, produced:
+
+```text
+POST user-reported lock: grant= True active= False
+PASS post-lock control inactive; command refused; no new task queued; grant preserved
+LIMIT lock and prior manual Start are user-reported; transition latency was not measured
+PASS after user-reported unlock: session remains off; grant preserved; manual Start still required
+```
+
 ## 5. Evidence
 
 Real device logs: `phone041-real-discovery.txt`, `phone041-real-voice-launch.txt`, `phone041-real-home.txt`, `phone041-durable-receipts.txt`, `phone041-stop-refusal.txt`. Pairing diagnosis/approval: `phone041-reported-off-preflight.txt`, `phone041-pairing-mismatch.txt`, `phone041-pairing-audit.txt`, `phone041-current-pairing-grant-preview.txt`, `phone041-current-pairing-approved.txt`. Native recovery/gateway: `phone041-native-recovery.txt`, `phone041-restored-gateway.txt`, `phone-panel-native-restart.txt`.
 
 Human voice/Stop follow-up: `phone-stop-user-confirmed-preflight.txt`, `phone-human-mic-receipt.txt`, `phone-human-mic-postcheck.txt`, and `phone-active-desktop-stop.txt`. Physical microphone use, visible YouTube and notification removal are explicitly user-reported manual observations. The observer did not record microphone audio or print the private app inventory.
+
+Lock/unlock follow-up: `phone-lock-session-preflight.txt`, `phone-lock-refusal.txt`, and `phone-unlock-no-resume.txt`. These checks ran before the Back/transport source changes and do not establish uninterrupted 15-minute operation.
 
 Checks/builds: `phone041-acceptance-pipeline.txt`, `phone-panel-clarity-tests.txt`, `phone-panel-clarity-final-tests.txt`, `phone-panel-clarity-build.txt`, `phone-panel-primary-build.txt`, `phone-panel-real-browser.txt`, `phone-panel-primary-source.txt`. Every raw file is direct command output, retained unchanged. The private installed-app inventory is omitted from acceptance logs; only its count is printed.
 
@@ -74,13 +89,13 @@ Local AppData snapshots: `JARVIS\backups\phone041-real-acceptance-20261029-02195
 
 ## 6. Not done / limitations / known issues
 
-The user confirmed that pressing phone Stop caused the session to end after Home. That ending is no longer an unexplained background failure. Human push-to-talk launch and desktop Stop/phone notification removal are now verified as described above. The final session is off after the controlled Stop test, and its grant is saved. Phone-lock acceptance, interruption of an effect in flight, and uninterrupted 15-minute background operation remain unverified.
+The user confirmed that pressing phone Stop caused the session to end after Home. Human push-to-talk launch, desktop Stop/phone notification removal and the later lock/unlock refusal checks are verified as described above. Interruption of an effect in flight and uninterrupted 15-minute background operation remain unverified. A later 0.5.0 session stopped with a user-reported network timeout after about 20–30 seconds; that separate reliability issue remains under physical investigation in `PHONE_BACK_AND_TRANSPORT.md`.
 
-The phone main-screen shortcut still uses a static permission-required label; the dedicated page and desktop panel provide actual state. Back, recents, scrolling, tapping, typing, screen viewing, phone microphone capture, file transfer and external messages remain unavailable in this slice. The APK is still a development build. SIM/call-center work remains on hold.
+In this historical 0.4.1 slice the phone shortcut used a static permission-required label. The later Back milestone replaces it with a neutral review-session label. Back is implemented and separately granted, with physical acceptance pending; recents, scrolling, tapping, typing, screen viewing, phone microphone capture, file transfer and external messages remain unavailable. The APK is still a development build. SIM/call-center work remains on hold.
 
 ## 7. Security and privacy notes
 
-The grant remains exactly app discovery/launch/Home for the approved pairing. Chat-only duplicate and revoked records were left unchanged; no silent permission transfer, re-pairing, credential extraction, OS permission change, new APK, dialer change or paid service occurred. Raw lease data is no longer rendered as a product receipt. The detailed app list stays collapsed by default and is requested under the approved grant.
+The original 0.4.1 grant covered exactly app discovery/launch/Home for the approved pairing. During that milestone, chat-only duplicate and revoked records were left unchanged; no silent permission transfer, re-pairing, credential extraction, OS permission change, new APK, dialer change or paid service occurred. The later Back update/approval is documented separately. Raw lease data is no longer rendered as a product receipt. The detailed app list stays collapsed by default and is requested under the approved grant.
 
 The optional status AbortSignal changes only a read request. No new endpoint or auth exception was added. Backend permission/session enforcement remains authoritative even while the HUD is backgrounded. Stop stays available during stale/offline status and approval review. Existing protected-window/password shielding remains enforced.
 
@@ -92,4 +107,4 @@ Use the exact current paired identity and the confirmation broker instead of tra
 
 ## 9. Proposed next phase ("Approved to continue?")
 
-Ordinary development remains authorized. The session-ending question, human push-to-talk launch and active-session desktop Stop are verified. Continue with lock/sustained-session acceptance and the next bounded navigation capability, using concrete reviewed permission changes where needed. No repeated approval is needed for the unchanged current grant or installed 0.4.1 APK.
+Ordinary development remains authorized. Human push-to-talk launch, active-session desktop Stop and the lock/unlock checks are verified. Continue the Back/transport acceptance tracked in `PHONE_BACK_AND_TRANSPORT.md`, then sustained-session testing. Do not repeat the separately approved current four-action grant; a different APK still requires its own installation approval.

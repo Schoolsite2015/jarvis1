@@ -1,0 +1,2 @@
+All checks passed!
+LIMIT isolated loopback TLS fixture; physical Wi-Fi acceptance remains required

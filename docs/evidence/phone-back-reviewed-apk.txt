@@ -1,0 +1,3 @@
+ANDROID LINT {'Warning': 27}
+FINAL APK C:\Users\pc\AppData\Local\JARVIS\releases\android\jarvis-mobile-0.5.0-e64ab2086127.apk bytes= 115802
+SHA256 e64ab20861271a474c47807b98cde9637d6dcc97f3e7fc14dd867761eed71803

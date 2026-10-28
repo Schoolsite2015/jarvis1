@@ -1,0 +1,4 @@
+PASS staged files: 62 ; live owner credential, full device credential-shaped values and private keys absent
+PASS unrelated baseline and older untracked evidence excluded
+REAL native backend reachable; saved four-action grant intact; phone active= False
+LIMIT new gateway transport not claimed loaded before the pending normal native restart

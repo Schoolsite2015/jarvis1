@@ -7,6 +7,7 @@ Phone observations are device attestations, never fabricated desktop observation
 import asyncio
 import hashlib
 import json
+import sqlite3
 import threading
 import time
 import uuid
@@ -18,7 +19,16 @@ from backend.companion import companion_service
 from backend.core.config import get_settings
 from backend.storage.database import DatabaseManager
 
-PhoneActionName = Literal["launch_app", "list_apps", "navigate_home"]
+PhoneActionName = Literal["launch_app", "list_apps", "navigate_home", "navigate_back"]
+BASE_ACTIONS: tuple[PhoneActionName, ...] = ("list_apps", "launch_app", "navigate_home")
+ALL_ACTIONS: tuple[PhoneActionName, ...] = (*BASE_ACTIONS, "navigate_back")
+
+
+def normalized_actions(actions: list[PhoneActionName] | None) -> list[PhoneActionName]:
+    requested = list(BASE_ACTIONS) if actions is None else actions
+    if not requested or any(action not in ALL_ACTIONS for action in requested):
+        raise ValueError("Only the reviewed finite phone actions are supported")
+    return [action for action in ALL_ACTIONS if action in requested]
 
 
 class PhoneAction(BaseModel):
@@ -41,7 +51,16 @@ class PhoneControl:
         with self.lock:
             con = self.db.get_connection()
             try:
+                legacy = con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='grants'").fetchone()
+                scoped = con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='grant_actions'").fetchone()
+                if legacy and not scoped:
+                    backup = self.db.db_path.parent / "backups" / f"phone_control_before_scopes_{uuid.uuid4().hex}.sqlite3"
+                    with backup.open("xb"):
+                        pass
+                    with sqlite3.connect(backup) as target:
+                        con.backup(target)
                 con.execute("CREATE TABLE IF NOT EXISTS grants (device_id TEXT PRIMARY KEY, revision TEXT NOT NULL, enabled INTEGER NOT NULL)")
+                con.execute("CREATE TABLE IF NOT EXISTS grant_actions (device_id TEXT PRIMARY KEY, actions TEXT NOT NULL)")
                 con.execute("""CREATE TABLE IF NOT EXISTS tasks (
                     id TEXT PRIMARY KEY, device_id TEXT NOT NULL, session_id TEXT NOT NULL,
                     digest TEXT NOT NULL, action TEXT NOT NULL, query TEXT NOT NULL,
@@ -56,17 +75,34 @@ class PhoneControl:
         con = self.db.get_connection()
         try:
             row = con.execute("SELECT * FROM grants WHERE device_id=?", (device_id,)).fetchone()
-            return dict(row) if row else {"device_id": device_id, "revision": "none", "enabled": False}
+            result = dict(row) if row else {"device_id": device_id, "revision": "none", "enabled": False}
+            scope = con.execute("SELECT actions FROM grant_actions WHERE device_id=?", (device_id,)).fetchone()
+            # Existing grants retain their original three actions; unknown stored
+            # scopes fail closed rather than silently acquiring new capabilities.
+            actions: list[PhoneActionName] = list(BASE_ACTIONS)
+            if scope:
+                try:
+                    saved = json.loads(scope["actions"])
+                    if not isinstance(saved, list):
+                        raise ValueError("Invalid phone grant scope")
+                    actions = normalized_actions(saved)
+                except (ValueError, TypeError):
+                    actions = []
+            result["actions"] = actions
+            result["enabled"] = bool(result["enabled"]) and bool(actions)
+            return result
         finally:
             con.close()
 
-    async def set_grant(self, device_id: str, enabled: bool, expected: str) -> None:
+    async def set_grant(self, device_id: str, enabled: bool, expected: str,
+                        actions: list[PhoneActionName] | None = None) -> None:
+        scope = normalized_actions(actions)
         self.initialize()
         await self.db.create_backup()
-        await asyncio.to_thread(self._set_grant, device_id, enabled, expected)
+        await asyncio.to_thread(self._set_grant, device_id, enabled, expected, scope)
         await self.cancel(device_id)
 
-    def _set_grant(self, device_id: str, enabled: bool, expected: str) -> None:
+    def _set_grant(self, device_id: str, enabled: bool, expected: str, actions: list[PhoneActionName]) -> None:
         with self.lock:
             con = self.db.get_connection()
             try:
@@ -76,6 +112,8 @@ class PhoneControl:
                     raise PermissionError("Phone grant changed; review it again")
                 con.execute("INSERT OR REPLACE INTO grants(device_id,revision,enabled) VALUES(?,?,?)",
                             (device_id, uuid.uuid4().hex, int(enabled)))
+                con.execute("INSERT OR REPLACE INTO grant_actions(device_id,actions) VALUES(?,?)",
+                            (device_id, json.dumps(actions)))
                 con.commit()
             finally:
                 con.close()
@@ -100,6 +138,8 @@ class PhoneControl:
             tasks = await self.db.fetch_all("SELECT id,status,action,query,result FROM tasks WHERE device_id=? ORDER BY created DESC LIMIT 3", (device["id"],))
             result.append({"device_id": device["id"], "name": device["name"], "enabled": bool(grant["enabled"]),
                            "revision": grant["revision"], "active": active,
+                           "actions": grant["actions"],
+                           "supported_actions": session.get("supported_actions", list(BASE_ACTIONS)) if active and session else [],
                            "session_id": session["id"] if active and session else None, "tasks": tasks})
         return result
 
@@ -109,6 +149,10 @@ class PhoneControl:
             raise PermissionError("Review and approve this phone's app-control grant on the desktop first")
         if not device["active"]:
             raise PermissionError("Start a visible control session in JARVIS Mobile first")
+        if action not in device["actions"]:
+            raise PermissionError("This action is outside the phone grant. Review its exact scope on the desktop first")
+        if action not in device["supported_actions"]:
+            raise PermissionError("The current phone app/session does not support this action. Update it and start a fresh session")
         return PhoneAction(device_id=device_id, session_id=device["session_id"], grant_revision=device["revision"],
                            task_id=task_id, action=action, query=query).model_dump()
 
@@ -154,17 +198,22 @@ class PhoneControl:
         con.execute("UPDATE tasks SET status=CASE WHEN status='leased' THEN 'uncertain' ELSE 'expired' END WHERE deadline<? AND status IN ('queued','leased')", (time.time(),))
 
     async def poll(self, device_id: str, session_id: str, start: bool, ready: bool,
-                   receipt: dict[str, Any] | None) -> dict[str, Any]:
+                   receipt: dict[str, Any] | None,
+                   supported_actions: list[PhoneActionName] | None = None) -> dict[str, Any]:
         self.initialize()
         grant = self.grant(device_id)
-        if get_settings().security.kill_switch_active or not grant["enabled"]:
+        if get_settings().security.kill_switch_active:
             await self.cancel(device_id)
-            return {"active": False, "message": "Control stopped, unavailable or not granted"}
+            return {"active": False, "message": "Desktop emergency Stop is active. Review it on the desktop first"}
+        if not grant["enabled"]:
+            await self.cancel(device_id)
+            return {"active": False, "message": "Desktop app-control approval is missing for this pairing. Review this phone on the desktop"}
         if not ready:
             if self.sessions.get(device_id, {}).get("id") == session_id:
                 await self.cancel(device_id)
             return {"active": False, "message": "Phone session stopped"}
         now = time.monotonic()
+        supported = normalized_actions(supported_actions)
         session = self.sessions.get(device_id)
         if start:
             if session and session["id"] == session_id:
@@ -174,10 +223,14 @@ class PhoneControl:
                 if device_id not in self.sessions and len(self.sessions) >= 16:
                     return {"active": False, "message": "Too many active phone sessions"}
                 await self.cancel(device_id)
-                session = {"id": session_id, "expires": now+900, "seen": now, "revision": grant["revision"]}
+                session = {"id": session_id, "expires": now+900, "seen": now, "revision": grant["revision"],
+                           "supported_actions": supported}
                 self.sessions[device_id] = session
         if not session or session["id"] != session_id or session["expires"] <= now or session["revision"] != grant["revision"]:
             return {"active": False, "message": "Tap Start on the phone to create a fresh session"}
+        if session.get("supported_actions", list(BASE_ACTIONS)) != supported:
+            await self.cancel(device_id)
+            return {"active": False, "message": "Phone capabilities changed. Tap Start to review a fresh session"}
         session["seen"] = now
         result = await asyncio.to_thread(self._poll, device_id, session_id, receipt)
         return {"active": not result.pop("halted", False), "remaining_ms": int((session["expires"]-now)*1000), **result}
@@ -226,10 +279,10 @@ async def route_phone_prompt(prompt: str, action: str, task_id: str) -> dict[str
 
     from backend.api.phone_control import CommandRequest, execute_phone_action
 
-    supported: dict[str, PhoneActionName] = {"launch_app": "launch_app", "list_apps": "list_apps", "navigate_home": "navigate_home"}
+    supported: dict[str, PhoneActionName] = {name: name for name in ALL_ACTIONS}
     if action not in supported:
         return {"device": "android", "task_id": task_id, "status": "unsupported",
-                "message": "This phone action is not implemented yet. Supported: discover apps, open an app, Home."}
+                "message": "This phone action is not implemented yet. Supported with the matching grant/app: discover apps, open an app, Home and Back."}
     devices = [d for d in await phone_control.status() if d["enabled"]]
     if len(devices) != 1:
         return {"device": "android", "task_id": task_id, "status": "permission_required",

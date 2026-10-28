@@ -1,0 +1,2 @@
+PASS existing acceptance report snapshotted before update
+Snapshot: C:\Users\pc\AppData\Local\JARVIS\backups\phone-back-report-20261029-034143

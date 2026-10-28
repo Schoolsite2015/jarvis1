@@ -45,7 +45,7 @@ public final class MainActivity extends Activity {
         TextView title = text("Your assistant.\nWithin reach.", 30, Color.WHITE); title.setPadding(0,dp(18),0,dp(14)); root.addView(title);
         status = text("Not paired · "+profile.label(), 12, muted); status.setContentDescription("Connection status"); root.addView(status);
         network=button("Connection · "+profile.label()); network.setOnClickListener(v -> network()); root.addView(network,new LinearLayout.LayoutParams(-1,dp(44)));
-        Button control=button("Phone app control · permission required");control.setOnClickListener(v->startActivity(new android.content.Intent(this,PhoneControlActivity.class)));root.addView(control,new LinearLayout.LayoutParams(-1,dp(44)));
+        Button control=button("Phone control · review session");control.setOnClickListener(v->startActivity(new android.content.Intent(this,PhoneControlActivity.class)));root.addView(control,new LinearLayout.LayoutParams(-1,dp(44)));
         TextView scope = text("PAIRED LOCAL DESKTOP AI\nApp control requires separate desktop approval and a timed phone session. Calls remain on hold.",11,muted); scope.setPadding(0,dp(12),0,dp(12)); root.addView(scope);
         code = input("Desktop pairing code",true); code.setContentDescription("Desktop pairing code"); code.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD); code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)}); code.setSaveEnabled(false); root.addView(code);
         LinearLayout controls = new LinearLayout(this);

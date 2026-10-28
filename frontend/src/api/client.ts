@@ -113,7 +113,7 @@ export const api = {
   receptionistStop: () => request<any>("/receptionist/stop", {method: "POST", body: "{}"}),
   companionDevices: () => request<any[]>("/companion/devices"),
   phoneControlStatus: (signal?: AbortSignal) => request<any[]>("/companion/control", {signal}),
-  phoneControlGrant: (device_id: string, enabled: boolean, approval_id?: string) => request<any>("/companion/control/grant", {method: "POST", body: JSON.stringify({device_id, enabled, approval_id})}),
+  phoneControlGrant: (device_id: string, enabled: boolean, approval_id?: string, actions?: string[]) => request<any>("/companion/control/grant", {method: "POST", body: JSON.stringify({device_id, enabled, approval_id, actions})}),
   phoneControlCommand: (device_id: string, task_id: string, action: string, query = "", approval_id?: string) => request<any>("/companion/control/command", {method: "POST", body: JSON.stringify({device_id, task_id, action, query, approval_id})}),
   phoneControlStop: (device_id: string) => request<any>("/companion/control/stop", {method: "POST", body: JSON.stringify({device_id})}),
   companionNetwork: () => request<any>("/companion/network"),

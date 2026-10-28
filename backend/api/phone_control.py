@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from backend.api.companion import authorize
 from backend.api.websocket import ws_manager
 from backend.core.config import get_settings
-from backend.phone_control import PhoneActionName, phone_control
+from backend.phone_control import BASE_ACTIONS, PhoneActionName, normalized_actions, phone_control
 from backend.security.permissions import AutonomyLevel
 from backend.storage.audit import audit_manager
 from backend.tools.executor import tool_executor
@@ -21,6 +21,7 @@ class GrantRequest(BaseModel):
     device_id: str = Field(min_length=1, max_length=64)
     enabled: bool
     approval_id: str | None = None
+    actions: list[PhoneActionName] = Field(default_factory=lambda: list(BASE_ACTIONS), min_length=1, max_length=4)
 
 
 @router.get("/control")
@@ -33,17 +34,19 @@ async def grant(req: GrantRequest) -> dict[str, Any]:
     device = next((d for d in await phone_control.status() if d["device_id"] == req.device_id), None)
     if not device:
         raise HTTPException(404, "Paired phone not found")
-    args = {"device_id": req.device_id, "enabled": req.enabled, "revision": device["revision"],
-            "actions": ["list_apps", "launch_app", "navigate_home"]}
-    preview = f"{'Enable' if req.enabled else 'Disable'} app discovery/launch and Home for {device['name']} ({req.device_id}). Requires user-enabled Accessibility and a visible 15-minute phone session. No screen contents, messages, calls, files or settings changes."
+    actions = normalized_actions(req.actions if req.enabled else device["actions"] or list(BASE_ACTIONS))
+    args = {"device_id": req.device_id, "enabled": req.enabled, "revision": device["revision"], "actions": actions}
+    names = {"list_apps": "app discovery", "launch_app": "app opening", "navigate_home": "Home", "navigate_back": "Back navigation"}
+    scope = ", ".join(names[action] for action in actions)
+    preview = f"{'Enable' if req.enabled else 'Disable'} {scope} for {device['name']} ({req.device_id}). Requires user-enabled Accessibility and a visible 15-minute phone session. Back requires the navigation update and checks window identity; same-window changes may remain unverified. No screen text, typing, messages, calls, files or settings changes."
     pending = authorize("grant_phone_app_control", args, req.approval_id, preview)
     if pending:
         return pending
     try:
-        await phone_control.set_grant(req.device_id, req.enabled, device["revision"])
+        await phone_control.set_grant(req.device_id, req.enabled, device["revision"], actions)
     except PermissionError as error:
         raise HTTPException(409, str(error)) from error
-    await audit_manager.log_audit("T2", "grant_phone_app_control", "approved", details=req.device_id, caller="desktop")
+    await audit_manager.log_audit("T2", "grant_phone_app_control", "approved", details=f"{req.device_id}; actions={','.join(actions)}", caller="desktop")
     return {"requires_confirmation": False, "enabled": req.enabled}
 
 
@@ -105,13 +108,14 @@ class Poll(BaseModel):
     start: bool = False
     ready: bool
     receipt: Receipt | None = None
+    supported_actions: list[PhoneActionName] = Field(default_factory=lambda: list(BASE_ACTIONS), min_length=1, max_length=4)
 
 
 @router.post("/device/control/poll")
 async def poll(request: Request, req: Poll) -> dict[str, Any]:
     try:
         result = await phone_control.poll(request.state.companion["id"], req.session_id, req.start, req.ready,
-                                          req.receipt.model_dump() if req.receipt else None)
+                                          req.receipt.model_dump() if req.receipt else None, req.supported_actions)
     except PermissionError as error:
         raise HTTPException(409, str(error)) from error
     completed = result.pop("completed", None)

@@ -1,0 +1,1 @@
+PASS after user-reported unlock: session remains off; grant preserved; manual Start still required

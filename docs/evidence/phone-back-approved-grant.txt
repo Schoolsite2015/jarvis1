@@ -1,0 +1,3 @@
+BROKER BACK DECISION HTTP 200
+BACK GRANT HTTP 200
+PASS exact approved actions= ['list_apps', 'launch_app', 'navigate_home', 'navigate_back'] active= False

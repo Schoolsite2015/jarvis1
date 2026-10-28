@@ -1,0 +1,3 @@
+PASS signed APK download matches approved SHA-256; bytes: 115802
+PASS no directory/source listing (404)
+QR: C:\Users\pc\AppData\Local\JARVIS\development-evidence\phone050-back-qr.png

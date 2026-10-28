@@ -93,3 +93,47 @@ it.each([null, "broken JSON", JSON.stringify({status: "completed", verified: "tr
   expect(screen.queryByText("Verified by phone")).toBeNull();
   expect(screen.queryByText("Returned to the Home screen")).toBeNull();
 });
+
+it("requires a separate exact Back grant and a fresh phone Start after approval", async () => {
+  const base = ["list_apps", "launch_app", "navigate_home"];
+  const all = [...base, "navigate_back"];
+  vi.mocked(api.phoneControlStatus).mockResolvedValue([{ ...device, enabled: true, active: true, actions: base, supported_actions: all }]);
+  const grant = vi.spyOn(api, "phoneControlGrant").mockResolvedValueOnce({requires_confirmation: true, approval_id: "back-review", preview: "Enable Back navigation for fixture-phone"})
+    .mockImplementationOnce(async () => { vi.mocked(api.phoneControlStatus).mockResolvedValue([{...device, enabled: true, actions: all, supported_actions: []}]);return {requires_confirmation: false}; });
+  const command = vi.spyOn(api, "phoneControlCommand");
+  vi.spyOn(api, "companionDecision").mockResolvedValue({});
+  render(<PhoneControlPanel />);
+  fireEvent.click(await screen.findByText("Review enable Back"));
+  await screen.findByRole("dialog");
+  expect(grant).toHaveBeenLastCalledWith("fixture-phone", true, undefined, all);
+  expect(screen.getByText("Phone Back")).toBeDisabled();
+  expect(command).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Confirm phone change"));
+  await waitFor(() => expect(grant).toHaveBeenLastCalledWith("fixture-phone", true, "back-review", all));
+  await screen.findByText(/Phone session off/);
+  expect(screen.getByText("Phone Back")).toBeDisabled();
+});
+
+it("requires the current phone capability as well as the Back grant", async () => {
+  const base = ["list_apps", "launch_app", "navigate_home"], all = [...base, "navigate_back"];
+  vi.mocked(api.phoneControlStatus).mockResolvedValue([{...device, enabled: true, active: true, actions: all, supported_actions: base}]);
+  const command = vi.spyOn(api, "phoneControlCommand").mockResolvedValue({status: "queued"});
+  render(<PhoneControlPanel />);
+  await screen.findByText(/Phone session active/);
+  expect(screen.getByText("Phone Back")).toBeDisabled();
+  vi.mocked(api.phoneControlStatus).mockResolvedValue([{...device, enabled: true, active: true, actions: all, supported_actions: all}]);
+  fireEvent.click(screen.getByText("Refresh phone status"));
+  await waitFor(() => expect(screen.getByText("Phone Back")).toBeEnabled());
+  fireEvent.click(screen.getByText("Phone Back"));
+  await waitFor(() => expect(command).toHaveBeenCalledWith("fixture-phone", expect.any(String), "navigate_back", "", undefined));
+  expect(screen.queryByText("Verified by phone")).toBeNull();
+});
+
+it("respects a grant containing only Back instead of enabling the original actions", async () => {
+  vi.mocked(api.phoneControlStatus).mockResolvedValue([{...device, enabled: true, active: true, actions: ["navigate_back"], supported_actions: ["navigate_back"]}]);
+  render(<PhoneControlPanel />);
+  await screen.findByText(/Phone session active/);
+  expect(screen.getByText("Phone Back")).toBeEnabled();
+  expect(screen.getByText("Phone Home")).toBeDisabled();
+  expect(screen.getByText("List phone apps")).toBeDisabled();
+});

@@ -1,0 +1,54 @@
+2026-10-29 03:07:50 | INFO    | [system] | api : Initializing JARVIS Core v0.1.0...
+2026-10-29 03:07:50 | INFO    | [system] | api : Host: 127.0.0.1, Port: 31785
+2026-10-29 03:07:50 | INFO    | [system] | api : Autonomy Level: Balanced
+2026-10-29 03:07:50 | INFO    | [system] | api : Database schema up to date.
+2026-10-29 03:07:50 | ERROR   | [system] | security.hotkey : Failed to register OS global hotkey Ctrl+Alt+Shift+K (Win32 Error: 1409). Hotkey may be in use.
+2026-10-29 03:07:50 | INFO    | [system] | scheduler.engine : Starting JARVIS autonomous scheduler engine...
+2026-10-29 03:07:51 | INFO    | [system] | storage.database : Database snapshot backup created: C:\Users\pc\AppData\Local\JARVIS\test-runs\phone-hud-c5b67088c74243b0a73d0b2fe8570750\data\backups\jarvis_20261028_213751_b_z34r7g.db
+2026-10-29 03:07:51 | INFO    | [system] | storage.database : Database snapshot backup created: C:\Users\pc\AppData\Local\JARVIS\test-runs\phone-hud-c5b67088c74243b0a73d0b2fe8570750\data\backups\jarvis_20261028_213751_kle5nwpl.db
+2026-10-29 03:07:51 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:31785/companion/device/enroll "HTTP/1.1 200 OK"
+2026-10-29 03:07:52 | INFO    | [system] | websocket : WS connection attempt: host='127.0.0.1:31785', origin='http://127.0.0.1:31786' (authentication redacted)
+2026-10-29 03:07:52 | INFO    | [system] | websocket : WebSocket client connected. Total clients: 1
+2026-10-29 03:07:53 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/version "HTTP/1.1 200 OK"
+2026-10-29 03:07:54 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2026-10-29 03:07:55 | INFO    | [system] | security.confirmation : Created pending approval [appr-f848e2670b86] for tool 'grant_phone_app_control' (Tier T2). Hash: b9e35467a7. Expires in 120s.
+2026-10-29 03:07:55 | WARNING | [system] | security.confirmation : Approval [appr-f848e2670b86] DENIED by user for tool 'grant_phone_app_control'
+2026-10-29 03:07:55 | INFO    | [system] | httpx : HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=25.3176&longitude=82.9739&current_weather=true "HTTP/1.1 200 OK"
+2026-10-29 03:07:55 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:31785/companion/device/control/poll "HTTP/1.1 200 OK"
+2026-10-29 03:07:56 | INFO    | [system] | security.confirmation : Created pending approval [appr-6c9d944cf461] for tool 'grant_phone_app_control' (Tier T2). Hash: b9e35467a7. Expires in 120s.
+2026-10-29 03:07:56 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:31785/companion/control/grant "HTTP/1.1 200 OK"
+2026-10-29 03:07:56 | INFO    | [system] | security.confirmation : Approval [appr-6c9d944cf461] APPROVED by user for tool 'grant_phone_app_control'
+2026-10-29 03:07:56 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:31785/approvals/appr-6c9d944cf461/decision "HTTP/1.1 200 OK"
+2026-10-29 03:07:56 | INFO    | [system] | security.confirmation : Approval [appr-6c9d944cf461] successfully consumed for tool 'grant_phone_app_control'. Replay is now blocked.
+2026-10-29 03:07:56 | INFO    | [system] | storage.database : Database snapshot backup created: C:\Users\pc\AppData\Local\JARVIS\test-runs\phone-hud-c5b67088c74243b0a73d0b2fe8570750\data\backups\jarvis_20261028_213756_z4q83wed.db
+2026-10-29 03:07:56 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:31785/companion/control/grant "HTTP/1.1 200 OK"
+2026-10-29 03:07:56 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:31785/companion/device/control/poll "HTTP/1.1 200 OK"
+2026-10-29 03:07:58 | INFO    | [system] | security.confirmation : Created pending approval [appr-88a2701ca404] for tool 'grant_phone_app_control' (Tier T2). Hash: 0d516b4902. Expires in 120s.
+2026-10-29 03:07:58 | WARNING | [system] | security.confirmation : Approval [appr-88a2701ca404] DENIED by user for tool 'grant_phone_app_control'
+2026-10-29 03:07:58 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:31785/companion/control "HTTP/1.1 200 OK"
+2026-10-29 03:07:58 | INFO    | [system] | security.confirmation : Created pending approval [appr-2a6c44a0f0cd] for tool 'grant_phone_app_control' (Tier T2). Hash: 0d516b4902. Expires in 120s.
+2026-10-29 03:07:58 | INFO    | [system] | security.confirmation : Approval [appr-2a6c44a0f0cd] APPROVED by user for tool 'grant_phone_app_control'
+2026-10-29 03:07:58 | INFO    | [system] | security.confirmation : Approval [appr-2a6c44a0f0cd] successfully consumed for tool 'grant_phone_app_control'. Replay is now blocked.
+2026-10-29 03:07:58 | INFO    | [system] | storage.database : Database snapshot backup created: C:\Users\pc\AppData\Local\JARVIS\test-runs\phone-hud-c5b67088c74243b0a73d0b2fe8570750\data\backups\jarvis_20261028_213758_uxqk_5at.db
+2026-10-29 03:07:59 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:31785/companion/device/control/poll "HTTP/1.1 200 OK"
+2026-10-29 03:08:00 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:31785/companion/device/control/poll "HTTP/1.1 200 OK"
+2026-10-29 03:08:01 | INFO    | [ws-turn] | websocket : WebSocket client disconnected. Total clients: 0
+2026-10-29 03:08:01 | INFO    | [system] | api : Shutting down JARVIS Core...
+2026-10-29 03:08:01 | INFO    | [system] | scheduler.engine : JARVIS autonomous scheduler stopped.
+PASS isolated backend stopped gracefully; native JARVIS untouched
+Traceback (most recent call last):
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_phone_control_hud.py", line 138, in <module>
+    asyncio.run(main())
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py", line 190, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\base_events.py", line 654, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_phone_control_hud.py", line 113, in main
+    assert task and task["action"] == "navigate_back"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

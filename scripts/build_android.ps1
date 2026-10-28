@@ -12,6 +12,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Android SIM control tests failed.' }
     & (Join-Path $taskRoot '.venv\Scripts\python.exe') (Join-Path $taskRoot 'scripts\test_android_control.py')
     if ($LASTEXITCODE -ne 0) { throw 'Android timed-control policy tests failed.' }
+    & (Join-Path $taskRoot '.venv\Scripts\python.exe') (Join-Path $taskRoot 'scripts\test_android_transport.py')
+    if ($LASTEXITCODE -ne 0) { throw 'Android pinned transport/cache tests failed.' }
     $taskArgs = @('-p', (Join-Path $taskRoot 'android'), '--no-daemon', 'assembleDebug', 'testDebugUnitTest', 'lintDebug')
     if ($WifiHost -or $WifiPin) {
         if ($WifiHost -notmatch '^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)' -or $WifiPin -notmatch '^[a-fA-F0-9]{64}$') { throw 'A private Wi-Fi address and complete SHA-256 certificate fingerprint are required.' }

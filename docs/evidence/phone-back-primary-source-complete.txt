@@ -1,0 +1,17 @@
+warning: in the working copy of 'android/app/build.gradle', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/ControlGuard.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/MainActivity.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/PhoneControlActivity.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/PhoneControlService.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/res/values/control_strings.xml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/api/phone_control.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/phone_control.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/test_phone_control.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tools/builtin/phone.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/PhoneControl.test.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/PhoneControlPanel.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'scripts/test_android_control.py', LF will be replaced by CRLF the next time Git touches it
+PASS focused navigation delta applied; primary index and unrelated source preserved
+PASS reviewed acceptance helper added only at its previously absent path
+PASS online phone-control and pairing database snapshots saved before deployment
+Snapshot: C:\Users\pc\AppData\Local\JARVIS\backups\phone-back-primary-complete-20261029-030716
