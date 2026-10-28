@@ -1,0 +1,4 @@
+BEFORE desktop Stop active= True grant= True
+OWNER STOP HTTP 200 seconds= 0.016
+PASS active desktop session stopped; grant preserved; later command refused and not queued
+LIMIT phone notification removal requires user observation; no action was interrupted in flight

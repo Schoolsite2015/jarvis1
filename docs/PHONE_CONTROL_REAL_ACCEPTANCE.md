@@ -4,6 +4,8 @@
 
 JARVIS Mobile 0.4.1 executed real app discovery, a voice-routed YouTube launch, and Home on the user's CMF Phone 1 through the existing encrypted Wi-Fi gateway. Android returned verified receipts. The user independently confirmed that YouTube opened and Home appeared. No ADB runtime control was used.
 
+Follow-up acceptance: the user spoke `Open YouTube on my phone` through desktop push-to-talk and confirmed that YouTube opened. A new device task completed with verified foreground package `com.google.android.youtube`. Desktop Stop then ended an actually active phone session, preserved its grant and refused a subsequent command; the user confirmed notification removal and control off. The prior session ending was also confirmed to have been a manual phone Stop.
+
 The remaining startup blocker was a pairing mismatch: the earlier approved pairing had been revoked and two new chat-only records created. A harmless phone chat identified the current record, `5b9045ae-2f32-4e5b-86e7-cc75e2dc91ee`. The user explicitly approved that identity's finite app-control grant, and broker ticket `appr-4619eede11a3` was approved/consumed through the owner API. The revoked identity's approval was not transferred. The current grant survived two normal desktop relaunches.
 
 The desktop panel now shows readable verified receipts, short pairing identities, manual refresh and unavailable/stale status. It refreshes on visibility/focus return, bounds status requests, and disables device actions when status is unavailable. The new production panel was inspected in the actual native desktop app.
@@ -40,17 +42,31 @@ PASS paired-phone receipt Verified foreground app: com.google.android.youtube se
 PASS paired-phone receipt Verified foreground app: com.nothing.launcher seconds 2.59
 ```
 
-Voice acceptance used generated Windows speech through the real local ASR, authenticated WebSocket, device router, phone lease and Android execution/receipt path. It does not verify a human microphone recording in this continuation. Physical manual confirmations are the user's separate Yes responses for YouTube and Home. Five owner deliveries exercised the same discovery task ID; four were suppressed as duplicates.
+The initial voice acceptance used generated Windows speech through the real local ASR, authenticated WebSocket, device router, phone lease and Android execution/receipt path. That generated-speech run did not test the physical microphone; the follow-up below does. Physical manual confirmations are the user's separate Yes responses for YouTube and Home. Five owner deliveries exercised the same discovery task ID; four were suppressed as duplicates.
+
+The subsequent human push-to-talk test is separate from that generated-speech run. The user followed the microphone instructions and answered `Yes, it opened`. A read-only postcheck found new task `ed632fea-1bf9-4e66-9dae-26a0c2761648`, `launch_app`, `completed`, `verified=True`, with `Verified foreground app: com.google.android.youtube`. No synthetic audio or launch command was sent by the verification observer for this follow-up. The initial bounded 90-second observer ended before the new terminal task was seen; its no-result output is retained, followed by the successful postcheck. Human ASR latency was not measured.
 
 `scripts\test.ps1` ran: 564 backend tests, 54 robotics Python tests, secret scan, Ruff, mypy, frontend production build and bundle token hygiene passed. Its first frontend run had one new test fail because the fake clock stopped before the next freshness check; the test now advances through that periodic check. A complete frontend rerun (`vitest run --reporter=verbose`) passed **83/83**, including all ten phone-panel tests. Two unrelated robotics browser suites still fail at their unavailable port-5173 page. No overall-green pipeline claim. Raw failed output is retained.
 
 Both worktree and primary production builds passed. `scripts\verify_phone_control_hud.py` passed against the real compiled browser HUD and an explicitly isolated simulated device: exact grant preview/cancellation, disabled ungranted actions, and zero browser page errors. This fixture test performed no physical phone action. Actual native observation separately showed the three real completed receipts in the new panel.
 
-Owner Stop returned 200 while the session was already off. A subsequent command returned `permission_required`, with no task queued and the saved grant preserved. This is off-session refusal evidence, not a test of interrupting an active phone action.
+Owner Stop returned 200 while the session was already off. A subsequent command returned `permission_required`, with no task queued and the saved grant preserved. The user later confirmed that they had pressed Stop on the phone after Home; this explains the observed session ending. It is manual session-Stop evidence, not a test of interrupting a phone action already in progress. A fresh owner API read subsequently observed the same approved pairing active again, with its grant intact.
+
+The follow-up active-session desktop Stop command produced:
+
+```text
+BEFORE desktop Stop active= True grant= True
+OWNER STOP HTTP 200 seconds= 0.016
+PASS active desktop session stopped; grant preserved; later command refused and not queued
+```
+
+The user then confirmed `Yes, notification gone and control off`. The 0.016-second measurement covers the local owner API response only, not phone notification latency. This tested stopping an idle active session after the launch had completed; it did not interrupt an Android effect in flight. Production source did not change during this manual acceptance follow-up; the build/regression checks above apply to the same deployed code.
 
 ## 5. Evidence
 
 Real device logs: `phone041-real-discovery.txt`, `phone041-real-voice-launch.txt`, `phone041-real-home.txt`, `phone041-durable-receipts.txt`, `phone041-stop-refusal.txt`. Pairing diagnosis/approval: `phone041-reported-off-preflight.txt`, `phone041-pairing-mismatch.txt`, `phone041-pairing-audit.txt`, `phone041-current-pairing-grant-preview.txt`, `phone041-current-pairing-approved.txt`. Native recovery/gateway: `phone041-native-recovery.txt`, `phone041-restored-gateway.txt`, `phone-panel-native-restart.txt`.
+
+Human voice/Stop follow-up: `phone-stop-user-confirmed-preflight.txt`, `phone-human-mic-receipt.txt`, `phone-human-mic-postcheck.txt`, and `phone-active-desktop-stop.txt`. Physical microphone use, visible YouTube and notification removal are explicitly user-reported manual observations. The observer did not record microphone audio or print the private app inventory.
 
 Checks/builds: `phone041-acceptance-pipeline.txt`, `phone-panel-clarity-tests.txt`, `phone-panel-clarity-final-tests.txt`, `phone-panel-clarity-build.txt`, `phone-panel-primary-build.txt`, `phone-panel-real-browser.txt`, `phone-panel-primary-source.txt`. Every raw file is direct command output, retained unchanged. The private installed-app inventory is omitted from acceptance logs; only its count is printed.
 
@@ -58,7 +74,7 @@ Local AppData snapshots: `JARVIS\backups\phone041-real-acceptance-20261029-02195
 
 ## 6. Not done / limitations / known issues
 
-The phone session went inactive after the Home test. The user has been asked whether lock/Stop caused it; its exact cause is not yet verified. Do not claim a tested uninterrupted 15-minute background session. Active notification Stop, phone-lock acceptance and a human-microphone phone command remain outstanding in this continuation. The current phone session is off.
+The user confirmed that pressing phone Stop caused the session to end after Home. That ending is no longer an unexplained background failure. Human push-to-talk launch and desktop Stop/phone notification removal are now verified as described above. The final session is off after the controlled Stop test, and its grant is saved. Phone-lock acceptance, interruption of an effect in flight, and uninterrupted 15-minute background operation remain unverified.
 
 The phone main-screen shortcut still uses a static permission-required label; the dedicated page and desktop panel provide actual state. Back, recents, scrolling, tapping, typing, screen viewing, phone microphone capture, file transfer and external messages remain unavailable in this slice. The APK is still a development build. SIM/call-center work remains on hold.
 
@@ -76,4 +92,4 @@ Use the exact current paired identity and the confirmation broker instead of tra
 
 ## 9. Proposed next phase ("Approved to continue?")
 
-Ordinary development remains authorized. Resolve the reported reason for the session ending, finish active Stop/lock and human push-to-talk acceptance, then add the next bounded navigation capability with concrete reviewed permission changes where needed. No repeated approval is needed for the unchanged current grant or installed 0.4.1 APK.
+Ordinary development remains authorized. The session-ending question, human push-to-talk launch and active-session desktop Stop are verified. Continue with lock/sustained-session acceptance and the next bounded navigation capability, using concrete reviewed permission changes where needed. No repeated approval is needed for the unchanged current grant or installed 0.4.1 APK.
