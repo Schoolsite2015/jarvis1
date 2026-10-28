@@ -1,0 +1,3 @@
+CONTROL API HTTP 200
+PHONE CMF Phone 1 (A015) grant= False active= False tasks= 0
+PHONE CMF Phone 1 (A015) grant= False active= False tasks= 0

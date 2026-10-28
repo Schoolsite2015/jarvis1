@@ -1,0 +1,3 @@
+REAL state grant= True active= True
+REAL durable task 6acbaa2b-12f5-4d59-8577-8b76ce78a6fa action= launch_app status= completed verified= True detail= Verified foreground app: com.google.android.youtube
+REAL durable task 8a1ffb27-2aa6-4575-9d04-d0d1ff70442b action= list_apps status= completed verified= True detail= Found 66 launchable apps; showing up to 25

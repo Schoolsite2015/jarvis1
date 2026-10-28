@@ -1,0 +1,18 @@
+
+ RUN  v3.2.7 C:/Users/pc/.codex/worktrees/android-companion/jarvis/frontend
+
+ ✓ src/PhoneControl.test.tsx > requires a reviewed exact grant and keeps actions disabled while phone session is off 142ms
+ ✓ src/PhoneControl.test.tsx > shows a queue receipt without claiming that the phone action completed 35ms
+ ✓ src/PhoneControl.test.tsx > keeps Stop available during approval review without approving a change 27ms
+ ✓ src/PhoneControl.test.tsx > refreshes when the desktop regains focus and disables stale actions after a network failure 42ms
+ ✓ src/PhoneControl.test.tsx > shows readable verified receipts and pairing identity without raw lease data 27ms
+ ✓ src/PhoneControl.test.tsx > does not turn a malformed or unverified receipt into success: null 14ms
+ ✓ src/PhoneControl.test.tsx > does not turn a malformed or unverified receipt into success: broken JSON 16ms
+ ✓ src/PhoneControl.test.tsx > does not turn a malformed or unverified receipt into success: {"status":"completed","verified":"true"} 9ms
+ ✓ src/PhoneControl.test.tsx > does not turn a malformed or unverified receipt into success: {"status":"failed","verified":true} 25ms
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  02:22:16
+   Duration  19.75s (transform 190ms, setup 468ms, collect 342ms, tests 340ms, environment 16.96s, prepare 276ms)
+

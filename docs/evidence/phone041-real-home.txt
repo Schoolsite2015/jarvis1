@@ -1,0 +1,5 @@
+REAL live paired phone 5b9045ae-2f32-4e5b-86e7-cc75e2dc91ee action navigate_home task f0e14ccc-ed91-4bbf-8202-14ab81cedee6
+REAL owner deliveries 1 duplicate receipts 0
+PASS paired-phone receipt Verified foreground app: com.nothing.launcher seconds 2.59
+REAL returned app count 0 (private inventory not printed)
+LIMIT foreground verification is the phone Accessibility attestation; independently confirm on the physical phone

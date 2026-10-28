@@ -1,11 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PhoneControlPanel } from "./components/PhoneControlPanel";
 import { api } from "./api/client";
 
 const device = { device_id: "fixture-phone", name: "Controlled phone", enabled: false, active: false, tasks: [] };
 beforeEach(() => { vi.spyOn(api, "phoneControlStatus").mockResolvedValue([device]); });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 it("requires a reviewed exact grant and keeps actions disabled while phone session is off", async () => {
   const grant = vi.spyOn(api, "phoneControlGrant").mockResolvedValueOnce({ requires_confirmation: true, approval_id: "grant-1", preview: "Enable fixture-phone for app launch and Home only" })
@@ -43,4 +43,53 @@ it("keeps Stop available during approval review without approving a change", asy
   fireEvent.click(screen.getByText("Stop phone session"));
   await waitFor(() => expect(stop).toHaveBeenCalledWith("fixture-phone"));
   expect(decide).not.toHaveBeenCalled();
+});
+
+it("refreshes when the desktop regains focus and disables stale actions after a network failure", async () => {
+  render(<PhoneControlPanel />);
+  await screen.findByText(/Phone session off/);
+  vi.mocked(api.phoneControlStatus).mockResolvedValue([{ ...device, enabled: true, active: true }]);
+  fireEvent.focus(window);
+  await screen.findByText(/Phone session active/);
+  expect(screen.getByText("Phone Home")).toBeEnabled();
+  vi.mocked(api.phoneControlStatus).mockRejectedValue(new Error("Connection lost"));
+  fireEvent.click(screen.getByText("Refresh phone status"));
+  await screen.findByText("Connection lost");
+  expect(screen.queryByText(/Phone session active/)).toBeNull();
+  expect(screen.getByText("Phone Home")).toBeDisabled();
+  expect(screen.getByText("Stop phone session")).toBeEnabled();
+});
+
+it("shows readable verified receipts and pairing identity without raw lease data", async () => {
+  vi.mocked(api.phoneControlStatus).mockResolvedValue([{ ...device, enabled: true, tasks: [{
+    id: "real-shape-task", action: "launch_app", query: "Reader", status: "completed",
+    result: JSON.stringify({status: "completed", verified: true, detail: "Verified foreground app: example.reader", lease: "internal-lease"}),
+  }] }]);
+  render(<PhoneControlPanel />);
+  expect(await screen.findByText("Opened Reader")).toBeInTheDocument();
+  expect(screen.getByText("Verified by phone")).toBeInTheDocument();
+  expect(screen.getByText("Pairing fixture-")).toBeInTheDocument();
+  expect(screen.queryByText(/internal-lease/)).toBeNull();
+});
+
+it("expires old active status while the next status request is still waiting", async () => {
+  vi.useFakeTimers();
+  vi.mocked(api.phoneControlStatus).mockResolvedValue([{ ...device, enabled: true, active: true }]);
+  render(<PhoneControlPanel />);
+  await act(async () => { await Promise.resolve(); });
+  expect(screen.getByText("Phone Home")).toBeEnabled();
+  vi.mocked(api.phoneControlStatus).mockImplementation(() => new Promise(() => {}));
+  // Pass the next periodic check after the eight-second freshness limit.
+  await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
+  expect(screen.queryByText(/Phone session active/)).toBeNull();
+  expect(screen.getByText("Phone Home")).toBeDisabled();
+  expect(screen.getByText("Stop phone session")).toBeEnabled();
+});
+
+it.each([null, "broken JSON", JSON.stringify({status: "completed", verified: "true"}), JSON.stringify({status: "failed", verified: true})])("does not turn a malformed or unverified receipt into success: %s", async result => {
+  vi.mocked(api.phoneControlStatus).mockResolvedValue([{ ...device, tasks: [{ id: "unverified", action: "navigate_home", status: "completed", result }] }]);
+  render(<PhoneControlPanel />);
+  await screen.findByText(/Completion unverified/);
+  expect(screen.queryByText("Verified by phone")).toBeNull();
+  expect(screen.queryByText("Returned to the Home screen")).toBeNull();
 });

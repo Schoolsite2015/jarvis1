@@ -1,5 +1,7 @@
 # Phone control startup diagnostics — JARVIS Mobile 0.4.1
 
+Current outcome (2026-10-29): 0.4.1 is manually reported installed. The remaining startup blocker was a newly created pairing lacking its own app-control grant. After exact human approval, the real phone completed discovery, voice-routed YouTube launch and Home; the user confirmed YouTube and Home physically. See [real acceptance and current limitations](PHONE_CONTROL_REAL_ACCEPTANCE.md). The original build/handoff account below is preserved chronologically.
+
 ## 1. Summary
 
 The user reports that confirming Start on 0.4.0 immediately leaves phone control off, with Accessibility enabled and app notifications enabled. Code review found that the one-second status refresh erased synchronous startup errors. Version 0.4.1 retains those errors across refresh and activity recreation, displays local readiness, and waits for Android to post the required visible notification before contacting the desktop. These changes are built and tested; the underlying physical-phone blocker and successful phone automation remain unverified.

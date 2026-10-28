@@ -1,6 +1,8 @@
-# Android app control C — grant enabled, startup verification pending
+# Android app control C — real Wi-Fi app control verified
 
 ## 1. Summary
+
+Latest outcome (2026-10-29): real discovery, voice-routed YouTube launch and Home succeeded over encrypted Wi-Fi; the user physically confirmed YouTube and Home. Re-pairing had revoked the old approved identity, so the current identity received its own explicitly approved broker grant. The new desktop panel shows readable verified receipts and distinct pairing identities. See [the real acceptance report](PHONE_CONTROL_REAL_ACCEPTANCE.md) for current evidence, session-ending investigation and remaining Stop/microphone checks. Earlier activation notes below are historical.
 
 Prepared JARVIS Mobile 0.4.0 (version code 5) and a secure desktop control channel for three generic actions: discover installed launcher apps, open an app by its discovered identity, and return Home. The user reports installation and manually enabled Accessibility; the exact desktop grant is verified enabled. A phone-started live session and physical phone actions are **not verified**. The existing Windows voice-to-PC slice is running and independently verified. SIM/call-center development remains on hold. The activation notes below are chronological; the latest startup-fix status supersedes earlier pending steps.
 

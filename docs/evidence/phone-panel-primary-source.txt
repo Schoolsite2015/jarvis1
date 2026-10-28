@@ -1,0 +1,4 @@
+warning: in the working copy of 'frontend/src/PhoneControl.test.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/PhoneControlPanel.tsx', LF will be replaced by CRLF the next time Git touches it
+PASS focused panel delta applied; primary index and unrelated source preserved
+Snapshot: C:\Users\pc\AppData\Local\JARVIS\backups\phone-panel-primary-20261029-022431

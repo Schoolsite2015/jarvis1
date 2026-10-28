@@ -1,0 +1,4 @@
+BROKER DECISION HTTP 200
+GRANT HTTP 200
+{'requires_confirmation': False, 'enabled': True}
+VERIFIED current pairing grant= True active= False

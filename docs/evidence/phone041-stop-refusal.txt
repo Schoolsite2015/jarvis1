@@ -1,0 +1,5 @@
+BEFORE Stop active= False
+OWNER STOP HTTP 200 {'status': 'stopped'}
+OFF-SESSION COMMAND HTTP 200 status= permission_required
+PASS no phone task queued after Stop; saved grant= True
+LIMIT session was already inactive; active notification Stop remains a manual acceptance check

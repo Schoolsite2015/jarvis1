@@ -1,0 +1,33 @@
+2026-10-29 02:26:49 | INFO    | [system] | api : Initializing JARVIS Core v0.1.0...
+2026-10-29 02:26:49 | INFO    | [system] | api : Host: 127.0.0.1, Port: 40174
+2026-10-29 02:26:49 | INFO    | [system] | api : Autonomy Level: Balanced
+2026-10-29 02:26:49 | INFO    | [system] | api : Database schema up to date.
+2026-10-29 02:26:49 | ERROR   | [system] | security.hotkey : Failed to register OS global hotkey Ctrl+Alt+Shift+K (Win32 Error: 1409). Hotkey may be in use.
+2026-10-29 02:26:49 | INFO    | [system] | scheduler.engine : Starting JARVIS autonomous scheduler engine...
+2026-10-29 02:26:50 | INFO    | [system] | storage.database : Database snapshot backup created: C:\Users\pc\AppData\Local\JARVIS\test-runs\phone-hud-394629c2bdb84275bb6819f12b08dea0\data\backups\jarvis_20261028_205650_l9ckjpy1.db
+2026-10-29 02:26:50 | INFO    | [system] | storage.database : Database snapshot backup created: C:\Users\pc\AppData\Local\JARVIS\test-runs\phone-hud-394629c2bdb84275bb6819f12b08dea0\data\backups\jarvis_20261028_205650_pzaxxpy3.db
+2026-10-29 02:26:51 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:40174/companion/device/enroll "HTTP/1.1 200 OK"
+2026-10-29 02:26:53 | INFO    | [system] | websocket : WS connection attempt: host='127.0.0.1:40174', origin='http://127.0.0.1:40175' (authentication redacted)
+2026-10-29 02:26:53 | INFO    | [system] | websocket : WebSocket client connected. Total clients: 1
+2026-10-29 02:26:55 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/version "HTTP/1.1 200 OK"
+2026-10-29 02:26:57 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2026-10-29 02:26:58 | INFO    | [system] | security.confirmation : Created pending approval [appr-07560b6e6916] for tool 'grant_phone_app_control' (Tier T2). Hash: b080975fd2. Expires in 120s.
+2026-10-29 02:26:58 | WARNING | [system] | security.confirmation : Approval [appr-07560b6e6916] DENIED by user for tool 'grant_phone_app_control'
+2026-10-29 02:26:59 | INFO    | [system] | httpx : HTTP Request: POST http://127.0.0.1:40174/companion/device/control/poll "HTTP/1.1 200 OK"
+PASS real production HUD: authenticated paired fixture, exact grant preview, cancellation and disabled phone actions; zero page errors
+PASS chat-only device cannot start control after cancellation
+SCREENSHOT C:\Users\pc\AppData\Local\JARVIS\test-runs\phone-hud-394629c2bdb84275bb6819f12b08dea0\phone-control-grant-preview.png
+LIMIT test device fixture only; no physical phone, Accessibility grant, installation or OS action
+2026-10-29 02:26:59 | INFO    | [ws-turn] | websocket : WebSocket client disconnected. Total clients: 0
+2026-10-29 02:26:59 | ERROR   | [system] | asyncio : Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost(None)>
+Traceback (most recent call last):
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\events.py", line 84, in _run
+    self._context.run(self._callback, *self._args)
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+2026-10-29 02:26:59 | INFO    | [system] | httpx : HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=25.3176&longitude=82.9739&current_weather=true "HTTP/1.1 200 OK"
+2026-10-29 02:27:00 | INFO    | [system] | api : Shutting down JARVIS Core...
+2026-10-29 02:27:00 | INFO    | [system] | scheduler.engine : JARVIS autonomous scheduler stopped.
+PASS isolated backend stopped gracefully; native JARVIS untouched

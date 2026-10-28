@@ -1,0 +1,3 @@
+CONTROL API HTTP 200
+PHONE 5b9045ae-2f32-4e5b-86e7-cc75e2dc91ee grant= True active= False
+PHONE 0989af91-b5be-463b-8049-475523cf2d3c grant= False active= False

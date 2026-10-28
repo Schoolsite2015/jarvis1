@@ -1,0 +1,6 @@
+DATA C:\Users\pc\AppData\Local\JARVIS\data halted= False
+{'id': '5b9045ae-2f32-4e5b-86e7-cc75e2dc91ee', 'name': 'CMF Phone 1 (A015)', 'created_at': '2026-10-28T18:32:28.268600+00:00', 'revoked_at': None, 'scopes': 'chat_only'}
+{'id': '0989af91-b5be-463b-8049-475523cf2d3c', 'name': 'CMF Phone 1 (A015)', 'created_at': '2026-10-28T18:31:49.862547+00:00', 'revoked_at': None, 'scopes': 'chat_only'}
+{'id': '45f95b98-b20b-45fb-9183-dfbedd907b36', 'name': 'CMF Phone 1 (A015)', 'created_at': '2026-10-27T09:22:51.747688+00:00', 'revoked_at': '2026-10-28T18:30:51.136558+00:00', 'scopes': 'chat_only,receptionist'}
+{'id': 'c0c58bf9-1a72-45c6-ac47-64b481aef5e7', 'name': 'CMF Phone 1 (A015)', 'created_at': '2026-10-26T13:31:59.954474+00:00', 'revoked_at': '2026-10-26T13:52:26.937190+00:00', 'scopes': 'chat_only'}
+{'id': '4d9413fa-8cbd-4473-b5a5-b865ba197e87', 'name': 'CMF Phone 1 (A015)', 'created_at': '2026-10-26T13:31:19.431132+00:00', 'revoked_at': '2026-10-26T13:31:53.650308+00:00', 'scopes': 'chat_only'}
