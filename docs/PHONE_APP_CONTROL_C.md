@@ -2,7 +2,11 @@
 
 ## 1. Summary
 
-Prepared JARVIS Mobile 0.4.0 (version code 5) and a secure desktop control channel for three generic actions: discover installed launcher apps, open an app by its discovered identity, and return Home. The APK is **not installed** and phone control is **not physically verified**. The existing Windows voice-to-PC slice is running and independently verified. SIM/call-center development remains on hold.
+Prepared JARVIS Mobile 0.4.0 (version code 5) and a secure desktop control channel for three generic actions: discover installed launcher apps, open an app by its discovered identity, and return Home. APK installation is **awaiting confirmation** and phone control is **not physically verified**. The existing Windows voice-to-PC slice is running and independently verified. SIM/call-center development remains on hold.
+
+Activation update (2026-10-28): the user explicitly approved the reviewed 0.4.0 APK below. Do not ask for this same installation approval again. Its hash was rechecked and the existing standard-user temporary Wi-Fi download was verified against the exact approved bytes (201270 bytes); unknown paths return 404. A download link/QR was provided because ADB has no connected device. Phone installation is awaiting the user's confirmation. Accessibility enablement, the exact desktop phone-control grant and timed phone session are still separate manual steps.
+
+Activation evidence: `phone-control-activation-backup.txt`, `phone-control-approved-download.txt`, `phone-control-native-preflight.txt`, `phone-control-native-restore.txt`, and `phone-control-activation-pipeline.txt`. The fresh pipeline again passed 564 backend, 76 frontend and 54 robotics Python tests; the two separate robotics browser suites failed. The temporary APK server serves only the selected signed binary and expires automatically; it does not serve pairing credentials or alter the firewall. Its active download capability is intentionally omitted from Git documentation/evidence.
 
 ## 2. Files changed
 
@@ -51,7 +55,7 @@ Screenshot: `%LOCALAPPDATA%\JARVIS\test-runs\phone-hud-f92b8be010d8427ea7d67e7a0
 
 ## 6. Not done / limitations / known issues
 
-Computer Use was stopped by the user's physical Escape key before the final native restart for this panel. Source and compiled assets have been merged into the primary checkout, preserving unrelated changes/index, but the running native backend still has the prior Windows milestone. Restart and native panel verification are outstanding. No phone is connected through ADB, no 0.4.0 installation is approved yet, no real phone grant/session was enabled and no physical Android action is claimed.
+Computer Use was stopped by the user's physical Escape key before the final native restart for this panel. Source and compiled assets have been merged into the primary checkout, preserving unrelated changes/index, but the running native backend still has the prior Windows milestone. On the approved continuation, authenticated native `/companion/control` returned 404, confirming the restart is still required. The window was minimized and the Windows helper repeatedly detected concurrent user input; the existing authenticated native show/restore command restored an observable idle window, but the input guard refused the close action. The user was asked to restore the window or restart it manually. Restart and native panel verification are outstanding. The approved APK is available over temporary Wi-Fi delivery; no installation, real phone grant/session or physical Android action has been verified.
 
 Phone microphone capture, screen viewing, back/scroll, taps, typing, notifications access, media control, file transfer and multi-step cross-device workflows remain unimplemented in this slice. Accessibility metadata may be unavailable; missing/ambiguous apps or unverified foreground state fail honestly. Only the first 25 installed apps are listed; an app can still be opened by its exact discovered label/package. Phone task claims stop at a 4096-entry bound; no automatic pruning/replay is implemented. Development APK is debug signed/debuggable, not a hardened store release. Warnings include hardcoded/untranslated UI strings. A user shortcut double-click retest is also outstanding; the installed EXE successfully launched through the Windows app route earlier.
 
@@ -69,4 +73,4 @@ API basis: [Android AccessibilityService](https://developer.android.com/referenc
 
 ## 9. Proposed next phase ("Approved to continue?")
 
-Ordinary development remains authorized. Resume native restart/verification, obtain approval for the exact APK, arrange USB installation or Wi-Fi delivery, then let the user enable/review the phone permissions and desktop grant. Physically verify app launch/Home/Stop before expanding phone UI actions. Do not restart SIM work.
+Ordinary development remains authorized and this exact APK installation is already approved. Finish native restart/verification and the Wi-Fi installation handoff, then let the user enable/review the phone permissions and desktop grant. Physically verify app launch/Home/Stop before expanding phone UI actions. Do not restart SIM work.

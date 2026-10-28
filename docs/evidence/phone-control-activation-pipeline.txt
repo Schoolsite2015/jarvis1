@@ -1,0 +1,1324 @@
+Isolated test runtime: C:\Users\pc\AppData\Local\JARVIS\test-runs\1284407e86fd4cc4987b088c04f473f4
+=========================================
+         RUNNING JARVIS TEST SUITE       
+=========================================
+Single Config Path : C:\Users\pc\.codex\worktrees\android-companion\jarvis\backend\pyproject.toml
+Ruff Config File   : C:\Users\pc\.codex\worktrees\android-companion\jarvis\backend\pyproject.toml
+Mypy Config File   : C:\Users\pc\.codex\worktrees\android-companion\jarvis\backend\pyproject.toml
+Pytest Config File : C:\Users\pc\.codex\worktrees\android-companion\jarvis\backend\pyproject.toml
+Interpreter Path : C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Scripts\python.exe
+Python Version   : 3.11.9
+
+Installed Package Manifest:
+
+axe-playwright-python     0.1.8
+detect-secrets            1.5.0
+fastapi                   0.148.0
+httpx                     0.28.1
+httpx2                    2.14.0
+mypy                      2.4.0
+mypy_extensions           1.1.0
+playwright                1.64.0
+pydantic                  2.14.1
+pydantic_core             2.50.1
+pydantic-settings         2.16.0
+pytest                    9.1.1
+pytest-asyncio            1.4.0
+pywinauto                 0.6.9
+ruff                      0.17.1
+uvicorn                   0.54.0
+
+[1/7] Running detect-secrets security gate...
+[PASS] detect-secrets baseline clean.
+
+[2/7] Checking Python linting with Ruff...
+Executing: C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Scripts\ruff.exe check backend --config C:\Users\pc\.codex\worktrees\android-companion\jarvis\backend\pyproject.toml
+All checks passed!
+[PASS] Ruff linter passed.
+
+[3/7] Checking Python types with Mypy...
+Executing: C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Scripts\mypy.exe backend --config-file C:\Users\pc\.codex\worktrees\android-companion\jarvis\backend\pyproject.toml
+Success: no issues found in 186 source files
+[PASS] Mypy type checker passed.
+
+[4/7] Running Pytest suite...
+Executing: C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Scripts\pytest.exe -v -c C:\Users\pc\.codex\worktrees\android-companion\jarvis\backend\pyproject.toml backend\tests
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.1.1, pluggy-1.7.0 -- C:\Users\pc\OneDrive\Documents\Desktop\jarvis\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\pc\.codex\worktrees\android-companion\jarvis\backend
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.5, asyncio-1.4.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 564 items
+
+backend\tests\test_agent.py::test_subagent_boundary_enforcement PASSED   [  0%]
+backend\tests\test_agent.py::test_step_verifier_folder_and_file_operations PASSED [  0%]
+backend\tests\test_agent.py::test_goal_planner_routing PASSED            [  0%]
+backend\tests\test_agent.py::test_goal_planner_heuristic_plan PASSED     [  0%]
+backend\tests\test_agent.py::test_goal_planner_llm_json_parsing PASSED   [  0%]
+backend\tests\test_agent.py::test_agent_loop_execution_success PASSED    [  1%]
+backend\tests\test_agent.py::test_agent_loop_verification_failure_handling PASSED [  1%]
+backend\tests\test_agent.py::test_agent_loop_circuit_breaker PASSED      [  1%]
+backend\tests\test_agent.py::test_agent_loop_pause_and_resume PASSED     [  1%]
+backend\tests\test_agent.py::test_agent_loop_kill_switch_halt PASSED     [  1%]
+backend\tests\test_agent.py::test_evaluation_harness_scenarios PASSED    [  1%]
+backend\tests\test_agent.py::test_api_agent_endpoints PASSED             [  2%]
+backend\tests\test_application_launcher.py::test_registered_store_app_requires_the_allowlisted_package_identity PASSED [  2%]
+backend\tests\test_application_launcher.py::test_classic_app_is_verified_independently_of_popen_success PASSED [  2%]
+backend\tests\test_application_launcher.py::test_missing_classic_exe_uses_approved_store_registration PASSED [  2%]
+backend\tests\test_application_launcher.py::test_launch_request_alone_never_counts_as_running PASSED [  2%]
+backend\tests\test_application_launcher.py::test_unapproved_names_and_non_browser_url_arguments_are_rejected PASSED [  3%]
+backend\tests\test_application_launcher.py::test_emergency_stop_blocks_launch_even_outside_tool_executor PASSED [  3%]
+backend\tests\test_auth.py::test_unauthenticated_request_rejected_on_all_routes PASSED [  3%]
+backend\tests\test_auth.py::test_health_check_unauthenticated PASSED     [  3%]
+backend\tests\test_auth.py::test_status_endpoint_requires_auth PASSED    [  3%]
+backend\tests\test_auth.py::test_wrong_token_returns_401 PASSED          [  3%]
+backend\tests\test_auth.py::test_bad_origin_returns_403 PASSED           [  4%]
+backend\tests\test_auth.py::test_bad_host_returns_400 PASSED             [  4%]
+backend\tests\test_auth.py::test_text_plain_post_rejected_with_415 PASSED [  4%]
+backend\tests\test_auth.py::test_multipart_rejected_on_non_upload_routes PASSED [  4%]
+backend\tests\test_auth.py::test_production_mode_rejects_testserver_and_test_host PASSED [  4%]
+backend\tests\test_auth.py::test_rate_limiter PASSED                     [  4%]
+backend\tests\test_auth.py::test_token_strength_validation PASSED        [  5%]
+backend\tests\test_auth.py::test_websocket_auth_rejection PASSED         [  5%]
+backend\tests\test_auth.py::test_twenty_bad_tokens_followed_by_valid_token_succeeds PASSED [  5%]
+backend\tests\test_auth.py::test_test_mode_raises_outside_pytest PASSED  [  5%]
+backend\tests\test_benchmark.py::test_server_tokens_and_first_visible_text_not_chunk_count PASSED [  5%]
+backend\tests\test_benchmark.py::test_incomplete_or_missing_metrics_never_report_success[stream0] PASSED [  6%]
+backend\tests\test_benchmark.py::test_incomplete_or_missing_metrics_never_report_success[stream1] PASSED [  6%]
+backend\tests\test_benchmark.py::test_incomplete_or_missing_metrics_never_report_success[stream2] PASSED [  6%]
+backend\tests\test_benchmark.py::test_incomplete_or_missing_metrics_never_report_success[stream3] PASSED [  6%]
+backend\tests\test_benchmark.py::test_incomplete_or_missing_metrics_never_report_success[stream4] PASSED [  6%]
+backend\tests\test_benchmark.py::test_incomplete_or_missing_metrics_never_report_success[stream5] PASSED [  6%]
+backend\tests\test_benchmark.py::test_http_failure_is_not_benchmarked_as_zero PASSED [  7%]
+backend\tests\test_benchmark.py::test_unknown_model_is_not_substituted PASSED [  7%]
+backend\tests\test_benchmark.py::test_kill_switch_prevents_requests PASSED [  7%]
+backend\tests\test_benchmark.py::test_smoke_quality_does_not_accept_embedded_ok_or_wrapped_json PASSED [  7%]
+backend\tests\test_benchmark.py::test_cli_unknown_target_does_not_benchmark_all_models PASSED [  7%]
+backend\tests\test_benchmark.py::test_rss_sample_includes_runner_descendants_once PASSED [  7%]
+backend\tests\test_benchmark.py::test_latest_results_require_auth_and_read_completed_local_measurements PASSED [  8%]
+backend\tests\test_benchmark.py::test_real_snapshot_endpoint_returns_integral_local_database PASSED [  8%]
+backend\tests\test_benchmark.py::test_same_second_snapshots_preserve_each_other PASSED [  8%]
+backend\tests\test_brain.py::test_context_builder_system_prompt_loading PASSED [  8%]
+backend\tests\test_brain.py::test_context_builder_untrusted_input_sanitization PASSED [  8%]
+backend\tests\test_brain.py::test_context_builder_chat_messages_assembly PASSED [  9%]
+backend\tests\test_brain.py::test_model_router_auto_assignment PASSED    [  9%]
+backend\tests\test_brain.py::test_model_router_manual_override_and_switch PASSED [  9%]
+backend\tests\test_brain.py::test_ollama_provider_list_models_mocked PASSED [  9%]
+backend\tests\test_brain.py::test_ollama_provider_offline_handling PASSED [  9%]
+backend\tests\test_brain.py::test_real_ollama_integration PASSED         [  9%]
+backend\tests\test_brain.py::test_router_config_api_endpoints PASSED     [ 10%]
+backend\tests\test_companion.py::test_routes_require_auth_and_matrix[GET-/companion/devices] PASSED [ 10%]
+backend\tests\test_companion.py::test_routes_require_auth_and_matrix[POST-/companion/pairings] PASSED [ 10%]
+backend\tests\test_companion.py::test_routes_require_auth_and_matrix[POST-/companion/revoke] PASSED [ 10%]
+backend\tests\test_companion.py::test_routes_require_auth_and_matrix[POST-/companion/device/enroll] PASSED [ 10%]
+backend\tests\test_companion.py::test_routes_require_auth_and_matrix[GET-/companion/device/status] PASSED [ 10%]
+backend\tests\test_companion.py::test_routes_require_auth_and_matrix[POST-/companion/device/chat] PASSED [ 11%]
+backend\tests\test_companion.py::test_pairing_requires_exact_approval_and_single_use_code PASSED [ 11%]
+backend\tests\test_companion.py::test_five_wrong_guesses_disable_the_code PASSED [ 11%]
+backend\tests\test_companion.py::test_expiry_and_denial_fail_closed PASSED [ 11%]
+backend\tests\test_companion.py::test_device_token_cannot_control_desktop_or_approve_actions PASSED [ 11%]
+backend\tests\test_companion.py::test_revocation_is_confirmed_durable_and_immediate PASSED [ 12%]
+backend\tests\test_companion.py::test_new_service_restores_credential_and_revocation_from_real_sqlite PASSED [ 12%]
+backend\tests\test_companion.py::test_two_simultaneous_enrollments_cannot_replay_one_code PASSED [ 12%]
+backend\tests\test_companion.py::test_clock_real_model_mock_and_stop_are_explicit PASSED [ 12%]
+backend\tests\test_companion.py::test_global_stop_cancels_active_companion_request PASSED [ 12%]
+backend\tests\test_companion_gateway.py::test_private_literal_address_required[0.0.0.0] PASSED [ 12%]
+backend\tests\test_companion_gateway.py::test_private_literal_address_required[127.0.0.1] PASSED [ 13%]
+backend\tests\test_companion_gateway.py::test_private_literal_address_required[8.8.8.8] PASSED [ 13%]
+backend\tests\test_companion_gateway.py::test_private_literal_address_required[169.254.1.1] PASSED [ 13%]
+backend\tests\test_companion_gateway.py::test_private_literal_address_required[localhost] PASSED [ 13%]
+backend\tests\test_companion_gateway.py::test_private_literal_address_required[192.168.031.31] PASSED [ 13%]
+backend\tests\test_companion_gateway.py::test_private_literal_address_required[::1] PASSED [ 14%]
+backend\tests\test_companion_gateway.py::test_elevated_listener_is_rejected PASSED [ 14%]
+backend\tests\test_companion_gateway.py::test_identity_is_stable_and_address_change_is_not_silent PASSED [ 14%]
+backend\tests\test_companion_gateway.py::test_desktop_gateway_does_not_start_without_opt_in PASSED [ 14%]
+backend\tests\test_companion_gateway.py::test_startup_preference_is_exact_snapshotted_and_keeps_identity PASSED [ 14%]
+backend\tests\test_companion_gateway.py::test_startup_rejects_changed_manifest_without_replacing_identity PASSED [ 14%]
+backend\tests\test_companion_gateway.py::test_startup_route_requires_owner_exact_single_use_approval PASSED [ 15%]
+backend\tests\test_companion_gateway.py::test_startup_approval_is_invalidated_by_an_independent_preference_change PASSED [ 15%]
+backend\tests\test_companion_gateway.py::test_only_device_routes_and_credentials_cross_the_boundary PASSED [ 15%]
+backend\tests\test_companion_gateway.py::test_pairing_size_content_type_and_offline_fail_closed PASSED [ 15%]
+backend\tests\test_companion_gateway.py::test_network_route_requires_desktop_auth_and_matrix PASSED [ 15%]
+backend\tests\test_companion_gateway.py::test_responses_are_bounded_and_redirects_not_forwarded PASSED [ 15%]
+backend\tests\test_companion_gateway.py::test_failure_limiter PASSED     [ 16%]
+backend\tests\test_companion_gateway.py::test_public_peer_cannot_use_gateway PASSED [ 16%]
+backend\tests\test_computer_use.py::test_strategy_selection_hierarchy PASSED [ 16%]
+backend\tests\test_computer_use.py::test_screen_capturer_full_screen PASSED [ 16%]
+backend\tests\test_computer_use.py::test_screen_capturer_retention_pruning PASSED [ 16%]
+backend\tests\test_computer_use.py::test_overlay_manager_lifecycle PASSED [ 17%]
+backend\tests\test_computer_use.py::test_overlay_user_intervention_detection PASSED [ 17%]
+backend\tests\test_computer_use.py::test_overlay_emergency_stop PASSED   [ 17%]
+backend\tests\test_computer_use.py::test_browser_domain_allowlist PASSED [ 17%]
+backend\tests\test_computer_use.py::test_browser_sensitive_auth_handoff_detection PASSED [ 17%]
+backend\tests\test_computer_use.py::test_uia_controller_window_listing PASSED [ 17%]
+backend\tests\test_computer_use.py::test_direct_input_safety_checks PASSED [ 18%]
+backend\tests\test_computer_use.py::test_strategy_action_execution_with_audit_screenshots PASSED [ 18%]
+backend\tests\test_computer_use.py::test_computer_use_tools_in_registry PASSED [ 18%]
+backend\tests\test_computer_use.py::test_api_computer_use_endpoints PASSED [ 18%]
+backend\tests\test_computer_use.py::test_evaluation_harness_computer_use PASSED [ 18%]
+backend\tests\test_config.py::test_server_settings_loopback_enforcement PASSED [ 18%]
+backend\tests\test_config.py::test_settings_layered_loading PASSED       [ 19%]
+backend\tests\test_confirmation.py::test_request_and_approve_flow PASSED [ 19%]
+backend\tests\test_confirmation.py::test_denied_flow PASSED              [ 19%]
+backend\tests\test_confirmation.py::test_argument_tampering_defense PASSED [ 19%]
+backend\tests\test_confirmation.py::test_approval_ttl_expiration PASSED  [ 19%]
+backend\tests\test_confirmation.py::test_turbo_mode_cannot_bypass_t3_or_t4 PASSED [ 20%]
+backend\tests\test_confirmation.py::test_unified_trust_grants_security_and_scope_escapes PASSED [ 20%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Open Notepad, write hello, save as test1.txt on Desktop-hello-test1.txt-Desktop] PASSED [ 20%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Open Notepad, write "Hello World, how are you?", save as greeting.txt on Desktop-Hello World, how are you?-greeting.txt-Desktop] PASSED [ 20%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Notepad kholo, usme likho Kal meeting hai, aur test1.txt naam se desktop pe save karo-Kal meeting hai-test1.txt-Desktop] PASSED [ 20%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[notepad mein hello likho aur test1.txt naam se desktop pe save karo-hello-test1.txt-Desktop] PASSED [ 20%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Open Notepad, type urgent note, and save it as note.txt in Documents-urgent note-note.txt-Documents] PASSED [ 21%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Write 'Meeting notes from today' in notepad and save to desktop as notes.txt-Meeting notes from today-notes.txt-Desktop] PASSED [ 21%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Notepad open karo aur usme likho Project Plan v1, save as plan.txt on Desktop-Project Plan v1-plan.txt-Desktop] PASSED [ 21%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[In Notepad, write Buy milk, eggs, bread, save it as grocery.txt on Desktop-Buy milk, eggs, bread-grocery.txt-Desktop] PASSED [ 21%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[notepad me likho Aaj ka kaam done, desktop pe report.txt save karo-Aaj ka kaam done-report.txt-Desktop] PASSED [ 21%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Open Notepad, write simple text, save on Desktop named test2.txt-simple text-test2.txt-Desktop] PASSED [ 21%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[notepad mein likh do Sab theek hai, aur file save karo notes.txt Desktop pe-Sab theek hai-notes.txt-Desktop] PASSED [ 22%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Write 'item1, item2, item3' in notepad and save as list.txt on Desktop-item1, item2, item3-list.txt-Desktop] PASSED [ 22%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Open Notepad, write Final Draft, save it to Desktop as draft.txt-Final Draft-draft.txt-Desktop] PASSED [ 22%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Notepad kholo, likho Namaste World, Desktop pe hello.txt banao-Namaste World-hello.txt-Desktop] PASSED [ 22%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[notepad me 'Secret Password: 1234' likho aur credentials.txt naam se Documents me save karo-Secret Password: 1234-credentials.txt-Documents] PASSED [ 22%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Open Notepad, write test content, save as output.log on Desktop-test content-output.log-Desktop] PASSED [ 23%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[type Hello from JARVIS in notepad and save it as jarvis.txt on Desktop-Hello from JARVIS-jarvis.txt-Desktop] PASSED [ 23%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Notepad mein likho Subah 7 baje uthna hai aur Desktop pe reminder.txt save karo-Subah 7 baje uthna hai-reminder.txt-Desktop] PASSED [ 23%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Write Quick notes, thoughts, and ideas in Notepad and save as ideas.txt in Documents-Quick notes, thoughts, and ideas-ideas.txt-Documents] PASSED [ 23%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Notepad open karo, likh do All tasks completed!, save as summary.txt on Desktop-All tasks completed!-summary.txt-Desktop] PASSED [ 23%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[In notepad type 'Alpha, Beta, Gamma' and save as greek.txt on Desktop-Alpha, Beta, Gamma-greek.txt-Desktop] PASSED [ 23%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[notepad mein likho Kal chutti hai aur holiday.txt naam se Desktop pe save karo-Kal chutti hai-holiday.txt-Desktop] PASSED [ 24%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Open notepad and write First line of document, save as doc.txt on Desktop-First line of document-doc.txt-Desktop] PASSED [ 24%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[notepad kholo, usme likho Meeting at 5pm, save to Desktop as meet.txt-Meeting at 5pm-meet.txt-Desktop] PASSED [ 24%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Open Notepad, write 'Quote: Simplicity is key', save as quote.txt on Desktop-Quote: Simplicity is key-quote.txt-Desktop] PASSED [ 24%]
+backend\tests\test_content_slot_parsing.py::test_notepad_content_boundary_parsing[Notepad me test likho aur test1.txt naam se desktop pe save karo-test-test1.txt-Desktop] PASSED [ 24%]
+backend\tests\test_desktop.py::test_elevated_launcher_hands_app_to_standard_user PASSED [ 25%]
+backend\tests\test_desktop.py::test_desktop_bootstrap_rejects_external_and_non_dashboard_documents PASSED [ 25%]
+backend\tests\test_desktop.py::test_native_asset_routes_require_capability_and_strict_host PASSED [ 25%]
+backend\tests\test_desktop.py::test_local_command_contractions_and_actual_tool_values PASSED [ 25%]
+backend\tests\test_desktop.py::test_local_commands_never_match_unrelated_or_appended_instructions PASSED [ 25%]
+backend\tests\test_desktop.py::test_local_command_reports_failure_honestly PASSED [ 25%]
+backend\tests\test_desktop.py::test_global_stop_cannot_be_bypassed_by_a_caller_false_flag PASSED [ 26%]
+backend\tests\test_desktop.py::test_manual_model_selection_survives_discovery PASSED [ 26%]
+backend\tests\test_desktop.py::test_questions_and_python_never_launch_apps[In one short sentence, what is a Python list?] PASSED [ 26%]
+backend\tests\test_desktop.py::test_questions_and_python_never_launch_apps[Explain Python type hints] PASSED [ 26%]
+backend\tests\test_desktop.py::test_questions_and_python_never_launch_apps[What is YouTube?] PASSED [ 26%]
+backend\tests\test_desktop.py::test_questions_and_python_never_launch_apps[How do I open Calculator?] PASSED [ 26%]
+backend\tests\test_desktop.py::test_startup_never_bypasses_exact_single_use_confirmation PASSED [ 27%]
+backend\tests\test_desktop.py::test_reminders_fire_once_at_the_correct_instant_across_offsets[False] PASSED [ 27%]
+backend\tests\test_desktop.py::test_reminders_fire_once_at_the_correct_instant_across_offsets[True] PASSED [ 27%]
+backend\tests\test_desktop_startup.py::test_window_inventory_does_not_block_health_or_chat_loop PASSED [ 27%]
+backend\tests\test_desktop_startup.py::test_inventory_uses_window_metadata_and_never_inspects_own_webview PASSED [ 27%]
+backend\tests\test_device_routing.py::test_device_intents[Hey JARVIS, open Chrome on my PC.-pc-open Chrome-launch_app] PASSED [ 28%]
+backend\tests\test_device_routing.py::test_device_intents[Open YouTube on my phone-android-Open YouTube-launch_app] PASSED [ 28%]
+backend\tests\test_device_routing.py::test_device_intents[JARVIS, phone pe Instagram kholo-android-Instagram kholo-launch_app] PASSED [ 28%]
+backend\tests\test_device_routing.py::test_device_intents[\u091c\u093e\u0930\u094d\u0935\u093f\u0938, \u092e\u0947\u0930\u0947 \u092b\u094b\u0928 \u092a\u0930 \u092f\u0942\u091f\u094d\u092f\u0942\u092c \u0916\u094b\u0932\u094b-android-\u092f\u0942\u091f\u094d\u092f\u0942\u092c \u0916\u094b\u0932\u094b-launch_app] PASSED [ 28%]
+backend\tests\test_device_routing.py::test_device_intents[Scroll down on my phone.-android-Scroll down-scroll] PASSED [ 28%]
+backend\tests\test_device_routing.py::test_device_intents[Go back on my phone-android-Go back-navigate_back] PASSED [ 28%]
+backend\tests\test_device_routing.py::test_device_intents[Open Settings on my phone-android-Open Settings-launch_app] PASSED [ 29%]
+backend\tests\test_device_routing.py::test_device_intents[Type "open Chrome on my phone"-pc-Type "open Chrome on my phone"-legacy_pc] PASSED [ 29%]
+backend\tests\test_device_routing.py::test_context_expiry_and_connection_isolation PASSED [ 29%]
+backend\tests\test_device_routing.py::test_uncertain_device_requires_clarification[open Chrome on my PC and on my phone] PASSED [ 29%]
+backend\tests\test_device_routing.py::test_uncertain_device_requires_clarification[send the message open Chrome on my phone] PASSED [ 29%]
+backend\tests\test_device_routing.py::test_owner_stop_is_explicit[Stop everything.] PASSED [ 29%]
+backend\tests\test_device_routing.py::test_owner_stop_is_explicit[JARVIS, stop] PASSED [ 30%]
+backend\tests\test_device_routing.py::test_owner_stop_is_explicit[\u091c\u093e\u0930\u094d\u0935\u093f\u0938 \u0938\u092c \u0930\u094b\u0915 \u0926\u094b] PASSED [ 30%]
+backend\tests\test_device_routing.py::test_engine_never_executes_phone_request_on_pc PASSED [ 30%]
+backend\tests\test_device_routing.py::test_engine_pc_route_executes_once PASSED [ 30%]
+backend\tests\test_device_routing.py::test_unsupported_ui_navigation_cannot_fall_through_to_chat PASSED [ 30%]
+backend\tests\test_device_routing.py::test_voice_transcript_has_same_task_id_and_no_wrong_device_action PASSED [ 31%]
+backend\tests\test_device_routing.py::test_voice_stop_cancels_tools_and_speech PASSED [ 31%]
+backend\tests\test_device_routing.py::test_ws_replay_reports_duplicate_without_reentering_router PASSED [ 31%]
+backend\tests\test_device_routing.py::test_context_cache_is_bounded PASSED [ 31%]
+backend\tests\test_document_ingestion.py::test_search_route_requires_auth_and_documentation PASSED [ 31%]
+backend\tests\test_document_ingestion.py::test_real_formats_are_indexed_only_after_approval_and_have_citations[.txt-Lines] PASSED [ 31%]
+backend\tests\test_document_ingestion.py::test_real_formats_are_indexed_only_after_approval_and_have_citations[.pdf-Page 1] PASSED [ 32%]
+backend\tests\test_document_ingestion.py::test_real_formats_are_indexed_only_after_approval_and_have_citations[.docx-Paragraph] PASSED [ 32%]
+backend\tests\test_document_ingestion.py::test_refresh_is_exact_and_failed_extraction_preserves_previous_snapshot PASSED [ 32%]
+backend\tests\test_document_ingestion.py::test_approval_hash_mismatch_and_archived_or_missing_sources_are_excluded PASSED [ 32%]
+backend\tests\test_document_ingestion.py::test_empty_scanned_encrypted_corrupt_and_oversized_inputs_fail_honestly PASSED [ 32%]
+backend\tests\test_document_ingestion.py::test_docx_xml_entities_and_zip_expansion_are_refused PASSED [ 32%]
+backend\tests\test_document_ingestion.py::test_real_owned_parser_timeout_and_cancellation_reap_the_process PASSED [ 33%]
+backend\tests\test_document_ingestion.py::test_stop_before_commit_rolls_back_index_and_metadata PASSED [ 33%]
+backend\tests\test_document_ingestion.py::test_document_output_taints_the_turn_and_search_queries_are_redacted PASSED [ 33%]
+backend\tests\test_document_ingestion.py::test_everything_wipe_clears_new_index_and_revisions PASSED [ 33%]
+backend\tests\test_document_ingestion.py::test_search_bounds_queries_and_corrupt_parser_errors_do_not_echo_document_bytes PASSED [ 33%]
+backend\tests\test_document_ingestion.py::test_chat_excerpts_remain_local_and_are_omitted_from_later_model_context PASSED [ 34%]
+backend\tests\test_document_ingestion.py::test_completed_local_document_chat_keeps_marker_after_database_reload_and_clears_turn PASSED [ 34%]
+backend\tests\test_document_ingestion.py::test_ingestion_requires_exact_approval_even_with_turbo_and_forged_scope_arguments PASSED [ 34%]
+backend\tests\test_events.py::test_event_bus_publish_subscribe PASSED    [ 34%]
+backend\tests\test_external_message_slots.py::test_missing_message_cannot_be_filled_by_a_model PASSED [ 34%]
+backend\tests\test_external_message_slots.py::test_explicit_message_is_not_rewritten_by_a_model PASSED [ 34%]
+backend\tests\test_external_message_slots.py::test_launch_only_never_becomes_send_or_requires_recipient[Open WhatsApp] PASSED [ 35%]
+backend\tests\test_external_message_slots.py::test_launch_only_never_becomes_send_or_requires_recipient[hey, open whatsapp] PASSED [ 35%]
+backend\tests\test_external_message_slots.py::test_launch_only_never_becomes_send_or_requires_recipient[WhatsApp kholo] PASSED [ 35%]
+backend\tests\test_external_message_slots.py::test_launch_only_never_becomes_send_or_requires_recipient[Launch WhatsApp please] PASSED [ 35%]
+backend\tests\test_external_message_slots.py::test_general_request_cannot_be_escalated_to_model_invented_external_send PASSED [ 35%]
+backend\tests\test_external_message_slots.py::test_slot_fallback_uses_the_selected_tool_model PASSED [ 35%]
+backend\tests\test_external_message_slots.py::test_policy_blocked_model_cannot_interpret_actions PASSED [ 36%]
+backend\tests\test_external_message_slots.py::test_recipient_clarification_cannot_skip_missing_message PASSED [ 36%]
+backend\tests\test_files.py::test_search_files_tool PASSED               [ 36%]
+backend\tests\test_files.py::test_read_document_txt_md_csv PASSED        [ 36%]
+backend\tests\test_files.py::test_read_document_office_formats PASSED    [ 36%]
+backend\tests\test_files.py::test_read_document_truncation_and_sensitive_refusal PASSED [ 37%]
+backend\tests\test_files.py::test_create_folder_and_traversal_rejection PASSED [ 37%]
+backend\tests\test_files.py::test_copy_and_move_file_with_snapshots PASSED [ 37%]
+backend\tests\test_files.py::test_safe_delete_and_snapshot_restore PASSED [ 37%]
+backend\tests\test_files.py::test_safe_delete_sensitive_file_rejected PASSED [ 37%]
+backend\tests\test_files.py::test_duplicate_finder_tool PASSED           [ 37%]
+backend\tests\test_files.py::test_bulk_rename_dry_run_and_execution PASSED [ 38%]
+backend\tests\test_files.py::test_generate_document_all_types PASSED     [ 38%]
+backend\tests\test_files.py::test_perform_ocr_honest_unavailable_handling PASSED [ 38%]
+backend\tests\test_files.py::test_screenshot_tool PASSED                 [ 38%]
+backend\tests\test_files.py::test_knowledge_indexer_indexing_and_fts_search PASSED [ 38%]
+backend\tests\test_files.py::test_knowledge_indexer_pause_and_resume PASSED [ 39%]
+backend\tests\test_files.py::test_api_knowledge_and_snapshot_endpoints PASSED [ 39%]
+backend\tests\test_form_reviews.py::test_form_routes_require_auth_and_matrix_entry[POST-/forms/inspect-body0] PASSED [ 39%]
+backend\tests\test_form_reviews.py::test_form_routes_require_auth_and_matrix_entry[POST-/forms/sources-body1] PASSED [ 39%]
+backend\tests\test_form_reviews.py::test_form_routes_require_auth_and_matrix_entry[POST-/forms/reviews-body2] PASSED [ 39%]
+backend\tests\test_form_reviews.py::test_form_routes_require_auth_and_matrix_entry[GET-/forms/reviews-None] PASSED [ 39%]
+backend\tests\test_form_reviews.py::test_form_routes_require_auth_and_matrix_entry[GET-/forms/reviews/example-None] PASSED [ 40%]
+backend\tests\test_form_reviews.py::test_exact_local_review_approval_duplicates_sources_and_restart_reopening PASSED [ 40%]
+backend\tests\test_form_reviews.py::test_protected_forms_are_refused_without_snapshots_or_values[<form><input type="password" value="ignored-fixture"></form>] PASSED [ 40%]
+backend\tests\test_form_reviews.py::test_protected_forms_are_refused_without_snapshots_or_values[<form><input name="otp" type="text"></form>] PASSED [ 40%]
+backend\tests\test_form_reviews.py::test_protected_forms_are_refused_without_snapshots_or_values[<form><input autocomplete="cc-number"></form>] PASSED [ 40%]
+backend\tests\test_form_reviews.py::test_protected_forms_are_refused_without_snapshots_or_values[<form><input name="generic" style="-webkit-text-security:disc"></form>] PASSED [ 40%]
+backend\tests\test_form_reviews.py::test_protected_forms_are_refused_without_snapshots_or_values[<form><iframe src="https://example.invalid"></iframe><input name="name"></form>] PASSED [ 41%]
+backend\tests\test_form_reviews.py::test_existing_values_scripts_hidden_fields_and_markup_are_not_captured PASSED [ 41%]
+backend\tests\test_form_reviews.py::test_private_custom_disabled_and_file_controls_remain_manual PASSED [ 41%]
+backend\tests\test_form_reviews.py::test_changed_expired_unapproved_or_archived_memory_cannot_be_used PASSED [ 41%]
+backend\tests\test_form_reviews.py::test_document_quote_is_exact_and_rechecked_before_save_and_on_saved_review PASSED [ 41%]
+backend\tests\test_form_reviews.py::test_ambiguous_saved_facts_are_not_suggested_and_inspections_expire PASSED [ 42%]
+backend\tests\test_form_reviews.py::test_field_constraints_select_translation_and_bounded_payloads PASSED [ 42%]
+backend\tests\test_form_reviews.py::test_save_is_exact_approved_under_turbo_and_deny_or_argument_tampering_cannot_save PASSED [ 42%]
+backend\tests\test_form_reviews.py::test_protected_values_validation_errors_and_audits_do_not_retain_secrets PASSED [ 42%]
+backend\tests\test_form_reviews.py::test_missing_browser_is_unavailable_and_never_starts_or_navigates PASSED [ 42%]
+backend\tests\test_form_reviews.py::test_stop_blocks_save_and_everything_wipe_removes_reviews PASSED [ 42%]
+backend\tests\test_form_reviews.py::test_real_browser_dom_metadata_does_not_read_or_fill_values_and_rejects_drift PASSED [ 43%]
+backend\tests\test_form_reviews.py::test_option_metadata_cannot_persist_recognizable_credentials PASSED [ 43%]
+backend\tests\test_form_reviews.py::test_review_preview_is_untrusted_and_omitted_from_later_model_context PASSED [ 43%]
+backend\tests\test_health.py::test_health_endpoint PASSED                [ 43%]
+backend\tests\test_health.py::test_status_endpoint PASSED                [ 43%]
+backend\tests\test_injection_e2e.py::test_neutralize_tool_call_syntax PASSED [ 43%]
+backend\tests\test_injection_e2e.py::test_neutralize_xml_system_tags PASSED [ 44%]
+backend\tests\test_injection_e2e.py::test_taint_tracker_lifecycle PASSED [ 44%]
+backend\tests\test_injection_e2e.py::test_tainted_turn_forces_approval_on_t1_tool PASSED [ 44%]
+backend\tests\test_model_preferences.py::test_rest_and_websocket_use_one_model_router PASSED [ 44%]
+backend\tests\test_model_preferences.py::test_selected_roles_survive_new_router_and_discovery PASSED [ 44%]
+backend\tests\test_model_preferences.py::test_legacy_keys_and_unavailable_preferences_are_preserved PASSED [ 45%]
+backend\tests\test_model_preferences.py::test_restore_revalidates_saved_policy_and_malformed_names PASSED [ 45%]
+backend\tests\test_model_preferences.py::test_one_blocked_role_cannot_partially_save_other_roles PASSED [ 45%]
+backend\tests\test_model_preferences.py::test_real_database_failure_rolls_back_every_role_and_cache PASSED [ 45%]
+backend\tests\test_model_preferences.py::test_concurrent_saves_leave_memory_and_database_consistent PASSED [ 45%]
+backend\tests\test_model_preferences.py::test_invalid_names_do_not_write_preferences[] PASSED [ 45%]
+backend\tests\test_model_preferences.py::test_invalid_names_do_not_write_preferences[  ] PASSED [ 46%]
+backend\tests\test_model_preferences.py::test_invalid_names_do_not_write_preferences[model\nname] PASSED [ 46%]
+backend\tests\test_model_preferences.py::test_invalid_names_do_not_write_preferences[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] PASSED [ 46%]
+backend\tests\test_model_preferences.py::test_rest_batch_validates_before_publishing PASSED [ 46%]
+backend\tests\test_model_preferences.py::test_failed_websocket_save_is_not_acknowledged_and_connection_stays_open PASSED [ 46%]
+backend\tests\test_model_preferences.py::test_websocket_save_ack_is_durable_and_invalid_selection_keeps_session PASSED [ 46%]
+backend\tests\test_operator_api.py::test_operator_contacts_api_lifecycle PASSED [ 47%]
+backend\tests\test_operator_api.py::test_operator_trust_grants_api_lifecycle PASSED [ 47%]
+backend\tests\test_operator_api.py::test_operator_artifacts_and_workflows_api PASSED [ 47%]
+backend\tests\test_operator_api.py::test_operator_command_api PASSED     [ 47%]
+backend\tests\test_operator_basics_polish.py::test_app_open_rules[Calculator kholo-Calculator] PASSED [ 47%]
+backend\tests\test_operator_basics_polish.py::test_app_open_rules[calculator open karo-Calculator] PASSED [ 48%]
+backend\tests\test_operator_basics_polish.py::test_app_open_rules[Paint kholo-Paint] PASSED [ 48%]
+backend\tests\test_operator_basics_polish.py::test_app_open_rules[Open Calculator-Calculator] PASSED [ 48%]
+backend\tests\test_operator_basics_polish.py::test_app_open_rules[Launch Paint application-Paint] PASSED [ 48%]
+backend\tests\test_operator_basics_polish.py::test_app_open_rules[Chrome open karo-Chrome] PASSED [ 48%]
+backend\tests\test_operator_basics_polish.py::test_app_open_rules[Spotify kholo-Spotify] PASSED [ 48%]
+backend\tests\test_operator_basics_polish.py::test_app_open_rules[VLC media player chalu karo-Vlc] PASSED [ 49%]
+backend\tests\test_operator_basics_polish.py::test_window_control_rules[Snap Chrome to right-Chrome-snap_right] PASSED [ 49%]
+backend\tests\test_operator_basics_polish.py::test_window_control_rules[Snap Notepad to the left half of the screen-Notepad-snap_left] PASSED [ 49%]
+backend\tests\test_operator_basics_polish.py::test_window_control_rules[Notepad ko right side snap karo-Notepad-snap_right] PASSED [ 49%]
+backend\tests\test_operator_basics_polish.py::test_window_control_rules[Active window ko close karo-None-close] PASSED [ 49%]
+backend\tests\test_operator_basics_polish.py::test_window_control_rules[Current active window ko band karo-None-close] PASSED [ 50%]
+backend\tests\test_operator_basics_polish.py::test_window_control_rules[Minimize the active window-None-minimize] PASSED [ 50%]
+backend\tests\test_operator_basics_polish.py::test_window_control_rules[Notepad khidki ko poora bada karo-Notepad-maximize] PASSED [ 50%]
+backend\tests\test_operator_basics_polish.py::test_whatsapp_rules[Rahul ko whatsapp message bhejo kal meeting hai-Rahul-kal meeting hai] PASSED [ 50%]
+backend\tests\test_operator_basics_polish.py::test_whatsapp_rules[Deepak ko whatsapp karo kal sham milte hain-Deepak-kal sham milte hain] PASSED [ 50%]
+backend\tests\test_operator_basics_polish.py::test_whatsapp_rules[Mummy ko WhatsApp par sandesh bhejo main ghar aa gaya hoon-Mummy-main ghar aa gaya hoon] PASSED [ 50%]
+backend\tests\test_operator_basics_polish.py::test_whatsapp_rules[WhatsApp pe Priya ko bolo class 3 baje shuru hogi-Priya-class 3 baje shuru hogi] PASSED [ 51%]
+backend\tests\test_operator_basics_polish.py::test_whatsapp_rules[WhatsApp Rohan ko likho assignments submit kar diye-Rohan-assignments submit kar diye] PASSED [ 51%]
+backend\tests\test_operator_basics_polish.py::test_whatsapp_rules[Send message to +919876543210: Hello Sir please check email-+919876543210-Hello Sir please check email] PASSED [ 51%]
+backend\tests\test_operator_basics_polish.py::test_whatsapp_rules[Send WhatsApp message to +12025550192: Code is 482910-+12025550192-Code is 482910] PASSED [ 51%]
+backend\tests\test_operator_basics_polish.py::test_whatsapp_rules[WhatsApp Amit text will reach in 10 minutes-Amit-will reach in 10 minutes] PASSED [ 51%]
+backend\tests\test_operator_basics_polish.py::test_whatsapp_rules[Send WhatsApp message to Rahul saying I am on my way-Rahul-I am on my way] PASSED [ 51%]
+backend\tests\test_operator_basics_polish.py::test_notepad_write_save_rules[Open Notepad, write Quick Todo, save as todo.txt on Desktop-todo.txt-Desktop-Quick Todo] PASSED [ 52%]
+backend\tests\test_operator_basics_polish.py::test_notepad_write_save_rules[notepad mein hello likho aur test1.txt naam se desktop pe save karo-test1.txt-Desktop-hello] PASSED [ 52%]
+backend\tests\test_operator_basics_polish.py::test_notepad_write_save_rules[Notepad kholo, usme likho Kal lab test hai, aur Desktop pe notes.txt save karo-notes.txt-Desktop-Kal lab test hai] PASSED [ 52%]
+backend\tests\test_operator_basics_polish.py::test_notepad_write_save_rules[Open Notepad and type Aaj ka din shubh hai, save as greeting.txt on Desktop-greeting.txt-Desktop-Aaj ka din shubh hai] PASSED [ 52%]
+backend\tests\test_operator_basics_polish.py::test_notepad_write_save_rules[Launch Notepad, type Sprint Retrospective Notes, save as retro.txt on Desktop-retro.txt-Desktop-Sprint Retrospective Notes] PASSED [ 52%]
+backend\tests\test_operator_basics_polish.py::test_reminder_follow_up_rules[Desktop pe reminder.txt banao aur 5 minute baad remind karo dekhne ke liye-reminder.txt-5 minute] PASSED [ 53%]
+backend\tests\test_operator_basics_polish.py::test_reminder_follow_up_rules[Desktop par temp_notes.txt likho jisme ho Physics Formulas, 20 minute baad dekhna hai-temp_notes.txt-20 minute] PASSED [ 53%]
+backend\tests\test_operator_basics_polish.py::test_reminder_follow_up_rules[Make scratchpad.txt on Desktop with content Review math, check it in 15 minutes-scratchpad.txt-15 minutes] PASSED [ 53%]
+backend\tests\test_operator_basics_polish.py::test_reminder_follow_up_rules[Open Notepad, write hello, save it as notes.txt on the Desktop, remind me in 10 minutes to check it-notes.txt-10 minutes] PASSED [ 53%]
+backend\tests\test_operator_engine.py::test_engine_clarification_on_missing_slots PASSED [ 53%]
+backend\tests\test_operator_engine.py::test_engine_create_file_with_trust_grant PASSED [ 53%]
+backend\tests\test_operator_engine.py::test_engine_follow_up_and_recycle_delete PASSED [ 54%]
+backend\tests\test_operator_engine.py::test_whatsapp_requires_t3_and_verifies_hash PASSED [ 54%]
+backend\tests\test_operator_engine.py::test_security_blocklist_refusals PASSED [ 54%]
+backend\tests\test_operator_engine.py::test_window_close_unsaved_changes_requires_t4_confirmation PASSED [ 54%]
+backend\tests\test_operator_engine.py::test_operator_clarification_resolution_multi_turn PASSED [ 54%]
+backend\tests\test_operator_engine.py::test_operator_raw_phone_number_resolution PASSED [ 54%]
+backend\tests\test_operator_engine.py::test_operator_launch_app_allowlist_resolution PASSED [ 55%]
+backend\tests\test_operator_engine.py::test_operator_launch_spotify_song PASSED [ 55%]
+backend\tests\test_operator_expansion.py::test_slot_extraction_youtube_expansion PASSED [ 55%]
+backend\tests\test_operator_expansion.py::test_slot_extraction_web_search_and_browser_urls PASSED [ 55%]
+backend\tests\test_operator_expansion.py::test_slot_extraction_apps_and_volume PASSED [ 55%]
+backend\tests\test_operator_expansion.py::test_browser_adapter_security_and_argument_vectors PASSED [ 56%]
+backend\tests\test_operator_expansion.py::test_jarvis_browser_safety_boundaries_interception PASSED [ 56%]
+backend\tests\test_operator_expansion.py::test_operator_expansion_recipes_and_previews PASSED [ 56%]
+backend\tests\test_operator_reliability.py::test_duplicate_delivery_is_durable_and_conflicting_content_is_rejected PASSED [ 56%]
+backend\tests\test_operator_reliability.py::test_cancelled_receipt_does_not_replay PASSED [ 56%]
+backend\tests\test_operator_reliability.py::test_packaged_launch_observes_delayed_window_without_relaunch PASSED [ 56%]
+backend\tests\test_operator_reliability.py::test_launch_reuses_existing_window PASSED [ 57%]
+backend\tests\test_operator_reliability.py::test_launch_timeout_does_not_relaunch PASSED [ 57%]
+backend\tests\test_operator_reliability.py::test_index_discovery_does_not_grant_permission_and_fuzzy_match_is_suggestion PASSED [ 57%]
+backend\tests\test_operator_reliability.py::test_discovery_validates_shortcuts_and_registered_package_ids PASSED [ 57%]
+backend\tests\test_operator_reliability.py::test_completed_approval_replay_never_restarts_steps PASSED [ 57%]
+backend\tests\test_operator_reliability.py::test_failed_verification_does_not_replay_or_run_dependent_steps PASSED [ 57%]
+backend\tests\test_operator_reliability.py::test_emergency_stop_between_steps PASSED [ 58%]
+backend\tests\test_operator_reliability.py::test_exact_content_rejects_duplicate_text_and_accepts_utf8_bom PASSED [ 58%]
+backend\tests\test_operator_reliability.py::test_failed_save_never_fabricates_file_or_closes_document PASSED [ 58%]
+backend\tests\test_operator_reliability.py::test_application_inventory_endpoint_requires_auth PASSED [ 58%]
+backend\tests\test_operator_reliability.py::test_cancellation_reaps_only_the_owned_desktop_helper PASSED [ 58%]
+backend\tests\test_operator_reliability.py::test_tainted_and_ask_everything_launches_require_broker PASSED [ 59%]
+backend\tests\test_operator_reliability.py::test_redirected_known_folder_is_used_by_engine PASSED [ 59%]
+backend\tests\test_operator_reliability.py::test_direct_file_request_does_not_choose_gui_and_typing_does_not_save PASSED [ 59%]
+backend\tests\test_operator_reliability.py::test_snapshot_restore_endpoint_cannot_bypass_broker PASSED [ 59%]
+backend\tests\test_operator_reliability.py::test_desktop_helper_timeout_does_not_leave_worker_running PASSED [ 59%]
+backend\tests\test_operator_reliability.py::test_raw_websocket_operator_does_not_block_emergency_stop PASSED [ 59%]
+backend\tests\test_operator_reliability.py::test_running_step_is_visible_before_side_effect PASSED [ 60%]
+backend\tests\test_operator_reliability.py::test_stop_tracks_overlapping_commands_even_after_latest_task_changes PASSED [ 60%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Open WhatsApp and send I am on my way to Rahul-whatsapp_send-expected_slots0] PASSED [ 60%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Whatsapp kholo aur Rahul ko bolo ki main 10 minute mein aa raha hoon-whatsapp_send-expected_slots1] PASSED [ 60%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Rahul ko whatsapp karo ki kaam ho gaya-whatsapp_send-expected_slots2] PASSED [ 60%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Send WhatsApp message to Priya: Meeting rescheduled to 4 PM-whatsapp_send-expected_slots3] PASSED [ 60%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Aman ko bolo call me back immediately-whatsapp_send-expected_slots4] PASSED [ 61%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Send Rohit a message saying Happy Birthday Bhai-whatsapp_send-expected_slots5] PASSED [ 61%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Whatsapp pe Neha ko message bhejo ki I reached safely-whatsapp_send-expected_slots6] PASSED [ 61%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Send message to +919876543210: Hello Sir, this is testing-whatsapp_send-expected_slots7] PASSED [ 61%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Papa ko bolo dinner ready hai-whatsapp_send-expected_slots8] PASSED [ 61%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Open WhatsApp and send see you tomorrow to Vicky-whatsapp_send-expected_slots9] PASSED [ 62%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Open Notepad, write Meeting notes for today, save it as notes.txt on the Desktop-notepad_write_save-expected_slots10] PASSED [ 62%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Notepad kholo, usme likho Kal 9 baje lab hai, aur Desktop pe schedule.txt save karo-notepad_write_save-expected_slots11] PASSED [ 62%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Open Notepad and type Physics formulas and save it as physics.md on Desktop-notepad_write_save-expected_slots12] PASSED [ 62%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Notepad me likho Final Draft aur draft.txt save karo-notepad_write_save-expected_slots13] PASSED [ 62%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Open Notepad, write Quick Todo, save as todo.txt on Desktop-notepad_write_save-expected_slots14] PASSED [ 62%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Open Notepad, write Project Outline, save it as project.txt on the Desktop, remind me in 15 minutes to check it-reminder_follow_up_delete-expected_slots15] PASSED [ 63%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Desktop pe report.txt banao, remind me in 10 minutes to check it, then ask before deleting-reminder_follow_up_delete-expected_slots16] PASSED [ 63%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Save draft as test.txt on Desktop and remind me in 5 mins to check and delete-reminder_follow_up_delete-expected_slots17] PASSED [ 63%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Notepad mein likho Important Code, Desktop pe temp.py save karo, 20 minute baad check karne ki yaad dilana-reminder_follow_up_delete-expected_slots18] PASSED [ 63%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Create file demo.txt on Desktop, write test data, remind me to check it in 30 minutes-reminder_follow_up_delete-expected_slots19] PASSED [ 63%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Make a file named checklist.txt on the Desktop-create_file-expected_slots20] PASSED [ 64%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Desktop pe grocery.md naam ki file bana do-create_file-expected_slots21] PASSED [ 64%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Create a file summary.txt in Documents with content Project finished on time-create_file-expected_slots22] PASSED [ 64%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Make a file named budget.csv on Desktop-create_file-expected_slots23] PASSED [ 64%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Ek file banao config.json jisme likho status ok-create_file-expected_slots24] PASSED [ 64%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Minimize Chrome-window_control-expected_slots25] PASSED [ 64%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Maximize Notepad-window_control-expected_slots26] PASSED [ 65%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Snap Calculator left-window_control-expected_slots27] PASSED [ 65%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Focus Spotify window-window_control-expected_slots28] PASSED [ 65%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Calculator band karo-window_control-expected_slots29] PASSED [ 65%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Open Calculator-open_app-expected_slots30] PASSED [ 65%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Spotify kholo-open_app-expected_slots31] PASSED [ 65%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Take a screenshot and save to Desktop-screenshot_to_folder-expected_slots32] PASSED [ 66%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[Search for resume.docx and open it-find_and_open_file-expected_slots33] PASSED [ 66%]
+backend\tests\test_operator_slots.py::test_slot_extraction_varied_phrases[invoice.pdf dhoondh ke open karo-find_and_open_file-expected_slots34] PASSED [ 66%]
+backend\tests\test_operator_slots.py::test_ambiguity_and_missing_slots PASSED [ 66%]
+backend\tests\test_operator_storage.py::test_artifact_registry_lifecycle PASSED [ 66%]
+backend\tests\test_operator_storage.py::test_contact_manager_resolution PASSED [ 67%]
+backend\tests\test_operator_storage.py::test_trust_grant_scoping_and_expiry PASSED [ 67%]
+backend\tests\test_operator_storage.py::test_whatsapp_tracker_rate_limiting PASSED [ 67%]
+backend\tests\test_operator_usability.py::test_what_can_you_do_capabilities PASSED [ 67%]
+backend\tests\test_operator_usability.py::test_undo_last_action_file_creation PASSED [ 67%]
+backend\tests\test_operator_usability.py::test_undo_when_nothing_to_undo PASSED [ 67%]
+backend\tests\test_operator_usability.py::test_undo_window_control PASSED [ 68%]
+backend\tests\test_operator_usability.py::test_clean_one_line_error_message PASSED [ 68%]
+backend\tests\test_permissions.py::test_t0_always_auto_allowed PASSED    [ 68%]
+backend\tests\test_permissions.py::test_t1_balanced_vs_ask_everything PASSED [ 68%]
+backend\tests\test_permissions.py::test_t2_confirmation_and_turbo_bypass PASSED [ 68%]
+backend\tests\test_permissions.py::test_t3_and_t4_never_bypassed_by_turbo PASSED [ 68%]
+backend\tests\test_permissions.py::test_forbidden_never_allowed PASSED   [ 69%]
+backend\tests\test_permissions.py::test_kill_switch_halts_all PASSED     [ 69%]
+backend\tests\test_personal_center.py::test_every_new_route_requires_auth_and_matrix_entry[GET-/personal/center-None] PASSED [ 69%]
+backend\tests\test_personal_center.py::test_every_new_route_requires_auth_and_matrix_entry[POST-/personal/actions-body1] PASSED [ 69%]
+backend\tests\test_personal_center.py::test_every_new_route_requires_auth_and_matrix_entry[POST-/personal/documents/inspect-body2] PASSED [ 69%]
+backend\tests\test_personal_center.py::test_every_new_route_requires_auth_and_matrix_entry[GET-/personal/documents/example/verify-None] PASSED [ 70%]
+backend\tests\test_personal_center.py::test_create_memory_requires_exact_approval_and_deduplicates PASSED [ 70%]
+backend\tests\test_personal_center.py::test_legacy_memory_entry_points_do_not_bypass_broker PASSED [ 70%]
+backend\tests\test_personal_center.py::test_correction_retention_archive_and_revisions_survive_reopening PASSED [ 70%]
+backend\tests\test_personal_center.py::test_retrieval_excludes_expired_unapproved_archived_and_sensitive_legacy PASSED [ 70%]
+backend\tests\test_personal_center.py::test_sensitive_fields_are_not_plain_memory[my password is abc-general] PASSED [ 70%]
+backend\tests\test_personal_center.py::test_sensitive_fields_are_not_plain_memory[123412341234-general] PASSED [ 71%]
+backend\tests\test_personal_center.py::test_sensitive_fields_are_not_plain_memory[my address is example-general] PASSED [ 71%]
+backend\tests\test_personal_center.py::test_sensitive_fields_are_not_plain_memory[Harmless value-vault] PASSED [ 71%]
+backend\tests\test_personal_center.py::test_document_reference_hash_verification_and_archive_preserve_original PASSED [ 71%]
+backend\tests\test_personal_center.py::test_document_changed_after_approval_is_refused PASSED [ 71%]
+backend\tests\test_personal_center.py::test_document_paths_fail_closed[../outside.txt] PASSED [ 71%]
+backend\tests\test_personal_center.py::test_document_paths_fail_closed[\\\\server\\share\\file.txt] PASSED [ 72%]
+backend\tests\test_personal_center.py::test_document_paths_fail_closed[C:\\PROGRA~1\\file.txt] PASSED [ 72%]
+backend\tests\test_personal_center.py::test_document_paths_fail_closed[C:\\file.txt:stream] PASSED [ 72%]
+backend\tests\test_personal_center.py::test_audit_redacts_profile_values PASSED [ 72%]
+backend\tests\test_personal_center.py::test_expiry_requires_timezone_and_kill_switch_blocks_mutation PASSED [ 72%]
+backend\tests\test_personal_center.py::test_refused_sensitive_chat_is_not_retained_or_forwarded PASSED [ 73%]
+backend\tests\test_personal_center.py::test_memory_context_is_bounded_and_cannot_break_data_boundary PASSED [ 73%]
+backend\tests\test_personal_center.py::test_archive_t4_is_not_bypassed_by_turbo_or_scoped_grants PASSED [ 73%]
+backend\tests\test_personal_center.py::test_migration_can_recover_after_ddl_was_applied_before_version_marker PASSED [ 73%]
+backend\tests\test_phone_control.py::test_auth_and_documented_route_matrix[GET-/companion/control] PASSED [ 73%]
+backend\tests\test_phone_control.py::test_auth_and_documented_route_matrix[POST-/companion/control/grant] PASSED [ 73%]
+backend\tests\test_phone_control.py::test_auth_and_documented_route_matrix[POST-/companion/control/command] PASSED [ 74%]
+backend\tests\test_phone_control.py::test_auth_and_documented_route_matrix[POST-/companion/control/stop] PASSED [ 74%]
+backend\tests\test_phone_control.py::test_auth_and_documented_route_matrix[POST-/companion/device/control/poll] PASSED [ 74%]
+backend\tests\test_phone_control.py::test_chat_pairing_does_not_grant_control_or_desktop_authority PASSED [ 74%]
+backend\tests\test_phone_control.py::test_grant_is_exact_single_use_and_requires_phone_opt_in PASSED [ 74%]
+backend\tests\test_phone_control.py::test_leases_are_not_replayed_and_receipts_are_device_bound PASSED [ 75%]
+backend\tests\test_phone_control.py::test_stop_revoke_and_backend_restart_do_not_restore_a_session PASSED [ 75%]
+backend\tests\test_phone_control.py::test_stale_phone_stop_cannot_cancel_a_new_session PASSED [ 75%]
+backend\tests\test_phone_control.py::test_taint_and_ask_everything_require_broker_before_queue PASSED [ 75%]
+backend\tests\test_phone_control.py::test_expiry_refuses_old_tasks_and_unverified_success PASSED [ 75%]
+backend\tests\test_phone_control.py::test_unimplemented_actions_and_oversized_receipts_are_refused PASSED [ 75%]
+backend\tests\test_phone_control.py::test_twenty_concurrent_deliveries_create_one_phone_task PASSED [ 76%]
+backend\tests\test_process_image.py::test_incomplete_path_requires_exact_os_image[\\Program Files\\Browser\\app.exe-C:\\Program Files\\Browser\\app.exe-expected0] PASSED [ 76%]
+backend\tests\test_process_image.py::test_incomplete_path_requires_exact_os_image[None-C:\\Program Files\\Browser\\app.exe-expected1] PASSED [ 76%]
+backend\tests\test_process_image.py::test_incomplete_path_requires_exact_os_image[\\Program Files\\Browser\\app.exe-D:\\Program Files\\Browser\\app.exe-expected2] PASSED [ 76%]
+backend\tests\test_process_image.py::test_incomplete_path_requires_exact_os_image[\\Program Files\\Browser\\app.exe-None-expected3] PASSED [ 76%]
+backend\tests\test_process_image.py::test_incomplete_path_requires_exact_os_image[C:\\Other\\app.exe-C:\\Program Files\\Browser\\app.exe-expected4] PASSED [ 76%]
+backend\tests\test_process_image.py::test_basename_mismatch_does_not_query_unrelated_process PASSED [ 77%]
+backend\tests\test_process_image.py::test_query_uses_limited_access_and_always_closes_handle PASSED [ 77%]
+backend\tests\test_process_image.py::test_denied_query_never_guesses_a_drive_and_releases_handle PASSED [ 77%]
+backend\tests\test_receptionist.py::test_endpoint_auth_and_matrix[GET-/receptionist/status] PASSED [ 77%]
+backend\tests\test_receptionist.py::test_endpoint_auth_and_matrix[POST-/receptionist/availability] PASSED [ 77%]
+backend\tests\test_receptionist.py::test_endpoint_auth_and_matrix[POST-/receptionist/lab] PASSED [ 78%]
+backend\tests\test_receptionist.py::test_endpoint_auth_and_matrix[POST-/receptionist/stop] PASSED [ 78%]
+backend\tests\test_receptionist.py::test_endpoint_auth_and_matrix[POST-/receptionist/devices/grant] PASSED [ 78%]
+backend\tests\test_receptionist.py::test_endpoint_auth_and_matrix[GET-/companion/device/receptionist] PASSED [ 78%]
+backend\tests\test_receptionist.py::test_endpoint_auth_and_matrix[POST-/companion/device/receptionist/availability] PASSED [ 78%]
+backend\tests\test_receptionist.py::test_availability_never_changes_without_exact_approval PASSED [ 78%]
+backend\tests\test_receptionist.py::test_availability_expiry_and_invalid_numbers PASSED [ 79%]
+backend\tests\test_receptionist.py::test_explicit_owner_commands_and_no_fake_os_dnd PASSED [ 79%]
+backend\tests\test_receptionist.py::test_grounded_summary_preserves_message_and_does_not_invent_identity PASSED [ 79%]
+backend\tests\test_receptionist.py::test_start_race_consent_ticket_replay_and_stop PASSED [ 79%]
+backend\tests\test_receptionist.py::test_audio_requires_single_use_ticket_and_strict_origin PASSED [ 79%]
+backend\tests\test_receptionist.py::test_streamed_audio_barge_in_and_end_cleanup PASSED [ 79%]
+backend\tests\test_receptionist.py::test_caller_model_sees_only_public_availability PASSED [ 80%]
+backend\tests\test_receptionist.py::test_end_closes_audio_before_waiting_on_storage PASSED [ 80%]
+backend\tests\test_receptionist.py::test_phone_scope_and_exact_self_confirmation PASSED [ 80%]
+backend\tests\test_receptionist.py::test_actual_unsupported_promise_regressions[I'll call you back to confirm the details.] PASSED [ 80%]
+backend\tests\test_receptionist.py::test_actual_unsupported_promise_regressions[Your meeting is scheduled for tomorrow.] PASSED [ 80%]
+backend\tests\test_receptionist.py::test_actual_unsupported_promise_regressions[They will call tomorrow.] PASSED [ 81%]
+backend\tests\test_receptionist.py::test_actual_unsupported_promise_regressions[I have transferred your call.] PASSED [ 81%]
+backend\tests\test_receptionist.py::test_actual_unsupported_promise_regressions[She is available now.] PASSED [ 81%]
+backend\tests\test_receptionist.py::test_message_question_is_not_replaced PASSED [ 81%]
+backend\tests\test_research.py::test_duckduckgo_search_provider_mocked PASSED [ 81%]
+backend\tests\test_research.py::test_search_router_fallback PASSED       [ 81%]
+backend\tests\test_research.py::test_ssrf_protection_blocks_internal_and_loopback_ips PASSED [ 82%]
+backend\tests\test_research.py::test_web_fetcher_extracts_clean_text PASSED [ 82%]
+backend\tests\test_research.py::test_web_fetcher_paywall_and_robots_txt_handling PASSED [ 82%]
+backend\tests\test_research.py::test_prompt_injection_detection_and_wrapping PASSED [ 82%]
+backend\tests\test_research.py::test_page_summarizer_with_injection_warning PASSED [ 82%]
+backend\tests\test_research.py::test_quick_answer_with_citations PASSED  [ 82%]
+backend\tests\test_research.py::test_deep_research_report_generation PASSED [ 83%]
+backend\tests\test_research.py::test_youtube_transcript_summarizer_success PASSED [ 83%]
+backend\tests\test_research.py::test_youtube_transcript_unavailable_handling PASSED [ 83%]
+backend\tests\test_research.py::test_page_monitor_lifecycle PASSED       [ 83%]
+backend\tests\test_research.py::test_phase7_tool_suite_execution PASSED  [ 83%]
+backend\tests\test_research.py::test_api_research_and_monitors_endpoints PASSED [ 84%]
+backend\tests\test_robotics_api.py::test_robotics_status_endpoint PASSED [ 84%]
+backend\tests\test_robotics_api.py::test_robotics_list_models PASSED     [ 84%]
+backend\tests\test_robotics_api.py::test_robotics_inspect_model PASSED   [ 84%]
+backend\tests\test_robotics_api.py::test_robotics_simulation_reset_and_step PASSED [ 84%]
+backend\tests\test_robotics_api.py::test_robotics_simulation_frame PASSED [ 84%]
+backend\tests\test_robotics_api.py::test_robotics_unauthenticated_rejected PASSED [ 85%]
+backend\tests\test_robotics_bridge_stress.py::test_bridge_status PASSED  [ 85%]
+backend\tests\test_robotics_bridge_stress.py::test_stdin_read_ahead_single_short_command PASSED [ 85%]
+backend\tests\test_robotics_bridge_stress.py::test_20_concurrent_clients PASSED [ 85%]
+backend\tests\test_robotics_bridge_stress.py::test_client_abort_mid_request PASSED [ 85%]
+backend\tests\test_robotics_bridge_stress.py::test_worker_killed_mid_request PASSED [ 85%]
+backend\tests\test_robotics_bridge_stress.py::test_stderr_pipe_draining PASSED [ 86%]
+backend\tests\test_robotics_bridge_stress.py::test_1000_sequential_calls PASSED [ 86%]
+backend\tests\test_robotics_default_model.py::test_models_schema_defaults_to_unitree_g1 PASSED [ 86%]
+backend\tests\test_robotics_default_model.py::test_bridge_defaults_to_unitree_g1 PASSED [ 86%]
+backend\tests\test_scheduler.py::test_timezone_resolution PASSED         [ 86%]
+backend\tests\test_scheduler.py::test_dst_safe_cron_calculation PASSED   [ 87%]
+backend\tests\test_scheduler.py::test_calculate_next_run_types PASSED    [ 87%]
+backend\tests\test_scheduler.py::test_scheduler_job_lifecycle PASSED     [ 87%]
+backend\tests\test_scheduler.py::test_scheduler_persistence_across_restart PASSED [ 87%]
+backend\tests\test_scheduler.py::test_duplicate_fire_prevention_under_concurrency PASSED [ 87%]
+backend\tests\test_scheduler.py::test_missed_run_handling PASSED         [ 87%]
+backend\tests\test_scheduler.py::test_follow_up_state_machine_snooze_and_acknowledge PASSED [ 88%]
+backend\tests\test_scheduler.py::test_scheduled_t2_tool_gated_by_confirmation_broker PASSED [ 88%]
+backend\tests\test_scheduler.py::test_notification_dispatcher_fault_isolation PASSED [ 88%]
+backend\tests\test_scheduler.py::test_morning_briefing_aggregation_and_source_labels PASSED [ 88%]
+backend\tests\test_scheduler.py::test_evening_summary_generation PASSED  [ 88%]
+backend\tests\test_scheduler.py::test_student_life_manager_workflow PASSED [ 89%]
+backend\tests\test_scheduler.py::test_rfc_5545_ics_export_and_import PASSED [ 89%]
+backend\tests\test_scheduler.py::test_proactive_suggestion_engine_read_only PASSED [ 89%]
+backend\tests\test_scheduler.py::test_scheduler_and_student_life_rest_api PASSED [ 89%]
+backend\tests\test_scheduler.py::test_notification_safety_command_injection_defense PASSED [ 89%]
+backend\tests\test_scheduler.py::test_ics_import_limits_and_taint_tracking PASSED [ 89%]
+backend\tests\test_scheduler.py::test_missed_run_recovery_cap_and_digest PASSED [ 90%]
+backend\tests\test_scheduler.py::test_weather_location_settings_and_outbound_indicator PASSED [ 90%]
+backend\tests\test_ssrf_hardened.py::test_private_and_reserved_ips_blocked PASSED [ 90%]
+backend\tests\test_ssrf_hardened.py::test_validate_url_rejections PASSED [ 90%]
+backend\tests\test_ssrf_hardened.py::test_valid_public_urls_accepted PASSED [ 90%]
+backend\tests\test_ssrf_hardened.py::test_fetch_ssrf_attempt_blocks_cleanly PASSED [ 90%]
+backend\tests\test_standard_user.py::test_actual_child_has_no_admin_authority_and_medium_integrity PASSED [ 91%]
+backend\tests\test_storage.py::test_database_wal_mode_and_pragmas PASSED [ 91%]
+backend\tests\test_storage.py::test_migration_runner PASSED              [ 91%]
+backend\tests\test_storage.py::test_database_backup PASSED               [ 91%]
+backend\tests\test_storage.py::test_memory_creation_and_fts5_search PASSED [ 91%]
+backend\tests\test_storage.py::test_sensitive_data_refusal PASSED        [ 92%]
+backend\tests\test_storage.py::test_memory_forget_everything PASSED      [ 92%]
+backend\tests\test_storage.py::test_task_manager_lifecycle PASSED        [ 92%]
+backend\tests\test_storage.py::test_conversation_manager_and_export PASSED [ 92%]
+backend\tests\test_storage.py::test_audit_manager_append_only PASSED     [ 92%]
+backend\tests\test_storage.py::test_settings_store PASSED                [ 92%]
+backend\tests\test_storage.py::test_memory_retrieval_is_local_without_unused_embedding_requests PASSED [ 93%]
+backend\tests\test_tools.py::test_allowlist_executable_resolution PASSED [ 93%]
+backend\tests\test_tools.py::test_allowlist_path_traversal_rejection PASSED [ 93%]
+backend\tests\test_tools.py::test_allowlist_url_validation PASSED        [ 93%]
+backend\tests\test_tools.py::test_current_time_tool PASSED               [ 93%]
+backend\tests\test_tools.py::test_system_info_tool PASSED                [ 93%]
+backend\tests\test_tools.py::test_list_processes_tool PASSED             [ 94%]
+backend\tests\test_tools.py::test_get_capabilities_tool PASSED           [ 94%]
+backend\tests\test_tools.py::test_weather_tool_offline_resilience PASSED [ 94%]
+backend\tests\test_tools.py::test_tasks_tools_integration PASSED         [ 94%]
+backend\tests\test_tools.py::test_system_volume_tool_get PASSED          [ 94%]
+backend\tests\test_tools.py::test_clipboard_tool_read_write PASSED       [ 95%]
+backend\tests\test_tools.py::test_tool_executor_json_repair_variants PASSED [ 95%]
+backend\tests\test_tools.py::test_executor_permission_kill_switch_halt PASSED [ 95%]
+backend\tests\test_tools.py::test_executor_ask_everything_mode_gating PASSED [ 95%]
+backend\tests\test_tools.py::test_executor_unknown_tool_and_missing_params PASSED [ 95%]
+backend\tests\test_tools.py::test_executor_audit_log_persisted PASSED    [ 95%]
+backend\tests\test_tools.py::test_api_tools_list_endpoint PASSED         [ 96%]
+backend\tests\test_tools.py::test_api_tools_capabilities_endpoint PASSED [ 96%]
+backend\tests\test_tools.py::test_api_tools_execute_endpoint PASSED      [ 96%]
+backend\tests\test_voice.py::test_audio_device_manager PASSED            [ 96%]
+backend\tests\test_voice.py::test_tts_voices_listing PASSED              [ 96%]
+backend\tests\test_voice.py::test_tts_synthesis PASSED                   [ 96%]
+backend\tests\test_voice.py::test_tts_sentence_splitting PASSED          [ 97%]
+backend\tests\test_voice.py::test_tts_session_invalidation PASSED        [ 97%]
+backend\tests\test_voice.py::test_stt_transcription_and_latency PASSED   [ 97%]
+backend\tests\test_voice.py::test_wake_word_detector_opt_in PASSED       [ 97%]
+backend\tests\test_voice.py::test_wake_word_zero_network PASSED          [ 97%]
+backend\tests\test_voice.py::test_voice_dialogue_coordinator PASSED      [ 98%]
+backend\tests\test_voice.py::test_voice_rest_api PASSED                  [ 98%]
+backend\tests\test_voice.py::test_echo_and_self_transcription_prevention PASSED [ 98%]
+backend\tests\test_voice.py::test_voice_approval_exact_readback_and_echo_gating PASSED [ 98%]
+backend\tests\test_websocket.py::test_websocket_unauthorized_rejected PASSED [ 98%]
+backend\tests\test_websocket.py::test_websocket_query_string_token_rejected PASSED [ 98%]
+backend\tests\test_websocket.py::test_websocket_authenticated_ack PASSED [ 99%]
+backend\tests\test_websocket.py::test_websocket_subprotocol_auth PASSED  [ 99%]
+backend\tests\test_websocket.py::test_websocket_ping_pong PASSED         [ 99%]
+backend\tests\test_websocket.py::test_websocket_kill_switch_toggle PASSED [ 99%]
+backend\tests\test_websocket.py::test_websocket_state_transition_and_chat PASSED [ 99%]
+backend\tests\test_wipe.py::test_true_wipe_purges_marker_bytes PASSED    [100%]
+
+============================== warnings summary ===============================
+backend\receptionist\engine.py:4
+  C:\Users\pc\.codex\worktrees\android-companion\jarvis\backend\receptionist\engine.py:4: DeprecationWarning: 'audioop' is deprecated and slated for removal in Python 3.13
+    import audioop
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 564 passed, 1 warning in 206.97s (0:03:26) ==================
+[PASS] Pytest suite passed.
+
+[5/8] Checking Frontend TypeScript types, production build & token hygiene...
+vite v6.4.4 building for production...
+transforming...
+✓ 2138 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                1.00 kB │ gzip:   0.57 kB
+dist/assets/index-BS0_oq1O.css                62.28 kB │ gzip:  11.76 kB
+dist/assets/TrainingStudioPanel-CvOUQUSp.js  571.83 kB │ gzip: 144.50 kB
+dist/assets/index-v9o5MDW5.js                585.27 kB │ gzip: 156.30 kB
+✓ built in 7.87s
+[PASS] Frontend TypeScript build passed.
+[PASS] Bundle Token Hygiene: 0 session tokens present in frontend\dist.
+
+[6/8] Running Frontend Vitest suite...
+
+ RUN  v3.2.7 C:/Users/pc/.codex/worktrees/android-companion/jarvis/frontend
+
+stderr | src/panels.test.tsx > Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite > renders RemindersSchedulerPanel and interacts with controls
+Warning: An update to RemindersSchedulerPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at RemindersSchedulerPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\RemindersSchedulerPanel.tsx:19:61)
+Warning: An update to RemindersSchedulerPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at RemindersSchedulerPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\RemindersSchedulerPanel.tsx:19:61)
+
+stderr | src/panels.test.tsx > Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite > renders BriefingPanel with Morning and Evening toggles
+Warning: An update to BriefingPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BriefingPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\BriefingPanel.tsx:18:73)
+Warning: An update to BriefingPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BriefingPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\BriefingPanel.tsx:18:73)
+Warning: An update to BriefingPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BriefingPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\BriefingPanel.tsx:18:73)
+
+stderr | src/panels.test.tsx > Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite > renders StudentDashboardPanel with Pomodoro timer and assignment tracker
+Warning: An update to StudentDashboardPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at StudentDashboardPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\StudentDashboardPanel.tsx:20:75)
+Warning: An update to StudentDashboardPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at StudentDashboardPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\StudentDashboardPanel.tsx:20:75)
+
+stderr | src/panels.test.tsx > Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite > renders DesktopOperatorPanel with directive tabs, trust grants, and contacts allowlist
+Warning: An update to ApplicationsPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ApplicationsPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\ApplicationsPanel.tsx:6:61)
+    at div
+    at DesktopOperatorPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\DesktopOperatorPanel.tsx:21:33)
+Warning: An update to ApplicationsPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ApplicationsPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\ApplicationsPanel.tsx:6:61)
+    at div
+    at DesktopOperatorPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\DesktopOperatorPanel.tsx:21:33)
+
+ ✓ src/panels.test.tsx (15 tests) 625ms
+ ✓ src/settings-diagnostics.test.tsx (9 tests) 624ms
+ ✓ src/App.test.tsx (6 tests) 591ms
+   ✓ JARVIS HUD Shell UI-1 Architecture & Clean Design > renders 6-section slim navigation and navigates between all sections  336ms
+ ✓ src/form-review.test.tsx (4 tests) 413ms
+ ✓ src/personal-center.test.tsx (4 tests) 350ms
+ ✓ src/companion.test.tsx (5 tests) 290ms
+ ✓ src/receptionist.test.tsx (4 tests) 253ms
+ ✓ src/document-search.test.tsx (4 tests) 325ms
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > renders the model info and mandatory honest viewport mode banner
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16448:11)
+    at C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\G1ThreeViewport.tsx:327:18
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16452:11)
+    at C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\G1ThreeViewport.tsx:327:18
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+WebGL initialization failed: Error: THREE.WebGLRenderer: Error creating WebGL context.
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16458:13)
+    at C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\G1ThreeViewport.tsx:327:18
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7)
+    at commitPassiveMountEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24905:3)
+    at flushPassiveEffectsImpl (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27078:3)
+    at flushPassiveEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27023:14)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:26808:9
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > renders the model info and mandatory honest viewport mode banner
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\TrainingStudioPanel.tsx:21:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\TrainingStudioPanel.tsx:21:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\TrainingStudioPanel.tsx:21:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\TrainingStudioPanel.tsx:21:3)
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > renders 3x3 stats grid with honest empty states and workers info
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16448:11)
+    at C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\G1ThreeViewport.tsx:327:18
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16452:11)
+    at C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\G1ThreeViewport.tsx:327:18
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+WebGL initialization failed: Error: THREE.WebGLRenderer: Error creating WebGL context.
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16458:13)
+    at C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\G1ThreeViewport.tsx:327:18
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7)
+    at commitPassiveMountEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24905:3)
+    at flushPassiveEffectsImpl (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27078:3)
+    at flushPassiveEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27023:14)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:26808:9
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > renders 3x3 stats grid with honest empty states and workers info
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\TrainingStudioPanel.tsx:21:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\TrainingStudioPanel.tsx:21:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\TrainingStudioPanel.tsx:21:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\TrainingStudioPanel.tsx:21:3)
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > renders interactive Three.js 3D viewport and quality settings
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16448:11)
+    at C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\G1ThreeViewport.tsx:327:18
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16452:11)
+    at C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\G1ThreeViewport.tsx:327:18
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+WebGL initialization failed: Error: THREE.WebGLRenderer: Error creating WebGL context.
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16458:13)
+    at C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\G1ThreeViewport.tsx:327:18
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7)
+    at commitPassiveMountEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24905:3)
+    at flushPassiveEffectsImpl (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27078:3)
+    at flushPassiveEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27023:14)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:26808:9
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > renders interactive Three.js 3D viewport and quality settings
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\TrainingStudioPanel.tsx:21:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\TrainingStudioPanel.tsx:21:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\TrainingStudioPanel.tsx:21:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\TrainingStudioPanel.tsx:21:3)
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > renders honest empty-state messages for both charts
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16448:11)
+    at C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\G1ThreeViewport.tsx:327:18
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16452:11)
+    at C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\G1ThreeViewport.tsx:327:18
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+WebGL initialization failed: Error: THREE.WebGLRenderer: Error creating WebGL context.
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16458:13)
+    at C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\G1ThreeViewport.tsx:327:18
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7)
+    at commitPassiveMountEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24905:3)
+    at flushPassiveEffectsImpl (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27078:3)
+    at flushPassiveEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27023:14)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:26808:9
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > renders honest empty-state messages for both charts
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\TrainingStudioPanel.tsx:21:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\TrainingStudioPanel.tsx:21:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\TrainingStudioPanel.tsx:21:3)
+Warning: An update to TrainingStudioPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at TrainingStudioPanel (C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\TrainingStudioPanel.tsx:21:3)
+
+stdout | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > triggers step and reset controls properly
+[DEBUG] handleReset START
+
+stderr | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > triggers step and reset controls properly
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16448:11)
+    at C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\G1ThreeViewport.tsx:327:18
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\nodes\HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\jsdom\lib\jsdom\living\generated\HTMLCanvasElement.js:131:58)
+    at getContext (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16411:18)
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16452:11)
+    at C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\G1ThreeViewport.tsx:327:18
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7) undefined
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+WebGL initialization failed: Error: THREE.WebGLRenderer: Error creating WebGL context.
+    at new WebGLRenderer (file:///C:/Users/pc/OneDrive/Documents/Desktop/jarvis/frontend/node_modules/three/build/three.module.js:16458:13)
+    at C:\Users\pc\.codex\worktrees\android-companion\jarvis\frontend\src\components\G1ThreeViewport.tsx:327:18
+    at commitHookEffectListMount (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24917:7)
+    at commitPassiveMountEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:24905:3)
+    at flushPassiveEffectsImpl (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27078:3)
+    at flushPassiveEffects (C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:27023:14)
+    at C:\Users\pc\OneDrive\Documents\Desktop\jarvis\frontend\node_modules\react-dom\cjs\react-dom.development.js:26808:9
+
+stdout | src/TrainingStudio.test.tsx > Unitree G1 Training Studio Panel (Phase R2 Gate A) > triggers step and reset controls properly
+[DEBUG] handleReset resetState received: true
+[DEBUG] handleReset FINALLY complete
+
+ ✓ src/TrainingStudio.test.tsx (5 tests) 366ms
+ ✓ src/PhoneControl.test.tsx (3 tests) 207ms
+ ✓ src/desktop.test.tsx (3 tests) 156ms
+ ✓ src/applications.test.tsx (2 tests) 157ms
+ ✓ src/DeviceRouting.test.tsx (2 tests) 96ms
+ ✓ src/network-isolation.test.ts (3 tests) 66ms
+ ✓ src/model-preferences.test.tsx (2 tests) 29ms
+ ✓ src/voice-capture.test.tsx (1 test) 28ms
+ ✓ src/g1-transform-accuracy.test.ts (4 tests) 7ms
+
+ Test Files  17 passed (17)
+      Tests  76 passed (76)
+   Start at  21:44:06
+   Duration  35.99s (transform 921ms, setup 3.06s, collect 5.80s, tests 4.58s, environment 15.17s, prepare 2.82s)
+
+[PASS] Frontend Vitest suite passed.
+
+[7/8] Running Isolated Robotics Python test suite...
+test_action_bounds_clipping (test_g1_backflip_env.TestG1BackflipEnv.test_action_bounds_clipping)
+Verify out-of-bounds actions do not crash or produce invalid joint angles. ... ok
+test_reset (test_g1_backflip_env.TestG1BackflipEnv.test_reset)
+Verify reset returns valid observation and info dict. ... ok
+test_spaces (test_g1_backflip_env.TestG1BackflipEnv.test_spaces)
+Verify action and observation dimensions. ... ok
+test_trajectory_progression (test_g1_backflip_env.TestG1BackflipEnv.test_trajectory_progression)
+Verify phase progression over full episode rollout. ... ok
+test_policy_file_exists (test_g1_deployment_safety.TestG1DeploymentSafety.test_policy_file_exists)
+Verify the trained TorchScript policy artifact exists on disk. ... ok
+test_runner_simulation_run (test_g1_deployment_safety.TestG1DeploymentSafety.test_runner_simulation_run)
+Verify deployment runner completes execution and safely triggers e-stop on ground approach. ... C:\Users\pc\JARVIS\robotics\.venv\Lib\site-packages\torch\jit\_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
+  warnings.warn(
+ok
+test_safety_clamps_spec (test_g1_deployment_safety.TestG1DeploymentSafety.test_safety_clamps_spec)
+Verify hardware torque and tilt limits meet G1 safety standards. ... ok
+test_100_step_stability_no_nans (test_g1_env.TestG1Env.test_100_step_stability_no_nans) ... ok
+test_action_clipping_logged (test_g1_env.TestG1Env.test_action_clipping_logged) ... ok
+test_gymnasium_env_checker (test_g1_env.TestG1Env.test_gymnasium_env_checker) ... C:\Users\pc\JARVIS\robotics\.venv\Lib\site-packages\gymnasium\utils\env_checker.py:372: UserWarning: WARN: A Box observation space minimum value is -infinity. This is probably too low.
+  logger.warn(
+C:\Users\pc\JARVIS\robotics\.venv\Lib\site-packages\gymnasium\utils\env_checker.py:376: UserWarning: WARN: A Box observation space maximum value is infinity. This is probably too high.
+  logger.warn(
+C:\Users\pc\JARVIS\robotics\.venv\Lib\site-packages\gymnasium\utils\env_checker.py:496: UserWarning: WARN: Not able to test alternative render modes due to the environment not having a spec. Try instantiating the environment through `gymnasium.make`
+  logger.warn(
+ok
+test_push_impulse_application (test_g1_env.TestG1Env.test_push_impulse_application) ... ok
+test_reset_and_initial_observation (test_g1_env.TestG1Env.test_reset_and_initial_observation) ... ok
+test_reward_components_logged (test_g1_env.TestG1Env.test_reward_components_logged) ... ok
+test_seed_determinism (test_g1_env.TestG1Env.test_seed_determinism) ... ok
+test_spaces_and_shapes (test_g1_env.TestG1Env.test_spaces_and_shapes) ... ok
+test_step_pd_hold (test_g1_env.TestG1Env.test_step_pd_hold) ... ok
+test_termination_on_fall (test_g1_env.TestG1Env.test_termination_on_fall) ... ok
+test_inspect_anchored_model_generates_warning (test_model_inspector.TestModelInspector.test_inspect_anchored_model_generates_warning) ... ok
+test_inspect_humanoid (test_model_inspector.TestModelInspector.test_inspect_humanoid) ... ok
+test_inspect_test_humanoid (test_model_inspector.TestModelInspector.test_inspect_test_humanoid) ... ok
+test_list_presets (test_model_loader.TestModelLoader.test_list_presets) ... ok
+test_load_from_xml_string_valid (test_model_loader.TestModelLoader.test_load_from_xml_string_valid) ... ok
+test_load_malformed_xml_raises_parse_error (test_model_loader.TestModelLoader.test_load_malformed_xml_raises_parse_error) ... ok
+test_load_nonexistent_model_raises_not_found (test_model_loader.TestModelLoader.test_load_nonexistent_model_raises_not_found) ... ok
+test_load_preset_humanoid (test_model_loader.TestModelLoader.test_load_preset_humanoid) ... ok
+test_load_preset_test_humanoid (test_model_loader.TestModelLoader.test_load_preset_test_humanoid) ... ok
+test_encode_rgb_to_png_standalone (test_renderer.TestRenderer.test_encode_rgb_to_png_standalone) ... ok
+test_render_base64_data_url (test_renderer.TestRenderer.test_render_base64_data_url) ... ok
+test_render_png_bytes (test_renderer.TestRenderer.test_render_png_bytes) ... ok
+test_render_rgb_shape_and_dtype (test_renderer.TestRenderer.test_render_rgb_shape_and_dtype) ... ok
+test_core_reservation (test_resource_guard.TestResourceGuard.test_core_reservation) ... ok
+test_disk_space_check (test_resource_guard.TestResourceGuard.test_disk_space_check) ... ok
+test_enforce_data_retention_pruning (test_resource_guard.TestResourceGuard.test_enforce_data_retention_pruning) ... ok
+test_onedrive_path_rejection (test_resource_guard.TestResourceGuard.test_onedrive_path_rejection) ... ok
+test_ram_budget_approval (test_resource_guard.TestResourceGuard.test_ram_budget_approval) ... ok
+test_ram_budget_refusal_when_critically_low (test_resource_guard.TestResourceGuard.test_ram_budget_refusal_when_critically_low) ... ok
+test_worker_priority_demotion (test_resource_guard.TestResourceGuard.test_worker_priority_demotion) ... ok
+test_sequential_commands_over_open_stdin (test_runner_ipc.TestRunnerIPC.test_sequential_commands_over_open_stdin)
+Verify multiple commands can be issued sequentially without closing stdin. ... ok
+test_single_short_command_replies_immediately (test_runner_ipc.TestRunnerIPC.test_single_short_command_replies_immediately)
+Verify a single ~18-byte command gets an immediate reply without 8KB read-ahead buffering. ... ok
+test_stderr_pipe_draining_no_deadlock (test_runner_ipc.TestRunnerIPC.test_stderr_pipe_draining_no_deadlock)
+Verify that worker stderr output does not saturate pipe buffers and cause deadlocks. ... ok
+test_action_application_and_clamping (test_simulation_engine.TestSimulationEngine.test_action_application_and_clamping) ... ok
+test_apply_perturbation (test_simulation_engine.TestSimulationEngine.test_apply_perturbation) ... ok
+test_default_model_is_unitree_g1 (test_simulation_engine.TestSimulationEngine.test_default_model_is_unitree_g1) ... ok
+test_fall_detection_under_gravity_without_control (test_simulation_engine.TestSimulationEngine.test_fall_detection_under_gravity_without_control) ... ok
+test_initial_state_upright (test_simulation_engine.TestSimulationEngine.test_initial_state_upright) ... ok
+test_invalid_action_dimension_raises_error (test_simulation_engine.TestSimulationEngine.test_invalid_action_dimension_raises_error) ... ok
+test_quat_to_euler_identity (test_simulation_engine.TestSimulationEngine.test_quat_to_euler_identity) ... ok
+test_reset_restores_initial_state (test_simulation_engine.TestSimulationEngine.test_reset_restores_initial_state) ... ok
+test_step_advances_simulation (test_simulation_engine.TestSimulationEngine.test_step_advances_simulation) ... ok
+test_step_n_advances_multiple_steps (test_simulation_engine.TestSimulationEngine.test_step_n_advances_multiple_steps) ... ok
+test_close_when_not_running_is_safe (test_viewer_manager.TestViewerManager.test_close_when_not_running_is_safe) ... ok
+test_initial_state_not_running (test_viewer_manager.TestViewerManager.test_initial_state_not_running) ... ok
+test_pause_toggle (test_viewer_manager.TestViewerManager.test_pause_toggle) ... ok
+test_set_paused (test_viewer_manager.TestViewerManager.test_set_paused) ... ok
+
+----------------------------------------------------------------------
+Ran 54 tests in 24.775s
+
+OK
+[SIMULATION] Initialized MuJoCo G1 hardware simulation engine
+[POLICY] Loaded TorchScript model: g1_backflip_policy.pt
+
+================================================================================
+          STARTING UNITREE G1 REAL-TIME BACKFLIP DEPLOYMENT                     
+================================================================================
+t=0.00s | Z=0.790m | pitch_rot=+0.0 deg | gyro_y=+0.00 rad/s
+t=0.20s | Z=0.792m | pitch_rot=+0.6 deg | gyro_y=+0.09 rad/s
+t=0.40s | Z=0.677m | pitch_rot=+7.0 deg | gyro_y=+0.57 rad/s
+t=0.60s | Z=0.845m | pitch_rot=-36.6 deg | gyro_y=-8.25 rad/s
+t=0.80s | Z=0.839m | pitch_rot=-10.4 deg | gyro_y=-15.22 rad/s
+t=1.00s | Z=0.806m | pitch_rot=-120.6 deg | gyro_y=-6.95 rad/s
+
+[EMERGENCY E-STOP] Excessive lateral tilt (178.7 deg) detected at t=1.15s!
+                   Triggering immediate motor compliance safe damping.
+
+Backflip Execution Complete:
+  Total Duration   : 0.26 s
+  Apex Height      : 0.901 m
+  Total Rotation   : -167.3 deg
+  E-Stop Triggered : True
+[PASS] Robotics unittest suite passed.
+
+[8/9] Running Robotics Real Path Mesh Accuracy & Behavior Suite...
+================================================================================
+         ROBOTICS FIX3: MESH ASSEMBLY, WEBSOCKET & BEHAVIOR SUITE               
+================================================================================
+Connecting to real user path: http://127.0.0.1:5173/?view=robotics_studio...
+[HTTP REQ] GET http://127.0.0.1:5173/?view=robotics_studio
+Traceback (most recent call last):
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\test_robotics_fix3_mesh_accuracy.py", line 294, in <module>
+    main()
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\test_robotics_fix3_mesh_accuracy.py", line 258, in main
+    page.goto(target_url, wait_until="domcontentloaded", timeout=15000)
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Lib\site-packages\playwright\sync_api\_generated.py", line 18528, in goto
+    self._sync(
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Lib\site-packages\playwright\_impl\_sync_base.py", line 111, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Lib\site-packages\playwright\_impl\_page.py", line 564, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Lib\site-packages\playwright\_impl\_frame.py", line 157, in goto
+    await self._channel.send(
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Lib\site-packages\playwright\_impl\_connection.py", line 78, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Lib\site-packages\playwright\_impl\_connection.py", line 636, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/?view=robotics_studio
+Call log:
+  - navigating to "http://127.0.0.1:5173/?view=robotics_studio", waiting until "domcontentloaded"
+
+[FAIL] Robotics real path mesh accuracy suite failed.
+
+[9/9] Running Robotics Cluster R3.1 Viewer v2 Acceptance Suite...
+================================================================================
+       ROBOTICS CLUSTER R3.1: VIEWER V2 AUTOMATED ACCEPTANCE TEST               
+================================================================================
+Timestamp: 2026-10-28T16:15:14Z
+
+[STEP 1] Navigating to real user path: http://127.0.0.1:5173/?view=robotics_studio...
+Traceback (most recent call last):
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\test_robotics_r3_viewer.py", line 316, in <module>
+    main()
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\test_robotics_r3_viewer.py", line 83, in main
+    page.goto(target_url, wait_until="domcontentloaded", timeout=20000)
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Lib\site-packages\playwright\sync_api\_generated.py", line 18528, in goto
+    self._sync(
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Lib\site-packages\playwright\_impl\_sync_base.py", line 111, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Lib\site-packages\playwright\_impl\_page.py", line 564, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Lib\site-packages\playwright\_impl\_frame.py", line 157, in goto
+    await self._channel.send(
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Lib\site-packages\playwright\_impl\_connection.py", line 78, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\.venv\Lib\site-packages\playwright\_impl\_connection.py", line 636, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/?view=robotics_studio
+Call log:
+  - navigating to "http://127.0.0.1:5173/?view=robotics_studio", waiting until "domcontentloaded"
+
+[FAIL] Robotics Cluster R3.1 Viewer v2 suite failed.
+
+=========================================
+  SOME TEST SUITES FAILED - SEE ABOVE     
+=========================================
+

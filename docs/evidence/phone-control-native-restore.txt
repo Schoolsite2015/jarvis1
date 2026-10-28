@@ -1,0 +1,1 @@
+Requested existing authenticated JARVIS show/restore; UI postcondition still needs observation

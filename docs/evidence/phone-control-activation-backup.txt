@@ -1,0 +1,4 @@
+PASS online pre-restart snapshot companion.sqlite3
+PASS online pre-restart snapshot jarvis.db
+PASS online pre-restart snapshot receptionist.sqlite3
+BACKUP C:\Users\pc\AppData\Local\JARVIS\backups\phone-control-activation-20261028-213645

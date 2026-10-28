@@ -1,0 +1,5 @@
+REAL paired-device status: 200
+DEVICE 45f95b98-b20b-45fb-9183-dfbedd907b36 CMF Phone 1 (A015) revoked= False
+DEVICE c0c58bf9-1a72-45c6-ac47-64b481aef5e7 CMF Phone 1 (A015) revoked= True
+DEVICE 4d9413fa-8cbd-4473-b5a5-b865ba197e87 CMF Phone 1 (A015) revoked= True
+REAL native phone-control API: 404

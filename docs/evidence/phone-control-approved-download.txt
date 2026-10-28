@@ -1,0 +1,3 @@
+PASS temporary Wi-Fi download matches approved APK SHA-256; bytes 201270
+PASS no directory listing or unselected file access
+LIMIT PC-side download verification only; phone installation is not yet verified
