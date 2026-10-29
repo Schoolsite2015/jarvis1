@@ -1,0 +1,2 @@
+PASS 0.5.2 Wi-Fi download: 119306 bytes, exact reviewed SHA256; unknown route 404
+LIMIT PC transfer check; phone installation requires user observation

@@ -92,10 +92,21 @@ public final class PhoneControlService extends AccessibilityService {
     }
     private void stopSession(String reason){guard.stop();api.cancel();message=reason;getSystemService(NotificationManager.class).cancel(NOTICE);}
 
-    private String foreground(){AccessibilityNodeInfo root=getRootInActiveWindow();return root==null||root.getPackageName()==null?"":root.getPackageName().toString();}
-    private AccessibilityNodeInfo shield(){
+    private AccessibilityNodeInfo freshRoot(){
+        try{
+            // A cached active window can outlive Back. Read a current observation,
+            // never infer completion from Android merely accepting the action.
+            if(Build.VERSION.SDK_INT>=33&&!clearCache())return null;
+            AccessibilityNodeInfo root=getRootInActiveWindow();
+            return root!=null&&root.refresh()?root:null;
+        }catch(RuntimeException unavailable){return null;}
+    }
+    private String foreground(){AccessibilityNodeInfo root=freshRoot();return root==null||root.getPackageName()==null?"":root.getPackageName().toString();}
+    private AccessibilityNodeInfo shield(){return shield(false);}
+    private AccessibilityNodeInfo shield(boolean allowUnavailable){
         if(!ready())throw new IllegalStateException("Phone locked or control alerts unavailable");
-        AccessibilityNodeInfo root=getRootInActiveWindow();if(root==null)throw new IllegalStateException("Current window unavailable");
+        AccessibilityNodeInfo root=freshRoot();
+        if(root==null){if(allowUnavailable)return null;throw new IllegalStateException("Current window unavailable");}
         String pkg=String.valueOf(root.getPackageName()),label="";
         try{label=getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg,0)).toString();}catch(PackageManager.NameNotFoundException ignored){}
         if(ControlGuard.protectedApp(pkg,label))throw new IllegalStateException("Protected window; no action executed");
@@ -171,14 +182,20 @@ public final class PhoneControlService extends AccessibilityService {
     }
     private void verifyBack(JSONObject task,long epoch,String beforePackage,int beforeWindow,long deadline){
         if(!guard.active(epoch,SystemClock.elapsedRealtime()))return;
+        AccessibilityNodeInfo after;
         try{
-            AccessibilityNodeInfo after=shield();
+            // A disappearing old root is normal during navigation. Wait for a
+            // fresh root within the same deadline; protected windows fail closed.
+            after=shield(true);
             if(!guard.active(epoch,SystemClock.elapsedRealtime()))return;
-            if(ControlGuard.windowChanged(beforePackage,beforeWindow,after.getPackageName()==null?null:after.getPackageName().toString(),after.getWindowId())){
-                finish(task,"completed",true,"Back accepted; active window change verified",null);return;
+            if(after!=null&&ControlGuard.windowChanged(beforePackage,beforeWindow,after.getPackageName()==null?null:after.getPackageName().toString(),after.getWindowId())){
+                finish(task,"completed",true,"Back window verified: "+beforePackage+"#"+beforeWindow+" -> "+after.getPackageName()+"#"+after.getWindowId(),null);return;
             }
         }catch(Exception error){finish(task,"uncertain",false,"Back accepted; current window protected or unavailable. Verify on your phone",null);return;}
-        if(SystemClock.elapsedRealtime()>=deadline){finish(task,"uncertain",false,"Back accepted; window change not verified. No retry performed",null);return;}
+        if(SystemClock.elapsedRealtime()>=deadline){
+            String observed=after==null||after.getPackageName()==null?"unavailable":after.getPackageName()+"#"+after.getWindowId();
+            finish(task,"uncertain",false,"Back not verified; no retry. Window "+beforePackage+"#"+beforeWindow+" -> "+observed,null);return;
+        }
         main.postDelayed(()->verifyBack(task,epoch,beforePackage,beforeWindow,deadline),150);
     }
     private void finish(JSONObject task,String status,boolean verified,String detail,JSONArray apps){

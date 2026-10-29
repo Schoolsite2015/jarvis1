@@ -1,0 +1,9 @@
+REAL durable task f7f8a34c-8cd0-4a67-9313-13112662e7d4 launch_app completed verified=True Verified foreground app: com.google.android.calculator
+REAL durable task 62ce1110-f2f7-499f-a989-1a6ae0b9b91c navigate_back completed verified=True Back window verified: com.google.android.calculator#1432 -> app.jarvis.companion#1430
+REAL durable task 89eb683e-1676-4c3d-9153-26e221b352e9 launch_app completed verified=True Verified foreground app: com.google.android.calculator
+REAL durable task 6daa1dc9-e875-4fd2-9ff8-6f57f42c90a7 navigate_back completed verified=True Back window verified: com.google.android.calculator#1434 -> app.jarvis.companion#1430
+PASS both 0.5.2 Calculator/Back trials share one manually started session; task span seconds= 95.3
+REAL before final trial Stop active= False
+PASS final Stop: session off, exact four-action grant preserved
+MANUAL user confirmed the requested repeat: Calculator opened and Back returned without user navigation
+LIMIT generated-speech tests; no new physical-microphone or uninterrupted 15-minute acceptance claim

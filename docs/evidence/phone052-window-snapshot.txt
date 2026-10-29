@@ -1,0 +1,2 @@
+PASS window-refresh sources and reports snapshotted before editing
+Snapshot: C:\Users\pc\AppData\Local\JARVIS\backups\phone052-window-refresh-20261029-184317

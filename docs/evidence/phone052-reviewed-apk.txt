@@ -1,0 +1,3 @@
+FINAL 0.5.2 APK bytes= 119306 SHA256=4c9ba5c27a2f49921a45fc444f239abfd7a26bc06885b848495910b21328b2a7
+ANDROID LINT {'Warning': 27}
+LIMIT not installed; physical Back verifier still requires acceptance

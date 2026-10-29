@@ -1,0 +1,8 @@
+REAL live paired phone 5b9045ae-2f32-4e5b-86e7-cc75e2dc91ee action launch_app task f7f8a34c-8cd0-4a67-9313-13112662e7d4
+REAL local ASR Open calculator on my phone. seconds 0.846
+REAL voice route queued device android
+REAL voice route completed device android
+LIMIT generated speech; no physical microphone recording
+PASS paired-phone receipt Verified foreground app: com.google.android.calculator seconds 5.58
+REAL returned app count 0 (private inventory not printed)
+LIMIT foreground verification is the phone Accessibility attestation; independently confirm on the physical phone

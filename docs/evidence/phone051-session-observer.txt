@@ -1,0 +1,3 @@
+REAL observed phone active= False grant actions= 4 capabilities= 0 at seconds 0.3
+LIMIT observation ended without a continuously fresh 60-second session; no actions sent
+LIMIT read-only owner observation; phone installation/version and visible state need user confirmation

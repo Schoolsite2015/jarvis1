@@ -1,0 +1,8 @@
+REAL live paired phone 5b9045ae-2f32-4e5b-86e7-cc75e2dc91ee action navigate_back task 62ce1110-f2f7-499f-a989-1a6ae0b9b91c
+REAL local ASR Go back on my phone. seconds 0.781
+REAL voice route queued device android
+REAL voice route completed device android
+LIMIT generated speech; no physical microphone recording
+PASS paired-phone receipt Back window verified: com.google.android.calculator#1432 -> app.jarvis.companion#1430 seconds 3.49
+REAL returned app count 0 (private inventory not printed)
+LIMIT foreground verification is the phone Accessibility attestation; independently confirm on the physical phone

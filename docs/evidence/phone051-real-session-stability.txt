@@ -1,0 +1,6 @@
+REAL user-reported 0.5.1: phone active; four reviewed actions/capabilities; observing fresh session
+REAL same phone session fresh at seconds 19.4
+REAL same phone session fresh at seconds 39.6
+REAL same phone session fresh at seconds 59.7
+PASS same actual phone session remained fresh for 61.7 seconds; owner status samples= 61
+LIMIT phone installation/version and unlocked state user-reported; local owner-status latency is not phone Wi-Fi RTT

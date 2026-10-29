@@ -1,0 +1,5 @@
+REAL task 075b4e38-990f-4d54-8223-007cf7bd9cf7 action= launch_app status= completed verified= True detail= Verified foreground app: com.google.android.calculator
+REAL task 572786bb-af7e-4555-9a2f-efdce0ed252a action= navigate_back status= uncertain verified= False detail= Back accepted; window change not verified. No retry performed
+REAL after tests phone active= True saved actions= 4
+MANUAL user separately confirmed: Calculator opened, then Back left it
+LIMIT Back receipt remains uncertain; manual observation does not rewrite the device receipt

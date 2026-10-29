@@ -1,0 +1,4 @@
+PASS real native Wi-Fi TLS: reviewed certificate pin and IP hostname verified
+PASS native gateway rejects root owner credential and invalid device credential; HTTP 401/401
+PASS primary transport source matches reviewed after newline normalization
+LIMIT these are PC-side TLS/auth checks, not phone installation or sustained-session acceptance

@@ -1,0 +1,11 @@
+REAL live paired phone 5b9045ae-2f32-4e5b-86e7-cc75e2dc91ee action navigate_back task 572786bb-af7e-4555-9a2f-efdce0ed252a
+REAL local ASR Go back on my phone. seconds 0.607
+REAL voice route queued device android
+REAL voice route uncertain device android
+Traceback (most recent call last):
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_phone_app_control.py", line 119, in <module>
+    main()
+  File "C:\Users\pc\.codex\worktrees\android-companion\jarvis\scripts\verify_phone_app_control.py", line 91, in main
+    assert result["status"] == "completed", result
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'device': 'android', 'task_id': '572786bb-af7e-4555-9a2f-efdce0ed252a', 'status': 'uncertain', 'message': 'Back accepted; window change not verified. No retry performed', 'verification_source': 'phone_accessibility'}

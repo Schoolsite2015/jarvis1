@@ -1,0 +1,3 @@
+NORMALIZED native transport source matches reviewed= True
+PASS temporary Wi-Fi handoff: 118786 bytes, exact reviewed APK SHA256, directory route 404
+LIMIT PC download verification only; Android installation is not verified

@@ -1,0 +1,6 @@
+warning: in the working copy of 'android/app/build.gradle', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'android/app/src/main/java/app/jarvis/companion/PhoneControlService.java', LF will be replaced by CRLF the next time Git touches it
+PASS 0.5.2 Android delta and exact auth-matrix insertion applied
+PASS unrelated primary form/vault documentation, other changes and Git index preserved
+Snapshot: C:\Users\pc\AppData\Local\JARVIS\backups\phone052-primary-20261029-185046
+LIMIT no native restart needed for Android/doc-only changes
