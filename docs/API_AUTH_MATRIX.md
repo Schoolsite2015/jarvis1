@@ -219,3 +219,19 @@ Existing reveal, correction and historical restore approvals also bind the curre
 | --- | --- | --- |
 | POST /vault/handoff/prepare | Desktop bearer + current timed vault capability + client + lease | Fixed field/source metadata only; current active matching noncredential kinds; no value decryption, write or delivery. |
 | POST /vault/handoff/deliver | Desktop bearer + current timed vault capability + client + lease | Exact single-use T2 broker ticket binds opaque plan/hash, client and lease; plan binds source versions, lifecycle states and fixed HUD fields. Snapshot and durable claim precede plaintext delivery. No replay/cache. No-store; no tool/model endpoint. |
+
+## Private live website forms
+
+All routes below are POST under the existing `/vault` private channel. They require desktop bearer authentication, strict Host/Origin/JSON checks, no-store responses, and the owning HUD client. Private values and filenames are never broker/audit/model payloads.
+
+- POST /vault/live/documents/stage: current timed vault capability; explicit selected bytes, bounded encrypted RAM draft only.
+- POST /vault/live/documents/commit: current capability and lease; exact single-use T2 encrypted save to the existing vault.
+- POST /vault/live/documents/list: current capability; decrypted document names/opaque IDs to private HUD only.
+- POST /vault/live/documents/extract: current capability; bounded local parser/OCR, no ordinary indexing or model input.
+- POST /vault/live/open: current capability and lease; exact T2 task authorization for the real HTTPS URL/origin; independent durable browser-display claim.
+- POST /vault/live/inspect: current capability plus owning session access; live metadata to private HUD only.
+- POST /vault/live/prepare: current capability plus owning session access; encrypted mappings bound to actual DOM/version, files, URL, action and lease.
+- POST /vault/live/execute: current capability/lease plus owning session access; exact single-use T3 for each complete data/action batch, including uploads and declarations. Final submission is a separate bound action. Private previews are returned directly to the HUD and omitted from the generic broker. Durable encrypted snapshot/claim precedes browser writes; replay refused.
+- POST /vault/live/close: desktop bearer, owning client and separate session access; allowed after key expiry to close the owned browser. Capture stays shielded until closure is confirmed. Emergency stop and backend shutdown close this owned browser.
+
+Existing `tool_result` WebSocket delivery adds a safe navigation hint for natural form requests; no new inbound message type and no private extraction/mapping values enter chat, speech or model history.

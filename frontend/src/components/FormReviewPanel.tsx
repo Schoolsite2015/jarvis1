@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getBaseUrl, getSessionToken } from "../api/client";
 import { FormHandoffPanel } from "./FormHandoffPanel";
+import { VaultPanel } from "./VaultPanel";
 
 interface Field { field_id: string; label: string; type: string; required: boolean; blocked_reason: string; max_length: number; options: { value: string; label: string; disabled: boolean }[]; min: string; max: string }
 interface Mapping { field_id: string; kind: "memory" | "document" | "manual"; quote: string; source_id: string; source_hash: string; displayLabel?: string }
@@ -11,7 +12,7 @@ interface ReviewSummary { id: string; source_label: string; mapping_count: numbe
 interface Change { field_id: string; label: string; change: "added" | "changed" | "removed"; before: Review["mappings"][number] | null; after: Review["mappings"][number] | null }
 interface Pending { arguments: { inspection_id: string; mappings: Omit<Mapping, "displayLabel">[] }; task_id: string; approval_id: string; preview: { source: string; mappings: Review["mappings"]; unmapped_required: string[]; parent_review_id?: string | null; changes?: Change[] } }
 
-export function FormReviewPanel() {
+export function FormReviewPanel({ halted = false }: { halted?: boolean }) {
   const [markup, setMarkup] = useState("");
   const [formIndex, setFormIndex] = useState("0");
   const [inspection, setInspection] = useState<Inspection | null>(null);
@@ -107,8 +108,9 @@ export function FormReviewPanel() {
     <p className="whitespace-pre-wrap">Source text: {item.source.quote}</p>
   </li>)}</ul>;
   return <section aria-label="Form review workspace" className="h-full overflow-y-auto space-y-4 p-1">
+    <VaultPanel workflow halted={halted} />
     <header className="space-y-2"><h2 className="text-lg">Form Review</h2>
-      <p className="text-sm text-steelMuted">Prepare a local review sheet with source-backed values. Inspection reads field metadata, not existing values. Saving keeps the source form unchanged. Private fields, uploads, consent controls, and external submission require manual handling.</p>
+      <p className="text-sm text-steelMuted">The assistant above fills the actual website using reviewed private documents. The saved review sheets below are the separate legacy local-only workflow.</p>
       {notice && <p role="status" className="text-sm text-amber-200">{notice}</p>}{error && <p role="alert" className="text-sm text-red-300">{error}</p>}
     </header>
     <section aria-label="Inspect form schema" className="rounded border border-white/10 p-4 space-y-3">

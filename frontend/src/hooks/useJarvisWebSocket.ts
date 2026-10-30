@@ -308,6 +308,14 @@ export function useJarvisWebSocket() {
             addNotification("error", "Benchmark Failed", data.error || "Unknown benchmark failure");
             break;
 
+          case "tool_result":
+            if (data.result?.tool_name === "live_form_workflow" && data.result?.success) {
+              const detail = { url: data.result.output?.url || "" };
+              (window as any).__jarvisLiveFormUrl = detail.url;
+              window.dispatchEvent(new CustomEvent("jarvis-live-form-request", { detail }));
+            }
+            break;
+
           case "chat_message":
             setMessages((prev) => [...prev, {
               id: data.id,

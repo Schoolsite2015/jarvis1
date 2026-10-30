@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FormReviewPanel } from "./components/FormReviewPanel";
 
 vi.mock("./components/FormHandoffPanel", () => ({ FormHandoffPanel: () => null }));
+vi.mock("./components/VaultPanel", () => ({ VaultPanel: () => null }));
 
 const reply = (data: unknown) => Promise.resolve({ ok: true, json: async () => data } as Response);
 const field = { field_id: "f0", label: "Full name", type: "text", required: true, blocked_reason: "", max_length: 80, options: [], min: "", max: "" };

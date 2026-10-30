@@ -107,6 +107,12 @@ export const App: React.FC = () => {
   const [activitySubTab, setActivitySubTab] = useState<"approvals" | "audit" | "agent" | "computer_use" | "operator">("approvals");
   const [memorySubTab, setMemorySubTab] = useState<"personal" | "forms" | "vault" | "memories" | "knowledge" | "snapshots">("personal");
 
+  useEffect(() => {
+    const openForm = () => { setActiveSection("memory"); setMemorySubTab("forms"); };
+    window.addEventListener("jarvis-live-form-request", openForm);
+    return () => window.removeEventListener("jarvis-live-form-request", openForm);
+  }, []);
+
   // Sidebar Layout State
   const [isNavCollapsed, setIsNavCollapsed] = useState(false);
   const [isTodayCollapsed, setIsTodayCollapsed] = useState(false);
@@ -788,7 +794,7 @@ export const App: React.FC = () => {
               {/* Sub-Tab Views */}
               <div className="flex-1 overflow-hidden">
                 {memorySubTab === "personal" && <PersonalCenterPanel />}
-                {memorySubTab === "forms" && <FormReviewPanel />}
+                {memorySubTab === "forms" && <FormReviewPanel halted={killSwitchActive || connectionStatus !== "connected"} />}
                 {memorySubTab === "vault" && <VaultPanel halted={killSwitchActive || connectionStatus !== "connected"} />}
                 {memorySubTab === "memories" && (
                   <MemoryManagerPanel

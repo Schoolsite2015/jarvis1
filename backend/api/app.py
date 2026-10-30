@@ -108,8 +108,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     yield
     logger.info("Shutting down JARVIS Core...")
+    from backend.forms.live import live_forms
     from backend.robotics.bridge import robotics_bridge
 
+    if live_forms.job:
+        await live_forms.close_job(live_forms.job)
     vault.revoke()
     robotics_bridge.shutdown()
     await scheduler_engine.stop()
@@ -157,8 +160,10 @@ def create_app() -> FastAPI:
 
     app.include_router(forms_router)
     from backend.api.vault import router as vault_router
+    from backend.api.vault_live import router as vault_live_router
 
     app.include_router(vault_router)
+    app.include_router(vault_live_router, prefix="/vault")
     from backend.api.companion import router as companion_router
 
     app.include_router(companion_router)

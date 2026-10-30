@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from playwright.async_api import BrowserContext, Page, async_playwright
+from playwright.async_api import Browser, BrowserContext, Page, async_playwright
 
 from backend.core.config import get_settings
 from backend.core.events import Event, event_bus
@@ -56,6 +56,25 @@ class BrowserController:
         self._pw: Any = None
         self._context: BrowserContext | None = None
         self._page: Page | None = None
+
+    async def launch_form_browser(self) -> tuple[Browser, BrowserContext]:
+        """Owned, nonpersistent live-form context; no inherited profile or stealth flags.
+
+        Called only by the private form service after its exact task approval. The
+        caller owns network restrictions, the durable display claim and cleanup.
+        Generic decorated browser methods retain their existing private shield.
+        """
+        if kill_switch_manager.is_halted:
+            raise RuntimeError("Emergency stop active")
+        if self._pw is None:
+            self._pw = await async_playwright().start()
+        browser = await self._pw.chromium.launch(headless=self.headless)
+        try:
+            context = await browser.new_context(accept_downloads=False, service_workers="block", permissions=[], viewport={"width": 1280, "height": 900})
+            return browser, context
+        except BaseException:
+            await browser.close()
+            raise
 
     def is_domain_allowlisted(self, url: str) -> bool:
         """Verify whether target URL domain is in the authorized allowlist."""

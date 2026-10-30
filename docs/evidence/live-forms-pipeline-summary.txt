@@ -1,0 +1,18 @@
+[PASS] detect-secrets baseline clean.
+[PASS] Ruff linter passed.
+Success: no issues found in 190 source files
+[PASS] Mypy type checker passed.
+======================= 702 passed in 295.35s (0:04:55) =======================
+[PASS] Pytest suite passed.
+[PASS] Frontend TypeScript build passed.
+[PASS] Bundle Token Hygiene: 0 session tokens present in frontend\dist.
+ Test Files  20 passed (20)
+      Tests  104 passed (104)
+[PASS] Frontend Vitest suite passed.
+Ran 54 tests in 16.966s
+OK
+[PASS] Robotics unittest suite passed.
+playwright._impl._errors.Error: Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/?view=robotics_studio
+[FAIL] Robotics real path mesh accuracy suite failed.
+playwright._impl._errors.Error: Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/?view=robotics_studio
+[FAIL] Robotics Cluster R3.1 Viewer v2 suite failed.

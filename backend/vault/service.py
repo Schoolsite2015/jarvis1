@@ -28,6 +28,7 @@ class VaultService:
         self.lease: dict[str, Any] | None = None
         self.drafts: dict[str, dict[str, Any]] = {}
         self.handoffs: dict[str, dict[str, Any]] = {}
+        self.document_drafts: dict[str, dict[str, Any]] = {}
         self.displays: dict[str, str] = {}
         self.timer: threading.Timer | None = None
         self.restored = False
@@ -59,6 +60,7 @@ class VaultService:
             self.lease = None
             self.drafts.clear()
             self.handoffs.clear()
+            self.document_drafts.clear()
             # Do not unshield a paused/crashed browser which may still display a value.
 
     def expire(self, lease_id: str) -> None:

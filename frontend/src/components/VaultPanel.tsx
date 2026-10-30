@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getBaseUrl, getSessionToken } from "../api/client";
 import { VaultHistoryPanel, type VaultHistory, type VaultVersion } from "./VaultHistoryPanel";
 import { PrivateSandbox, VaultSandboxSelection, type PrivateField, type PrivateMapping } from "./VaultSandboxPanel";
+import { LiveFormAssistant } from "./LiveFormAssistant";
 import { VaultRetentionControls, type VaultLifecycleAction, type VaultLifecycleState } from "./VaultRetentionControls";
 
 type Entry = VaultVersion & { label: string; kind: string; lifecycle?: VaultLifecycleState };
 type Access = { capability: string; lease_id: string };
 type Pending = { path: string; body: Record<string, string>; approval_id: string; description: string; label?: string; targets?: string[]; sequence?: number; parent?: string; source?: string; viewVersion?: number; current?: boolean; handoff?: PrivateMapping[]; lifecycle?: { root_id: string; entry_id: string; action: string; versions_retained: number; review_on: string; upgrades_format: boolean } };
 
-export function VaultPanel({ halted = false }: { halted?: boolean }) {
+export function VaultPanel({ halted = false, workflow = false }: { halted?: boolean; workflow?: boolean }) {
   const client = useRef(crypto.randomUUID().replace(/-/g, ""));
   const access = useRef<Access | null>(null);
   const generation = useRef(0);
@@ -38,7 +39,7 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
 
   const request = useCallback(async (path: string, body?: Record<string, string>, credential = access.current) => {
     const response = await fetch(`${getBaseUrl()}${path}`, {
-      method: body === undefined ? "GET" : "POST", cache: "no-store", keepalive: path === "/vault/lock",
+      method: body === undefined ? "GET" : "POST", cache: "no-store", keepalive: path === "/vault/lock" || path === "/vault/live/close",
       headers: { Authorization: `Bearer ${getSessionToken()}`, "Content-Type": "application/json",
         "X-Jarvis-Vault-Client": client.current, ...(credential ? { "X-Jarvis-Vault": credential.capability } : {}) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -82,8 +83,8 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
         if (!data.available) setError(data.reason || "Vault unavailable");
       }
     }).catch(() => { if (mounted.current) setError("Vault status unavailable"); });
-    const hide = () => { void clear(); };
-    const visibility = () => { if (document.hidden) hide(); };
+    const hide = () => { if (workflow) { setRevealed(null); setSandboxFields(null); } else void clear(); };
+    const visibility = () => { if (document.hidden) void clear(); };
     window.addEventListener("blur", hide);
     document.addEventListener("visibilitychange", visibility);
     const timer = window.setInterval(() => {
@@ -97,7 +98,7 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
       mounted.current = false; void clear(); window.clearInterval(timer);
       window.removeEventListener("blur", hide); document.removeEventListener("visibilitychange", visibility);
     };
-  }, [clear, request]);
+  }, [clear, request, workflow]);
   useEffect(() => { if (halted) void clear(); }, [halted, clear]);
   useEffect(() => {
     if (!revealed) return;
@@ -216,9 +217,9 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
   });
 
   return <section aria-label="Private Vault" className="h-full overflow-y-auto rounded border border-amber-300/30 bg-black/40 p-5 space-y-4 text-sm [&_button]:rounded [&_button]:border [&_button]:border-amber-300/40 [&_button]:px-3 [&_button]:py-2 [&_button:disabled]:opacity-50">
-    <h2 className="text-amber-200 text-lg">Private Vault</h2>
+    <h2 className="text-amber-200 text-lg">{workflow ? "Form-filling assistant · existing private vault" : "Private Vault"}</h2>
     <p>Explicit manual entry only. Encrypted for the current Windows account. Unlock is timed app consent, not Windows reauthentication. Values never enter chat or ordinary memory.</p>
-    <p>Screen/UI automation pauses until this private display is cleared. Blur, leaving this panel, emergency stop and the 120-second limit lock it.</p>
+    <p>{workflow ? "This workspace and its real form browser are private. Generic screen/UI capture stays paused until both displays close. Unlock again after the 120-second key limit to continue; the filled browser remains available for your review." : "Screen/UI automation pauses until this private display is cleared. Blur, leaving this panel, emergency stop and the 120-second limit lock it."}</p>
     {error && <p role="alert" className="text-red-300">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     <div className="flex gap-3">
@@ -237,7 +238,8 @@ export function VaultPanel({ halted = false }: { halted?: boolean }) {
       <button disabled={busy || halted} onClick={() => void decide(true)}>Approve this exact action</button>{" "}
       <button disabled={busy} onClick={() => void decide(false)}>Deny</button>
     </div>}
-    {unlocked && <>
+    {workflow && <LiveFormAssistant request={request} unlocked={unlocked} leaseId={access.current?.lease_id || ""} halted={halted} />}
+    {unlocked && !workflow && <>
       <div className="flex gap-2">
         <button disabled={busy || !!pending || halted} aria-pressed={viewMode === "active"} onClick={() => void refresh("active")}>Active entries</button>
         <button disabled={busy || !!pending || halted} aria-pressed={viewMode === "archived"} onClick={() => void refresh("archived")}>Archived entries</button>

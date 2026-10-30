@@ -600,7 +600,7 @@ async def _dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id:
                                    "sender": "assistant", "text": reply_text,
                                    "timestamp": datetime.now(UTC).isoformat()})
         conversation = await conversation_manager.get_or_create_default_conversation()
-        stored_user_text = "[Sensitive personal-memory input refused; value not retained]" if tool_result.get("sensitive_input_refused") else user_text
+        stored_user_text = "[Live form request; private details omitted]" if tool_result.get("private_form_input") else "[Sensitive personal-memory input refused; value not retained]" if tool_result.get("sensitive_input_refused") else user_text
         await conversation_manager.add_message(conversation["id"], "user", stored_user_text)
         await conversation_manager.add_message(conversation["id"], "assistant", reply_text)
         conversation_history.extend([{"role": "user", "content": stored_user_text}, {"role": "assistant", "content": reply_text}])

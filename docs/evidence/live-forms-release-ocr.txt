@@ -1,0 +1,2 @@
+Real Windows OCR available: True
+Approved sample candidate recognized: True
