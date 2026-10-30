@@ -1,0 +1,5 @@
+PASS deployed source matches after newline normalization: backend/operator/device_routing.py a97efa235339bcbdc67ea129bd5a91e190f54857dfef069b72b439f487a72eac
+PASS deployed source matches after newline normalization: backend/phone_control.py 1315a8e581ea5695a68df1e2ffa8a24cf06c4e14541635d49c4457c5a62958a2
+PASS deployed source matches after newline normalization: backend/tests/test_device_routing.py e1c7d5cb55546c02cb4f6f9700beff9ea78aed01730cd9e484d1d1e959f3d658
+PASS deployed source matches after newline normalization: frontend/src/DeviceRouting.test.tsx da645779e30b6c20b505494c8afd288174523e19fcf8e69dda1e72543ccb9843
+PASS earlier byte mismatch was CRLF/LF only; no source overwrite required

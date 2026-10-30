@@ -1,0 +1,5 @@
+PASS REAL text route: android unsupported Phone power, lock and system-setting controls are unavailable in this build. No phone or PC action was executed.
+REAL local ASR: turn off my phone seconds 0.974
+PASS REAL generated-speech route: android unsupported Phone power, lock and system-setting controls are unavailable in this build. No phone or PC action was executed.
+PASS no phone task queued; four-action grant unchanged; phone session remains off
+LIMIT generated speech uses real Windows TTS and local ASR, not the physical microphone; no physical phone effect was requested

@@ -1,0 +1,1 @@
+PASS relaunched native core authenticated; pairing/four-action grant preserved; phone remains off

@@ -1,0 +1,27 @@
+npm notice run jarvis-hud@0.1.0 npx
+npm notice run vitest run src/DeviceRouting.test.tsx src/PhoneControl.test.tsx --reporter=verbose
+
+ RUN  v3.2.7 C:/Users/pc/.codex/worktrees/android-companion/jarvis/frontend
+
+ ✓ src/PhoneControl.test.tsx > requires a reviewed exact grant and keeps actions disabled while phone session is off 113ms
+ ✓ src/PhoneControl.test.tsx > shows a queue receipt without claiming that the phone action completed 44ms
+ ✓ src/PhoneControl.test.tsx > keeps Stop available during approval review without approving a change 48ms
+ ✓ src/PhoneControl.test.tsx > refreshes when the desktop regains focus and disables stale actions after a network failure 45ms
+ ✓ src/PhoneControl.test.tsx > shows readable verified receipts and pairing identity without raw lease data 18ms
+ ✓ src/PhoneControl.test.tsx > expires old active status while the next status request is still waiting 11ms
+ ✓ src/PhoneControl.test.tsx > does not turn a malformed or unverified receipt into success: null 21ms
+ ✓ src/PhoneControl.test.tsx > does not turn a malformed or unverified receipt into success: broken JSON 10ms
+ ✓ src/PhoneControl.test.tsx > does not turn a malformed or unverified receipt into success: {"status":"completed","verified":"true"} 9ms
+ ✓ src/PhoneControl.test.tsx > does not turn a malformed or unverified receipt into success: {"status":"failed","verified":true} 9ms
+ ✓ src/PhoneControl.test.tsx > requires a separate exact Back grant and a fresh phone Start after approval 56ms
+ ✓ src/PhoneControl.test.tsx > requires the current phone capability as well as the Back grant 19ms
+ ✓ src/PhoneControl.test.tsx > respects a grant containing only Back instead of enabling the original actions 13ms
+ ✓ src/DeviceRouting.test.tsx > shows the device and honest permission state from an authenticated task result 69ms
+ ✓ src/DeviceRouting.test.tsx > task receipt display > shows unavailable phone system control without a completion claim 8ms
+ ✓ src/DeviceRouting.test.tsx > task receipt display > marks duplicate suppression without claiming completion 10ms
+
+ Test Files  2 passed (2)
+      Tests  16 passed (16)
+   Start at  22:39:19
+   Duration  41.37s (transform 324ms, setup 3.61s, collect 7.47s, tests 507ms, environment 17.34s, prepare 1.22s)
+

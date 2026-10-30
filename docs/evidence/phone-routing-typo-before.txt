@@ -1,0 +1,2 @@
+'turn of my phone' device= pc action= legacy_pc
+'Go to home.' device= pc action= legacy_pc

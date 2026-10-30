@@ -1,0 +1,1 @@
+PASS idle native core closed normally; loopback listener stopped

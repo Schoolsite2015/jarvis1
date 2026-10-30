@@ -1,0 +1,26 @@
+2026-10-30 07:03:58 | INFO    | [system] | api : Initializing JARVIS Core v0.1.0...
+2026-10-30 07:03:58 | INFO    | [system] | api : Host: 127.0.0.1, Port: 18997
+2026-10-30 07:03:58 | INFO    | [system] | api : Autonomy Level: Balanced
+2026-10-30 07:03:59 | INFO    | [system] | api : Database schema up to date.
+2026-10-30 07:03:59 | ERROR   | [system] | security.hotkey : Failed to register OS global hotkey Ctrl+Alt+Shift+K (Win32 Error: 1409). Hotkey may be in use.
+2026-10-30 07:03:59 | INFO    | [system] | scheduler.engine : Starting JARVIS autonomous scheduler engine...
+2026-10-30 07:04:02 | INFO    | [system] | websocket : WS connection attempt: host='127.0.0.1:18997', origin='http://127.0.0.1:18998' (authentication redacted)
+2026-10-30 07:04:02 | INFO    | [system] | websocket : WebSocket client connected. Total clients: 1
+2026-10-30 07:04:03 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/version "HTTP/1.1 200 OK"
+2026-10-30 07:04:03 | INFO    | [system] | httpx : HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2026-10-30 07:04:04 | INFO    | [system] | httpx : HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=25.3176&longitude=82.9739&current_weather=true "HTTP/1.1 200 OK"
+PASS compiled HUD + real isolated authenticated backend: exact typo shows PHONE / unsupported / no action; chat states unavailable; zero page errors
+Screenshot: C:\Users\pc\AppData\Local\JARVIS\test-runs\routing-hud-3d8f446946564c11a916191bfec35f39\unsupported-phone-control.png
+LIMIT isolated browser acceptance; no physical phone or microphone test
+2026-10-30 07:04:09 | INFO    | [ws-turn] | websocket : WebSocket client disconnected. Total clients: 0
+2026-10-30 07:04:09 | ERROR   | [system] | asyncio : Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost(None)>
+Traceback (most recent call last):
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\events.py", line 84, in _run
+    self._context.run(self._callback, *self._args)
+  File "C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+2026-10-30 07:04:09 | INFO    | [system] | api : Shutting down JARVIS Core...
+2026-10-30 07:04:09 | INFO    | [system] | scheduler.engine : JARVIS autonomous scheduler stopped.
+PASS isolated servers stopped normally

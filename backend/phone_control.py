@@ -279,6 +279,9 @@ async def route_phone_prompt(prompt: str, action: str, task_id: str) -> dict[str
 
     from backend.api.phone_control import CommandRequest, execute_phone_action
 
+    if action == "phone_system_control":
+        return {"device": "android", "task_id": task_id, "status": "unsupported",
+                "message": "Phone power, lock and system-setting controls are unavailable in this build. No phone or PC action was executed."}
     supported: dict[str, PhoneActionName] = {name: name for name in ALL_ACTIONS}
     if action not in supported:
         return {"device": "android", "task_id": task_id, "status": "unsupported",

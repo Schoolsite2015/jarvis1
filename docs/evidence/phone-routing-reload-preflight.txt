@@ -1,0 +1,1 @@
+REAL reload preflight phone active= False grant actions= ['list_apps', 'launch_app', 'navigate_home', 'navigate_back']

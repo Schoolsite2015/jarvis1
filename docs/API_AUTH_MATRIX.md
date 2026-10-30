@@ -14,6 +14,8 @@ Transport lifecycle: the LAN gateway reuses at most four upstream connections an
 
 Window verification (Android 0.5.2): active-window reads invalidate the service cache on API 33+ and refresh the root. An unavailable transition root can be observed again within the existing Back deadline; protected/password windows still fail closed. The existing bounded receipt detail may contain the before/after package and window IDs already used for verification. No screen text, new route, schema field, permission or action scope is added. Same-window/unavailable outcomes stay uncertain without retrying Back.
 
+Conversation device routing: existing authenticated text/voice entry points recognize a phone as the direct object of an English/Hinglish/Hindi system-control request, not only an "on my phone" suffix. Unsupported power/lock/system-setting intents return an Android unsupported task result before any PC executor, phone action or language-model generation. Quoted content and informational questions do not gain device authority. Natural Home follow-ups use the existing expiring per-connection context. No power-control tool, new route, inbound message type or phone grant is added.
+
 ## Controlled receptionist lab
 
 `GET /receptionist/status`, `POST /receptionist/availability`, `POST /receptionist/lab`, `POST /receptionist/stop`, and `POST /receptionist/devices/grant` require the desktop bearer token and strict loopback Host/Origin. Availability and phone scope grants require exact T2 broker approval; caller speech has no tools or approval authority. Lab creation additionally requires explicit transcription/summary consent. Stop is immediate T0 cancellation of controlled sessions.

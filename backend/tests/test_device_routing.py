@@ -150,6 +150,64 @@ def test_context_cache_is_bounded():
     assert len(router.contexts) == 128
 
 
+@pytest.mark.parametrize("text", [
+    "turn off my phone", "turn of my phone", "Turn my phone off", "Could you please restart my mobile?",
+    "JARVIS, power off my phone", "Lock my phone", "Unlock the phone",
+    "phone band karo", "mera phone restart kar do", "मेरे फोन को बंद करो",
+    "मेरा मोबाइल रीस्टार्ट करो",
+])
+def test_direct_phone_system_requests_keep_their_device(text):
+    plan = DeviceRouter().plan(text)
+    assert plan.device == "android" and plan.explicit
+    assert plan.action == "phone_system_control"
+
+
+def test_home_followup_uses_recent_phone_context_and_accepts_natural_to():
+    router = DeviceRouter()
+    router.plan("Open a reader on my phone", "phone-owner")
+    assert router.plan("go to home", "phone-owner").action == "navigate_home"
+    assert router.plan("go to home", "phone-owner").device == "android"
+    assert router.plan("Go to home.", "phone-owner").action == "navigate_home"
+    assert router.plan("Go to home.", "phone-owner").device == "android"
+    assert router.plan("Please go to the home screen", "phone-owner").action == "navigate_home"
+    assert router.plan("go to home", "other-owner").device == "pc"
+
+
+@pytest.mark.parametrize("text", ['Type "turn off my phone"', 'Explain how to turn off my phone', 'Open Phone on my PC'])
+def test_phone_nouns_in_content_or_pc_app_names_are_not_device_authority(text):
+    plan = DeviceRouter().plan(text)
+    assert plan.device == "pc" and plan.action != "phone_system_control"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("voice", [False, True])
+@pytest.mark.parametrize("text", ["turn off my phone", "turn of my phone"])
+async def test_unsupported_phone_system_request_never_reaches_pc_or_chat(monkeypatch, dispatch_io, voice, text):
+    socket, send, _ = dispatch_io
+    pc = AsyncMock(side_effect=AssertionError("phone command reached PC"))
+    chat = AsyncMock(side_effect=AssertionError("phone command reached language model"))
+    local = AsyncMock(side_effect=AssertionError("phone command reached PC local commands"))
+    phone = AsyncMock(side_effect=AssertionError("unsupported phone action was dispatched"))
+    monkeypatch.setattr("backend.operator.engine.operator_engine._handle_user_command", pc)
+    monkeypatch.setattr(ws, "stream_chat_generation", chat)
+    monkeypatch.setattr("backend.assistant.local_commands.run_local_command", local)
+    monkeypatch.setattr("backend.api.phone_control.execute_phone_action", phone)
+    if voice:
+        monkeypatch.setattr(stt_engine, "transcribe_bytes", AsyncMock(return_value={"text": text}))
+        await ws.process_voice_audio(socket, base64.b64encode(b"isolated mocked audio").decode(), "en")
+    else:
+        await ws._dispatch_user_turn(socket, text, uuid.uuid4().hex)
+    messages = [call.args[1] for call in send.await_args_list]
+    result = next(m["result"] for m in messages if m["type"] == "operator_command_result")
+    assert result["device"] == "android" and result["status"] == "unsupported"
+    assert "unavailable" in result["message"] and "No phone or PC action" in result["message"]
+    assert not any(m.get("type") == "approval_requested" for m in messages)
+    pc.assert_not_awaited()
+    chat.assert_not_awaited()
+    local.assert_not_awaited()
+    phone.assert_not_awaited()
+
+
 @pytest.fixture(autouse=True)
 def reset_router():
     device_router.contexts.clear()

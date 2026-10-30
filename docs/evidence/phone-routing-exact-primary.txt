@@ -1,0 +1,2 @@
+PASS exact typo/punctuation delta deployed with compare-before-write; unrelated files untouched
+Snapshot: C:\Users\pc\AppData\Local\JARVIS\backups\phone-routing-exact-phrases-20261030-065952

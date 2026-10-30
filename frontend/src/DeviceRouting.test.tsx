@@ -41,6 +41,17 @@ it("shows the device and honest permission state from an authenticated task resu
 });
 
 describe("task receipt display", () => {
+  it("shows unavailable phone system control without a completion claim", () => {
+    render(<ChatPanel messages={[]} onSendMessage={vi.fn()} onMicToggle={vi.fn()}
+      isListening={false} isKillSwitchActive={false}
+      deviceTask={{ task_id: "unsupported-power-123", device: "android", status: "unsupported",
+        message: "Phone power, lock and system-setting controls are unavailable in this build. No phone or PC action was executed." }} />);
+    const status = screen.getByLabelText("Device task status");
+    expect(status).toHaveTextContent("PHONE");
+    expect(status).toHaveTextContent("unsupported");
+    expect(status).toHaveTextContent("No phone or PC action was executed");
+    expect(status).not.toHaveTextContent("completed");
+  });
   it("marks duplicate suppression without claiming completion", () => {
     render(<ChatPanel messages={[]} onSendMessage={vi.fn()} onMicToggle={vi.fn()}
       isListening={false} isKillSwitchActive={false}

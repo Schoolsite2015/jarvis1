@@ -1,0 +1,6 @@
+PASS REAL text 'turn of my phone' -> android unsupported Phone power, lock and system-setting controls are unavailable in this build. No phone or PC action was executed.
+PASS REAL text 'Go to home.' -> android permission_required Start a visible control session in JARVIS Mobile first
+REAL local ASR: turn off my phone seconds 1.239
+PASS REAL generated-speech 'Turn off my phone.' -> android unsupported Phone power, lock and system-setting controls are unavailable in this build. No phone or PC action was executed.
+PASS exact typo and punctuated Home follow-up; no queued phone task; grant unchanged; phone remains off
+LIMIT generated voice, not physical microphone; Home was refused because manual session is off
