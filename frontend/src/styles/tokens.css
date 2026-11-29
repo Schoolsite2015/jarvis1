@@ -1,0 +1,130 @@
+/* JARVIS Design Tokens & Dual-Theme Foundation (Night + Day) */
+
+:root {
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  --space: 4px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --t-fast: 120ms;
+  --t-base: 200ms;
+  --t-slow: 320ms;
+
+  --font-display: "Bricolage Grotesque Variable", "Noto Sans Devanagari Variable", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Geist Variable", "Noto Sans Devanagari Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", "Noto Sans Devanagari Variable", Consolas, monospace;
+  --font-dot: "Doto Variable", "Bricolage Grotesque Variable", "Noto Sans Devanagari Variable", "Segoe UI", sans-serif;
+
+  /* Accent defaults (Volt) */
+  --accent: #C8F25C;
+  --accent-ink: #12150A;
+  --accent-soft: rgba(200, 242, 92, 0.14);
+}
+
+:root[data-theme="night"],
+:root {
+  color-scheme: dark;
+  --bg: #0D0D0B;
+  --surface-1: #141412;
+  --surface-2: #1B1B18;
+  --surface-3: #252521;
+  --line: rgba(255, 246, 225, 0.08);
+  --line-strong: rgba(255, 246, 225, 0.20);
+  --text: #F4F1E8;
+  --text-2: #B3B0A4;
+  --text-3: #959287;
+  --btn-primary-bg: var(--accent);
+  --btn-primary-ink: var(--accent-ink);
+  --nav-active-bg: var(--accent);
+  --nav-active-ink: var(--accent-ink);
+  --warning: #F2B84B;
+  --warning-soft: rgba(242, 184, 75, 0.14);
+  --success: #58D6A5;
+  --success-soft: rgba(88, 214, 165, 0.14);
+  --danger: #FF5A5F;
+  --danger-soft: rgba(255, 90, 95, 0.14);
+  --focus: var(--accent);
+  --shadow-card: none;
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --scrim: rgba(7, 7, 6, 0.72);
+  --chart-1: #C8F25C;
+  --chart-2: #F2B84B;
+  --chart-3: #FF7A59;
+  --chart-4: #58D6A5;
+  --chart-5: #E8E2D0;
+  --chart-6: #959287;
+}
+
+:root[data-theme="day"] {
+  color-scheme: light;
+  --bg: #FFFFFF;
+  --surface-1: #F6F6F3;
+  --surface-2: #EFEFEB;
+  --surface-3: #E6E6E1;
+  --line: rgba(13, 13, 11, 0.10);
+  --line-strong: rgba(13, 13, 11, 0.22);
+  --text: #0D0D0B;
+  --text-2: #55544C;
+  --text-3: #5E5D55;
+  --btn-primary-bg: #0D0D0B;
+  --btn-primary-ink: #FFFFFF;
+  --nav-active-bg: var(--accent);
+  --nav-active-ink: #0D0D0B;
+  --warning: #855500;
+  --warning-soft: rgba(242, 184, 75, 0.24);
+  --success: #0B7A52;
+  --success-soft: rgba(11, 122, 82, 0.12);
+  --danger: #C12229;
+  --danger-soft: rgba(217, 45, 52, 0.12);
+  --focus: #0D0D0B;
+  --shadow-card: 0 2px 10px rgba(13, 13, 11, 0.05);
+  --shadow-pop: 0 12px 32px rgba(13, 13, 11, 0.14);
+  --scrim: rgba(13, 13, 11, 0.45);
+  --chart-1: #7FA016;
+  --chart-2: #C98A12;
+  --chart-3: #E0553A;
+  --chart-4: #0B7A52;
+  --chart-5: #55544C;
+  --chart-6: #5E5D55;
+}
+
+/* Curated purple-free accents */
+:root[data-accent="volt"] {
+  --accent: #C8F25C;
+  --accent-ink: #12150A;
+  --accent-soft: rgba(200, 242, 92, 0.14);
+}
+:root[data-theme="day"][data-accent="volt"] {
+  --accent-soft: rgba(200, 242, 92, 0.35);
+}
+
+:root[data-accent="bone"] {
+  --accent: #E8E2D0;
+  --accent-ink: #12150A;
+  --accent-soft: rgba(232, 226, 208, 0.14);
+}
+:root[data-theme="day"][data-accent="bone"] {
+  --accent-soft: rgba(214, 205, 181, 0.45);
+}
+
+:root[data-accent="peach"] {
+  --accent: #FFB59E;
+  --accent-ink: #12150A;
+  --accent-soft: rgba(255, 181, 158, 0.14);
+}
+:root[data-theme="day"][data-accent="peach"] {
+  --accent-soft: rgba(255, 181, 158, 0.35);
+}
+
+:root[data-accent="mint"] {
+  --accent: #7FE3C0;
+  --accent-ink: #12150A;
+  --accent-soft: rgba(127, 227, 192, 0.14);
+}
+:root[data-theme="day"][data-accent="mint"] {
+  --accent-soft: rgba(127, 227, 192, 0.32);
+}

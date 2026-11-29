@@ -31,6 +31,8 @@ import { MemoryManagerPanel } from "./components/MemoryManagerPanel";
 import { PersonalCenterPanel } from "./components/PersonalCenterPanel";
 import { VaultPanel } from "./components/VaultPanel";
 import { FormReviewPanel } from "./components/FormReviewPanel";
+import { FormCommandTask } from "./components/FormCommandTask";
+import type { FormRequest } from "./components/LiveFormAssistant";
 import { KnowledgeBasePanel } from "./components/KnowledgeBasePanel";
 import { SnapshotsPanel } from "./components/SnapshotsPanel";
 import { ResearchPanel } from "./components/ResearchPanel";
@@ -42,6 +44,7 @@ import { StudentDashboardPanel } from "./components/StudentDashboardPanel";
 import { DesktopOperatorPanel } from "./components/DesktopOperatorPanel";
 import { SettingsView } from "./components/SettingsView";
 import { WorkspaceOverview } from "./components/WorkspaceOverview";
+import { CallCenterPanel } from "./components/CallCenterPanel";
 import { api, getBaseUrl } from "./api/client";
 import {
   AgentExecution,
@@ -55,7 +58,10 @@ import {
 } from "./types/hud";
 
 const LazyTrainingStudioPanel = React.lazy(() => import("./components/TrainingStudioPanel").then((module) => ({ default: module.TrainingStudioPanel })));
-const TrainingStudioPanel = (props: React.ComponentProps<typeof LazyTrainingStudioPanel>) => <React.Suspense fallback={<div className="p-8 text-steelMuted">Loading robotics workspace…</div>}><LazyTrainingStudioPanel {...props} /></React.Suspense>;
+const TrainingStudioPanel = (props: React.ComponentProps<typeof LazyTrainingStudioPanel>) => <React.Suspense fallback={<div className="p-8 text-text-2">Loading robotics workspace…</div>}><LazyTrainingStudioPanel {...props} /></React.Suspense>;
+const LazyDevGallery = import.meta.env.DEV
+  ? React.lazy(() => import("./components/ui/DevGallery").then((module) => ({ default: module.DevGallery })))
+  : null;
 
 export const App: React.FC = () => {
   const {
@@ -92,13 +98,15 @@ export const App: React.FC = () => {
     pendingApprovals,
     decideApproval,
     activeOperatorRun,
+    deviceTask,
     setActiveOperatorRun,
     roboticsTelemetry,
     startRoboticsStream,
     stopRoboticsStream,
   } = useJarvisWebSocket();
 
-  // Popout mode check for dedicated standalone windows
+  // Popout mode & dev-only component gallery checks
+  const isDevGallery = import.meta.env.DEV && typeof window !== "undefined" && window.location.search.includes("gallery=1");
   const isStudioPopout = typeof window !== "undefined" && window.location.search.includes("view=robotics_studio");
 
   // Navigation & Sub-Tabs State
@@ -106,9 +114,16 @@ export const App: React.FC = () => {
   const [tasksSubTab, setTasksSubTab] = useState<"reminders" | "student" | "briefing">("reminders");
   const [activitySubTab, setActivitySubTab] = useState<"approvals" | "audit" | "agent" | "computer_use" | "operator">("approvals");
   const [memorySubTab, setMemorySubTab] = useState<"personal" | "forms" | "vault" | "memories" | "knowledge" | "snapshots">("personal");
-
+  const [formsSubTab, setFormsSubTab] = useState<"assistant" | "intake">("assistant");
+  const [formCommand, setFormCommand] = useState<FormRequest | null>(null);
   useEffect(() => {
-    const openForm = () => { setActiveSection("memory"); setMemorySubTab("forms"); };
+    const openForm = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (detail?.state === "close") { setFormCommand(null); return; }
+      if (typeof detail?.request_id !== "string" || typeof detail?.url !== "string") return;
+      setActiveSection("home");
+      setFormCommand(previous => previous?.request_id === detail.request_id ? previous : detail);
+    };
     window.addEventListener("jarvis-live-form-request", openForm);
     return () => window.removeEventListener("jarvis-live-form-request", openForm);
   }, []);
@@ -400,6 +415,14 @@ export const App: React.FC = () => {
     (e) => e.status === "executing" || e.status === "planning" || e.status === "paused"
   );
 
+  if (isDevGallery && LazyDevGallery) {
+    return (
+      <React.Suspense fallback={<div className="p-8 text-text-2">Loading component gallery…</div>}>
+        <LazyDevGallery />
+      </React.Suspense>
+    );
+  }
+
   if (isStudioPopout) {
     return (
       <div className="h-screen w-screen bg-[#080B10] overflow-hidden" data-testid="training-studio-popout">
@@ -532,6 +555,40 @@ export const App: React.FC = () => {
         {/* Central Workspace Container */}
         <main className="flex-1 flex overflow-hidden p-3 bg-void">
           {/* SECTION 1: HOME */}
+          {activeSection === "calls" && <CallCenterPanel />}
+          {activeSection === "forms" && (
+            <div className="flex-1 flex flex-col space-y-3 overflow-hidden" aria-label="Dedicated Form Filling Workspace">
+              <div className="flex items-center gap-2 border-b border-cyanGlow/20 pb-2.5 font-mono text-xs">
+                <button
+                  onClick={() => setFormsSubTab("assistant")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
+                    formsSubTab === "assistant"
+                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
+                      : "text-steelMuted hover:text-white"
+                  }`}
+                >
+                  <span>Live Form Filling</span>
+                </button>
+                <button
+                  onClick={() => setFormsSubTab("intake")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
+                    formsSubTab === "intake"
+                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
+                      : "text-steelMuted hover:text-white"
+                  }`}
+                >
+                  <span>Personal Vault Intake</span>
+                </button>
+              </div>
+              <div className="flex-1 overflow-hidden">
+                {formsSubTab === "assistant" ? (
+                  <VaultPanel workflow halted={killSwitchActive || connectionStatus !== "connected"} command={formCommand || undefined} />
+                ) : (
+                  <VaultPanel initialTab="intake" halted={killSwitchActive || connectionStatus !== "connected"} />
+                )}
+              </div>
+            </div>
+          )}
           {activeSection === "home" && (
             <div className="flex-1 flex overflow-hidden gap-3">
               {/* Center Column: Chat & Stream */}
@@ -573,11 +630,12 @@ export const App: React.FC = () => {
                   onStopGeneration={stopGeneration}
                   activeModel={activeModel}
                   orbState={orbState}
+                  deviceTask={deviceTask}
                 />
               </div>
 
               {/* Right Column: Collapsible Today Sidebar */}
-              <TodaySidebar
+              {formCommand ? <FormCommandTask command={formCommand} halted={killSwitchActive || connectionStatus !== "connected"} onClose={() => { setFormCommand(null); sendUserMessage("Cancel form filling"); }} /> : <TodaySidebar
                 tasks={tasks}
                 scheduledJobs={scheduledJobs}
                 assignments={dueAssignments}
@@ -590,7 +648,7 @@ export const App: React.FC = () => {
                 }}
                 isCollapsed={isTodayCollapsed}
                 onToggleCollapse={() => setIsTodayCollapsed(!isTodayCollapsed)}
-              />
+              />}
             </div>
           )}
 

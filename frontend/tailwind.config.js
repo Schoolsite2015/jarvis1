@@ -1,34 +1,54 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  darkMode: 'class',
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  darkMode: ["class", '[data-theme="night"]'],
+  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
       colors: {
-        void: '#11110f',
-        panel: '#1a1a17',
-        panelDark: '#161613',
-        cyanGlow: '#d9b878',
-        heroBlue: '#b89a63',
-        crimsonCore: '#FF3048',
-        hudText: '#edece6',
-        steelMuted: '#a3a298',
-        hudSuccess: '#76b39b',
-        hudWarning: '#d9b878',
-        purple: { 100: '#e9dfc9', 300: '#d9c9aa', 400: '#c5ac7d', 500: '#ad915b', 600: '#8c7349', 700: '#655539', 900: '#29251b' },
-        blue: { 100: '#e9dfc9', 300: '#d9c9aa', 400: '#c5ac7d', 500: '#ad915b', 600: '#8c7349', 700: '#655539', 900: '#29251b' },
-        sky: { 300: '#d9c9aa', 400: '#c5ac7d', 500: '#ad915b' },
-        cyan: { 300: '#e4cca1', 400: '#d9b878', 500: '#ad915b' },
-        slate: { 200: '#d9d8d0', 300: '#c6c4b9', 400: '#a3a298', 500: '#858378', 600: '#65645a', 700: '#424239', 800: '#2a2a24', 900: '#191916', 950: '#10100e' }
+        bg: "var(--bg)",
+        "surface-1": "var(--surface-1)",
+        "surface-2": "var(--surface-2)",
+        "surface-3": "var(--surface-3)",
+        line: "var(--line)",
+        "line-strong": "var(--line-strong)",
+        text: "var(--text)",
+        "text-2": "var(--text-2)",
+        "text-3": "var(--text-3)",
+        accent: "var(--accent)",
+        "accent-ink": "var(--accent-ink)",
+        "accent-soft": "var(--accent-soft)",
+        warning: "var(--warning)",
+        "warning-soft": "var(--warning-soft)",
+        success: "var(--success)",
+        "success-soft": "var(--success-soft)",
+        danger: "var(--danger)",
+        "danger-soft": "var(--danger-soft)",
+        /* Temporary compatibility aliases during migration (removed cleanly in Phase 8) */
+        void: "var(--bg)",
+        panel: "var(--surface-2)",
+        panelDark: "var(--surface-1)",
+        cyanGlow: "var(--accent)",
+        crimsonCore: "var(--danger)",
+        hudText: "var(--text)",
+        steelMuted: "var(--text-2)",
+        hudSuccess: "var(--success)",
+        hudWarning: "var(--warning)",
       },
       fontFamily: {
-        sans: ['Space Grotesk', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Consolas', 'Courier New', 'monospace']
-      }
-    }
+        display: ["Bricolage Grotesque Variable", "Noto Sans Devanagari Variable", "Segoe UI", "system-ui", "sans-serif"],
+        sans: ["Geist Variable", "Noto Sans Devanagari Variable", "Segoe UI", "system-ui", "sans-serif"],
+        mono: ["Geist Mono Variable", "Noto Sans Devanagari Variable", "Consolas", "monospace"],
+        dot: ["Doto Variable", "Bricolage Grotesque Variable", "Noto Sans Devanagari Variable", "Segoe UI", "sans-serif"],
+      },
+      borderRadius: {
+        xs: "var(--r-xs)",
+        sm: "var(--r-sm)",
+        md: "var(--r-md)",
+        lg: "var(--r-lg)",
+        xl: "var(--r-xl)",
+        pill: "var(--r-pill)",
+      },
+    },
   },
   plugins: [],
-}
+};

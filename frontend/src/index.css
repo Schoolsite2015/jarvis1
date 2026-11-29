@@ -1,209 +1,171 @@
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/doto";
+@import "@fontsource-variable/noto-sans-devanagari";
+@import "./styles/tokens.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --cyan-energy: #d9b878;
-  --hero-blue: #b89a63;
-  --crimson-accent: #FF3048;
-  --bg-void: #11110f;
-  --bg-panel: #1a1a17;
-  --bg-panel-dark: #161613;
-  --steel-muted: #a3a298;
-  --hud-text: #edece6;
-  --hud-success: #10B981;
-  --hud-warning: #F59E0B;
+@layer base {
+  * {
+    box-sizing: border-box;
+    border-color: var(--line);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 22px;
+    font-weight: 400;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Thin neutral scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border-radius: var(--r-pill);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--text-3);
+  }
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
 }
 
-body {
-  background-color: #11110f;
-  color: #edece6;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
-  font-size: 14px;
-  line-height: 1.5;
-  overflow-x: hidden;
-  min-height: 100vh;
-  width: 100vw;
-  background-image: 
-    radial-gradient(circle at 50% 20%, rgba(217, 184, 120, 0.025) 0%, transparent 60%),
-    linear-gradient(rgba(217, 184, 120, 0.015) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(217, 184, 120, 0.015) 1px, transparent 1px);
-  background-size: 100% 100%, 32px 32px, 32px 32px;
+.font-dot {
+  font-family: var(--font-dot);
 }
 
-/* Optional Minimal Scanlines (Disabled by default) */
-.hud-scanlines-active {
-  background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%);
-  background-size: 100% 4px;
-  pointer-events: none;
+.font-mono {
+  font-family: var(--font-mono);
 }
 
-/* Clean Technical Scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: rgba(11, 15, 20, 0.8);
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.3);
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(217, 184, 120, 0.6);
+.boot-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  gap: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-dot);
+  font-size: 28px;
+  font-weight: 700;
 }
 
-/* Base Panel Styling */
-.hud-panel {
-  position: relative;
-  background-color: #161613;
-  border: 1px solid #34342c;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  transition: border-color 0.15s ease;
-}
-.hud-panel:hover {
-  border-color: rgba(217, 184, 120, 0.35);
+.boot-sub {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-3);
 }
 
-/* Concentric Rings & Animations */
-@keyframes spin-cw {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-@keyframes pulse-energy {
-  0%, 100% { opacity: 0.85; }
-  50% { opacity: 1; filter: drop-shadow(0 0 12px #d9b878); }
-}
-
-.animate-spin-slow {
-  animation: spin-cw 20s linear infinite;
-}
-.animate-core-pulse {
-  animation: pulse-energy 2.5s ease-in-out infinite;
-}
-
-/* Markdown Content in Chat and Docs */
+/* Markdown formatting cleanly using design tokens */
 .markdown-content p {
   margin: 0.35rem 0;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 22px;
 }
+
 .markdown-content strong {
-  color: #d9b878;
+  color: var(--text);
   font-weight: 600;
 }
+
 .markdown-content code {
-  background-color: rgba(217, 184, 120, 0.1);
+  background-color: var(--surface-3);
   padding: 0.15rem 0.4rem;
-  border-radius: 4px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  border-radius: var(--r-xs);
+  font-family: var(--font-mono);
   font-size: 0.9em;
-  color: #d9b878;
+  color: var(--text);
 }
+
 .markdown-content pre {
-  background-color: #121210;
-  border: 1px solid #34342c;
-  border-radius: 6px;
+  background-color: var(--surface-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
   padding: 0.85rem;
   overflow-x: auto;
   margin: 0.5rem 0;
 }
+
 .markdown-content pre code {
   background: transparent;
   padding: 0;
-  color: #edece6;
-}
-.markdown-content ul {
-  padding-left: 1.25rem;
-  margin: 0.35rem 0;
 }
 
-/* Accessibility: prefers-reduced-motion */
+.markdown-content ul,
+.markdown-content ol {
+  margin: 0.4rem 0 0.4rem 1.25rem;
+}
+
+.markdown-content a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Hide scrollbars cleanly where horizontal tab overflow uses fade */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
-  ::before,
-  ::after {
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 120ms !important;
     scroll-behavior: auto !important;
   }
 }
-
-/* Desktop workspace: charcoal, warm silver, restrained champagne. */
-:root { color-scheme: dark; }
-body { background-image: none; }
-button, input, select, textarea { font: inherit; }
-button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #d9b878; outline-offset: 3px; }
-button:disabled { cursor: not-allowed; opacity: .45; }
-.boot-screen { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; font: 25px 'Segoe UI',sans-serif; color: #d9b878; background: #11110f; }
-.boot-screen span { font-size: 13px; color: #a3a298; letter-spacing: .03em; }
-.brand-period { color: #d9b878; }
-.app-topbar { box-shadow: 0 1px 0 #000; }
-nav[aria-label='Primary Navigation'] { padding-top: 20px; background: #141411; }
-nav[aria-label='Primary Navigation'] button { font-family: 'Segoe UI',sans-serif; font-size: 11px; letter-spacing: .08em; padding-top: 14px; padding-bottom: 14px; box-shadow: none; }
-.workspace-overview { flex-shrink: 0; position: relative; min-height: 238px; display: grid; grid-template-columns: 1fr 215px; padding: 26px 28px 0; border: 1px solid #303027; background: radial-gradient(ellipse at 85% 25%, #28251b70, transparent 60%), #191916; border-radius: 12px; overflow: hidden; }
-.eyebrow { display: flex; align-items: center; gap: 7px; color: #a7a394; font: 9px Consolas, monospace; letter-spacing: .16em; }
-.overview-copy h2 { font: 36px/1.13 'Segoe UI',sans-serif; font-weight: 350; letter-spacing: -.04em; color: #f0efe7; margin: 16px 0 10px; }
-.overview-copy h2 span { color: #d9b878; }
-.overview-copy p { font: 11px/1.65 'Segoe UI',sans-serif; color: #a3a298; }
-.overview-health { display: flex; align-items: center; gap: 15px; margin-top: 19px; font-size: 10px; color: #a3a298; }
-.overview-health span { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
-.overview-health svg { color: #b3b0a0; }
-.live-dot, .offline-dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #76b39b; flex-shrink: 0; }
-.offline-dot { background: #d38570; }
-.intelligence-core { height: 187px; width: 190px; position: relative; display: flex; align-items: center; justify-content: center; justify-self: center; }
-.core-track { position: absolute; border-radius: 50%; border: 1px solid #57503a; }
-.core-track.outer { width: 160px; height: 160px; border-style: dashed; opacity: .65; animation: spin-cw 120s linear infinite; }
-.core-track.inner { width: 137px; height: 137px; border-color: #9c855550; border-top-color: #d9b878; transform: rotate(35deg); }
-.core-nucleus { width: 107px; height: 107px; display: flex; flex-direction: column; justify-content: center; align-items: center; border: 1px solid #d9b87840; border-radius: 50%; background: radial-gradient(circle, #39301b50, #171713); box-shadow: 0 0 34px #d9b87808; }
-.core-nucleus span { font: 44px/1.2 'Segoe UI',sans-serif; font-weight: 200; color: #dfc894; }
-.core-nucleus small { font: 7px Consolas,monospace; letter-spacing: .2em; color: #a3a298; }
-.core-caption { position: absolute; bottom: -5px; color: #a3a298; font: 8px Consolas,monospace; letter-spacing: .15em; }
-.core-listening .inner, .core-thinking .inner, .core-speaking .inner { animation: spin-cw 5s linear infinite; }
-.core-listening .core-nucleus { border-color: #76b39b; }
-.core-error .core-nucleus { border-color: #d38570; }
-.quick-actions { grid-column: 1/-1; display: flex; gap: 9px; margin-top: 25px; padding: 14px 0; border-top: 1px solid #323127; }
-.quick-actions button { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 8px 10px; border: 1px solid #3c3a30; border-radius: 5px; color: #cbc8bb; background: #21211b; font-size: 10px; flex: 1; transition: border-color .2s; }
-.quick-actions button:hover { border-color: #b89a63; color: #ebd5ac; }
-.conversation-panel { display: flex; flex-direction: column; flex: 1; min-height: 220px; overflow: hidden; border: 1px solid #303027; border-radius: 12px; background: #171714; }
-.conversation-heading { padding: 17px 20px 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #2b2b24; }
-.conversation-heading h3 { font: 15px 'Segoe UI',sans-serif; color: #e8e5da; margin-top: 5px; }
-.conversation-state { display: flex; align-items: center; gap: 6px; font: 9px Consolas,monospace; color: #a3a298; letter-spacing: .1em; }
-.conversation-messages { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 20px; user-select: text; }
-.conversation-empty { display: flex; align-items: flex-start; gap: 14px; color: #b6a179; padding: 25px 0; }
-.conversation-empty h4 { color: #dedccf; font: 14px 'Segoe UI',sans-serif; margin-bottom: 8px; }
-.conversation-empty p { color: #96958a; font: 11px/1.8 'Segoe UI',sans-serif; }
-.conversation-message { padding: 15px 0; border-bottom: 1px solid #292923; }
-.message-meta { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; font: 9px Consolas,monospace; letter-spacing: .1em; color: #d9b878; }
-.message-meta time { color: #828176; font-size: 9px; letter-spacing: 0; }
-.message-user { margin-left: 24px; padding-left: 13px; border-left: 2px solid #55503c; }
-.message-user .message-meta { color: #b5b2a5; }
-.markdown-content { font-family: 'Segoe UI',sans-serif; color: #dcdacf; }
-.markdown-content p { font-size: 13px; }
-.markdown-content a { color: #d9b878; text-decoration: underline; }
-.streaming-caret { display: inline-block; width: 5px; height: 14px; background: #d9b878; animation: pulse-energy 1s infinite; }
-.conversation-composer { padding: 12px 16px 10px; }
-.composer-form { display: flex; align-items: center; gap: 10px; border: 1px solid #4d4737; background: #20201a; border-radius: 9px; padding: 7px; }
-.composer-form:focus-within { border-color: #b89a63; }
-.composer-form input { flex: 1; min-width: 0; color: #f0ede2; background: transparent; border: 0; outline: 0; font: 12px 'Segoe UI',sans-serif; }
-.composer-form input::placeholder { color: #969387; }
-.mic-button { display: flex; align-items: center; justify-content: center; width: 35px; height: 35px; border-radius: 5px; color: #c9c3b2; }
-.mic-active { color: #11110f; background: #76b39b; }
-.send-button { display: flex; align-items: center; justify-content: center; width: 35px; height: 35px; background: #d9b878; color: #191714; border-radius: 5px; }
-.stop-button { background: #bd7561; }
-.composer-footer { display: flex; justify-content: space-between; margin: 8px 3px 0; font: 8px Consolas,monospace; color: #a3a094; letter-spacing: .03em; }
-.local-indicator { display: inline-block; width: 4px; height: 4px; margin-right: 3px; border-radius: 50%; background: #a69b7d; }
-.recording-banner { display: flex; align-items: center; gap: 7px; color: #dcb4a4; margin-bottom: 10px; font-size: 10px; }
-.recording-banner button { margin-left: auto; text-decoration: underline; }
-@media (max-width: 1150px) { .workspace-overview { padding: 20px 20px 0; grid-template-columns: 1fr 155px; } .intelligence-core { transform: scale(.8); transform-origin: center top; width: 155px; } .overview-copy h2 { font-size: 31px; } .overview-health { gap: 9px; } }
-@media (max-height: 760px) { .workspace-overview { min-height: 198px; padding-top: 14px; } .overview-copy h2 { font-size: 28px; margin: 10px 0 6px; } .overview-copy p { display: none; } .overview-health { margin-top: 12px; } .intelligence-core { height: 135px; transform: scale(.75); transform-origin: top center; } .quick-actions { margin-top: 8px; padding: 10px 0; } }
-@media (prefers-reduced-motion: reduce) { .core-track, .streaming-caret { animation: none !important; } }
