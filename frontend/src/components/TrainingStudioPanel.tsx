@@ -401,9 +401,11 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
 
   const visibleEvents = events.filter((ev) => logFilter === "all" || ev.level === logFilter);
 
+  const StudioContainer = isPopout ? "main" : "section";
+
   return (
-    <main
-      role="main"
+    <StudioContainer
+      role={isPopout ? "main" : "region"}
       aria-label="Robotics Training Studio"
       className={`flex flex-col lg:flex-row h-full w-full bg-bg text-text font-sans select-none overflow-hidden gap-3 ${
         isPopout ? "p-4" : "p-3"
@@ -945,6 +947,6 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
           </div>
         </div>
       </div>
-    </main>
+    </StudioContainer>
   );
 };

@@ -42,7 +42,7 @@ export function DesktopPreferencesPanel() {
 
   return (
     <Card as="section" aria-label="Desktop preferences" padding="sm" className="space-y-3">
-      <h3 className="text-sm font-semibold text-text">Windows desktop</h3>
+      <h2 className="text-sm font-semibold text-text">Windows desktop</h2>
       <p className="text-xs text-text-2 leading-relaxed">
         Launch at sign-in:{" "}
         <strong className="text-text">

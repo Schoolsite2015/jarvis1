@@ -31,10 +31,10 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
   return (
     <div className="space-y-5 text-xs" role="region" aria-label="System Health and Hardware Telemetry">
       <div className="border-b border-line pb-3">
-        <h3 className="font-display text-base font-semibold text-text flex items-center gap-2">
+        <h2 className="font-display text-base font-semibold text-text flex items-center gap-2">
           <Cpu size={16} className="text-text-2" aria-hidden="true" />
           System health &amp; hardware telemetry
-        </h3>
+        </h2>
         <p className="text-xs text-text-2 mt-1">
           Real-time hardware statistics from local Windows psutil APIs. Zero simulated metrics.
         </p>
@@ -165,7 +165,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
       {onRunBenchmark && (
         <Card padding="sm" className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h4 className="text-sm font-semibold text-text">Hardware benchmark suite</h4>
+            <h3 className="text-sm font-semibold text-text">Hardware benchmark suite</h3>
             <p className="text-xs text-text-2 mt-0.5">
               Measures real tokens/second, time-to-first-token (TTFT), and RAM peak on this CPU baseline.
             </p>

@@ -76,8 +76,8 @@
   --nav-active-ink: #0D0D0B;
   --warning: #855500;
   --warning-soft: rgba(242, 184, 75, 0.24);
-  --success: #0B7A52;
-  --success-soft: rgba(11, 122, 82, 0.12);
+  --success: #086A46;
+  --success-soft: rgba(8, 106, 70, 0.12);
   --danger: #C12229;
   --danger-soft: rgba(217, 45, 52, 0.12);
   --focus: #0D0D0B;
@@ -87,7 +87,7 @@
   --chart-1: #7FA016;
   --chart-2: #C98A12;
   --chart-3: #E0553A;
-  --chart-4: #0B7A52;
+  --chart-4: #086A46;
   --chart-5: #55544C;
   --chart-6: #5E5D55;
 }

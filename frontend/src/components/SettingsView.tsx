@@ -323,10 +323,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="space-y-5 max-w-3xl">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                   <div>
-                    <h3 className="font-display text-base font-semibold text-text flex items-center gap-2">
+                    <h2 className="font-display text-base font-semibold text-text flex items-center gap-2">
                       <Palette size={16} className="text-text-2" aria-hidden="true" />
                       Theme &amp; accent appearance
-                    </h3>
+                    </h2>
                     <p className="text-xs text-text-2 mt-1">
                       Applies immediately in your browser and persists locally across restarts.
                     </p>
@@ -343,7 +343,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
                 <Card className="space-y-4">
                   <div>
-                    <h4 className="text-sm font-semibold text-text">Theme mode</h4>
+                    <h3 className="text-sm font-semibold text-text">Theme mode</h3>
                     <p className="text-xs text-text-2 mt-0.5">
                       Choose between Night, Day, or following your Windows color scheme.
                     </p>
@@ -381,7 +381,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
                 <Card className="space-y-4">
                   <div>
-                    <h4 className="text-sm font-semibold text-text">Accent highlight</h4>
+                    <h3 className="text-sm font-semibold text-text">Accent highlight</h3>
                     <p className="text-xs text-text-2 mt-0.5">
                       Colors primary highlights, active navigation pills, and Night-mode primary buttons.
                     </p>
@@ -427,10 +427,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {activeSection === "models" && (
               <div className="space-y-5 max-w-4xl">
                 <div className="border-b border-line pb-3">
-                  <h3 className="font-display text-base font-semibold text-text flex items-center gap-2">
+                  <h2 className="font-display text-base font-semibold text-text flex items-center gap-2">
                     <Cpu size={16} className="text-text-2" aria-hidden="true" />
                     Local AI brain &amp; model routing
-                  </h3>
+                  </h2>
                   <p className="text-xs text-text-2 mt-1">
                     Ollama local loopback inference. All models run CPU-only on your machine.
                   </p>
@@ -524,7 +524,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <Card className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h4 className="text-sm font-semibold text-text">Hardware benchmark runner</h4>
+                      <h3 className="text-sm font-semibold text-text">Hardware benchmark runner</h3>
                       <p className="text-xs text-text-2 mt-0.5">
                         Measures real token throughput and TTFT on your CPU baseline.
                       </p>
@@ -551,10 +551,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {activeSection === "voice" && (
               <div className="space-y-5 max-w-3xl">
                 <div className="border-b border-line pb-3">
-                  <h3 className="font-display text-base font-semibold text-text flex items-center gap-2">
+                  <h2 className="font-display text-base font-semibold text-text flex items-center gap-2">
                     <Volume2 size={16} className="text-text-2" aria-hidden="true" />
                     Voice synthesizer &amp; speech recognition
-                  </h3>
+                  </h2>
                   <p className="text-xs text-text-2 mt-1">
                     Local Windows Speech API (SAPI5) TTS and offline speech recognition.
                   </p>
@@ -629,10 +629,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {activeSection === "autonomy" && (
               <div className="space-y-5 max-w-3xl">
                 <div className="border-b border-line pb-3">
-                  <h3 className="font-display text-base font-semibold text-text flex items-center gap-2">
+                  <h2 className="font-display text-base font-semibold text-text flex items-center gap-2">
                     <Shield size={16} className="text-text-2" aria-hidden="true" />
                     Autonomy level &amp; security permissions
-                  </h3>
+                  </h2>
                   <p className="text-xs text-text-2 mt-1">
                     Enforce human-in-the-loop confirmation before executing system actions.
                   </p>
@@ -766,10 +766,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {activeSection === "data" && (
               <div className="space-y-5 max-w-3xl">
                 <div className="border-b border-line pb-3">
-                  <h3 className="font-display text-base font-semibold text-text flex items-center gap-2">
+                  <h2 className="font-display text-base font-semibold text-text flex items-center gap-2">
                     <Database size={16} className="text-text-2" aria-hidden="true" />
                     Data storage, snapshots &amp; privacy
-                  </h3>
+                  </h2>
                   <p className="text-xs text-text-2 mt-1">
                     Local SQLite database, snapshots, and privacy controls.
                   </p>
@@ -903,10 +903,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {activeSection === "weather" && (
               <div className="space-y-5 max-w-3xl">
                 <div className="border-b border-line pb-3">
-                  <h3 className="font-display text-base font-semibold text-text flex items-center gap-2">
+                  <h2 className="font-display text-base font-semibold text-text flex items-center gap-2">
                     <CloudSun size={16} className="text-text-2" aria-hidden="true" />
                     Weather location configuration
-                  </h3>
+                  </h2>
                   <p className="text-xs text-text-2 mt-1">
                     Configures the coordinates used for morning briefing and schedule weather forecasts.
                   </p>
@@ -986,17 +986,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <DesktopPreferencesPanel />
 
                 <div className="border-b border-line pb-3">
-                  <h3 className="font-display text-base font-semibold text-text flex items-center gap-2">
+                  <h2 className="font-display text-base font-semibold text-text flex items-center gap-2">
                     <Sliders size={16} className="text-text-2" aria-hidden="true" />
                     Advanced developer settings &amp; security
-                  </h3>
+                  </h2>
                   <p className="text-xs text-text-2 mt-1">
                     Token rotation, log verbosity, and local host security invariants.
                   </p>
                 </div>
 
                 <Card className="space-y-2">
-                  <h4 className="text-sm font-semibold text-text">Session token rotation</h4>
+                  <h3 className="text-sm font-semibold text-text">Session token rotation</h3>
                   <p className="text-xs text-text-2 leading-relaxed">
                     Session credentials are stored outside the project in your local JARVIS secrets
                     directory. Use the explicit token rotation script when rotation is needed; a normal
@@ -1005,7 +1005,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </Card>
 
                 <Card className="space-y-2.5">
-                  <h4 className="text-sm font-semibold text-text">Network invariants</h4>
+                  <h3 className="text-sm font-semibold text-text">Network invariants</h3>
                   <ul className="text-xs text-text-2 space-y-1.5 list-disc list-inside leading-relaxed">
                     <li>
                       Backend strictly bound to loopback:{" "}

@@ -107,7 +107,7 @@ export function CompanionPanel() {
   return (
     <section className="space-y-5 text-sm text-text">
       <div className="border-b border-line pb-3">
-        <h3 className="font-display text-base font-semibold text-text">Android companion</h3>
+        <h2 className="font-display text-base font-semibold text-text">Android companion</h2>
         <p className="text-xs text-text-2 mt-1 leading-relaxed">
           Paired text chat through encrypted Wi-Fi or the development USB tunnel. Optional phone app
           control has a separate grant below. Calls and notification reading remain unavailable.
@@ -144,7 +144,7 @@ export function CompanionPanel() {
 
       <Card padding="sm" className="space-y-3">
         <div className="flex flex-wrap justify-between items-center gap-2">
-          <h4 className="text-sm font-semibold text-text">Connect on your Wi-Fi</h4>
+          <h3 className="text-sm font-semibold text-text">Connect on your Wi-Fi</h3>
           <Button type="button" variant="secondary" size="sm" onClick={() => void refreshNetwork()}>
             Check gateway
           </Button>
@@ -266,7 +266,7 @@ export function CompanionPanel() {
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-sm font-semibold text-text">Paired devices</h4>
+          <h3 className="text-sm font-semibold text-text">Paired devices</h3>
           <Button type="button" variant="secondary" size="sm" onClick={() => void refresh()}>
             Refresh devices
           </Button>

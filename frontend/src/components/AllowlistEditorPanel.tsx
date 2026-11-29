@@ -75,10 +75,10 @@ export const AllowlistEditorPanel: React.FC<AllowlistEditorPanelProps> = ({
     <div className="space-y-5 text-xs">
       <div className="border-b border-line pb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-display text-base font-semibold text-text flex items-center gap-2">
+          <h2 className="font-display text-base font-semibold text-text flex items-center gap-2">
             <Shield size={16} className="text-text-2" aria-hidden="true" />
             Security allowlist manager
-          </h3>
+          </h2>
           <p className="text-xs text-text-2 mt-1">
             Canonical path enforcement active · modifying scopes triggers audit logging.
           </p>

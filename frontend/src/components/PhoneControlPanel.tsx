@@ -259,7 +259,7 @@ export function PhoneControlPanel() {
   return (
     <Card as="section" aria-label="Phone app control" padding="sm" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h4 className="text-sm font-semibold text-text">Phone app control</h4>
+        <h3 className="text-sm font-semibold text-text">Phone app control</h3>
         <Button type="button" variant="secondary" size="sm" onClick={() => void refresh()}>
           Refresh phone status
         </Button>
