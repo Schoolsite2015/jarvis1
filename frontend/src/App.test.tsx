@@ -64,39 +64,39 @@ describe("JARVIS HUD Shell UI-1 Architecture & Clean Design", () => {
   it("renders 6-section slim navigation and navigates between all sections", () => {
     render(<App />);
 
-    // Verify all 6 section buttons exist in primary navigation
-    expect(screen.getByRole("button", { name: "HOME" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "TASKS" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "ACTIVITY" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "MEMORY & FILES" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "RESEARCH" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "SETTINGS" })).toBeInTheDocument();
+    // Verify primary navigation sections exist
+    expect(screen.getByRole("button", { name: "Home" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tasks" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Activity" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Memory & Files" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Research" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Settings" })).toBeInTheDocument();
 
-    // 1. Navigate to TASKS
-    fireEvent.click(screen.getByRole("button", { name: "TASKS" }));
+    // 1. Navigate to Tasks
+    fireEvent.click(screen.getByRole("button", { name: "Tasks" }));
     expect(screen.getByText(/Reminders & Scheduler/i)).toBeInTheDocument();
 
-    // 2. Navigate to ACTIVITY
-    fireEvent.click(screen.getByRole("button", { name: "ACTIVITY" }));
+    // 2. Navigate to Activity
+    fireEvent.click(screen.getByRole("button", { name: "Activity" }));
     expect(screen.getByText(/Approvals Queue/i)).toBeInTheDocument();
     expect(screen.getByText(/Audit Ledger/i)).toBeInTheDocument();
 
-    // 3. Navigate to MEMORY & FILES
-    fireEvent.click(screen.getByRole("button", { name: "MEMORY & FILES" }));
+    // 3. Navigate to Memory & Files
+    fireEvent.click(screen.getByRole("button", { name: "Memory & Files" }));
     expect(screen.getByRole("heading", { name: "Memory Center" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Form Review" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Form Review" }));
     expect(screen.getByRole("heading", { name: "Form Review" })).toBeInTheDocument();
 
-    // 4. Navigate to RESEARCH
-    fireEvent.click(screen.getByRole("button", { name: "RESEARCH" }));
+    // 4. Navigate to Research
+    fireEvent.click(screen.getByRole("button", { name: "Research" }));
     expect(screen.getByText(/Web Research Engine/i)).toBeInTheDocument();
 
-    // 5. Navigate to SETTINGS
-    fireEvent.click(screen.getByRole("button", { name: "SETTINGS" }));
+    // 5. Navigate to Settings
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(screen.getByText(/System Configuration & Settings/i)).toBeInTheDocument();
 
-    // 6. Return to HOME
-    fireEvent.click(screen.getByRole("button", { name: "HOME" }));
+    // 6. Return to Home
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
     expect(screen.getByPlaceholderText(/Message JARVIS or enter directive/i)).toBeInTheDocument();
   });
 

@@ -7,9 +7,8 @@ import {
   Database,
   FileText,
   GraduationCap,
-  Mic,
   Monitor,
-  Settings as SettingsIcon,
+  Settings2,
   ShieldAlert,
   Sun,
   Volume2,
@@ -20,6 +19,11 @@ import { useJarvisWebSocket } from "./hooks/useJarvisWebSocket";
 import { KillSwitch } from "./components/KillSwitch";
 import { ChatPanel } from "./components/ChatPanel";
 import { NavigationSidebar, HudSection } from "./components/NavigationSidebar";
+import { PageHeader } from "./components/PageHeader";
+import { CommandPalette } from "./components/CommandPalette";
+import { Button, Chip, StatusPill, Tabs, Tooltip } from "./components/ui";
+import { COPY } from "./copy";
+import { SIDEBAR_KEY, readStoredString, useTheme, writeStoredString } from "./theme/theme";
 import { HomeApprovalCard } from "./components/HomeApprovalCard";
 import { ActiveRunCard } from "./components/ActiveRunCard";
 import { TodaySidebar } from "./components/TodaySidebar";
@@ -128,9 +132,44 @@ export const App: React.FC = () => {
     return () => window.removeEventListener("jarvis-live-form-request", openForm);
   }, []);
 
-  // Sidebar Layout State
-  const [isNavCollapsed, setIsNavCollapsed] = useState(false);
+  // Sidebar, Theme & Command Palette State
+  const { resolvedTheme, setThemePref } = useTheme();
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [isNavCollapsed, setIsNavCollapsed] = useState<boolean>(() => {
+    const saved = readStoredString(SIDEBAR_KEY);
+    if (saved === "true") return true;
+    if (saved === "false") return false;
+    return typeof window !== "undefined" ? window.innerWidth < 1100 : false;
+  });
   const [isTodayCollapsed, setIsTodayCollapsed] = useState(false);
+
+  const toggleSidebarCollapsed = () => {
+    setIsNavCollapsed((prev) => {
+      const next = !prev;
+      writeStoredString(SIDEBAR_KEY, String(next));
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const onResize = () => {
+      if (readStoredString(SIDEBAR_KEY) === null && window.innerWidth < 1100) {
+        setIsNavCollapsed(true);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
   // Subsystem Backend States
   const [memories, setMemories] = useState<MemoryItem[]>([]);
@@ -386,17 +425,6 @@ export const App: React.FC = () => {
     setTodayBriefing(res);
   };
 
-  const getConnectionDotClass = () => {
-    switch (connectionStatus) {
-      case "connected":
-        return "bg-hudSuccess shadow-[0_0_8px_#00E6A0]";
-      case "connecting":
-        return "bg-amber-400 animate-pulse";
-      default:
-        return "bg-crimsonCore";
-    }
-  };
-
   const getConnectionLabel = () => {
     switch (connectionStatus) {
       case "connected": {
@@ -425,7 +453,7 @@ export const App: React.FC = () => {
 
   if (isStudioPopout) {
     return (
-      <div className="h-screen w-screen bg-[#080B10] overflow-hidden" data-testid="training-studio-popout">
+      <div className="h-screen w-screen bg-bg overflow-hidden" data-testid="training-studio-popout">
         <TrainingStudioPanel
           isPopout={true}
           telemetryStream={roboticsTelemetry}
@@ -437,150 +465,151 @@ export const App: React.FC = () => {
     );
   }
 
+  const corePillStatus =
+    connectionStatus === "connected" ? "online" : connectionStatus === "connecting" ? "working" : "offline";
+  const corePillLabel =
+    connectionStatus === "connected" ? "Core connected" : getConnectionLabel();
+  const ollamaPillStatus =
+    isOllamaOnline === true ? "online" : isOllamaOnline === false ? "error" : "working";
+  const ollamaPillLabel =
+    isOllamaOnline === true
+      ? "Ollama: Online (CPU-only)"
+      : isOllamaOnline === false
+      ? "Ollama: Offline"
+      : "Ollama: Checking…";
+  const micPillStatus = isRecording ? "working" : voiceStackStatus?.is_muted ? "offline" : "neutral";
+  const micPillLabel = isRecording ? "Listening" : voiceStackStatus?.is_muted ? "Muted" : "Mic off";
+
   return (
-    <div className="flex flex-col h-screen text-xs select-none bg-void text-hudText overflow-hidden font-sans">
-      {/* 1. TOP COMPACT SYSTEM BAR (~40px) */}
+    <div className="flex flex-col h-screen text-sm bg-bg text-text overflow-hidden font-sans">
+      {/* 1. COMPACT 52px TOP BAR */}
       <header
-      className="app-topbar h-14 bg-panelDark/95 border-b border-cyanGlow/20 px-5 flex items-center justify-between shrink-0 z-40 backdrop-blur-md font-mono"
+        className="h-[52px] bg-surface-1 border-b border-line px-4 flex items-center justify-between gap-3 shrink-0 z-40"
         data-purpose="top-hud-bar"
       >
-        {/* Brand & Connection Dot */}
-        <div className="flex items-center space-x-3">
-          <div className="flex items-center space-x-2">
-            <h1 className="text-sm font-bold tracking-[0.3em] text-white m-0">JARVIS<span className="brand-period">.</span></h1>
-            <div className="flex items-center space-x-1.5 px-2 py-0.5 rounded bg-black/50 border border-white/10 text-[11px]">
-              <span className={`inline-block w-2 h-2 rounded-full ${getConnectionDotClass()}`} />
-              <span className="text-steelMuted font-medium">{connectionStatus === "connected" ? "CORE CONNECTED" : getConnectionLabel()}</span>
-            </div>
-          </div>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="font-dot text-[19px] font-bold tracking-tight text-text select-none shrink-0">
+            {COPY.brand}
+            <span className="text-accent">.</span>
+          </span>
 
-          {/* Model Badge */}
-          <button
-            onClick={() => setActiveSection("settings")}
-            className="px-2 py-0.5 rounded bg-cyanGlow/10 border border-cyanGlow/30 text-cyanGlow hover:bg-cyanGlow/20 text-[11px] font-semibold transition cursor-pointer flex items-center gap-1"
-            title="Active Model (Click to configure in Settings)"
-          >
-            <span>{activeModel}</span>
-          </button>
+          <StatusPill
+            status={corePillStatus}
+            label={corePillLabel}
+            title={
+              connectionStatus === "connected"
+                ? `Connected to ${getBaseUrl()} via WebSocket`
+                : `Core state: ${getConnectionLabel()}`
+            }
+          />
 
-          {/* Ollama Real-Time Status Badge */}
-          <button
+          <StatusPill
+            status="neutral"
+            label={activeModel}
             onClick={() => setActiveSection("settings")}
-            className="hidden sm:flex items-center space-x-1 text-[11px] px-2 py-0.5 rounded bg-black/40 border border-white/5 hover:border-cyanGlow/30 transition cursor-pointer"
+            title={`Active model: ${activeModel}. Click to change in Settings.`}
+            className="font-mono"
+          />
+
+          <StatusPill
+            responsiveLabel
+            status={ollamaPillStatus}
+            label={ollamaPillLabel}
+            onClick={() => setActiveSection("settings")}
             title={
               isOllamaOnline === true
-                ? "Local Ollama Brain is reachable (CPU-Only)"
+                ? "Local Ollama runtime is reachable (CPU-only inference)"
                 : isOllamaOnline === false
-                ? "Ollama Offline: Run 'ollama serve' or configure in Settings"
-                : "Checking Ollama connectivity..."
+                ? "Ollama offline — start local Ollama or configure in Settings"
+                : "Checking local Ollama connectivity"
             }
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                isOllamaOnline === true
-                  ? "bg-emerald-400"
-                  : isOllamaOnline === false
-                  ? "bg-crimsonCore animate-pulse"
-                  : "bg-steelMuted"
-              }`}
-            />
-            <span className={isOllamaOnline === false ? "text-crimsonCore font-semibold" : "text-steelMuted"}>
-              {isOllamaOnline === true
-                ? "Ollama: Online [CPU-Only]"
-                : isOllamaOnline === false
-                ? "Ollama: Offline"
-                : "Ollama: Checking..."}
-            </span>
-          </button>
-
-          {/* Mic Status */}
-          <div className="hidden md:flex items-center space-x-1 text-[11px] text-steelMuted px-2 py-0.5 rounded bg-black/40 border border-white/5">
-            <Mic size={12} className={isRecording ? "text-crimsonCore animate-pulse" : "text-cyanGlow"} />
-            <span>{isRecording ? "Listening" : voiceStackStatus?.is_muted ? "Muted" : "Mic off"}</span>
-          </div>
+          />
+          <StatusPill
+            responsiveLabel
+            status={micPillStatus}
+            label={micPillLabel}
+            title={
+              isRecording
+                ? "Microphone actively capturing voice input"
+                : voiceStackStatus?.is_muted
+                ? "Speech synthesizer muted"
+                : "Microphone idle"
+            }
+          />
         </div>
 
-        {/* Right Action Controls: Turbo Chip, Settings & Kill Switch */}
-        <div className="flex items-center space-x-2.5">
-          {/* Turbo Chip (Rendered ONLY when Turbo is active) */}
+        <div className="flex items-center gap-2 shrink-0">
           {autonomyLevel === "Turbo" && (
-            <div
-              className="px-2.5 py-0.5 rounded border border-crimsonCore/60 bg-crimsonCore/20 text-crimsonCore text-[11px] font-bold shadow-[0_0_10px_rgba(255,48,72,0.3)] animate-pulse flex items-center gap-1"
+            <Chip
+              tone="warning"
               title="Turbo Mode Active: T1/T2 actions permitted within allowlisted paths."
             >
-              <span>⬡ TURBO ACTIVE</span>
-            </div>
+              Turbo active
+            </Chip>
           )}
 
-          {/* Audio Synthesizer Mute Toggle */}
-          <button
-            onClick={() => setMuted(!voiceStackStatus?.is_muted)}
-            className="p-1.5 rounded border border-cyanGlow/30 bg-black/50 text-cyanGlow hover:border-cyanGlow transition cursor-pointer"
-            title="Toggle Voice Synthesizer Audio"
-            aria-label="Toggle Voice Audio"
-          >
-            {voiceStackStatus?.is_muted ? <VolumeX size={14} className="text-steelMuted" /> : <Volume2 size={14} />}
-          </button>
+          <Tooltip content={voiceStackStatus?.is_muted ? "Unmute voice output" : "Mute voice output"}>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              onClick={() => setMuted(!voiceStackStatus?.is_muted)}
+              aria-label="Toggle Voice Audio"
+            >
+              {voiceStackStatus?.is_muted ? (
+                <VolumeX size={16} strokeWidth={1.75} className="text-text-3" />
+              ) : (
+                <Volume2 size={16} strokeWidth={1.75} className="text-text" />
+              )}
+            </Button>
+          </Tooltip>
 
-          {/* Settings Shortcut */}
-          <button
-            onClick={() => setActiveSection("settings")}
-            className={`p-1.5 rounded border transition cursor-pointer ${
-              activeSection === "settings"
-                ? "border-cyanGlow bg-cyanGlow/20 text-cyanGlow"
-                : "border-cyanGlow/30 bg-black/50 text-steelMuted hover:text-white"
-            }`}
-            title="Open Settings"
-            aria-label="Settings"
-          >
-            <SettingsIcon size={14} />
-          </button>
+          <Tooltip content="Open Settings">
+            <Button
+              variant={activeSection === "settings" ? "secondary" : "ghost"}
+              size="sm"
+              iconOnly
+              onClick={() => setActiveSection("settings")}
+              aria-label="Open Settings"
+            >
+              <Settings2 size={16} strokeWidth={1.75} />
+            </Button>
+          </Tooltip>
 
-          {/* Compact Kill Switch */}
           <KillSwitch active={killSwitchActive} onToggle={toggleKillSwitch} />
         </div>
       </header>
 
-      {/* 2. MAIN WORKSPACE WITH SLIM LEFT NAVIGATION */}
+      {/* 2. MAIN SHELL WITH SIDEBAR & CONTENT AREA */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Slim Left Navigation Sidebar */}
         <NavigationSidebar
           activeSection={activeSection}
           onSelectSection={(sec) => setActiveSection(sec)}
           pendingApprovalsCount={pendingApprovals.length}
           isCollapsed={isNavCollapsed}
-          onToggleCollapse={() => setIsNavCollapsed(!isNavCollapsed)}
+          onToggleCollapse={toggleSidebarCollapsed}
         />
 
-        {/* Central Workspace Container */}
-        <main className="flex-1 flex overflow-hidden p-3 bg-void">
-          {/* SECTION 1: HOME */}
+        <main className="flex-1 flex flex-col overflow-hidden bg-bg min-w-0">
           {activeSection === "calls" && <CallCenterPanel />}
           {activeSection === "forms" && (
-            <div className="flex-1 flex flex-col space-y-3 overflow-hidden" aria-label="Dedicated Form Filling Workspace">
-              <div className="flex items-center gap-2 border-b border-cyanGlow/20 pb-2.5 font-mono text-xs">
-                <button
-                  onClick={() => setFormsSubTab("assistant")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-                    formsSubTab === "assistant"
-                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
-                      : "text-steelMuted hover:text-white"
-                  }`}
-                >
-                  <span>Live Form Filling</span>
-                </button>
-                <button
-                  onClick={() => setFormsSubTab("intake")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-                    formsSubTab === "intake"
-                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
-                      : "text-steelMuted hover:text-white"
-                  }`}
-                >
-                  <span>Personal Vault Intake</span>
-                </button>
-              </div>
-              <div className="flex-1 overflow-hidden">
+            <div className="flex-1 flex flex-col overflow-hidden" aria-label="Dedicated Form Filling Workspace">
+              <PageHeader
+                title={COPY.pages.forms.title}
+                subtitle={COPY.pages.forms.subtitle}
+                tabs={
+                  <Tabs
+                    activeId={formsSubTab}
+                    onChange={setFormsSubTab}
+                    ariaLabel="Form filling sub-sections"
+                    items={[
+                      { id: "assistant", label: "Live Form Filling" },
+                      { id: "intake", label: "Personal Vault Intake" },
+                    ]}
+                  />
+                }
+              />
+              <div className="flex-1 overflow-hidden p-5">
                 {formsSubTab === "assistant" ? (
                   <VaultPanel workflow halted={killSwitchActive || connectionStatus !== "connected"} command={formCommand || undefined} />
                 ) : (
@@ -590,7 +619,12 @@ export const App: React.FC = () => {
             </div>
           )}
           {activeSection === "home" && (
-            <div className="flex-1 flex overflow-hidden gap-3">
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <PageHeader
+                title={COPY.pages.home.title}
+                subtitle={COPY.pages.home.subtitle}
+              />
+              <div className="flex-1 flex overflow-hidden gap-4 p-5">
               {/* Center Column: Chat & Stream */}
               <div className="flex-1 flex flex-col space-y-2.5 overflow-hidden min-w-0">
                 <WorkspaceOverview connected={connectionStatus === "connected"} online={isOllamaOnline === true && installedModels.includes(activeModel)} state={orbState} metrics={metrics} onCommand={sendUserMessage} />
@@ -649,51 +683,30 @@ export const App: React.FC = () => {
                 isCollapsed={isTodayCollapsed}
                 onToggleCollapse={() => setIsTodayCollapsed(!isTodayCollapsed)}
               />}
+              </div>
             </div>
           )}
 
           {/* SECTION 2: TASKS */}
           {activeSection === "tasks" && (
-            <div className="flex-1 flex flex-col space-y-3 overflow-hidden">
-              {/* Segmented Control Bar */}
-              <div className="flex items-center gap-2 border-b border-cyanGlow/20 pb-2.5 font-mono text-xs">
-                <button
-                  onClick={() => setTasksSubTab("reminders")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-                    tasksSubTab === "reminders"
-                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
-                      : "text-steelMuted hover:text-white"
-                  }`}
-                >
-                  <Clock size={14} />
-                  <span>Reminders &amp; Scheduler</span>
-                </button>
-                <button
-                  onClick={() => setTasksSubTab("student")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-                    tasksSubTab === "student"
-                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
-                      : "text-steelMuted hover:text-white"
-                  }`}
-                >
-                  <GraduationCap size={14} />
-                  <span>Student Life</span>
-                </button>
-                <button
-                  onClick={() => setTasksSubTab("briefing")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-                    tasksSubTab === "briefing"
-                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
-                      : "text-steelMuted hover:text-white"
-                  }`}
-                >
-                  <Sun size={14} />
-                  <span>Briefings</span>
-                </button>
-              </div>
-
-              {/* Sub-Tab Views */}
-              <div className="flex-1 overflow-hidden">
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <PageHeader
+                title={COPY.pages.tasks.title}
+                subtitle={COPY.pages.tasks.subtitle}
+                tabs={
+                  <Tabs
+                    activeId={tasksSubTab}
+                    onChange={setTasksSubTab}
+                    ariaLabel="Tasks sections"
+                    items={[
+                      { id: "reminders", label: "Reminders & Scheduler", icon: <Clock size={14} /> },
+                      { id: "student", label: "Student Life", icon: <GraduationCap size={14} /> },
+                      { id: "briefing", label: "Briefings", icon: <Sun size={14} /> },
+                    ]}
+                  />
+                }
+              />
+              <div className="flex-1 overflow-hidden p-5">
                 {tasksSubTab === "reminders" && <RemindersSchedulerPanel />}
                 {tasksSubTab === "student" && <StudentDashboardPanel />}
                 {tasksSubTab === "briefing" && <BriefingPanel />}
@@ -703,73 +716,31 @@ export const App: React.FC = () => {
 
           {/* SECTION 3: ACTIVITY */}
           {activeSection === "activity" && (
-            <div className="flex-1 flex flex-col space-y-3 overflow-hidden">
-              {/* Segmented Control Bar */}
-              <div className="flex items-center gap-2 border-b border-cyanGlow/20 pb-2.5 font-mono text-xs overflow-x-auto">
-                <button
-                  onClick={() => setActivitySubTab("approvals")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer relative ${
-                    activitySubTab === "approvals"
-                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
-                      : "text-steelMuted hover:text-white"
-                  }`}
-                >
-                  <ShieldAlert size={14} />
-                  <span>Approvals Queue</span>
-                  {pendingApprovals.length > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-crimsonCore text-white text-[10px] font-bold">
-                      {pendingApprovals.length}
-                    </span>
-                  )}
-                </button>
-                <button
-                  onClick={() => setActivitySubTab("audit")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-                    activitySubTab === "audit"
-                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
-                      : "text-steelMuted hover:text-white"
-                  }`}
-                >
-                  <Activity size={14} />
-                  <span>Audit Ledger</span>
-                </button>
-                <button
-                  onClick={() => setActivitySubTab("agent")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-                    activitySubTab === "agent"
-                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
-                      : "text-steelMuted hover:text-white"
-                  }`}
-                >
-                  <Bot size={14} />
-                  <span>Agent Loop</span>
-                </button>
-                <button
-                  onClick={() => setActivitySubTab("computer_use")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-                    activitySubTab === "computer_use"
-                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
-                      : "text-steelMuted hover:text-white"
-                  }`}
-                >
-                  <Monitor size={14} />
-                  <span>Computer Use</span>
-                </button>
-                <button
-                  onClick={() => setActivitySubTab("operator")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-                    activitySubTab === "operator"
-                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
-                      : "text-steelMuted hover:text-white"
-                  }`}
-                >
-                  <Zap size={14} />
-                  <span>Operator Workflows</span>
-                </button>
-              </div>
-
-              {/* Sub-Tab Views */}
-              <div className="flex-1 overflow-hidden">
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <PageHeader
+                title={COPY.pages.activity.title}
+                subtitle={COPY.pages.activity.subtitle}
+                tabs={
+                  <Tabs
+                    activeId={activitySubTab}
+                    onChange={setActivitySubTab}
+                    ariaLabel="Activity sections"
+                    items={[
+                      {
+                        id: "approvals",
+                        label: "Approvals Queue",
+                        icon: <ShieldAlert size={14} />,
+                        badge: pendingApprovals.length > 0 ? pendingApprovals.length : undefined,
+                      },
+                      { id: "audit", label: "Audit Ledger", icon: <Activity size={14} /> },
+                      { id: "agent", label: "Agent Loop", icon: <Bot size={14} /> },
+                      { id: "computer_use", label: "Computer Use", icon: <Monitor size={14} /> },
+                      { id: "operator", label: "Operator Workflows", icon: <Zap size={14} /> },
+                    ]}
+                  />
+                }
+              />
+              <div className="flex-1 overflow-hidden p-5">
                 {activitySubTab === "approvals" && (
                   <ApprovalQueuePanel
                     approvals={pendingApprovals}
@@ -808,49 +779,27 @@ export const App: React.FC = () => {
 
           {/* SECTION 4: MEMORY & FILES */}
           {activeSection === "memory" && (
-            <div className="flex-1 flex flex-col space-y-3 overflow-hidden">
-              {/* Segmented Control Bar */}
-              <div className="flex items-center gap-2 border-b border-cyanGlow/20 pb-2.5 font-mono text-xs">
-                <button onClick={() => setMemorySubTab("personal")} className="px-3 py-1.5 rounded border border-amber-300/30 text-amber-200">Memory Center</button>
-                <button onClick={() => setMemorySubTab("vault")} className="px-3 py-1.5 rounded border border-amber-300/30 text-amber-200">Private Vault</button>
-                <button onClick={() => setMemorySubTab("forms")} className="px-3 py-1.5 rounded border border-amber-300/30 text-amber-200">Form Review</button>
-                <button
-                  onClick={() => setMemorySubTab("memories")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-                    memorySubTab === "memories"
-                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
-                      : "text-steelMuted hover:text-white"
-                  }`}
-                >
-                  <Brain size={14} />
-                  <span>Memories</span>
-                </button>
-                <button
-                  onClick={() => setMemorySubTab("knowledge")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-                    memorySubTab === "knowledge"
-                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
-                      : "text-steelMuted hover:text-white"
-                  }`}
-                >
-                  <FileText size={14} />
-                  <span>Knowledge Base</span>
-                </button>
-                <button
-                  onClick={() => setMemorySubTab("snapshots")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-                    memorySubTab === "snapshots"
-                      ? "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 font-bold"
-                      : "text-steelMuted hover:text-white"
-                  }`}
-                >
-                  <Database size={14} />
-                  <span>Snapshots</span>
-                </button>
-              </div>
-
-              {/* Sub-Tab Views */}
-              <div className="flex-1 overflow-hidden">
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <PageHeader
+                title={COPY.pages.memory.title}
+                subtitle={COPY.pages.memory.subtitle}
+                tabs={
+                  <Tabs
+                    activeId={memorySubTab}
+                    onChange={setMemorySubTab}
+                    ariaLabel="Memory and file sections"
+                    items={[
+                      { id: "personal", label: "Memory Center" },
+                      { id: "vault", label: "Private Vault" },
+                      { id: "forms", label: "Form Review" },
+                      { id: "memories", label: "Memories", icon: <Brain size={14} /> },
+                      { id: "knowledge", label: "Knowledge Base", icon: <FileText size={14} /> },
+                      { id: "snapshots", label: "Snapshots", icon: <Database size={14} /> },
+                    ]}
+                  />
+                }
+              />
+              <div className="flex-1 overflow-hidden p-5">
                 {memorySubTab === "personal" && <PersonalCenterPanel />}
                 {memorySubTab === "forms" && <FormReviewPanel halted={killSwitchActive || connectionStatus !== "connected"} />}
                 {memorySubTab === "vault" && <VaultPanel halted={killSwitchActive || connectionStatus !== "connected"} />}
@@ -953,6 +902,15 @@ export const App: React.FC = () => {
           onDismiss={dismissNotification}
         />
       </aside>
+
+      {/* 5. CTRL+K COMMAND PALETTE */}
+      <CommandPalette
+        open={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        onSelectSection={(sec) => setActiveSection(sec)}
+        resolvedTheme={resolvedTheme}
+        onSetTheme={setThemePref}
+      />
     </div>
   );
 };

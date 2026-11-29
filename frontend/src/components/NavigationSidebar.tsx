@@ -1,17 +1,30 @@
 import React from "react";
 import {
-  MessageSquare,
-  CheckSquare,
   Activity,
-  Database,
-  Globe,
-  Settings,
   Bot,
+  Brain,
   ChevronLeft,
   ChevronRight,
+  FileCheck2,
+  Home,
+  ListChecks,
+  PhoneCall,
+  Settings2,
+  Telescope,
 } from "lucide-react";
+import { COPY } from "../copy";
+import { Tooltip } from "./ui";
 
-export type HudSection = "home" | "tasks" | "activity" | "memory" | "research" | "settings" | "robotics";
+export type HudSection =
+  | "home"
+  | "forms"
+  | "tasks"
+  | "activity"
+  | "memory"
+  | "research"
+  | "settings"
+  | "robotics"
+  | "calls";
 
 interface NavigationSidebarProps {
   activeSection: HudSection;
@@ -21,6 +34,13 @@ interface NavigationSidebarProps {
   onToggleCollapse: () => void;
 }
 
+interface NavItem {
+  id: HudSection;
+  label: string;
+  icon: React.ReactNode;
+  badge?: number;
+}
+
 export const NavigationSidebar: React.FC<NavigationSidebarProps> = ({
   activeSection,
   onSelectSection,
@@ -28,109 +48,107 @@ export const NavigationSidebar: React.FC<NavigationSidebarProps> = ({
   isCollapsed,
   onToggleCollapse,
 }) => {
-  const navItems: { id: HudSection; label: string; icon: React.ReactNode; badge?: number }[] = [
-    {
-      id: "home",
-      label: "HOME",
-      icon: <MessageSquare size={18} />,
-    },
-    {
-      id: "tasks",
-      label: "TASKS",
-      icon: <CheckSquare size={18} />,
-    },
+  const primaryItems: NavItem[] = [
+    { id: "home", label: COPY.nav.home, icon: <Home size={20} strokeWidth={1.75} /> },
+    { id: "calls", label: COPY.nav.calls, icon: <PhoneCall size={20} strokeWidth={1.75} /> },
+    { id: "forms", label: COPY.nav.forms, icon: <FileCheck2 size={20} strokeWidth={1.75} /> },
+    { id: "tasks", label: COPY.nav.tasks, icon: <ListChecks size={20} strokeWidth={1.75} /> },
     {
       id: "activity",
-      label: "ACTIVITY",
-      icon: <Activity size={18} />,
+      label: COPY.nav.activity,
+      icon: <Activity size={20} strokeWidth={1.75} />,
       badge: pendingApprovalsCount > 0 ? pendingApprovalsCount : undefined,
     },
-    {
-      id: "memory",
-      label: "MEMORY & FILES",
-      icon: <Database size={18} />,
-    },
-    {
-      id: "research",
-      label: "RESEARCH",
-      icon: <Globe size={18} />,
-    },
-    {
-      id: "robotics",
-      label: "ROBOTICS",
-      icon: <Bot size={18} />,
-    },
-    {
-      id: "settings",
-      label: "SETTINGS",
-      icon: <Settings size={18} />,
-    },
+    { id: "memory", label: COPY.nav.memory, icon: <Brain size={20} strokeWidth={1.75} /> },
+    { id: "research", label: COPY.nav.research, icon: <Telescope size={20} strokeWidth={1.75} /> },
+    { id: "robotics", label: COPY.nav.robotics, icon: <Bot size={20} strokeWidth={1.75} /> },
   ];
+
+  const settingsItem: NavItem = {
+    id: "settings",
+    label: COPY.nav.settings,
+    icon: <Settings2 size={20} strokeWidth={1.75} />,
+  };
+
+  const renderNavButton = (item: NavItem) => {
+    const isActive = activeSection === item.id;
+    const button = (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => onSelectSection(item.id)}
+        aria-label={item.label}
+        aria-current={isActive ? "page" : undefined}
+        className={`w-full flex items-center gap-3 h-10 rounded-full text-[13px] transition-colors cursor-pointer relative ${
+          isCollapsed ? "justify-center px-0" : "px-3.5"
+        } ${
+          isActive
+            ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-ink)] font-semibold"
+            : "text-text-2 hover:text-text hover:bg-surface-2 font-medium"
+        }`}
+      >
+        <span className="shrink-0" aria-hidden="true">
+          {item.icon}
+        </span>
+
+        {!isCollapsed && <span className="truncate text-left flex-1">{item.label}</span>}
+
+        {item.badge !== undefined && (
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[12px] leading-none font-semibold bg-danger text-white ${
+              isCollapsed ? "absolute -top-0.5 -right-0.5" : ""
+            }`}
+            title={`${item.badge} pending approval(s)`}
+          >
+            {item.badge}
+          </span>
+        )}
+      </button>
+    );
+
+    if (isCollapsed) {
+      return (
+        <Tooltip key={item.id} content={item.label}>
+          {button}
+        </Tooltip>
+      );
+    }
+    return button;
+  };
 
   return (
     <nav
-      className={`bg-panelDark/95 border-r border-cyanGlow/20 flex flex-col justify-between transition-all duration-200 select-none z-30 shrink-0 ${
-        isCollapsed ? "w-14" : "w-52"
+      className={`bg-surface-1 border-r border-line flex flex-col justify-between transition-[width] duration-200 [transition-timing-function:var(--ease)] select-none z-30 shrink-0 ${
+        isCollapsed ? "w-[72px]" : "w-[232px]"
       }`}
       aria-label="Primary Navigation"
     >
-      {/* Top Nav Buttons */}
-      <div className="py-3 px-2 space-y-1">
-        {navItems.map((item) => {
-          const isActive = activeSection === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => onSelectSection(item.id)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md font-mono text-xs font-semibold transition-all cursor-pointer relative ${
-                isActive
-                  ? "bg-cyanGlow/15 text-cyanGlow border border-cyanGlow/40 shadow-[0_0_12px_rgba(0,229,255,0.15)]"
-                  : "text-steelMuted hover:text-white hover:bg-white/5 border border-transparent"
-              } ${isCollapsed ? "justify-center px-0" : ""}`}
-              title={item.label}
-              aria-label={item.label}
-              aria-current={isActive ? "page" : undefined}
-            >
-              <span className={`shrink-0 ${isActive ? "text-cyanGlow" : "text-steelMuted"}`}>
-                {item.icon}
-              </span>
+      {/* Primary Navigation */}
+      <div className="p-3 space-y-1 overflow-y-auto">{primaryItems.map(renderNavButton)}</div>
 
-              {!isCollapsed && (
-                <span className="truncate tracking-wider uppercase text-left flex-1">
-                  {item.label}
-                </span>
-              )}
+      {/* Bottom: Pinned Settings & Collapse */}
+      <div className="p-3 border-t border-line space-y-1">
+        {renderNavButton(settingsItem)}
 
-              {item.badge !== undefined && (
-                <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                    isCollapsed
-                      ? "absolute -top-1 -right-1 bg-crimsonCore text-white"
-                      : "bg-crimsonCore text-white"
-                  }`}
-                  title={`${item.badge} pending approval(s)`}
-                >
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Bottom Collapse Toggle */}
-      <div className="p-2 border-t border-cyanGlow/15">
         <button
+          type="button"
           onClick={onToggleCollapse}
-          className="w-full flex items-center justify-center p-2 rounded text-steelMuted hover:text-cyanGlow hover:bg-cyanGlow/10 transition cursor-pointer"
-          title={isCollapsed ? "Expand navigation sidebar" : "Collapse navigation sidebar"}
+          className={`w-full flex items-center gap-2.5 h-9 rounded-full text-text-3 hover:text-text hover:bg-surface-2 transition-colors text-[13px] cursor-pointer ${
+            isCollapsed ? "justify-center px-0" : "px-3.5"
+          }`}
+          title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
-          {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-          {!isCollapsed && <span className="ml-2 font-mono text-xs">Collapse</span>}
+          {isCollapsed ? (
+            <ChevronRight size={16} strokeWidth={1.75} />
+          ) : (
+            <>
+              <ChevronLeft size={16} strokeWidth={1.75} />
+              <span>Collapse</span>
+            </>
+          )}
         </button>
       </div>
     </nav>
   );
 };
-export default NavigationSidebar;

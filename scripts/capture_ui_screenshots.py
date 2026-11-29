@@ -168,7 +168,7 @@ async def capture(args: argparse.Namespace) -> int:
                                     "forms": [("forms-intake", r"Personal Vault Intake")],
                                 }
                                 for sub_slug, sub_pat in sub_map.get(slug, []):
-                                    sub_btn = page.get_by_role("main").get_by_role("button", name=re.compile(sub_pat, re.I))
+                                    sub_btn = page.get_by_role("main").locator("[role='tab'], button").filter(has_text=re.compile(sub_pat, re.I))
                                     if await sub_btn.count():
                                         await sub_btn.first.click()
                                         await asyncio.sleep(0.3)

@@ -9,6 +9,7 @@ export interface StatusPillProps {
   title?: string;
   onClick?: () => void;
   compact?: boolean;
+  responsiveLabel?: boolean;
   className?: string;
 }
 
@@ -42,6 +43,7 @@ export const StatusPill: React.FC<StatusPillProps> = ({
   title,
   onClick,
   compact = false,
+  responsiveLabel = false,
   className = "",
 }) => {
   const s = STATUS_STYLE[status];
@@ -55,7 +57,9 @@ export const StatusPill: React.FC<StatusPillProps> = ({
       {compact ? (
         <span className="sr-only">{label}</span>
       ) : (
-        <span className="truncate max-w-[180px]">{label}</span>
+        <span className={`truncate max-w-[200px] ${responsiveLabel ? "hidden min-[1180px]:inline" : ""}`}>
+          {label}
+        </span>
       )}
     </>
   );

@@ -297,12 +297,12 @@ describe("Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite", ()
 
     // Click SETTINGS section
     const nav = screen.getByRole("navigation");
-    const settingsBtn = within(nav).getByRole("button", { name: "SETTINGS" });
+    const settingsBtn = within(nav).getByRole("button", { name: "Settings" });
     fireEvent.click(settingsBtn);
     expect(screen.getByText(/System Configuration & Settings/i)).toBeInTheDocument();
 
-    // Click HOME to return
-    const homeBtn = within(nav).getByRole("button", { name: "HOME" });
+    // Click Home to return
+    const homeBtn = within(nav).getByRole("button", { name: "Home" });
     fireEvent.click(homeBtn);
     expect(screen.getByPlaceholderText(/Message JARVIS or enter directive/i)).toBeInTheDocument();
   });
