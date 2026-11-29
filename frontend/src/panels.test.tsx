@@ -118,7 +118,7 @@ describe("Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite", ()
       />
     );
 
-    expect(screen.getByText(/Long-Term Neural Memory/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Memories" })).toBeInTheDocument();
     expect(screen.getByText("User prefers concise answers")).toBeInTheDocument();
 
     // Trigger Wipe modal

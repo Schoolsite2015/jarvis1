@@ -26,8 +26,9 @@ function server() {
 async function open() {
   fireEvent.click(await screen.findByRole("button", { name: "Unlock · preview" }));
   fireEvent.click(await screen.findByRole("button", { name: "Approve this exact action" }));
-  await waitFor(() => expect(screen.getByLabelText("note sandbox source")).toBeEnabled());
-  fireEvent.change(screen.getByLabelText("note sandbox source"), { target: { value: source.id } });
+  await waitFor(() => expect(screen.getByRole("combobox", { name: "note sandbox source" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("combobox", { name: "note sandbox source" }));
+  fireEvent.click(screen.getByRole("option", { name: source.label }));
   fireEvent.click(screen.getByRole("button", { name: "Preview selected private handoff · T2" }));
   await screen.findByRole("dialog");
 }
@@ -49,9 +50,11 @@ describe("Selected private HUD handoff", () => {
     render(<VaultSandboxSelection entries={[source, { ...source, id: "archived", label: "Archived fixture", lifecycle: { ...source.lifecycle, archived: true } }, { ...source, id: "credential", kind: "credential", label: "Credential fixture" }]} disabled={false} onPrepare={prepare} />);
     expect(screen.queryByText("Credential fixture")).not.toBeInTheDocument();
     expect(screen.queryByText("Archived fixture")).not.toBeInTheDocument();
-    expect(screen.getByRole("button")).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("note sandbox source"), { target: { value: source.id } });
-    fireEvent.click(screen.getByRole("button"));
+    const previewBtn = screen.getByRole("button", { name: "Preview selected private handoff · T2" });
+    expect(previewBtn).toBeDisabled();
+    fireEvent.click(screen.getByRole("combobox", { name: "note sandbox source" }));
+    fireEvent.click(screen.getByRole("option", { name: source.label }));
+    fireEvent.click(previewBtn);
     expect(prepare).toHaveBeenCalledWith([{ slot: "note", entry_id: source.id, record_hash: source.record_hash, lifecycle_hash: "life-hash" }]);
   });
 
@@ -97,6 +100,134 @@ describe("Selected private HUD handoff", () => {
     await act(async () => { deliver!({ ok: true, json: async () => ({ status: "released_to_hud", fields: [{ slot: "note", value: "Disposable late value" }] }) } as Response); });
     expect(screen.queryByTitle("Private local sandbox")).not.toBeInTheDocument();
     expect(screen.queryByText("Disposable late value")).not.toBeInTheDocument();
+  });
+
+  it("separates historical server claims from live HUD DOM verification in receipt review", async () => {
+    const oldFetch = server;
+    const receiptsPayload = [
+      {
+        operation_id: "op-live",
+        plan_id: "plan-live",
+        created: "2026-10-31T10:00:00+00:00",
+        plan_hash: "hash-live",
+        destination: "Inert form in this private Vault HUD only",
+        status: "claimed_before_delivery",
+        status_note: "Claimed before delivery; historical server snapshot only, not live DOM verification",
+        display_seconds: 10,
+        current_lease: true,
+        current_client: true,
+        snapshot_blank: true,
+        mappings: [{ slot: "note", entry_id: source.id, record_hash: source.record_hash, lifecycle_hash: "life-hash", snapshot_blank: true }],
+      },
+      {
+        operation_id: "op-prior",
+        plan_id: "plan-prior",
+        created: "2026-10-30T09:00:00+00:00",
+        plan_hash: "hash-prior",
+        destination: "Inert form in this private Vault HUD only",
+        status: "claimed_before_delivery",
+        status_note: "Claimed before delivery; historical server snapshot only, not live DOM verification",
+        display_seconds: 10,
+        current_lease: false,
+        current_client: false,
+        snapshot_blank: true,
+        mappings: [{ slot: "note", entry_id: "older-version-id", record_hash: "older-cipher-hash", lifecycle_hash: "life-hash", snapshot_blank: true }],
+      },
+    ];
+    let deliveredOp = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation((url, init) => {
+      const path = new URL(String(url)).pathname;
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      if (path === "/vault/status") return reply({ available: true, initialized: true, state: "store" });
+      if (path === "/vault/items") return reply({ items: [source] });
+      if (path === "/vault/lock") return reply({ locked: true });
+      if (path.includes("/approvals/")) return reply({ status: "approved" });
+      if (path === "/vault/unlock") return body.approval_id ? reply({ capability: "disposable-only", lease_id: "lease", expires_in: 120 }) : reply({ requires_confirmation: true, approval_id: "unlock", preview: { description: "Unlock" } });
+      if (path === "/vault/handoff/prepare") return reply({ plan_id: "plan-live", plan_hash: "hash-live", lease_id: "lease" });
+      if (path === "/vault/handoff/deliver") {
+        if (!body.approval_id) return reply({ requires_confirmation: true, approval_id: "handoff", preview: { description: "T2 private HUD only", mappings: [{ slot: "note", entry_id: source.id, record_hash: source.record_hash, lifecycle_hash: "life-hash" }] } });
+        deliveredOp = true;
+        return reply({ operation_id: "op-live", status: "released_to_hud", fields: [{ slot: "note", value: "Disposable selected value" }] });
+      }
+      if (path === "/vault/handoff/receipts") {
+        return reply({
+          receipts: receiptsPayload,
+          count: 500,
+          limit: 500,
+          claim_semantics: "Server claims record an encrypted blank pre-write snapshot only.",
+        });
+      }
+      throw Error("Unexpected test request: " + path);
+    });
+    void oldFetch;
+
+    const panel = render(<VaultPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "Unlock · preview" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Approve this exact action" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Review handoff receipts" })).toBeEnabled());
+
+    // Before any active sandbox, current DOM status is inactive and receipts report historical claims only.
+    const domSection = screen.getByLabelText("Current sandbox DOM status");
+    expect(domSection).toHaveTextContent("inactive");
+    fireEvent.click(screen.getByRole("button", { name: "Review handoff receipts" }));
+    const claimsSection = await screen.findByLabelText("Historical handoff claims");
+    expect(claimsSection).toHaveTextContent("500 / 500 (receipt capacity reached; receipt deletion is not implemented)");
+    expect(claimsSection).toHaveTextContent("Prior session or after restart");
+    expect(claimsSection).not.toHaveTextContent("Verified in currently open HUD sandbox");
+    expect(claimsSection).not.toHaveTextContent("Disposable selected value");
+
+    // Deliver into the active sandbox and load its DOM -> live DOM verification shows op-live while op-prior remains unverified.
+    fireEvent.click(screen.getByRole("combobox", { name: "note sandbox source" }));
+    fireEvent.click(screen.getByRole("option", { name: source.label }));
+    fireEvent.click(screen.getByRole("button", { name: "Preview selected private handoff · T2" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Approve this exact action" }));
+    await screen.findByTitle("Private local sandbox");
+    loadedFrame();
+    expect(deliveredOp).toBe(true);
+    expect(screen.getByLabelText("Current sandbox DOM status")).toHaveTextContent("verified");
+    expect(screen.getByLabelText("Current sandbox DOM status")).toHaveTextContent("op-live");
+    expect(screen.getByLabelText("Historical handoff claims")).toHaveTextContent("Verified in currently open HUD sandbox (live session only)");
+    expect(screen.getByLabelText("Historical handoff claims")).toHaveTextContent("Not verified by historical server claim");
+
+    // Clearing the sandbox immediately resets live DOM verification and switches every receipt row back to not verified.
+    fireEvent.click(screen.getByRole("button", { name: "Clear private sandbox now" }));
+    expect(screen.getByLabelText("Current sandbox DOM status")).toHaveTextContent("cleared");
+    expect(screen.getByLabelText("Historical handoff claims")).not.toHaveTextContent("Verified in currently open HUD sandbox");
+
+    // Emergency halt clears loaded receipt review cleanly.
+    panel.rerender(<VaultPanel halted />);
+    await waitFor(() => expect(screen.queryByLabelText("Historical handoff claims")).not.toBeInTheDocument());
+  });
+
+  it("ignores a receipt review response arriving after locking", async () => {
+    server();
+    const oldFetch = globalThis.fetch;
+    let deliverReceipts: ((response: Response) => void) | undefined;
+    vi.spyOn(globalThis, "fetch").mockImplementation((url, init) => {
+      if (String(url).endsWith("/vault/handoff/receipts")) return new Promise(resolve => { deliverReceipts = resolve; });
+      return oldFetch(url, init);
+    });
+    render(<VaultPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "Unlock · preview" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Approve this exact action" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Review handoff receipts" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Review handoff receipts" }));
+    await waitFor(() => expect(deliverReceipts).toBeDefined());
+    fireEvent.click(screen.getByRole("button", { name: "Lock and clear display" }));
+    await act(async () => {
+      deliverReceipts!({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          receipts: [{ operation_id: "op-late", plan_id: "p", created: "c", plan_hash: "h", destination: "d", status: "claimed_before_delivery", status_note: "s", display_seconds: 10, current_lease: true, current_client: true, snapshot_blank: true, mappings: [] }],
+          count: 1,
+          limit: 500,
+          claim_semantics: "s",
+        }),
+      } as Response);
+    });
+    await waitFor(() => expect(screen.queryByLabelText("Historical handoff claims")).not.toBeInTheDocument());
+    expect(screen.queryByText(/op-late/)).not.toBeInTheDocument();
   });
 
   it("fresh read-back detects changed DOM and clears every input", async () => {

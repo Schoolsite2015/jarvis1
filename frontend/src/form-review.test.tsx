@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FormReviewPanel } from "./components/FormReviewPanel";
 
@@ -84,8 +84,9 @@ describe("Local form review", () => {
     await screen.findByRole("region", { name: "Proposed field mappings" });
     fireEvent.change(screen.getByLabelText("Find mapping sources"), { target: { value: "Physics" } });
     fireEvent.click(screen.getByRole("button", { name: "Find sources" }));
-    await screen.findByRole("option", { name: candidate.label });
-    fireEvent.change(screen.getByLabelText("Source for Course <script>data</script>"), { target: { value: candidate.source_id } });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Find sources" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("combobox", { name: "Source for Course <script>data</script>" }));
+    fireEvent.click(await screen.findByRole("option", { name: candidate.label }));
     fireEvent.change(screen.getByLabelText("Proposed value for Course <script>data</script>"), { target: { value: "Physics" } });
     fireEvent.click(screen.getByRole("button", { name: "Preview local review sheet" }));
     await screen.findByRole("alert");

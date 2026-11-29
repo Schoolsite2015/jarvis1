@@ -79,7 +79,7 @@ describe("Vault reversible lifecycle HUD", () => {
 
   it("shows archived metadata without value/history controls and requires exact restoration", async () => {
     const { life, calls } = server(); render(<VaultPanel />); await open(); await archive();
-    fireEvent.click(screen.getByRole("button", { name: "Archived entries" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Archived entries" }));
     fireEvent.click(await screen.findByRole("button", { name: "Preview restore archived entry · T2" }));
     expect(await screen.findByRole("dialog")).toHaveTextContent("T2 restore");
     expect(screen.queryByRole("button", { name: "Preview single-entry reveal" })).not.toBeInTheDocument();
@@ -90,7 +90,7 @@ describe("Vault reversible lifecycle HUD", () => {
     fireEvent.click(screen.getByRole("button", { name: "Approve this exact action" }));
     await screen.findByText("Archived entry restored. All encrypted versions preserved.");
     expect(life.archived).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Active entries" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Active entries" }));
     await screen.findByRole("button", { name: "Preview single-entry reveal" });
     expect(calls.filter(call => call.path === "/vault/reveal")).toHaveLength(0);
   });
@@ -111,9 +111,9 @@ describe("Vault reversible lifecycle HUD", () => {
   it("clears unsaved private input when switching catalogs", async () => {
     server(); render(<VaultPanel />); await open();
     fireEvent.change(screen.getByLabelText("Private value"), { target: { value: "Disposable unsaved input" } });
-    fireEvent.click(screen.getByRole("button", { name: "Archived entries" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Archived entries" }));
     await waitFor(() => expect(screen.queryByLabelText("Private value")).not.toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: "Active entries" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Active entries" }));
     await waitFor(() => expect(screen.getByLabelText("Private value")).toHaveValue(""));
   });
 
@@ -122,7 +122,7 @@ describe("Vault reversible lifecycle HUD", () => {
     const actual = globalThis.fetch;
     let deliver: ((response: Response) => void) | undefined;
     vi.spyOn(globalThis, "fetch").mockImplementation((url, init) => String(url).endsWith("/vault/archived") ? new Promise(resolve => { deliver = resolve; }) : actual(url, init));
-    fireEvent.click(screen.getByRole("button", { name: "Archived entries" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Archived entries" }));
     await waitFor(() => expect(deliver).toBeDefined());
     fireEvent.click(screen.getByRole("button", { name: "Lock and clear display" }));
     deliver!({ ok: true, json: async () => ({ items: [{ ...entry(), label: "Late private label" }] }) } as Response);

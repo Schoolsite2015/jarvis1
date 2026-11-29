@@ -148,19 +148,19 @@ describe("Personal Vault Intake HUD", () => {
     render(<VaultIntakePanel request={request} leaseId="lease-1" halted={false} />);
 
     // 5 section tabs are visible
-    expect(await screen.findByRole("button", { name: "1. Personal Information" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "2. Family Information" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "3. Educational Information" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "4. Identity Documents" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "5. Additional Information" })).toBeInTheDocument();
+    expect(await screen.findByRole("tab", { name: "1. Personal Information" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "2. Family Information" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "3. Educational Information" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "4. Identity Documents" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "5. Additional Information" })).toBeInTheDocument();
     expect(screen.getByText("AARAV MEHTA")).toBeInTheDocument();
 
     // Conflict badge surfaced under Section 3
-    fireEvent.click(screen.getByRole("button", { name: "3. Educational Information" }));
+    fireEvent.click(screen.getByRole("tab", { name: "3. Educational Information" }));
     expect(await screen.findByText(/Conflict flagged: alternate "East District"/i)).toBeInTheDocument();
 
     // Masked Aadhaar + timed Reveal under Section 4 + T4 delete approval
-    fireEvent.click(screen.getByRole("button", { name: "4. Identity Documents" }));
+    fireEvent.click(screen.getByRole("tab", { name: "4. Identity Documents" }));
     expect(await screen.findByText("•••• •••• 9012")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reveal 10s" }));
     fireEvent.click(await screen.findByRole("button", { name: "Approve Personal Vault action" }));
@@ -303,7 +303,8 @@ describe("Dedicated Form Filling Workspace & Dashboard", () => {
     expect(await screen.findByLabelText("Final application review summary")).toBeInTheDocument();
 
     // Consequential final submission remains disabled until guardian checkbox is checked
-    fireEvent.change(screen.getByLabelText("Actual page action"), { target: { value: "sub1" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Actual page action" }));
+    fireEvent.click(screen.getByRole("option", { name: "Submit Application" }));
     const submitBtn = screen.getByRole("button", { name: /Final submission/i });
     expect(submitBtn).toBeDisabled();
     fireEvent.click(screen.getByLabelText("Parent or guardian reviewed and approved final submission"));

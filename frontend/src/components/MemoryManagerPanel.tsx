@@ -1,6 +1,23 @@
 import React, { useMemo, useState } from "react";
 import { AlertCircle, Brain, Plus, Search, Trash2, Zap } from "lucide-react";
 import { MemoryItem } from "../types/hud";
+import {
+  Banner,
+  Button,
+  Card,
+  Checkbox,
+  Chip,
+  ConfirmDialog,
+  EmptyState,
+  Input,
+  Modal,
+  Select,
+} from "./ui";
+import {
+  formatKolkataAbsolute,
+  formatKolkataRelative,
+  formatSentenceCaseTag,
+} from "../utils/format";
 
 interface MemoryManagerPanelProps {
   memories: MemoryItem[];
@@ -9,6 +26,11 @@ interface MemoryManagerPanelProps {
   onDeleteMemory: (id: string) => Promise<void>;
   onWipeData: (scope: "memories_only" | "everything", deleteBackups: boolean) => Promise<void>;
 }
+
+const WIPE_SCOPE_OPTIONS = [
+  { value: "memories_only", label: "Memories & preferences only" },
+  { value: "everything", label: "Everything (memories, conversations, knowledge, audits)" },
+];
 
 export const MemoryManagerPanel: React.FC<MemoryManagerPanelProps> = ({
   memories,
@@ -24,17 +46,22 @@ export const MemoryManagerPanel: React.FC<MemoryManagerPanelProps> = ({
   const [showWipeModal, setShowWipeModal] = useState(false);
   const [wipeScope, setWipeScope] = useState<"memories_only" | "everything">("memories_only");
   const [deleteBackups, setDeleteBackups] = useState(true);
+  const [deleteTarget, setDeleteTarget] = useState<MemoryItem | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const categories = useMemo(() => {
-    const set = new Set(memories.map((m) => m.category));
-    return ["ALL", ...Array.from(set)];
+  const categoryOptions = useMemo(() => {
+    const unique = Array.from(new Set(memories.map((m) => m.category)));
+    return [
+      { value: "ALL", label: "All categories" },
+      ...unique.map((cat) => ({ value: cat, label: formatSentenceCaseTag(cat) })),
+    ];
   }, [memories]);
 
   const filtered = useMemo(() => {
     return memories.filter((m) => {
       if (selectedCategory !== "ALL" && m.category !== selectedCategory) return false;
-      if (searchQuery.trim() && !m.content.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+      if (searchQuery.trim() && !m.content.toLowerCase().includes(searchQuery.toLowerCase()))
+        return false;
       return true;
     });
   }, [memories, selectedCategory, searchQuery]);
@@ -43,10 +70,12 @@ export const MemoryManagerPanel: React.FC<MemoryManagerPanelProps> = ({
     e.preventDefault();
     setErrorMsg(null);
     try {
-      await onCreateMemory(newContent.trim(), newCategory);
+      await onCreateMemory(newContent.trim(), newCategory.trim() || "general");
       setNewContent("");
     } catch (err: any) {
-      setErrorMsg(err.message || "Failed to create memory. Sensitive data might have triggered refusal.");
+      setErrorMsg(
+        err.message || "Failed to create memory. Sensitive data might have triggered refusal."
+      );
     }
   };
 
@@ -59,191 +88,211 @@ export const MemoryManagerPanel: React.FC<MemoryManagerPanelProps> = ({
     }
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await onDeleteMemory(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch (err: any) {
+      setErrorMsg(err.message || "Failed to remove memory.");
+    }
+  };
+
   return (
-    <div className="flex flex-col h-full bg-panelDark/80 border border-cyanGlow/30 rounded p-4 font-mono space-y-4">
+    <div className="flex flex-col h-full overflow-y-auto space-y-5 p-1">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-cyanGlow/20 pb-3">
-        <div className="flex items-center gap-2">
-          <Brain className="w-5 h-5 text-cyanGlow" />
-          <h2 className="text-sm font-bold tracking-widest text-white uppercase">
-            Long-Term Neural Memory & FTS5 Retrieval Store
-          </h2>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setShowWipeModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1 rounded bg-red-700 border border-red-500 text-white hover:bg-red-600 text-xs font-bold transition cursor-pointer shadow-[0_0_10px_rgba(185,28,28,0.4)]"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            TRUE WIPE (T4)
-          </button>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3 shrink-0">
+        <div className="flex items-center gap-2.5">
+          <Brain className="w-5 h-5 text-text-2" aria-hidden="true" />
+          <div>
+            <h2 className="font-display text-lg font-bold text-text">Memories</h2>
+            <p className="text-xs text-text-3">
+              Long-term curated facts with FTS5 semantic search ({memories.length} stored)
+            </p>
+          </div>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="p-3 rounded bg-crimsonCore/20 border border-crimsonCore/60 text-crimsonCore text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
+        <Banner tone="danger" role="alert">
+          {errorMsg}
+        </Banner>
       )}
 
-      {/* Recalled Context Banner */}
       {recentRecalledMemories.length > 0 && (
-        <div className="p-2.5 bg-heroBlue/15 border border-heroBlue/40 rounded flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2 text-cyanGlow">
-            <Zap className="w-3.5 h-3.5" />
-            <span className="font-bold">Active Turn Context:</span>
+        <Banner tone="neutral">
+          <div className="flex items-center gap-2 text-xs">
+            <Zap size={14} className="text-warning shrink-0" aria-hidden="true" />
+            <span className="font-semibold text-text">Active turn context:</span>
             <span>{recentRecalledMemories.length} memory item(s) injected into prompt</span>
           </div>
-        </div>
+        </Banner>
       )}
 
-      {/* Search & Add Memory Bar */}
-      <div className="grid grid-cols-12 gap-3">
-        {/* Search */}
-        <div className="col-span-5 flex items-center bg-black/60 border border-cyanGlow/30 rounded px-2.5 py-1.5 text-xs">
-          <Search className="w-3.5 h-3.5 text-steelMuted mr-2" />
-          <input
-            type="text"
+      {/* Composer */}
+      <Card className="p-4 space-y-3 shrink-0">
+        <h3 className="text-sm font-semibold text-text">Add memory</h3>
+        <form onSubmit={handleCreate} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+          <div className="md:col-span-7">
+            <Input
+              label="Fact or preference"
+              placeholder="e.g. Prefer concise engineering answers"
+              helperText="JARVIS won't store passwords or keys here"
+              value={newContent}
+              onChange={(e) => setNewContent(e.target.value)}
+              required
+            />
+          </div>
+          <div className="md:col-span-3">
+            <Input
+              label="Category"
+              placeholder="e.g. preference"
+              value={newCategory}
+              onChange={(e) => setNewCategory(e.target.value)}
+            />
+          </div>
+          <div className="md:col-span-2 md:pt-6">
+            <Button type="submit" variant="primary" className="w-full gap-1.5">
+              <Plus size={14} aria-hidden="true" />
+              Remember
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      {/* Filter Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 shrink-0">
+        <div className="sm:col-span-8">
+          <Input
             placeholder="Search knowledge & memories..."
+            aria-label="Search knowledge and memories"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="bg-transparent text-white focus:outline-none w-full text-xs"
+            leadingIcon={<Search size={15} />}
           />
         </div>
-
-        {/* Category Filter */}
-        <div className="col-span-3">
-          <select
-            aria-label="Filter memories by category"
+        <div className="sm:col-span-4">
+          <Select
+            ariaLabel="Filter memories by category"
             value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="w-full bg-black/60 border border-cyanGlow/30 rounded px-2 py-1.5 text-cyanGlow text-xs focus:outline-none"
-          >
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat.toUpperCase()}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* New Category Input */}
-        <div className="col-span-4 flex items-center gap-2">
-          <input
-            type="text"
-            placeholder="Category (e.g. preferences)"
-            value={newCategory}
-            onChange={(e) => setNewCategory(e.target.value)}
-            className="w-full bg-black/60 border border-cyanGlow/30 rounded px-2.5 py-1.5 text-xs text-white"
+            onChange={setSelectedCategory}
+            options={categoryOptions}
           />
         </div>
       </div>
 
-      {/* Create Memory Input */}
-      <form onSubmit={handleCreate} className="flex gap-2">
-        <input
-          type="text"
-          placeholder="Add user-approved memory (Passphrase/Key refusal enforced)..."
-          value={newContent}
-          onChange={(e) => setNewContent(e.target.value)}
-          className="flex-1 bg-black/60 border border-cyanGlow/30 rounded px-3 py-1.5 text-xs text-white"
-          required
-        />
-        <button
-          type="submit"
-          className="flex items-center gap-1 px-4 py-1.5 bg-cyanGlow/20 hover:bg-cyanGlow/30 border border-cyanGlow text-cyanGlow rounded text-xs font-bold transition cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5" /> REMEMBER
-        </button>
-      </form>
-
       {/* Memories List */}
-      <div className="flex-1 overflow-y-auto space-y-2 border border-cyanGlow/20 rounded p-2 bg-black/30">
+      <div className="space-y-2.5">
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-8 text-steelMuted text-xs">
-            Zero stored memories found matching criteria.
-          </div>
+          <EmptyState
+            icon={<Brain size={22} />}
+            title="Zero stored memories found matching criteria"
+            help="Add a curated preference above or broaden your category filter."
+          />
         ) : (
           filtered.map((item) => (
-            <div
+            <Card
               key={item.id}
-              className="p-3 rounded bg-black/50 border border-cyanGlow/20 hover:border-cyanGlow/50 flex items-start justify-between text-xs transition"
+              className="p-3.5 flex items-start justify-between gap-3 text-xs"
             >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="px-1.5 py-0.5 rounded bg-cyanGlow/15 border border-cyanGlow/40 text-cyanGlow text-[10px] font-bold uppercase">
-                    {item.category}
-                  </span>
-                  <span className="text-[10px] text-steelMuted">
-                    {new Date(item.created_at).toLocaleString()}
-                  </span>
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Chip>{formatSentenceCaseTag(item.category)}</Chip>
+                  <time
+                    className="text-text-3 font-mono"
+                    title={formatKolkataAbsolute(item.created_at)}
+                  >
+                    {formatKolkataRelative(item.created_at)}
+                  </time>
                 </div>
-                <div className="text-hudText text-xs font-mono">{item.content}</div>
+                <div className="text-text text-sm leading-relaxed">{item.content}</div>
               </div>
-              <button
-                onClick={() => onDeleteMemory(item.id)}
-                className="p-1 rounded text-steelMuted hover:text-crimsonCore transition cursor-pointer ml-3"
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setDeleteTarget(item)}
                 title="Forget memory"
+                aria-label={`Forget memory: ${item.content}`}
+                className="text-text-3 hover:text-danger shrink-0"
               >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
+                <Trash2 size={14} />
+              </Button>
+            </Card>
           ))
         )}
       </div>
 
+      {/* Danger Zone at Bottom */}
+      <Card className="p-4 border-danger/35 bg-danger-soft/20 flex flex-wrap items-center justify-between gap-4 shrink-0">
+        <div className="space-y-0.5 max-w-xl">
+          <h3 className="text-sm font-semibold text-danger">Danger zone</h3>
+          <p className="text-xs text-text-2">
+            Zero-byte purge general memories, logs, or backups via T4 broker confirmation. Your
+            encrypted Private Vault remains preserved.
+          </p>
+        </div>
+        <Button
+          variant="dangerSolid"
+          size="sm"
+          onClick={() => setShowWipeModal(true)}
+          className="gap-1.5 shrink-0"
+        >
+          <Trash2 size={14} aria-hidden="true" />
+          True wipe (T4)
+        </Button>
+      </Card>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        title="Forget saved memory"
+        description="Removes this fact from local long-term recall."
+        targetName={deleteTarget?.content}
+        confirmLabel="Forget memory"
+      />
+
       {/* True Wipe Modal */}
-      {showWipeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="bg-panelDark border border-crimsonCore/80 rounded p-6 max-w-md w-full space-y-4 font-mono shadow-[0_0_24px_rgba(255,48,72,0.5)]">
-            <div className="flex items-center gap-2 text-crimsonCore">
-              <AlertCircle className="w-6 h-6 animate-pulse" />
-              <h3 className="font-bold text-base uppercase">Irreversible True Wipe</h3>
-            </div>
-            <p className="text-xs text-hudText">
-              Encrypted private vault is preserved. Vault deletion is not implemented. Zero-byte purge of general database records, FTS5 inverted search indices, WAL journal truncation, and VACUUM compaction.
+      <Modal
+        open={showWipeModal}
+        onClose={() => setShowWipeModal(false)}
+        title="Irreversible true wipe"
+        size="sm"
+      >
+        <div className="space-y-4 text-xs">
+          <div className="flex items-start gap-2.5 text-danger">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="text-text-2 leading-relaxed">
+              Encrypted Private Vault is preserved. Vault deletion is not implemented. Zero-byte
+              purge of general database records, FTS5 inverted search indices, WAL journal
+              truncation, and VACUUM compaction.
             </p>
+          </div>
 
-            <div className="space-y-2 text-xs">
-              <label className="block text-steelMuted">Wipe Scope:</label>
-              <select
-                value={wipeScope}
-                onChange={(e) => setWipeScope(e.target.value as any)}
-                className="w-full bg-black/80 border border-crimsonCore/50 rounded px-2.5 py-1.5 text-white"
-              >
-                <option value="memories_only">Memories & Preferences Only</option>
-                <option value="everything">Everything (Memories, Conversations, Knowledge, Audits)</option>
-              </select>
+          <Select
+            label="Wipe scope"
+            ariaLabel="Wipe scope"
+            value={wipeScope}
+            onChange={(val) => setWipeScope(val as "memories_only" | "everything")}
+            options={WIPE_SCOPE_OPTIONS}
+          />
 
-              <label className="flex items-center gap-2 pt-2 text-white cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={deleteBackups}
-                  onChange={(e) => setDeleteBackups(e.target.checked)}
-                  className="rounded border-crimsonCore/50 bg-black/80 text-crimsonCore"
-                />
-                <span>Purge all .db backup snapshots from disk</span>
-              </label>
-            </div>
+          <Checkbox
+            checked={deleteBackups}
+            onChange={setDeleteBackups}
+            label="Purge all .db backup snapshots from disk"
+          />
 
-            <div className="flex justify-end gap-3 pt-3 border-t border-cyanGlow/20">
-              <button
-                onClick={() => setShowWipeModal(false)}
-                className="px-4 py-1.5 rounded border border-steelMuted/40 text-steelMuted hover:text-white text-xs cursor-pointer"
-              >
-                CANCEL
-              </button>
-              <button
-                onClick={handleExecuteWipe}
-                className="px-4 py-1.5 rounded bg-crimsonCore hover:bg-crimsonCore/80 text-white font-bold text-xs cursor-pointer shadow-[0_0_12px_rgba(255,48,72,0.6)]"
-              >
-                REQUEST T4 WIPE APPROVAL
-              </button>
-            </div>
+          <div className="flex justify-end gap-2 pt-3 border-t border-line">
+            <Button variant="secondary" size="sm" onClick={() => setShowWipeModal(false)}>
+              Cancel
+            </Button>
+            <Button variant="dangerSolid" size="sm" onClick={handleExecuteWipe}>
+              Request T4 wipe approval
+            </Button>
           </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 };

@@ -21,7 +21,8 @@ describe("Personal Center", () => {
     render(<PersonalCenterPanel />);
     await screen.findByText("English");
     fireEvent.change(screen.getByLabelText("Memory content"), { target: { value: "Prefer short examples" } });
-    fireEvent.change(screen.getByLabelText("Memory retention"), { target: { value: "7" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Memory retention" }));
+    fireEvent.click(screen.getByRole("option", { name: "7 days" }));
     fireEvent.click(screen.getByRole("button", { name: "Preview saved memory" }));
     await screen.findByRole("region", { name: "Review personal change" });
     expect(saved).toBe(false);
@@ -65,7 +66,7 @@ describe("Personal Center", () => {
     render(<PersonalCenterPanel />);
     fireEvent.click(await screen.findByRole("button", { name: "Edit memory" }));
     expect(screen.getByLabelText("Memory content")).toHaveValue("English");
-    expect(screen.getByLabelText("Memory retention")).toHaveValue("keep");
+    expect(screen.getByRole("combobox", { name: "Memory retention" })).toHaveTextContent("Keep current expiry");
     fireEvent.click(screen.getByRole("checkbox", { name: "Show archived records" }));
     await waitFor(() => expect(fetcher).toHaveBeenLastCalledWith(expect.stringContaining("include_archived=true"), expect.any(Object)));
   });

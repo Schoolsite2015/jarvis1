@@ -57,7 +57,8 @@ describe("Live website form HUD (mocked HTTP only)", () => {
     await open();
     expect(screen.getByText(/Documents disagree/)).toBeInTheDocument();
     expect(screen.getByLabelText("Value for Full name")).toHaveValue("");
-    fireEvent.change(screen.getByLabelText("Document source for Full name"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Document source for Full name" }));
+    fireEvent.click(screen.getByRole("option", { name: "Marksheet.txt · Other spelling" }));
     expect(screen.getByLabelText("Value for Full name")).toHaveValue("Other spelling");
     fireEvent.change(screen.getByLabelText("Value for Full name"), { target: { value: "Confirmed spelling" } });
     expect(screen.getByLabelText("Value for Full name")).toHaveValue("Confirmed spelling");
@@ -81,7 +82,8 @@ describe("Live website form HUD (mocked HTTP only)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fill actual website · approve exact data batch" }));
     await approve();
     await waitFor(() => expect(screen.getByLabelText("Value for Full name")).toHaveValue(""));
-    fireEvent.change(screen.getByLabelText("Actual page action"), { target: { value: "a0" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Actual page action" }));
+    fireEvent.click(screen.getByRole("option", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Fill and continue to selected page" }));
     await screen.findByRole("dialog");
     const prepared = request.mock.calls.filter(([path]) => path.endsWith("/prepare")).at(-1)![1]!;
@@ -93,7 +95,8 @@ describe("Live website form HUD (mocked HTTP only)", () => {
     const { request } = setup();
     await open();
     fireEvent.change(screen.getByLabelText("Value for Full name"), { target: { value: "Unsent correction" } });
-    fireEvent.change(screen.getByLabelText("Actual page action"), { target: { value: "a1" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Actual page action" }));
+    fireEvent.click(screen.getByRole("option", { name: "Submit" }));
     fireEvent.click(screen.getByRole("button", { name: "Final submission · separate exact approval" }));
     await screen.findByRole("dialog");
     const prepared = request.mock.calls.find(([path]) => path.endsWith("/prepare"))![1]!;
