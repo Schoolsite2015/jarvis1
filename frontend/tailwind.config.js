@@ -23,16 +23,6 @@ export default {
         "success-soft": "var(--success-soft)",
         danger: "var(--danger)",
         "danger-soft": "var(--danger-soft)",
-        /* Temporary compatibility aliases during migration (removed cleanly in Phase 8) */
-        void: "var(--bg)",
-        panel: "var(--surface-2)",
-        panelDark: "var(--surface-1)",
-        cyanGlow: "var(--accent)",
-        crimsonCore: "var(--danger)",
-        hudText: "var(--text)",
-        steelMuted: "var(--text-2)",
-        hudSuccess: "var(--success)",
-        hudWarning: "var(--warning)",
       },
       fontFamily: {
         display: ["Bricolage Grotesque Variable", "Noto Sans Devanagari Variable", "Segoe UI", "system-ui", "sans-serif"],
