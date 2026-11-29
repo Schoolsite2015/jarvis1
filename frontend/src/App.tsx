@@ -490,7 +490,7 @@ export const App: React.FC = () => {
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="font-dot text-[19px] font-bold tracking-tight text-text select-none shrink-0">
             {COPY.brand}
-            <span className="text-accent">.</span>
+            <span className="text-text dark:text-accent">.</span>
           </span>
 
           <StatusPill
@@ -627,7 +627,18 @@ export const App: React.FC = () => {
               <div className="flex-1 flex overflow-hidden gap-4 p-5">
               {/* Center Column: Chat & Stream */}
               <div className="flex-1 flex flex-col space-y-2.5 overflow-hidden min-w-0">
-                <WorkspaceOverview connected={connectionStatus === "connected"} online={isOllamaOnline === true && installedModels.includes(activeModel)} state={orbState} metrics={metrics} onCommand={sendUserMessage} />
+                <WorkspaceOverview
+                  connected={connectionStatus === "connected"}
+                  online={isOllamaOnline === true && installedModels.includes(activeModel)}
+                  metrics={metrics}
+                  onCommand={sendUserMessage}
+                  nextUp={
+                    pendingApprovals.length > 0
+                      ? `${pendingApprovals.length} pending approval${pendingApprovals.length === 1 ? "" : "s"}`
+                      : tasks.find((t) => t.status === "pending")?.title ||
+                        dueAssignments.find((a: any) => a.status === "pending")?.title
+                  }
+                />
                 {/* Prominent Pending Approval Card at the top */}
                 {pendingApprovals.length > 0 && (
                   <HomeApprovalCard

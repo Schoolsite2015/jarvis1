@@ -201,7 +201,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   return (
     <Modal open={open} onClose={onCancel} title={title} size="sm" initialFocusRef={cancelRef}>
       <div className="space-y-3 text-sm text-text-2">
-        <p>{description}</p>
+        <div>{description}</div>
         {targetName && (
           <div className="rounded-[12px] bg-surface-3 border border-line px-3 py-2 font-mono text-xs text-text">
             {targetName}

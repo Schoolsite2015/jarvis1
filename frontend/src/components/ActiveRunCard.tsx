@@ -1,6 +1,7 @@
 import React from "react";
 import { Bot, Monitor, Pause, Play, X, ShieldAlert, Zap } from "lucide-react";
 import { AgentExecution, ComputerUseStatus } from "../types/hud";
+import { Button, Chip } from "./ui";
 
 export interface ActiveOperatorRun {
   id: string;
@@ -40,14 +41,30 @@ export const ActiveRunCard: React.FC<ActiveRunCardProps> = ({
     return null;
   }
 
+  const title = isOpActive
+    ? `Operator: ${activeOperatorRun.recipe_name.replace(/_/g, " ")}`
+    : activeAgent
+    ? "Autonomous agent run active"
+    : "Computer-use automation active";
+
+  const subtitle = isOpActive
+    ? activeOperatorRun.slots?.file_name
+      ? `Target file: ${activeOperatorRun.slots.file_name}`
+      : activeOperatorRun.slots?.contact
+      ? `WhatsApp: ${activeOperatorRun.slots.contact}`
+      : `Run ID: ${activeOperatorRun.id}`
+    : activeAgent
+    ? activeAgent.goal
+    : `Active strategy: ${computerUseStatus?.active_strategy || "API"}`;
+
   return (
     <div
-      className="p-3 rounded-lg bg-panelDark/95 border border-cyanGlow/40 shadow-[0_0_15px_rgba(0,229,255,0.08)] font-mono flex items-center justify-between gap-4 text-xs"
+      className="p-3 rounded-xl bg-surface-1 border border-line-strong flex items-center justify-between gap-4 text-xs"
       role="region"
       aria-label="Active Autonomous Run Progress"
     >
       <div className="flex items-center gap-3 overflow-hidden">
-        <div className="p-2 rounded bg-cyanGlow/15 text-cyanGlow shrink-0">
+        <div className="p-2 rounded-lg bg-accent text-accent-ink shrink-0">
           {isOpActive ? (
             <Zap size={18} className="animate-pulse" />
           ) : activeAgent ? (
@@ -58,91 +75,82 @@ export const ActiveRunCard: React.FC<ActiveRunCardProps> = ({
         </div>
         <div className="space-y-0.5 truncate">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-white text-xs uppercase tracking-wide">
-              {isOpActive
-                ? `Operator: ${activeOperatorRun.recipe_name.replace(/_/g, " ")}`
-                : activeAgent
-                ? "Autonomous Agent Run Active"
-                : "Computer-Use Automation Active"}
+            <span className="font-semibold text-text text-xs">
+              {title}
             </span>
             {isOpActive && (
-              <span className="px-1.5 py-0.2 rounded bg-cyanGlow/20 text-cyanGlow text-[10px] font-semibold">
+              <Chip>
                 Step {activeOperatorRun.current_step_idx + 1}/{activeOperatorRun.total_steps || "—"} ({activeOperatorRun.status})
-              </span>
+              </Chip>
             )}
             {activeAgent && (
-              <span className="px-1.5 py-0.2 rounded bg-cyanGlow/20 text-cyanGlow text-[10px] font-semibold">
+              <Chip>
                 Step {activeAgent.current_step_index + 1}/{activeAgent.steps?.length || "—"}
-              </span>
+              </Chip>
             )}
           </div>
-          <p className="text-steelMuted text-xs truncate">
-            {isOpActive
-              ? activeOperatorRun.slots?.file_name
-                ? `Target file: ${activeOperatorRun.slots.file_name}`
-                : activeOperatorRun.slots?.contact
-                ? `WhatsApp: ${activeOperatorRun.slots.contact}`
-                : `Run ID: ${activeOperatorRun.id}`
-              : activeAgent
-              ? activeAgent.goal
-              : `Active Strategy: ${computerUseStatus?.active_strategy || "API"}`}
-          </p>
+          <p className="text-text-3 text-xs truncate">{subtitle}</p>
         </div>
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
         {isOpActive && onCancelOperatorRun && (
-          <button
-            type="button"
+          <Button
+            variant="danger"
+            size="sm"
             onClick={() => onCancelOperatorRun(activeOperatorRun.id)}
-            className="px-2.5 py-1 rounded bg-crimsonCore/20 border border-crimsonCore/40 text-crimsonCore hover:bg-crimsonCore/30 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+            className="gap-1"
           >
             <X size={12} />
-            <span>Cancel</span>
-          </button>
+            Cancel
+          </Button>
         )}
 
         {activeAgent && (
           <>
             {activeAgent.status === "paused" ? (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => onResumeAgent?.(activeAgent.id)}
-                className="px-2.5 py-1 rounded bg-hudSuccess/20 border border-hudSuccess/40 text-hudSuccess hover:bg-hudSuccess/30 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                className="gap-1 text-success"
               >
                 <Play size={12} />
-                <span>Resume</span>
-              </button>
+                Resume
+              </Button>
             ) : (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => onPauseAgent?.(activeAgent.id)}
-                className="px-2.5 py-1 rounded bg-cyanGlow/20 border border-cyanGlow/40 text-cyanGlow hover:bg-cyanGlow/30 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                className="gap-1"
               >
                 <Pause size={12} />
-                <span>Pause</span>
-              </button>
+                Pause
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
+              variant="danger"
+              size="sm"
               onClick={() => onCancelAgent?.(activeAgent.id)}
-              className="px-2.5 py-1 rounded bg-crimsonCore/20 border border-crimsonCore/40 text-crimsonCore hover:bg-crimsonCore/30 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+              className="gap-1"
             >
               <X size={12} />
-              <span>Cancel</span>
-            </button>
+              Cancel
+            </Button>
           </>
         )}
 
         {isCUActive && onEmergencyStopCU && (
-          <button
-            type="button"
+          <Button
+            variant="danger"
+            size="sm"
             onClick={onEmergencyStopCU}
-            className="px-2.5 py-1 rounded bg-crimsonCore/20 border border-crimsonCore/60 text-crimsonCore hover:bg-crimsonCore/30 text-xs font-bold flex items-center gap-1 cursor-pointer"
+            className="gap-1 font-bold"
           >
             <ShieldAlert size={12} />
-            <span>Stop CU</span>
-          </button>
+            Stop CU
+          </Button>
         )}
       </div>
     </div>
