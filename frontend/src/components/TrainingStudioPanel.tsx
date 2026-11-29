@@ -745,7 +745,12 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
       </div>
 
       {/* RIGHT COLUMN: TELEMETRY, CHARTS & EVENT LOGS */}
-      <div className="w-full lg:w-[360px] xl:w-[400px] shrink-0 flex flex-col bg-surface-1 border border-line rounded-[18px] p-3 overflow-y-auto gap-2.5">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Robotics telemetry and event logs"
+        className="w-full lg:w-[360px] xl:w-[400px] shrink-0 flex flex-col bg-surface-1 border border-line rounded-[18px] p-3 overflow-y-auto gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         {/* Status & Stop Row */}
         <div className="flex items-center justify-between pb-2 border-b border-line flex-wrap gap-2">
           <div className="flex items-center gap-2">
@@ -922,7 +927,10 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
           </div>
           <div
             ref={logContainerRef}
-            className="flex-1 max-h-36 overflow-y-auto rounded-[10px] bg-surface-1 border border-line p-2 font-mono text-xs space-y-1"
+            tabIndex={0}
+            role="log"
+            aria-label="Robotics simulation event log"
+            className="flex-1 max-h-36 overflow-y-auto rounded-[10px] bg-surface-1 border border-line p-2 font-mono text-xs space-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {visibleEvents.length === 0 ? (
               <p className="text-text-3">No simulation events logged in this session yet.</p>
