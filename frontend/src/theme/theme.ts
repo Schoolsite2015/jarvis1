@@ -73,6 +73,16 @@ export function useTheme() {
   }, [themePref, accent]);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onSync = () => {
+      setThemePrefState(getInitialThemePreference());
+      setAccentState(getInitialAccent());
+    };
+    window.addEventListener("jarvis-theme-sync", onSync);
+    return () => window.removeEventListener("jarvis-theme-sync", onSync);
+  }, []);
+
+  useEffect(() => {
     if (themePref !== "system" || typeof window === "undefined" || !window.matchMedia) return;
     const mq = window.matchMedia("(prefers-color-scheme: light)");
     const listener = () => setResolvedTheme(applyThemeDom("system", accent));
@@ -82,12 +92,16 @@ export function useTheme() {
 
   const setThemePref = (next: ThemePreference) => {
     writeStoredString(THEME_KEY, next);
+    applyThemeDom(next, accent);
     setThemePrefState(next);
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("jarvis-theme-sync"));
   };
 
   const setAccent = (next: AccentChoice) => {
     writeStoredString(ACCENT_KEY, next);
+    applyThemeDom(themePref, next);
     setAccentState(next);
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("jarvis-theme-sync"));
   };
 
   return { themePref, resolvedTheme, setThemePref, accent, setAccent };

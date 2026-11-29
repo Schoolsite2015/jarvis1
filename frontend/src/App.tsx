@@ -54,6 +54,7 @@ import {
   AgentExecution,
   AllowlistState,
   ComputerUseStatus,
+  HudNotification,
   MemoryItem,
   PageMonitor,
   ResearchQuery,
@@ -142,6 +143,32 @@ export const App: React.FC = () => {
     return typeof window !== "undefined" ? window.innerWidth < 1100 : false;
   });
   const [isTodayCollapsed, setIsTodayCollapsed] = useState(false);
+  const [localToasts, setLocalToasts] = useState<HudNotification[]>([]);
+
+  const addLocalToast = (
+    level: "info" | "warning" | "error" | "success",
+    title: string,
+    message: string
+  ) => {
+    setLocalToasts((prev) => [
+      {
+        id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        level,
+        title,
+        message,
+        timestamp: new Date().toISOString(),
+      },
+      ...prev.slice(0, 4),
+    ]);
+  };
+
+  const handleDismissNotification = (id: string) => {
+    if (id.startsWith("local-")) {
+      setLocalToasts((prev) => prev.filter((item) => item.id !== id));
+      return;
+    }
+    dismissNotification(id);
+  };
 
   const toggleSidebarCollapsed = () => {
     setIsNavCollapsed((prev) => {
@@ -892,6 +919,7 @@ export const App: React.FC = () => {
                 onAddDomain={handleAddDomain}
                 onRemoveDomain={handleRemoveDomain}
                 onWipeData={handleWipeData}
+                onToast={addLocalToast}
               />
             </div>
           )}
@@ -909,8 +937,8 @@ export const App: React.FC = () => {
       {/* 4. DEDUPLICATED TOAST NOTIFICATIONS */}
       <aside aria-label="System Notifications">
         <NotificationCenter
-          notifications={notifications}
-          onDismiss={dismissNotification}
+          notifications={[...localToasts, ...notifications]}
+          onDismiss={handleDismissNotification}
         />
       </aside>
 

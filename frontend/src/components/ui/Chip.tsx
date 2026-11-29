@@ -28,7 +28,7 @@ export const Chip: React.FC<ChipProps> = ({
 }) => (
   <span
     title={title}
-    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs leading-5 ${CHIP_CLS[tone]} ${className}`}
+    className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full border px-2.5 py-0.5 text-xs leading-5 ${CHIP_CLS[tone]} ${className}`}
   >
     {icon && <span className="shrink-0" aria-hidden="true">{icon}</span>}
     <span>{children}</span>

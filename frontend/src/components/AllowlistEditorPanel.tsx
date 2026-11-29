@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { FolderPlus, Globe, Plus, Shield, Trash2 } from "lucide-react";
 import { AllowlistState } from "../types/hud";
+import { Banner, Button, Card, EmptyState, Input, Tabs } from "./ui";
 
 interface AllowlistEditorPanelProps {
   allowlist: AllowlistState;
@@ -27,6 +28,10 @@ export const AllowlistEditorPanel: React.FC<AllowlistEditorPanelProps> = ({
   const [folderPath, setFolderPath] = useState("");
   const [domainName, setDomainName] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const apps = allowlist?.apps || {};
+  const folders = allowlist?.folders || [];
+  const domains = allowlist?.domains || [];
 
   const handleAddApp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,201 +72,211 @@ export const AllowlistEditorPanel: React.FC<AllowlistEditorPanelProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-panelDark/80 border border-cyanGlow/30 rounded p-4 font-mono space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-cyanGlow/20 pb-3">
-        <div className="flex items-center gap-2">
-          <Shield className="w-5 h-5 text-cyanGlow" />
-          <h2 className="text-sm font-bold tracking-widest text-white uppercase">
-            Security Allowlist Manager // Zero-Trust Boundary
-          </h2>
-        </div>
-        <div className="text-[11px] text-steelMuted">
-          Canonical path enforcement active • Modifying scopes triggers audit logging
+    <div className="space-y-5 text-xs">
+      <div className="border-b border-line pb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="font-display text-base font-semibold text-text flex items-center gap-2">
+            <Shield size={16} className="text-text-2" aria-hidden="true" />
+            Security allowlist manager
+          </h3>
+          <p className="text-xs text-text-2 mt-1">
+            Canonical path enforcement active · modifying scopes triggers audit logging.
+          </p>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="p-2.5 rounded bg-crimsonCore/20 border border-crimsonCore/60 text-crimsonCore text-xs">
+        <Banner tone="danger" role="alert">
           {errorMsg}
-        </div>
+        </Banner>
       )}
 
-      {/* Tabs */}
-      <div className="flex border-b border-cyanGlow/20 text-xs">
-        <button
-          onClick={() => setActiveTab("apps")}
-          className={`px-4 py-2 font-bold cursor-pointer transition border-b-2 ${
-            activeTab === "apps"
-              ? "border-cyanGlow text-cyanGlow bg-cyanGlow/10"
-              : "border-transparent text-steelMuted hover:text-white"
-          }`}
-        >
-          Approved Applications ({Object.keys(allowlist.apps).length})
-        </button>
-        <button
-          onClick={() => setActiveTab("folders")}
-          className={`px-4 py-2 font-bold cursor-pointer transition border-b-2 ${
-            activeTab === "folders"
-              ? "border-cyanGlow text-cyanGlow bg-cyanGlow/10"
-              : "border-transparent text-steelMuted hover:text-white"
-          }`}
-        >
-          Authorized Directories ({allowlist.folders.length})
-        </button>
-        <button
-          onClick={() => setActiveTab("domains")}
-          className={`px-4 py-2 font-bold cursor-pointer transition border-b-2 ${
-            activeTab === "domains"
-              ? "border-cyanGlow text-cyanGlow bg-cyanGlow/10"
-              : "border-transparent text-steelMuted hover:text-white"
-          }`}
-        >
-          Approved Web Domains ({allowlist.domains.length})
-        </button>
-      </div>
+      <Tabs
+        activeId={activeTab}
+        onChange={(id) => setActiveTab(id as "apps" | "folders" | "domains")}
+        ariaLabel="Allowlist categories"
+        items={[
+          { id: "apps", label: "Approved Applications", badge: Object.keys(apps).length },
+          { id: "folders", label: "Authorized Directories", badge: folders.length },
+          { id: "domains", label: "Approved Web Domains", badge: domains.length },
+        ]}
+      />
 
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto">
-        {activeTab === "apps" && (
-          <div className="space-y-4">
-            <form onSubmit={handleAddApp} className="p-3 bg-black/40 border border-cyanGlow/25 rounded space-y-2">
-              <span className="text-xs font-bold text-cyanGlow uppercase">Authorize Application</span>
-              <div className="grid grid-cols-12 gap-2 text-xs">
-                <input
-                  type="text"
-                  placeholder="App alias (e.g. vscode)"
-                  value={appName}
-                  onChange={(e) => setAppName(e.target.value)}
-                  className="col-span-4 bg-black/60 border border-cyanGlow/30 rounded px-2.5 py-1.5 text-white"
-                  required
-                />
-                <input
-                  type="text"
-                  placeholder="Comma-separated executables (e.g. code.cmd, code.exe)"
-                  value={appExecutables}
-                  onChange={(e) => setAppExecutables(e.target.value)}
-                  className="col-span-6 bg-black/60 border border-cyanGlow/30 rounded px-2.5 py-1.5 text-white"
-                  required
-                />
-                <button
-                  type="submit"
-                  className="col-span-2 flex items-center justify-center gap-1 bg-cyanGlow/20 hover:bg-cyanGlow/30 border border-cyanGlow text-cyanGlow rounded font-bold transition cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" /> ADD
-                </button>
+      {activeTab === "apps" && (
+        <div className="space-y-4">
+          <Card padding="sm">
+            <form onSubmit={handleAddApp} className="space-y-3">
+              <span className="text-xs font-medium text-text block">Authorize application</span>
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
+                <div className="md:col-span-4">
+                  <Input
+                    type="text"
+                    label="Alias"
+                    placeholder="e.g. vscode"
+                    value={appName}
+                    onChange={(e) => setAppName(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="md:col-span-6">
+                  <Input
+                    type="text"
+                    label="Executables"
+                    placeholder="Comma-separated (e.g. code.cmd, code.exe)"
+                    value={appExecutables}
+                    onChange={(e) => setAppExecutables(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <Button type="submit" variant="primary" className="w-full h-10 gap-1">
+                    <Plus size={14} aria-hidden="true" />
+                    Add
+                  </Button>
+                </div>
               </div>
             </form>
+          </Card>
 
-            <div className="grid grid-cols-2 gap-3">
-              {Object.entries(allowlist.apps).map(([name, exes]) => (
-                <div
-                  key={name}
-                  className="p-3 rounded bg-black/50 border border-cyanGlow/20 flex items-start justify-between"
-                >
-                  <div>
-                    <span className="text-xs font-bold text-white uppercase">{name}</span>
-                    <div className="text-[11px] text-steelMuted font-mono mt-1 break-all">
+          {Object.keys(apps).length === 0 ? (
+            <EmptyState
+              icon={<Shield size={20} />}
+              title="No applications allowlisted"
+              help="Authorize specific application aliases and binaries above."
+            />
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {Object.entries(apps).map(([name, exes]) => (
+                <Card key={name} padding="sm" className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-sm font-semibold text-text">{name}</span>
+                    <div className="text-xs text-text-2 font-mono mt-1 break-all">
                       {exes.join(", ")}
                     </div>
                   </div>
-                  <button
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={() => onRemoveApp(name)}
-                    className="p-1 rounded text-steelMuted hover:text-crimsonCore transition cursor-pointer"
                     title="Remove from allowlist"
+                    aria-label={`Remove ${name} from allowlist`}
+                    className="text-text-3 hover:text-danger shrink-0"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                    <Trash2 size={14} />
+                  </Button>
+                </Card>
               ))}
             </div>
-          </div>
-        )}
+          )}
+        </div>
+      )}
 
-        {activeTab === "folders" && (
-          <div className="space-y-4">
-            <form onSubmit={handleAddFolder} className="p-3 bg-black/40 border border-cyanGlow/25 rounded space-y-2">
-              <span className="text-xs font-bold text-cyanGlow uppercase">Authorize Directory Root</span>
-              <div className="flex gap-2 text-xs">
-                <input
-                  type="text"
-                  placeholder="Absolute canonical folder path (e.g. C:\Users\pc\Projects)"
-                  value={folderPath}
-                  onChange={(e) => setFolderPath(e.target.value)}
-                  className="flex-1 bg-black/60 border border-cyanGlow/30 rounded px-2.5 py-1.5 text-white"
-                  required
-                />
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 flex items-center gap-1 bg-cyanGlow/20 hover:bg-cyanGlow/30 border border-cyanGlow text-cyanGlow rounded font-bold transition cursor-pointer"
-                >
-                  <FolderPlus className="w-3.5 h-3.5" /> AUTHORIZE
-                </button>
+      {activeTab === "folders" && (
+        <div className="space-y-4">
+          <Card padding="sm">
+            <form onSubmit={handleAddFolder} className="space-y-3">
+              <span className="text-xs font-medium text-text block">Authorize directory root</span>
+              <div className="flex flex-col sm:flex-row gap-2 items-end">
+                <div className="flex-1 w-full">
+                  <Input
+                    type="text"
+                    label="Canonical folder path"
+                    placeholder="e.g. C:\Users\pc\Projects"
+                    value={folderPath}
+                    onChange={(e) => setFolderPath(e.target.value)}
+                    required
+                  />
+                </div>
+                <Button type="submit" variant="primary" className="h-10 gap-1.5 shrink-0">
+                  <FolderPlus size={14} aria-hidden="true" />
+                  Authorize
+                </Button>
               </div>
             </form>
+          </Card>
 
+          {folders.length === 0 ? (
+            <EmptyState
+              icon={<FolderPlus size={20} />}
+              title="No directories authorized"
+              help="Authorize explicit local folder roots above."
+            />
+          ) : (
             <div className="space-y-2">
-              {allowlist.folders.map((folder) => (
-                <div
-                  key={folder}
-                  className="p-2.5 rounded bg-black/50 border border-cyanGlow/20 flex items-center justify-between text-xs font-mono"
-                >
-                  <span className="text-hudText truncate">{folder}</span>
-                  <button
+              {folders.map((folder) => (
+                <Card key={folder} padding="sm" className="flex items-center justify-between gap-3">
+                  <span className="text-xs font-mono text-text truncate">{folder}</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={() => onRemoveFolder(folder)}
-                    className="p-1 rounded text-steelMuted hover:text-crimsonCore transition cursor-pointer ml-2"
                     title="Revoke folder authorization"
+                    aria-label={`Revoke folder ${folder}`}
+                    className="text-text-3 hover:text-danger shrink-0"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                    <Trash2 size={14} />
+                  </Button>
+                </Card>
               ))}
             </div>
-          </div>
-        )}
+          )}
+        </div>
+      )}
 
-        {activeTab === "domains" && (
-          <div className="space-y-4">
-            <form onSubmit={handleAddDomain} className="p-3 bg-black/40 border border-cyanGlow/25 rounded space-y-2">
-              <span className="text-xs font-bold text-cyanGlow uppercase">Authorize Web Domain</span>
-              <div className="flex gap-2 text-xs">
-                <input
-                  type="text"
-                  placeholder="Hostname only (e.g. huggingface.co, docs.python.org)"
-                  value={domainName}
-                  onChange={(e) => setDomainName(e.target.value)}
-                  className="flex-1 bg-black/60 border border-cyanGlow/30 rounded px-2.5 py-1.5 text-white"
-                  required
-                />
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 flex items-center gap-1 bg-cyanGlow/20 hover:bg-cyanGlow/30 border border-cyanGlow text-cyanGlow rounded font-bold transition cursor-pointer"
-                >
-                  <Globe className="w-3.5 h-3.5" /> ADD DOMAIN
-                </button>
+      {activeTab === "domains" && (
+        <div className="space-y-4">
+          <Card padding="sm">
+            <form onSubmit={handleAddDomain} className="space-y-3">
+              <span className="text-xs font-medium text-text block">Authorize web domain</span>
+              <div className="flex flex-col sm:flex-row gap-2 items-end">
+                <div className="flex-1 w-full">
+                  <Input
+                    type="text"
+                    label="Hostname"
+                    placeholder="e.g. huggingface.co, docs.python.org"
+                    value={domainName}
+                    onChange={(e) => setDomainName(e.target.value)}
+                    required
+                  />
+                </div>
+                <Button type="submit" variant="primary" className="h-10 gap-1.5 shrink-0">
+                  <Globe size={14} aria-hidden="true" />
+                  Add domain
+                </Button>
               </div>
             </form>
+          </Card>
 
-            <div className="grid grid-cols-3 gap-2">
-              {allowlist.domains.map((domain) => (
-                <div
-                  key={domain}
-                  className="p-2 rounded bg-black/50 border border-cyanGlow/20 flex items-center justify-between text-xs"
-                >
-                  <span className="text-cyanGlow font-mono truncate">{domain}</span>
-                  <button
+          {domains.length === 0 ? (
+            <EmptyState
+              icon={<Globe size={20} />}
+              title="No web domains approved"
+              help="Approve specific hostnames for outbound browsing above."
+            />
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {domains.map((domain) => (
+                <Card key={domain} padding="sm" className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-mono text-text truncate">{domain}</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={() => onRemoveDomain(domain)}
-                    className="p-1 rounded text-steelMuted hover:text-crimsonCore transition cursor-pointer ml-1"
                     title="Remove domain"
+                    aria-label={`Remove domain ${domain}`}
+                    className="text-text-3 hover:text-danger shrink-0"
                   >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                </div>
+                    <Trash2 size={14} />
+                  </Button>
+                </Card>
               ))}
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

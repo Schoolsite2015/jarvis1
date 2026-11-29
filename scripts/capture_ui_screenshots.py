@@ -166,6 +166,12 @@ async def capture(args: argparse.Namespace) -> int:
                                         ("memory-snapshots", r"Snapshots"),
                                     ],
                                     "forms": [("forms-intake", r"Personal Vault Intake")],
+                                    "research": [("research-monitors", r"Page Monitors")],
+                                    "settings": [
+                                        ("settings-appearance", r"^Appearance$"),
+                                        ("settings-health", r"System Health"),
+                                        ("settings-operator", r"Operator & Integrations"),
+                                    ],
                                 }
                                 for sub_slug, sub_pat in sub_map.get(slug, []):
                                     sub_btn = page.get_by_role("main").locator("[role='tab'], button").filter(has_text=re.compile(sub_pat, re.I))

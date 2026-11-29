@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
   Bot,
   ExternalLink,
@@ -12,9 +12,19 @@ import {
   Sparkles,
   AlertTriangle,
   Loader2,
+  Camera,
+  Video,
+  Copy,
+  Check,
 } from "lucide-react";
 import { api } from "../api/client";
-import { G1ThreeViewport, G1Telemetry } from "./G1ThreeViewport";
+import {
+  G1ThreeViewport,
+  G1Telemetry,
+  G1ThreeViewportHandle,
+  FallFrameSnapshot,
+} from "./G1ThreeViewport";
+import { Button, Chip } from "./ui";
 
 interface TrainingStudioPanelProps {
   isPopout?: boolean;
@@ -22,6 +32,13 @@ interface TrainingStudioPanelProps {
   startStream?: (rateHz?: number, autoStep?: boolean) => void;
   stopStream?: () => void;
   connectionStatus?: string;
+}
+
+interface TelemetryEventLog {
+  id: number;
+  time: string;
+  level: "info" | "warn" | "error";
+  text: string;
 }
 
 export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
@@ -34,9 +51,9 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
   const [telemetry, setTelemetry] = useState<G1Telemetry | null>(null);
   const [frameBase64, setFrameBase64] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"three" | "offscreen">("three");
-  const [qualityFps, setQualityFps] = useState<number>(20);
+  const [qualityFps, setQualityFps] = useState<number>(30);
   const [isTabVisible, setIsTabVisible] = useState<boolean>(true);
-  const [isPaused, setIsPaused] = useState<boolean>(true); // Paused by default for predictable user control
+  const [isPaused, setIsPaused] = useState<boolean>(false);
   const [pelvisHeight, setPelvisHeight] = useState<number>(0.793);
   const [fallCount, setFallCount] = useState<number>(0);
   const [stepCount, setStepCount] = useState<number>(0);
@@ -46,10 +63,41 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Button loading states
   const [isStepping, setIsStepping] = useState<boolean>(false);
   const [isResetting, setIsResetting] = useState<boolean>(false);
   const [isPushing, setIsPushing] = useState<boolean>(false);
+
+  const viewportRef = useRef<G1ThreeViewportHandle | null>(null);
+  const [recordedFall, setRecordedFall] = useState<FallFrameSnapshot[] | null>(null);
+  const [isReplaying, setIsReplaying] = useState<boolean>(false);
+  const [replayFrameIdx, setReplayFrameIdx] = useState<number>(0);
+  const [replaySpeed, setReplaySpeed] = useState<number>(0.5);
+  const [replayPlaying, setReplayPlaying] = useState<boolean>(false);
+  const [isRecording, setIsRecording] = useState<boolean>(false);
+
+  const [events, setEvents] = useState<TelemetryEventLog[]>([]);
+  const [logFilter, setLogFilter] = useState<"all" | "warn" | "error">("all");
+  const [autoScrollLogs, setAutoScrollLogs] = useState<boolean>(true);
+  const [copiedLogs, setCopiedLogs] = useState<boolean>(false);
+  const logContainerRef = useRef<HTMLDivElement | null>(null);
+  const nextEventId = useRef<number>(1);
+
+  const appendEvent = useCallback((level: "info" | "warn" | "error", text: string) => {
+    const now = new Date().toLocaleTimeString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      hour12: false,
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    const id = nextEventId.current++;
+    setEvents((prev) => [...prev.slice(-79), { id, time: now, level, text }]);
+  }, []);
+
+  useEffect(() => {
+    if (!autoScrollLogs || !logContainerRef.current) return;
+    logContainerRef.current.scrollTop = logContainerRef.current.scrollHeight;
+  }, [events, autoScrollLogs]);
 
   const refreshOffscreenFrame = async () => {
     try {
@@ -64,6 +112,7 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
 
   const handleViewModeChange = async (mode: "three" | "offscreen") => {
     setViewMode(mode);
+    appendEvent("info", `Switched viewport renderer to ${mode === "three" ? "Three.js 3D" : "Offscreen PNG"}`);
     if (mode === "offscreen") {
       await refreshOffscreenFrame();
     }
@@ -77,7 +126,6 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, []);
 
-  // Fetch telemetry state and optional offscreen frame
   const fetchTelemetry = useCallback(async () => {
     try {
       const state = await api.getRoboticsSimulationState();
@@ -89,6 +137,7 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
         }
         if (state.has_fallen) {
           setFallCount((prev) => prev + 1);
+          appendEvent("warn", "Fall criteria exceeded (Z < 0.45 m or tilt > 45 deg)");
         }
         setFetchError(null);
       }
@@ -97,16 +146,16 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
         await refreshOffscreenFrame();
       }
     } catch (err: any) {
-      setFetchError(err?.message || "Connection refused");
+      if (!telemetry) {
+        setFetchError(err?.message || "Connection refused");
+      }
     }
-  }, [viewMode]);
+  }, [viewMode, appendEvent]);
 
-  // Initial state fetch on mount
   useEffect(() => {
     fetchTelemetry();
   }, [fetchTelemetry]);
 
-  // Sync incoming telemetry from authenticated WebSocket stream
   useEffect(() => {
     if (telemetryStream) {
       setTelemetry(telemetryStream);
@@ -117,28 +166,28 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
       if (telemetryStream.has_fallen) {
         setFallCount((prev) => prev + 1);
         setStatusMessage("FALL DETECTED — Robot lost upright posture (Z < 0.45 m)!");
+        appendEvent("error", "Fall detected on live telemetry stream");
       }
       setFetchError(null);
     }
-  }, [telemetryStream]);
+  }, [telemetryStream, appendEvent]);
 
-  // Manage WebSocket telemetry stream (starts only when not paused)
   useEffect(() => {
-    if (viewMode === "three" && startStream) {
+    if (viewMode === "three" && startStream && connectionStatus === "connected") {
       if (!isPaused && isTabVisible && qualityFps > 0) {
-        startStream(qualityFps, false); // autoStep=false by default so preview counter doesn't increment uncontrollably
+        startStream(qualityFps, true);
       } else if (stopStream) {
         stopStream();
       }
     }
-    return () => {
-      if (stopStream) {
-        stopStream();
-      }
-    };
-  }, [viewMode, isPaused, isTabVisible, qualityFps, startStream, stopStream]);
+  }, [viewMode, isPaused, isTabVisible, qualityFps, startStream, stopStream, connectionStatus]);
 
-  // Optional offscreen PNG polling when in offscreen mode and not paused
+  useEffect(() => {
+    return () => {
+      stopStream?.();
+    };
+  }, [stopStream]);
+
   useEffect(() => {
     if (viewMode !== "offscreen" || isPaused || !isTabVisible || qualityFps === 0) {
       return;
@@ -171,21 +220,24 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
       if (viewMode === "offscreen") {
         await refreshOffscreenFrame();
       }
-      setStatusMessage(`Stepped +${steps} steps (total: ${updatedState?.step_count || stepCount + steps})`);
+      const msg = `Stepped +${steps} steps (total: ${updatedState?.step_count || stepCount + steps})`;
+      setStatusMessage(msg);
+      appendEvent("info", msg);
     } catch (err: any) {
-      setActionError(`Step failed: ${err?.message || "Unknown error"}`);
+      const errTxt = `Step failed: ${err?.message || "Unknown error"}`;
+      setActionError(errTxt);
+      appendEvent("error", errTxt);
     } finally {
       setIsStepping(false);
     }
   };
 
   const handleReset = async () => {
-    console.log("[DEBUG] handleReset START");
     setIsResetting(true);
     setActionError(null);
     try {
+      stopStream?.();
       const resetState = await api.resetRoboticsSimulation("unitree_g1");
-      console.log("[DEBUG] handleReset resetState received:", !!resetState);
       if (resetState) {
         setTelemetry(resetState);
         setStepCount(resetState.step_count || 0);
@@ -194,16 +246,25 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
         }
       }
       setFallCount(0);
-      setStatusMessage("Robot reset to upright stand (Z=0.793 m)");
+      setRecordedFall(null);
+      viewportRef.current?.resetFallState();
+      setIsReplaying(false);
+      setReplayPlaying(false);
+      setStatusMessage("PD hold active (upright stand)");
+      appendEvent("info", "Simulation reset to upright PD stand");
       if (viewMode === "offscreen") {
         await refreshOffscreenFrame();
       }
+      viewportRef.current?.autoFrame();
     } catch (err: any) {
-      console.error("[DEBUG] handleReset ERROR:", err);
-      setActionError(`Reset failed: ${err?.message || "Unknown error"}`);
+      const errTxt = `Reset failed: ${err?.message || "Unknown error"}`;
+      setActionError(errTxt);
+      appendEvent("error", errTxt);
     } finally {
       setIsResetting(false);
-      console.log("[DEBUG] handleReset FINALLY complete");
+      if (!isPaused && viewMode === "three") {
+        startStream?.(qualityFps, true);
+      }
     }
   };
 
@@ -211,29 +272,32 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
     setIsPushing(true);
     setActionError(null);
     try {
-      setPushMagnitude(0.5);
-      setStatusMessage("Applying lateral push impulse (+350 N)...");
-      await api.perturbRoboticsSimulation([0.0, 350.0, 0.0], 100);
-      const postState = await api.stepRoboticsSimulation(undefined, 250);
-      if (postState) {
-        setTelemetry(postState);
-        setStepCount(postState.step_count || 0);
-        if (postState.torso_pos && postState.torso_pos.length >= 3) {
-          setPelvisHeight(Number(postState.torso_pos[2].toFixed(3)));
+      const pushVel = 0.5;
+      const pushForce = 600.0;
+      setPushMagnitude(pushVel);
+      await api.perturbRoboticsSimulation([pushForce, 0.0, 0.0], 25);
+      const pushedState = await api.stepRoboticsSimulation(undefined, 350);
+      if (pushedState) {
+        setTelemetry(pushedState);
+        setStepCount(pushedState.step_count || 0);
+        if (pushedState.torso_pos && pushedState.torso_pos.length >= 3) {
+          setPelvisHeight(Number(pushedState.torso_pos[2].toFixed(3)));
         }
-        if (postState.has_fallen) {
+        if (pushedState.has_fallen) {
           setFallCount((prev) => prev + 1);
-          setStatusMessage("FALL DETECTED — Strong push caused robot to collapse!");
-        } else {
-          setStatusMessage("Applied physical push impulse (+350 N)");
+          setStatusMessage("FALL DETECTED — Robot lost upright posture (Z < 0.45 m)!");
+          appendEvent("error", "Fall triggered after impulse push");
         }
       }
+      setStatusMessage(`Applied physical impulse push (+${pushVel} m/s)`);
+      appendEvent("warn", `Applied physical impulse push (+${pushVel} m/s)`);
       if (viewMode === "offscreen") {
         await refreshOffscreenFrame();
       }
-      setTimeout(() => setPushMagnitude(0.0), 1200);
     } catch (err: any) {
-      setActionError(`Push impulse failed: ${err?.message || "Unknown error"}`);
+      const errTxt = `Push failed: ${err?.message || "Unknown error"}`;
+      setActionError(errTxt);
+      appendEvent("error", errTxt);
     } finally {
       setIsPushing(false);
     }
@@ -244,17 +308,69 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
       if (nativeViewerActive) {
         await api.closeRoboticsViewer();
         setNativeViewerActive(false);
-        setStatusMessage("Native 3D window closed");
+        appendEvent("info", "Closed native 3D physics viewer");
       } else {
-        const res = await api.launchRoboticsViewer();
-        if (res?.launched) {
-          setNativeViewerActive(true);
-          setStatusMessage("Native 3D viewer window active");
-        }
+        await api.launchRoboticsViewer();
+        setNativeViewerActive(true);
+        appendEvent("info", "Launched native 3D physics viewer");
       }
     } catch (err: any) {
-      setActionError(`Native viewer toggle failed: ${err?.message || "Unknown error"}`);
+      const errTxt = `Native viewer toggle failed: ${err?.message || "Unknown error"}`;
+      setActionError(errTxt);
+      appendEvent("error", errTxt);
     }
+  };
+
+  const handleTakeScreenshot = () => {
+    viewportRef.current?.takeScreenshot();
+    appendEvent("info", "Captured 3D viewport PNG frame");
+  };
+
+  const handleToggleRecording = () => {
+    if (viewportRef.current) {
+      viewportRef.current.toggleRecording();
+      const next = !isRecording;
+      setIsRecording(next);
+      appendEvent("info", next ? "Started WebM canvas recording" : "Stopped WebM canvas recording");
+    }
+  };
+
+  const handleOpenReplay = () => {
+    setIsReplaying(true);
+    setReplayFrameIdx(0);
+    setReplayPlaying(true);
+    if (viewportRef.current) {
+      viewportRef.current.setIsReplaying(true);
+      viewportRef.current.setReplayFrameIdx(0);
+      viewportRef.current.setReplayPlaying(true);
+    }
+  };
+
+  const handleExitReplay = () => {
+    setIsReplaying(false);
+    setReplayPlaying(false);
+    if (viewportRef.current) {
+      viewportRef.current.setIsReplaying(false);
+      viewportRef.current.setReplayPlaying(false);
+    }
+  };
+
+  const handleToggleReplayPlay = () => {
+    const next = !replayPlaying;
+    setReplayPlaying(next);
+    viewportRef.current?.setReplayPlaying(next);
+  };
+
+  const handleScrubberChange = (val: number) => {
+    setIsReplaying(true);
+    setReplayFrameIdx(val);
+    viewportRef.current?.setIsReplaying(true);
+    viewportRef.current?.setReplayFrameIdx(val);
+  };
+
+  const handleSpeedChange = (spd: number) => {
+    setReplaySpeed(spd);
+    viewportRef.current?.setReplaySpeed(spd);
   };
 
   const handlePopOut = () => {
@@ -265,131 +381,150 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
     );
   };
 
+  const handleCopyLogs = async () => {
+    try {
+      const text = events.map((e) => `[${e.time}] [${e.level}] ${e.text}`).join("\n");
+      await navigator.clipboard.writeText(text || "No events recorded.");
+      setCopiedLogs(true);
+      setTimeout(() => setCopiedLogs(false), 1800);
+    } catch {
+      // Clipboard unavailable in test/headless environment
+    }
+  };
+
   const isWsConnected = connectionStatus === "connected";
+  const runtimeState = fetchError
+    ? { label: "Error", tone: "danger" as const }
+    : isPaused
+    ? { label: "Paused", tone: "warning" as const }
+    : { label: "Idle · PD hold", tone: "success" as const };
+
+  const visibleEvents = events.filter((ev) => logFilter === "all" || ev.level === logFilter);
 
   return (
-    <div
-      className={`flex flex-col lg:flex-row h-full w-full bg-[#080B10] text-slate-100 font-sans select-none overflow-hidden ${
-        isPopout ? "p-4" : "p-2"
+    <main
+      role="main"
+      aria-label="Robotics Training Studio"
+      className={`flex flex-col lg:flex-row h-full w-full bg-bg text-text font-sans select-none overflow-hidden gap-3 ${
+        isPopout ? "p-4" : "p-3"
       }`}
       data-testid="training-studio-panel"
     >
-      {/* LEFT COLUMN: 3D VIEWPORT */}
-      <div className="flex-1 flex flex-col min-w-0 bg-[#0D121D] border border-cyan-500/20 rounded-lg overflow-hidden shadow-2xl mr-0 lg:mr-3 mb-3 lg:mb-0">
-        {/* Top Info Line 1: Model Identification & View Mode Switcher */}
-        <div className="flex items-center justify-between px-4 py-2 bg-[#0A0E17] border-b border-cyan-500/10">
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-xs font-bold text-cyan-400 tracking-wider">
+      <h1 className="sr-only">JARVIS Robotics Self-Training Studio</h1>
+
+      {/* LEFT / CENTER COLUMN: VIEWPORT & BOTTOM CONTROLS */}
+      <div className="flex-1 flex flex-col min-w-0 bg-surface-1 border border-line rounded-[18px] overflow-hidden">
+        {/* Top Metadata & Renderer Bar */}
+        <div className="flex items-center justify-between px-3.5 py-2 bg-surface-2 border-b border-line shrink-0 gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-mono text-xs font-semibold text-text tracking-wide">
               MODEL: UNITREE_G1
             </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
-              29 DOF
-            </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800">
-              MENAGERIE (BSD-3)
+            <Chip>29 DOF</Chip>
+            <span className="hidden sm:inline-flex">
+              <Chip>MENAGERIE (BSD-3)</Chip>
             </span>
             <span
-              className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono border ${
                 isWsConnected
-                  ? "bg-emerald-950/60 text-emerald-300 border-emerald-800"
-                  : "bg-amber-950/60 text-amber-300 border-amber-800"
+                  ? "bg-success-soft text-success border-success/35"
+                  : "bg-warning-soft text-warning border-warning/35"
               }`}
               data-testid="stream-status-badge"
             >
-              STREAM: {isWsConnected ? "20 HZ WEBSOCKET" : "POLLING FALLBACK"}
+              STREAM: {isWsConnected ? "LIVE WEBSOCKET" : "POLLING"}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             {/* View Mode Toggle: Three.js vs Offscreen PNG */}
-            <div className="flex items-center bg-slate-900 p-0.5 rounded border border-slate-800 text-[10px] font-mono">
+            <div className="inline-flex items-center bg-surface-1 p-0.5 rounded-full border border-line text-xs font-mono">
               <button
+                type="button"
                 onClick={() => handleViewModeChange("three")}
                 data-testid="toggle-view-three"
-                className={`px-2 py-0.5 rounded flex items-center gap-1 transition-colors ${
+                className={`px-2.5 py-1 rounded-full flex items-center gap-1.5 transition-colors cursor-pointer ${
                   viewMode === "three"
-                    ? "bg-cyan-500 text-slate-950 font-bold"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? "bg-accent text-accent-ink font-semibold"
+                    : "text-text-2 hover:text-text"
                 }`}
               >
-                <Sparkles size={11} />
-                THREE.JS 3D
+                <Sparkles size={12} />
+                <span>THREE.JS 3D</span>
               </button>
               <button
+                type="button"
                 onClick={() => handleViewModeChange("offscreen")}
                 data-testid="toggle-view-offscreen"
-                className={`px-2 py-0.5 rounded flex items-center gap-1 transition-colors ${
+                className={`px-2.5 py-1 rounded-full flex items-center gap-1.5 transition-colors cursor-pointer ${
                   viewMode === "offscreen"
-                    ? "bg-cyan-500 text-slate-950 font-bold"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? "bg-accent text-accent-ink font-semibold"
+                    : "text-text-2 hover:text-text"
                 }`}
               >
-                <Layers size={11} />
-                OFFSCREEN PNG
+                <Layers size={12} />
+                <span>OFFSCREEN PNG</span>
               </button>
             </div>
 
             {!isPopout && (
-              <button
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
                 onClick={handlePopOut}
-                className="flex items-center gap-1 text-[11px] font-mono text-slate-400 hover:text-cyan-300 transition-colors px-2 py-1 rounded bg-slate-800/60 hover:bg-slate-800"
                 title="Open Studio in dedicated window"
+                className="font-mono gap-1.5"
               >
                 <ExternalLink size={12} />
-                POPOUT
-              </button>
+                <span>Popout</span>
+              </Button>
             )}
           </div>
         </div>
 
-        {/* Top Info Line 2: Mandatory Honest Viewport Mode Banner */}
-        <div
-          className="flex items-center justify-between px-4 py-1.5 bg-[#090D15] border-b border-slate-800/80"
-          data-testid="viewport-mode-banner"
-        >
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse"></span>
-            <span className="font-mono text-xs text-amber-300 font-semibold tracking-wider">
-              VIEWPORT: PD hold, no policy yet
-            </span>
-          </div>
-          <span className="font-mono text-[11px] text-slate-400">
-            PELVIS Z: {pelvisHeight.toFixed(3)} m (TARGET: 0.79 m)
-          </span>
-        </div>
-
-        {/* Error Toast / Alert Banner if Action Failed */}
+        {/* Action Error Banner */}
         {actionError && (
-          <div className="px-4 py-2 bg-red-950/90 border-b border-red-700/80 flex items-center justify-between text-xs font-mono text-red-200">
-            <div className="flex items-center gap-2">
-              <AlertTriangle size={14} className="text-red-400" />
-              <span>{actionError}</span>
+          <div className="px-3.5 py-2 border-b border-danger/35 bg-danger-soft flex items-center justify-between text-xs font-mono text-danger shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertTriangle size={14} className="shrink-0" />
+              <span className="truncate">{actionError}</span>
             </div>
             <button
+              type="button"
               onClick={() => setActionError(null)}
-              className="text-red-400 hover:text-red-100 font-bold ml-4"
+              className="text-danger hover:underline font-semibold ml-4 text-xs cursor-pointer shrink-0"
             >
-              DISMISS
+              Dismiss
             </button>
           </div>
         )}
 
-        {/* Viewport Canvas: Either Interactive Three.js or Offscreen PNG Frame */}
-        <div className="flex-1 relative flex items-center justify-center bg-black/40 overflow-hidden">
-          {fetchError ? (
-            <div className="flex flex-col items-center gap-3 text-red-400 p-6 text-center max-w-md">
-              <ShieldAlert size={48} className="text-red-400" />
-              <p className="font-mono text-sm font-bold">BACKEND SERVICE DISCONNECTED</p>
-              <p className="font-mono text-xs text-slate-400 leading-relaxed">
-                The robotics backend is not reachable ({fetchError}). Please run <code className="text-cyan-300">.\scripts\dev.ps1</code> in your project terminal and keep it running.
+        {/* Viewport Canvas Container (keeps G1ThreeViewport internals untouched) */}
+        <div className="flex-1 relative flex items-center justify-center bg-[#0B0C0E] overflow-hidden min-h-0">
+          {fetchError && !telemetry ? (
+            <div className="flex flex-col items-center gap-3 text-danger p-6 text-center max-w-md">
+              <ShieldAlert size={44} className="text-danger" />
+              <p className="font-mono text-sm font-semibold">Backend service disconnected</p>
+              <p className="font-mono text-xs text-text-2 leading-relaxed">
+                The robotics backend is not reachable ({fetchError}). Run{" "}
+                <code className="text-text bg-surface-2 px-1.5 py-0.5 rounded">.\scripts\dev.ps1</code>{" "}
+                in your terminal and keep it active.
               </p>
             </div>
           ) : viewMode === "three" ? (
             <G1ThreeViewport
+              ref={viewportRef}
               telemetry={telemetry}
               qualityFps={qualityFps}
               isTabVisible={isTabVisible}
               onQualityChange={setQualityFps}
+              onTogglePause={() => setIsPaused(!isPaused)}
+              isReplayingExternal={isReplaying}
+              recordedFallExternal={recordedFall}
+              onFallDetected={(buf: FallFrameSnapshot[]) => {
+                setRecordedFall(buf);
+              }}
             />
           ) : frameBase64 ? (
             <img
@@ -399,210 +534,417 @@ export const TrainingStudioPanel: React.FC<TrainingStudioPanelProps> = ({
               data-testid="g1-viewport-image"
             />
           ) : (
-            <div className="flex flex-col items-center gap-3 text-slate-500">
-              <Bot size={48} className="animate-spin text-cyan-500/50" />
-              <p className="font-mono text-xs">LOADING COMPILED G1 VIEWPORT...</p>
+            <div className="flex flex-col items-center gap-3 text-text-3">
+              <Bot size={44} className="animate-spin text-text-2" />
+              <p className="font-mono text-xs">Loading compiled G1 viewport...</p>
             </div>
           )}
 
-          {/* Fall Indicator Watermark */}
+          {/* Fall Alert Watermark */}
           {pelvisHeight < 0.45 && (
-            <div className="absolute top-4 right-4 bg-red-950/90 border border-red-600 px-3 py-1.5 rounded flex items-center gap-2 z-30 shadow-lg">
-              <ShieldAlert size={16} className="text-red-400" />
-              <span className="font-mono text-xs font-bold text-red-300 uppercase">
-                FALL DETECTED (Z &lt; 0.45 m)
+            <div className="absolute top-12 right-3 bg-danger-soft border border-danger px-3 py-1.5 rounded-full flex items-center gap-2 z-20 pointer-events-none">
+              <ShieldAlert size={14} className="text-danger" />
+              <span className="font-mono text-xs font-semibold text-danger">
+                Fall detected (Z &lt; 0.45 m)
               </span>
             </div>
           )}
         </div>
 
-        {/* Viewport Control Bar */}
-        <div className="flex items-center justify-between px-4 py-2.5 bg-[#0A0E17] border-t border-cyan-500/10">
-          <div className="flex items-center gap-2">
-            <button
+        {/* Bottom Control Bar (always visible without scrolling) */}
+        <div
+          data-testid="viewport-bottom-bar"
+          className="flex flex-wrap items-center justify-between px-3.5 py-2 bg-surface-2 border-t border-line gap-2 shrink-0 z-10"
+        >
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
               onClick={() => setIsPaused(!isPaused)}
-              data-testid="button-pause"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-200 transition-colors"
+              data-testid="button-pause-resume"
+              title="Pause or Resume physics simulation (Space)"
+              className="font-mono gap-1.5"
             >
-              {isPaused ? <Play size={14} className="text-emerald-400" /> : <Pause size={14} className="text-amber-400" />}
-              {isPaused ? "RESUME" : "PAUSE"}
-            </button>
+              {isPaused ? (
+                <Play size={13} className="text-success" />
+              ) : (
+                <Pause size={13} className="text-warning" />
+              )}
+              <span>{isPaused ? "RESUME" : "PAUSE"}</span>
+            </Button>
 
-            <button
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
               onClick={() => handleStep(10)}
               disabled={isStepping}
               data-testid="button-step"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-xs font-mono text-slate-200 transition-colors"
+              title="Advance simulation by 10 physics steps"
+              className="font-mono gap-1.5"
             >
-              {isStepping ? <Loader2 size={13} className="animate-spin text-cyan-400" /> : null}
-              STEP (+10)
-            </button>
+              {isStepping && <Loader2 size={12} className="animate-spin" />}
+              <span>STEP (+10)</span>
+            </Button>
 
-            <button
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
               onClick={handleReset}
               disabled={isResetting}
               data-testid="button-reset"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-xs font-mono text-slate-200 transition-colors"
+              title="Reset robot to stable upright posture"
+              className="font-mono gap-1.5"
             >
-              {isResetting ? <Loader2 size={13} className="animate-spin text-cyan-400" /> : <RotateCcw size={14} />}
-              RESET
-            </button>
+              {isResetting ? <Loader2 size={12} className="animate-spin" /> : <RotateCcw size={13} />}
+              <span>RESET</span>
+            </Button>
 
-            <button
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
               onClick={handleApplyPush}
               disabled={isPushing}
               data-testid="button-push"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-amber-950 hover:bg-amber-900 border border-amber-700/60 disabled:opacity-50 text-xs font-mono text-amber-200 transition-colors"
+              title="Apply physical perturbation impulse (+0.5 m/s)"
+              className="font-mono gap-1.5 border-warning/45 text-warning hover:bg-warning-soft"
             >
-              {isPushing ? <Loader2 size={13} className="animate-spin text-amber-400" /> : <Zap size={14} />}
-              PUSH (+0.5 m/s)
-            </button>
+              {isPushing ? <Loader2 size={12} className="animate-spin" /> : <Zap size={13} />}
+              <span>PUSH (+0.5 m/s)</span>
+            </Button>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleToggleNativeViewer}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-mono transition-colors ${
-                nativeViewerActive
-                  ? "bg-cyan-950 border-cyan-400 text-cyan-200"
-                  : "bg-slate-800/80 border-slate-700 hover:bg-slate-800 text-slate-300"
-              }`}
+          {/* Center: Fall Replay Scrubber */}
+          <div className="flex items-center gap-1.5">
+            {isReplaying ? (
+              <div
+                data-testid="fall-replay-controls"
+                className="flex items-center gap-2 px-3 py-1 rounded-full bg-danger-soft border border-danger/50 text-xs font-mono text-danger"
+              >
+                <button
+                  type="button"
+                  onClick={handleToggleReplayPlay}
+                  data-testid="replay-play-pause-btn"
+                  aria-label={replayPlaying ? "Pause replay playback" : "Play replay playback"}
+                  className="p-1 rounded-full bg-danger text-white cursor-pointer"
+                >
+                  {replayPlaying ? <Pause size={12} /> : <Play size={12} />}
+                </button>
+
+                <div className="flex items-center gap-1.5">
+                  <label htmlFor="replay-frame-scrubber-input" className="text-xs text-text-2">
+                    Frame:
+                  </label>
+                  <input
+                    id="replay-frame-scrubber-input"
+                    type="range"
+                    aria-label="Fall replay frame scrubber"
+                    min={0}
+                    max={Math.max(0, (recordedFall?.length || 1) - 1)}
+                    value={replayFrameIdx}
+                    onChange={(e) => handleScrubberChange(Number(e.target.value))}
+                    data-testid="replay-scrubber"
+                    className="w-24 sm:w-28 accent-danger cursor-pointer"
+                  />
+                  <span className="text-xs text-danger font-semibold tabular-nums w-14 text-right">
+                    {replayFrameIdx + 1} / {recordedFall?.length || 0}
+                  </span>
+                </div>
+
+                <div className="hidden sm:flex items-center gap-1">
+                  {[0.25, 0.5, 1.0].map((s) => (
+                    <button
+                      type="button"
+                      key={s}
+                      onClick={() => handleSpeedChange(s)}
+                      className={`px-1.5 py-0.5 rounded text-xs cursor-pointer ${
+                        replaySpeed === s
+                          ? "bg-danger text-white font-semibold"
+                          : "text-text-2 hover:text-text"
+                      }`}
+                    >
+                      {s}x
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleExitReplay}
+                  data-testid="exit-replay-btn"
+                  className="px-2 py-0.5 rounded-full bg-surface-3 text-text text-xs cursor-pointer"
+                >
+                  Exit
+                </button>
+              </div>
+            ) : recordedFall && recordedFall.length > 0 ? (
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                onClick={handleOpenReplay}
+                data-testid="replay-fall-btn"
+                title="Replay recorded fall trajectory"
+                className="font-mono gap-1.5"
+              >
+                <RotateCcw size={12} />
+                <span>Replay fall ({recordedFall.length} frames)</span>
+              </Button>
+            ) : null}
+          </div>
+
+          {/* Right: Capture & Window Tools */}
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={handleTakeScreenshot}
+              data-testid="viewport-btn-screenshot"
+              aria-label="Capture PNG screenshot of 3D canvas"
+              title="Capture PNG Screenshot"
+              className="font-mono gap-1"
             >
-              <Eye size={14} />
-              {nativeViewerActive ? "CLOSE 3D WINDOW" : "NATIVE 3D WINDOW"}
-            </button>
+              <Camera size={13} />
+              <span>PNG</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant={isRecording ? "danger" : "secondary"}
+              size="sm"
+              onClick={handleToggleRecording}
+              data-testid="viewport-record-btn"
+              aria-label={isRecording ? "Stop WebM canvas recording" : "Start WebM canvas recording"}
+              title="Record WebM video clip from canvas"
+              className="font-mono gap-1"
+            >
+              <Video size={13} />
+              <span>{isRecording ? "REC..." : "REC"}</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant={nativeViewerActive ? "primary" : "secondary"}
+              size="sm"
+              onClick={handleToggleNativeViewer}
+              data-testid="button-native-viewer"
+              title="Open or close OS-native 3D physics window"
+              className="font-mono gap-1"
+            >
+              <Eye size={13} />
+              <span>{nativeViewerActive ? "CLOSE 3D" : "NATIVE 3D"}</span>
+            </Button>
           </div>
         </div>
       </div>
 
-      {/* RIGHT COLUMN: TRAINING DASHBOARD */}
-      <div className="w-full lg:w-[480px] shrink-0 flex flex-col bg-[#0D121D] border border-cyan-500/20 rounded-lg p-3.5 overflow-y-auto">
-        {/* Header Row: Status & Stop Control */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <span className="font-mono text-xs font-bold text-slate-400">STATUS:</span>
-            <span className="px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-amber-950/80 text-amber-300 border border-amber-700/60">
-              PD HOLD READY
-            </span>
-            <span className="text-[10px] font-mono text-slate-400">({statusMessage})</span>
+      {/* RIGHT COLUMN: TELEMETRY, CHARTS & EVENT LOGS */}
+      <div className="w-full lg:w-[360px] xl:w-[400px] shrink-0 flex flex-col bg-surface-1 border border-line rounded-[18px] p-3 overflow-y-auto gap-2.5">
+        {/* Status & Stop Row */}
+        <div className="flex items-center justify-between pb-2 border-b border-line flex-wrap gap-2">
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs text-text-3">State</span>
+            <Chip tone={runtimeState.tone}>
+              {runtimeState.label}
+            </Chip>
           </div>
-          <button
-            disabled
-            className="px-3 py-1 rounded bg-slate-900 border border-slate-800 text-xs font-mono text-slate-500 cursor-not-allowed"
-          >
-            STOP
-          </button>
+          <Button type="button" variant="secondary" size="sm" disabled className="font-mono">
+            Stop job
+          </Button>
         </div>
 
-        {/* Workers Ready Line (Honest Live Count) */}
-        <div className="flex items-center justify-between py-2 text-xs font-mono border-b border-slate-800/60">
-          <span className="text-slate-400">WORKERS READY</span>
-          <span className="text-slate-300 font-bold" data-testid="workers-ready-value">
+        {/* Honest Workers Ready Line */}
+        <div className="flex items-center justify-between pb-1.5 text-xs font-mono border-b border-line">
+          <span className="text-text-3">WORKERS READY</span>
+          <span className="text-text font-semibold tabular-nums" data-testid="workers-ready-value">
             0 (no training job)
           </span>
         </div>
 
         {/* 3x3 Stat Grid */}
-        <div className="grid grid-cols-3 gap-2 my-3">
-          <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-400 uppercase">ITERATION</span>
-            <span className="text-sm font-mono font-bold text-slate-200">0</span>
+        <div className="grid grid-cols-3 gap-1.5">
+          <div className="p-1.5 rounded-[10px] bg-surface-2 border border-line flex flex-col">
+            <span className="text-xs text-text-3 truncate">Iteration</span>
+            <span className="text-xs font-mono font-semibold tabular-nums text-text">0</span>
           </div>
-          <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-400 uppercase">TRAIN TIME</span>
-            <span className="text-sm font-mono font-bold text-slate-200">00:00:00</span>
+          <div className="p-1.5 rounded-[10px] bg-surface-2 border border-line flex flex-col">
+            <span className="text-xs text-text-3 truncate">Train time</span>
+            <span className="text-xs font-mono font-semibold tabular-nums text-text">00:00:00</span>
           </div>
-          <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-400 uppercase">PREVIEW STEPS</span>
-            <span className="text-sm font-mono font-bold text-slate-200" data-testid="preview-steps-value">
+          <div className="p-1.5 rounded-[10px] bg-surface-2 border border-line flex flex-col">
+            <span className="text-xs text-text-3 truncate">Preview steps</span>
+            <span
+              className="text-xs font-mono font-semibold tabular-nums text-text"
+              data-testid="preview-steps-value"
+            >
               {stepCount}
             </span>
           </div>
 
-          <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-400 uppercase">EPISODE</span>
-            <span className="text-sm font-mono font-bold text-slate-200">0 of 10 s</span>
+          <div className="p-1.5 rounded-[10px] bg-surface-2 border border-line flex flex-col">
+            <span className="text-xs text-text-3 truncate">Episode</span>
+            <span className="text-xs font-mono font-semibold tabular-nums text-text">0 of 10s</span>
           </div>
-          <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-400 uppercase">FALLS</span>
-            <span className="text-sm font-mono font-bold text-amber-300" data-testid="fall-count-value">
+          <div className="p-1.5 rounded-[10px] bg-surface-2 border border-line flex flex-col">
+            <span className="text-xs text-text-3 truncate">Falls</span>
+            <span
+              className="text-xs font-mono font-semibold tabular-nums text-warning"
+              data-testid="fall-count-value"
+            >
               {fallCount}
             </span>
           </div>
-          <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-400 uppercase">PUSH</span>
-            <span className="text-sm font-mono font-bold text-slate-200">
+          <div className="p-1.5 rounded-[10px] bg-surface-2 border border-line flex flex-col">
+            <span className="text-xs text-text-3 truncate">Push</span>
+            <span className="text-xs font-mono font-semibold tabular-nums text-text">
               {pushMagnitude > 0 ? `${pushMagnitude.toFixed(1)} m/s` : "0.0 m/s"}
             </span>
           </div>
 
-          <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-400 uppercase">STEPS / S</span>
-            <span className="text-sm font-mono font-bold text-slate-400" data-testid="steps-per-sec-value">
+          <div className="p-1.5 rounded-[10px] bg-surface-2 border border-line flex flex-col">
+            <span className="text-xs text-text-3 truncate">Steps / s</span>
+            <span
+              className="text-xs font-mono font-semibold tabular-nums text-text-3"
+              data-testid="steps-per-sec-value"
+            >
               —
             </span>
           </div>
-          <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-400 uppercase">NOISE STD</span>
-            <span className="text-sm font-mono font-bold text-slate-400">—</span>
+          <div className="p-1.5 rounded-[10px] bg-surface-2 border border-line flex flex-col">
+            <span className="text-xs text-text-3 truncate">Noise std</span>
+            <span className="text-xs font-mono font-semibold tabular-nums text-text-3">—</span>
           </div>
-          <div className="p-2 rounded bg-slate-950/70 border border-slate-800 flex flex-col">
-            <span className="text-[10px] font-mono text-slate-400 uppercase">KL / LR</span>
-            <span className="text-sm font-mono font-bold text-slate-400">—</span>
+          <div className="p-1.5 rounded-[10px] bg-surface-2 border border-line flex flex-col">
+            <span className="text-xs text-text-3 truncate">KL / LR</span>
+            <span className="text-xs font-mono font-semibold tabular-nums text-text-3">—</span>
           </div>
         </div>
 
-        {/* Config Line with Honest Benchmarks */}
-        <div className="p-2 rounded bg-[#090D15] border border-slate-800 text-[11px] font-mono text-slate-400 mb-3 leading-tight">
-          <div className="text-cyan-400 mb-0.5 font-semibold">Target Config: 4 workers x 24 envs (RAM &lt; 2 GB)</div>
-          <div>Last benchmark: unitree_g1, 4w x 24e = 6,501.0 steps/s (10w: 7,416.8 steps/s)</div>
-          <div className="text-[10px] text-slate-400 mt-0.5">Control: 12 leg joints | dt=5ms x 4 = 50 Hz | foot primitives</div>
+        {/* Hardware Config Line */}
+        <div className="p-2 rounded-[10px] bg-surface-2 border border-line text-xs font-mono text-text-2 leading-snug">
+          <div className="text-text font-semibold">Config: 4 workers × 24 envs (RAM &lt; 2 GB)</div>
+          <div className="tabular-nums">Last benchmark: unitree_g1, 4w × 24e = 6,501.0 steps/s</div>
+          <div className="text-text-3">12 leg joints | dt=5ms × 4 = 50 Hz</div>
         </div>
 
-        {/* Stacked Charts with Honest Empty States */}
-        <div className="flex flex-col gap-3 flex-1">
-          {/* Chart 1: Return / Episode */}
-          <div className="p-3 rounded bg-slate-950/60 border border-slate-800/80 flex flex-col">
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-mono text-xs font-semibold text-slate-300">RETURN / EPISODE</span>
-              <span className="font-mono text-[10px] text-slate-400">CURVE: PENDING</span>
+        {/* Learning Curve Honest Empty State */}
+        <div className="p-2.5 rounded-[12px] bg-surface-2 border border-line space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-xs font-semibold text-text">Return / episode</span>
+            <Chip>Curve: Pending</Chip>
+          </div>
+          <div className="py-2.5 px-3 rounded-[10px] bg-surface-1 border border-line text-center">
+            <span className="font-mono text-xs text-text-3 leading-snug">
+              No training job active. RL policy training produces learning curves when launched.
+            </span>
+          </div>
+        </div>
+
+        {/* Posture & Fall Telemetry */}
+        <div className="p-3 rounded-[14px] bg-surface-2 border border-line space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-xs font-semibold text-text">
+              POSTURE &amp; FALL TELEMETRY
+            </span>
+            <Chip tone="success">50 Hz live</Chip>
+          </div>
+          <div className="rounded-[10px] bg-surface-1 border border-line p-2.5 space-y-1.5 font-mono text-xs">
+            <div className="flex items-center justify-between text-text-3">
+              <span>Fall criteria</span>
+              <span className="text-text tabular-nums">Z &lt; 0.45 m or tilt &gt; 45°</span>
             </div>
-            <div className="h-28 rounded bg-[#070A10] border border-slate-900 flex flex-col items-center justify-center p-4 text-center">
-              <span className="font-mono text-[11px] text-slate-400 leading-relaxed">
-                No training job active. RL policy training begins in R2.3 / Gate B to produce learning curves.
+            <div className="flex items-center justify-between text-text-3">
+              <span>Fall count</span>
+              <span className="text-warning font-semibold tabular-nums">{fallCount}</span>
+            </div>
+            <div className="flex items-center justify-between text-text-3">
+              <span>Pelvis height</span>
+              <span
+                className={`font-semibold tabular-nums ${
+                  pelvisHeight < 0.45 ? "text-danger" : "text-success"
+                }`}
+              >
+                {pelvisHeight.toFixed(3)} m
               </span>
             </div>
+            <div className="flex items-center justify-between gap-2 text-text-3">
+              <span>Status</span>
+              <span className="text-text truncate max-w-[190px]">{statusMessage}</span>
+            </div>
           </div>
+        </div>
 
-          {/* Chart 2: Telemetry / Balance State */}
-          <div className="p-3 rounded bg-slate-950/60 border border-slate-800/80 flex flex-col">
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-mono text-xs font-semibold text-slate-300">POSTURE & FALL TELEMETRY</span>
-              <span className="font-mono text-[10px] text-emerald-400">50 HZ LIVE</span>
+        {/* Runtime Log Strip (real telemetry events only) */}
+        <div className="p-3 rounded-[14px] bg-surface-2 border border-line space-y-2 flex-1 min-h-[120px] flex flex-col">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-xs font-semibold text-text">Event log</span>
+            <div className="flex items-center gap-1">
+              {(["all", "warn", "error"] as const).map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => setLogFilter(lvl)}
+                  className={`px-2 py-0.5 rounded-full text-xs font-mono cursor-pointer transition-colors ${
+                    logFilter === lvl
+                      ? "bg-surface-3 text-text border border-line-strong"
+                      : "text-text-3 hover:text-text"
+                  }`}
+                >
+                  {lvl === "all" ? "All" : lvl === "warn" ? "Warn" : "Err"}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setAutoScrollLogs((v) => !v)}
+                className={`px-2 py-0.5 rounded-full text-xs font-mono cursor-pointer transition-colors ${
+                  autoScrollLogs ? "text-text bg-surface-3" : "text-text-3"
+                }`}
+                title="Toggle auto-scroll"
+              >
+                Auto
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyLogs()}
+                className="p-1 rounded-full text-text-3 hover:text-text cursor-pointer"
+                title="Copy event log"
+                aria-label="Copy event log"
+              >
+                {copiedLogs ? <Check size={12} className="text-success" /> : <Copy size={12} />}
+              </button>
             </div>
-            <div className="h-28 rounded bg-[#070A10] border border-slate-900 flex flex-col justify-between p-3 font-mono text-xs">
-              <div className="flex items-center justify-between text-slate-400">
-                <span>FALL CRITERIA:</span>
-                <span className="text-slate-300">Z &lt; 0.45 m OR TILT &gt; 45°</span>
-              </div>
-              <div className="flex items-center justify-between text-slate-400">
-                <span>FALL EVENT COUNT:</span>
-                <span className="text-amber-400 font-bold">{fallCount}</span>
-              </div>
-              <div className="flex items-center justify-between text-slate-400">
-                <span>CURRENT PELVIS HEIGHT:</span>
-                <span className={`font-bold ${pelvisHeight < 0.45 ? "text-red-400" : "text-emerald-400"}`}>
-                  {pelvisHeight.toFixed(3)} m
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-slate-400">
-                <span>POSTURE STATUS:</span>
-                <span className="text-cyan-300">{statusMessage}</span>
-              </div>
-            </div>
+          </div>
+          <div
+            ref={logContainerRef}
+            className="flex-1 max-h-36 overflow-y-auto rounded-[10px] bg-surface-1 border border-line p-2 font-mono text-xs space-y-1"
+          >
+            {visibleEvents.length === 0 ? (
+              <p className="text-text-3">No simulation events logged in this session yet.</p>
+            ) : (
+              visibleEvents.map((ev) => (
+                <div key={ev.id} className="flex items-start gap-2 leading-snug">
+                  <span className="text-text-3 tabular-nums shrink-0">{ev.time}</span>
+                  <span
+                    className={
+                      ev.level === "error"
+                        ? "text-danger"
+                        : ev.level === "warn"
+                        ? "text-warning"
+                        : "text-text-2"
+                    }
+                  >
+                    {ev.text}
+                  </span>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
