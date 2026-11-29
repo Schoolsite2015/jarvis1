@@ -1,15 +1,62 @@
-import React, { useMemo, useState } from "react";
-import { AlertTriangle, Download, FileText, Filter, Search, ShieldCheck } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  Download,
+  FileText,
+  Search,
+  ShieldCheck,
+} from "lucide-react";
 import { AuditEntry } from "../types/hud";
+import { Button, Chip, EmptyState, Input, Select } from "./ui";
+import {
+  formatKolkataAbsolute,
+  formatKolkataDayHeading,
+  formatKolkataRelative,
+  formatSentenceCaseTag,
+} from "../utils/format";
 
 interface AuditViewerPanelProps {
   entries: AuditEntry[];
 }
 
+const TIER_OPTIONS = [
+  { value: "ALL", label: "All risk tiers" },
+  { value: "T0", label: "T0 (Read-only)" },
+  { value: "T1", label: "T1 (Low-risk)" },
+  { value: "T2", label: "T2 (State modifying)" },
+  { value: "T3", label: "T3 (External side-effect)" },
+  { value: "T4", label: "T4 (High impact)" },
+];
+
+const STATUS_OPTIONS = [
+  { value: "ALL", label: "All statuses" },
+  { value: "completed", label: "Completed" },
+  { value: "pending", label: "Pending" },
+  { value: "denied", label: "Denied" },
+  { value: "halted", label: "Halted" },
+];
+
 export const AuditViewerPanel: React.FC<AuditViewerPanelProps> = ({ entries }) => {
   const [selectedTier, setSelectedTier] = useState<string>("ALL");
   const [selectedStatus, setSelectedStatus] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [hasNewActivity, setHasNewActivity] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const prevCountRef = useRef(entries.length);
+
+  useEffect(() => {
+    if (entries.length > prevCountRef.current) {
+      const el = scrollRef.current;
+      if (el && el.scrollTop > 24) {
+        setHasNewActivity(true);
+      }
+    }
+    prevCountRef.current = entries.length;
+  }, [entries.length]);
 
   const filteredEntries = useMemo(() => {
     return entries.filter((item) => {
@@ -25,8 +72,24 @@ export const AuditViewerPanel: React.FC<AuditViewerPanelProps> = ({ entries }) =
     });
   }, [entries, selectedTier, selectedStatus, searchQuery]);
 
+  const groupedByDay = useMemo(() => {
+    const groups: { day: string; items: AuditEntry[] }[] = [];
+    for (const item of filteredEntries) {
+      const heading = formatKolkataDayHeading(item.timestamp);
+      const last = groups[groups.length - 1];
+      if (!last || last.day !== heading) {
+        groups.push({ day: heading, items: [item] });
+      } else {
+        last.items.push(item);
+      }
+    }
+    return groups;
+  }, [filteredEntries]);
+
   const exportJSON = () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(filteredEntries, null, 2));
+    const dataStr =
+      "data:text/json;charset=utf-8," +
+      encodeURIComponent(JSON.stringify(filteredEntries, null, 2));
     const dlAnchor = document.createElement("a");
     dlAnchor.setAttribute("href", dataStr);
     dlAnchor.setAttribute("download", `jarvis-audit-export-${Date.now()}.json`);
@@ -43,163 +106,189 @@ export const AuditViewerPanel: React.FC<AuditViewerPanelProps> = ({ entries }) =
       e.status,
       `"${(e.details || "").replace(/"/g, '""')}"`,
     ]);
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
     const dlAnchor = document.createElement("a");
     dlAnchor.setAttribute("href", encodeURI(csvContent));
     dlAnchor.setAttribute("download", `jarvis-audit-export-${Date.now()}.csv`);
     dlAnchor.click();
   };
 
-  const getTierBadge = (tier: string) => {
+  const getTierTone = (tier: string): "danger" | "warning" | "accent" | "neutral" => {
     switch (tier) {
       case "T4":
-        return "bg-crimsonCore/20 text-crimsonCore border-crimsonCore/50";
+        return "danger";
       case "T3":
-        return "bg-amber-500/20 text-amber-400 border-amber-500/50";
+        return "warning";
       case "T2":
-        return "bg-cyanGlow/20 text-cyanGlow border-cyanGlow/50";
+        return "accent";
       default:
-        return "bg-slate-700/20 text-slate-300 border-slate-600/50";
+        return "neutral";
     }
   };
 
+  const toggleExpand = (id: string) => {
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const jumpToNewest = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    setHasNewActivity(false);
+  };
+
   return (
-    <div className="flex flex-col h-full bg-panelDark/80 border border-cyanGlow/30 rounded p-4 font-mono space-y-4">
-      {/* Top Header & Export Controls */}
-      <div className="flex items-center justify-between border-b border-cyanGlow/20 pb-3">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="w-5 h-5 text-cyanGlow" />
-          <h2 className="text-sm font-bold tracking-widest text-white uppercase">
-            Append-Only Audit Ledger // Security Telemetry
-          </h2>
+    <div className="flex flex-col h-full overflow-hidden space-y-4">
+      {/* Header & Exports */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3 shrink-0">
+        <div className="flex items-center gap-2.5">
+          <ShieldCheck className="w-5 h-5 text-text-2" aria-hidden="true" />
+          <div>
+            <h2 className="text-sm font-semibold text-text">Audit log & security ledger</h2>
+            <p className="text-xs text-text-3">Append-only local action history (Asia/Kolkata)</p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={exportJSON}
-            className="flex items-center gap-1 px-3 py-1 bg-black/60 border border-cyanGlow/40 rounded text-cyanGlow hover:bg-cyanGlow/20 text-xs transition cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
+          <Button variant="secondary" size="sm" onClick={exportJSON} className="gap-1.5">
+            <Download size={13} aria-hidden="true" />
             JSON
-          </button>
-          <button
-            onClick={exportCSV}
-            className="flex items-center gap-1 px-3 py-1 bg-black/60 border border-cyanGlow/40 rounded text-cyanGlow hover:bg-cyanGlow/20 text-xs transition cursor-pointer"
-          >
-            <FileText className="w-3.5 h-3.5" />
+          </Button>
+          <Button variant="secondary" size="sm" onClick={exportCSV} className="gap-1.5">
+            <FileText size={13} aria-hidden="true" />
             CSV
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Filter Toolbar */}
-      <div className="grid grid-cols-12 gap-3 bg-black/50 border border-cyanGlow/20 rounded p-3 text-xs">
-        <div className="col-span-6 flex items-center bg-black/70 border border-cyanGlow/30 rounded px-2.5 py-1.5">
-          <Search className="w-3.5 h-3.5 text-steelMuted mr-2" />
-          <input
-            type="text"
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 shrink-0">
+        <div className="md:col-span-6">
+          <Input
             placeholder="Search action, parameters, or details..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="bg-transparent text-white focus:outline-none w-full placeholder-steelMuted/60 text-xs"
+            leadingIcon={<Search size={15} />}
+            aria-label="Search audit events"
           />
         </div>
-
-        <div className="col-span-3 flex items-center gap-1.5">
-          <Filter className="w-3.5 h-3.5 text-steelMuted" />
-          <select
+        <div className="md:col-span-3">
+          <Select
+            ariaLabel="Filter by risk tier"
             value={selectedTier}
-            onChange={(e) => setSelectedTier(e.target.value)}
-            className="bg-black/70 border border-cyanGlow/30 rounded px-2 py-1.5 text-cyanGlow text-xs w-full focus:outline-none"
-          >
-            <option value="ALL">All Risk Tiers</option>
-            <option value="T0">T0 (Read-Only)</option>
-            <option value="T1">T1 (Low-Risk)</option>
-            <option value="T2">T2 (State Modifying)</option>
-            <option value="T3">T3 (External Side-Effect)</option>
-            <option value="T4">T4 (High Impact)</option>
-          </select>
+            onChange={setSelectedTier}
+            options={TIER_OPTIONS}
+          />
         </div>
-
-        <div className="col-span-3 flex items-center">
-          <select
+        <div className="md:col-span-3">
+          <Select
+            ariaLabel="Filter by status"
             value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value)}
-            className="bg-black/70 border border-cyanGlow/30 rounded px-2 py-1.5 text-cyanGlow text-xs w-full focus:outline-none"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="completed">Completed</option>
-            <option value="pending">Pending</option>
-            <option value="denied">Denied</option>
-            <option value="halted">Halted</option>
-          </select>
+            onChange={setSelectedStatus}
+            options={STATUS_OPTIONS}
+          />
         </div>
       </div>
 
-      {/* Audit Log Table */}
-      <div className="flex-1 overflow-y-auto border border-cyanGlow/20 rounded bg-black/40">
-        {filteredEntries.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-8 text-steelMuted text-xs">
-            Zero audit events matching filter criteria.
+      {hasNewActivity && (
+        <div className="flex justify-center shrink-0">
+          <Button variant="primary" size="sm" onClick={jumpToNewest} className="gap-1.5">
+            <ArrowUp size={13} aria-hidden="true" />
+            New activity
+          </Button>
+        </div>
+      )}
+
+      {/* Day-grouped Audit Log */}
+      {filteredEntries.length === 0 ? (
+        <EmptyState
+          icon={<ShieldCheck size={22} />}
+          title="Zero audit events matching filter criteria"
+          help="Tool executions, approvals, and denials are recorded here automatically."
+          className="flex-1 flex flex-col justify-center"
+        />
+      ) : (
+        <div
+          ref={scrollRef}
+          className="flex-1 overflow-y-auto min-h-0 rounded-[20px] bg-surface-2 border border-line [box-shadow:var(--shadow-card)]"
+        >
+          <div className="divide-y divide-line">
+            {groupedByDay.map((group) => (
+              <div key={group.day}>
+                <div className="sticky top-0 z-10 px-4 py-2 bg-surface-2 border-b border-line text-xs font-semibold text-text-2">
+                  {group.day}
+                </div>
+                <div className="divide-y divide-line">
+                  {group.items.map((entry) => {
+                    const isTainted = (entry.details || "").toLowerCase().includes("tainted");
+                    const isExpanded = !!expandedIds[entry.id];
+                    return (
+                      <div key={entry.id} className="px-4 py-3 hover:bg-surface-2/60 transition-colors">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2 min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => toggleExpand(entry.id)}
+                              aria-expanded={isExpanded}
+                              aria-label={`Toggle details for ${entry.action}`}
+                              className="p-0.5 text-text-3 hover:text-text cursor-pointer"
+                            >
+                              {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                            </button>
+                            <Chip tone={getTierTone(entry.tier)}>{entry.tier}</Chip>
+                            <span className="font-semibold text-sm text-text">{entry.action}</span>
+                            {isTainted && (
+                              <Chip
+                                tone="warning"
+                                icon={<AlertTriangle size={12} />}
+                                title="Executed during a tainted untrusted turn"
+                              >
+                                Tainted
+                              </Chip>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-3 text-xs shrink-0">
+                            <Chip
+                              tone={
+                                entry.status === "completed"
+                                  ? "success"
+                                  : entry.status === "denied"
+                                  ? "danger"
+                                  : "warning"
+                              }
+                            >
+                              {formatSentenceCaseTag(entry.status)}
+                            </Chip>
+                            <time
+                              className="text-text-3 font-mono"
+                              title={formatKolkataAbsolute(entry.timestamp)}
+                            >
+                              {formatKolkataRelative(entry.timestamp)}
+                            </time>
+                          </div>
+                        </div>
+
+                        {!isExpanded && entry.details && (
+                          <p className="mt-1 pl-6 text-xs text-text-3 font-mono truncate">
+                            {entry.details}
+                          </p>
+                        )}
+                        {isExpanded && (
+                          <pre className="mt-2 ml-6 p-3 rounded-[10px] bg-surface-2 border border-line text-xs font-mono text-text-2 whitespace-pre-wrap break-all">
+                            {entry.details || "No extra details logged."}
+                          </pre>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
-        ) : (
-          <table className="w-full text-left text-xs">
-            <thead className="bg-panelDark/90 border-b border-cyanGlow/20 text-steelMuted sticky top-0 uppercase tracking-wider text-[10px]">
-              <tr>
-                <th className="py-2 px-3">Timestamp</th>
-                <th className="py-2 px-2">Tier</th>
-                <th className="py-2 px-3">Action</th>
-                <th className="py-2 px-2">Status</th>
-                <th className="py-2 px-3">Audit Details</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-cyanGlow/10">
-              {filteredEntries.map((entry) => {
-                const isTainted = (entry.details || "").toLowerCase().includes("tainted");
-                return (
-                  <tr key={entry.id} className="hover:bg-cyanGlow/5 transition">
-                    <td className="py-2 px-3 text-[11px] text-steelMuted whitespace-nowrap">
-                      {new Date(entry.timestamp).toLocaleTimeString()}
-                    </td>
-                    <td className="py-2 px-2 whitespace-nowrap">
-                      <span className={`px-1.5 py-0.5 rounded border text-[10px] font-bold ${getTierBadge(entry.tier)}`}>
-                        {entry.tier}
-                      </span>
-                    </td>
-                    <td className="py-2 px-3 text-white font-semibold flex items-center gap-1.5">
-                      {entry.action}
-                      {isTainted && (
-                        <span
-                          title="Executed during a tainted untrusted turn"
-                          className="px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] flex items-center gap-0.5"
-                        >
-                          <AlertTriangle className="w-2.5 h-2.5" />
-                          TAINTED
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-2 px-2 whitespace-nowrap">
-                      <span
-                        className={`text-[10px] font-bold uppercase ${
-                          entry.status === "completed"
-                            ? "text-emerald-400"
-                            : entry.status === "denied"
-                            ? "text-crimsonCore"
-                            : "text-amber-400"
-                        }`}
-                      >
-                        {entry.status}
-                      </span>
-                    </td>
-                    <td className="py-2 px-3 text-hudText text-[11px] font-mono break-all">
-                      {entry.details || "—"}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

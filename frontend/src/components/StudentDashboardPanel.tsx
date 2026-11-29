@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
   BookOpen,
   CheckCircle2,
   Clock,
   Download,
   GraduationCap,
+  MoreHorizontal,
   Play,
   Plus,
   RefreshCw,
@@ -13,14 +14,44 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { api, getSessionToken } from "../api/client";
+import { api, getBaseUrl, getSessionToken } from "../api/client";
 import { StudentAssignmentItem } from "../types/hud";
+import {
+  Banner,
+  Button,
+  Card,
+  Chip,
+  ConfirmDialog,
+  Drawer,
+  EmptyState,
+  Input,
+  Modal,
+  NumberInput,
+  Select,
+  Textarea,
+} from "./ui";
+import { formatKolkataAbsolute, formatSentenceCaseTag } from "../utils/format";
+
+const ITEM_TYPE_OPTIONS = [
+  { value: "assignment", label: "Assignment" },
+  { value: "exam", label: "Exam" },
+  { value: "project", label: "Project" },
+  { value: "quiz", label: "Quiz" },
+];
+
+const PRIORITY_OPTIONS = [
+  { value: "low", label: "Low" },
+  { value: "medium", label: "Medium" },
+  { value: "high", label: "High" },
+];
 
 export const StudentDashboardPanel: React.FC = () => {
   const [assignments, setAssignments] = useState<StudentAssignmentItem[]>([]);
   const [filterDueThisWeek, setFilterDueThisWeek] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedItem, setSelectedItem] = useState<StudentAssignmentItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<StudentAssignmentItem | null>(null);
 
   // Assignment Modal State
   const [showAddModal, setShowAddModal] = useState(false);
@@ -29,7 +60,7 @@ export const StudentDashboardPanel: React.FC = () => {
   const [newDueAt, setNewDueAt] = useState("");
   const [newItemType, setNewItemType] = useState<"assignment" | "exam" | "project" | "quiz">("assignment");
   const [newPriority, setNewPriority] = useState<"low" | "medium" | "high">("medium");
-  const [newWeight, setNewWeight] = useState(0);
+  const [newWeight, setNewWeight] = useState("0");
 
   // Pomodoro Study Timer State
   const [studyCourse, setStudyCourse] = useState("CS301");
@@ -68,7 +99,7 @@ export const StudentDashboardPanel: React.FC = () => {
 
   // Pomodoro Tick Effect
   useEffect(() => {
-    let timer: NodeJS.Timeout | null = null;
+    let timer: ReturnType<typeof setInterval> | null = null;
     if (isStudying && studySecondsRemaining > 0) {
       timer = setInterval(() => {
         setStudySecondsRemaining((prev) => prev - 1);
@@ -122,6 +153,7 @@ export const StudentDashboardPanel: React.FC = () => {
       setNewCourse("");
       setNewTitle("");
       setNewDueAt("");
+      setNewWeight("0");
       loadData();
     } catch (err: any) {
       setError(err.message || "Failed to create assignment.");
@@ -132,15 +164,21 @@ export const StudentDashboardPanel: React.FC = () => {
     const nextStatus = item.status === "pending" ? "submitted" : "pending";
     try {
       await api.updateStudentAssignment(item.id, { status: nextStatus });
+      if (selectedItem?.id === item.id) {
+        setSelectedItem({ ...item, status: nextStatus });
+      }
       loadData();
     } catch (err: any) {
       setError(err.message || "Failed to update assignment status.");
     }
   };
 
-  const handleDeleteAssignment = async (id: string) => {
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      await api.deleteStudentAssignment(id);
+      await api.deleteStudentAssignment(deleteTarget.id);
+      if (selectedItem?.id === deleteTarget.id) setSelectedItem(null);
+      setDeleteTarget(null);
       loadData();
     } catch (err: any) {
       setError(err.message || "Failed to delete assignment.");
@@ -149,8 +187,7 @@ export const StudentDashboardPanel: React.FC = () => {
 
   const handleExportIcs = () => {
     const token = getSessionToken();
-    const url = `http://127.0.0.1:8000/student/calendar/export.ics`;
-    // Fetch with Bearer auth and trigger download
+    const url = `${getBaseUrl()}/student/calendar/export.ics`;
     fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -190,122 +227,122 @@ export const StudentDashboardPanel: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-900 text-slate-100 p-6 overflow-y-auto">
+    <div className="flex flex-col h-full overflow-y-auto space-y-5 p-1">
       {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-6">
-        <div className="flex items-center space-x-3">
-          <div className="p-2 bg-purple-500/10 rounded-lg border border-purple-500/20 text-purple-400">
-            <GraduationCap className="w-6 h-6" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-[12px] bg-surface-2 border border-line text-text">
+            <GraduationCap className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-xl font-bold tracking-wider text-slate-100 uppercase">
-              Student Life & Academic Tracker
+            <h2 className="font-display text-lg font-bold text-text">
+              Student schedule & assignments
             </h2>
-            <p className="text-xs text-slate-400">
-              Assignments, exams, Pomodoro focus timer & RFC 5545 iCalendar sync
+            <p className="text-xs text-text-3">
+              Assignments, exams, Pomodoro focus timer, and RFC 5545 iCalendar sync
             </p>
           </div>
         </div>
 
-        {/* Controls */}
-        <div className="flex items-center space-x-2">
-          <button
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant={filterDueThisWeek ? "primary" : "secondary"}
+            size="sm"
             onClick={() => setFilterDueThisWeek(!filterDueThisWeek)}
-            className={`px-3 py-1.5 rounded text-xs font-medium border transition ${
-              filterDueThisWeek
-                ? "bg-purple-600 text-white border-purple-500 shadow"
-                : "bg-slate-800 border-slate-700 text-slate-300 hover:text-white"
-            }`}
           >
-            Due This Week
-          </button>
-          <button
+            Due this week
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={handleExportIcs}
-            className="flex items-center space-x-1 px-3 py-1.5 rounded bg-slate-800 border border-slate-700 hover:border-slate-600 text-slate-200 text-xs font-medium transition"
-            title="Download RFC 5545 .ics Calendar"
+            title="Download RFC 5545 .ics calendar"
+            className="gap-1.5"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export ICS</span>
-          </button>
-          <button
+            <Download size={14} aria-hidden="true" />
+            Export ICS
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => setShowIcsModal(true)}
-            className="flex items-center space-x-1 px-3 py-1.5 rounded bg-slate-800 border border-slate-700 hover:border-slate-600 text-slate-200 text-xs font-medium transition"
+            className="gap-1.5"
           >
-            <Upload className="w-3.5 h-3.5" />
-            <span>Import ICS</span>
-          </button>
-          <button
+            <Upload size={14} aria-hidden="true" />
+            Import ICS
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={loadData}
             disabled={loading}
-            className="p-1.5 rounded bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition"
+            aria-label="Refresh student items"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-          </button>
-          <button
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
             onClick={() => setShowAddModal(true)}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow transition"
+            className="gap-1.5"
           >
-            <Plus className="w-4 h-4" />
-            <span>Add Item</span>
-          </button>
+            <Plus size={14} aria-hidden="true" />
+            Add item
+          </Button>
         </div>
       </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-950/50 border border-red-500/30 rounded text-red-200 text-xs flex items-center justify-between">
-          <span>{error}</span>
-          <button onClick={() => setError(null)} className="text-red-400 hover:text-white">✕</button>
-        </div>
+        <Banner
+          tone="danger"
+          action={
+            <Button variant="ghost" size="sm" onClick={() => setError(null)}>
+              Dismiss
+            </Button>
+          }
+        >
+          {error}
+        </Banner>
       )}
 
-      {/* Grid: Pomodoro Focus Timer on Top/Side */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        {/* Pomodoro Timer Card */}
-        <div className="p-5 bg-slate-800/50 border border-purple-500/30 rounded-xl flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center space-x-2 text-purple-400 font-bold text-xs uppercase tracking-wider">
-                <Timer className="w-4 h-4" />
-                <span>Pomodoro Focus Timer</span>
-              </div>
-              <span className="text-[11px] text-slate-400">
-                Today: <strong className="text-purple-300">{todayFocusMinutes} min</strong>
+      {/* Bento top row: Pomodoro + Curriculum overview */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <Card className="flex flex-col justify-between space-y-4">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-text">
+                <Timer size={15} aria-hidden="true" />
+                Pomodoro focus timer
+              </span>
+              <span className="text-xs text-text-3">
+                Today: <strong className="text-text">{todayFocusMinutes} min</strong>
               </span>
             </div>
 
-            {/* Timer Display */}
-            <div className="text-center py-4 bg-slate-900/80 rounded-xl border border-slate-700/60 mb-4">
-              <span className="text-4xl font-mono font-extrabold tracking-wider text-purple-300">
+            <div className="text-center py-4 bg-surface-2 rounded-[14px] border border-line">
+              <span className="font-mono text-4xl font-bold tracking-wider text-text tabular-nums">
                 {formatTimer(studySecondsRemaining)}
               </span>
-              <p className="text-[11px] text-slate-400 mt-1">
+              <p className="text-xs text-text-3 mt-1">
                 {isStudying ? `Focusing on ${studyCourse}: ${studyTopic}` : "Ready to study"}
               </p>
             </div>
 
-            {!isStudying ? (
-              <div className="space-y-2 text-xs">
-                <div>
-                  <label className="block text-slate-400 text-[10px] uppercase font-mono mb-1">Course Code</label>
-                  <input
-                    type="text"
-                    value={studyCourse}
-                    onChange={(e) => setStudyCourse(e.target.value)}
-                    className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-slate-100"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-400 text-[10px] uppercase font-mono mb-1">Topic / Chapter</label>
-                  <input
-                    type="text"
-                    value={studyTopic}
-                    onChange={(e) => setStudyTopic(e.target.value)}
-                    className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-slate-100 mb-2"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-400 text-[10px] uppercase font-mono mb-1">Duration Preset</label>
-                  <div className="flex items-center space-x-1.5">
+            {!isStudying && (
+              <div className="space-y-2.5">
+                <Input
+                  label="Course code"
+                  value={studyCourse}
+                  onChange={(e) => setStudyCourse(e.target.value)}
+                />
+                <Input
+                  label="Topic or chapter"
+                  value={studyTopic}
+                  onChange={(e) => setStudyTopic(e.target.value)}
+                />
+                <div className="space-y-1.5">
+                  <span className="block text-[13px] font-medium text-text-2">Duration preset</span>
+                  <div className="grid grid-cols-4 gap-1.5">
                     {[15, 25, 45, 60].map((mins) => (
                       <button
                         key={mins}
@@ -314,10 +351,10 @@ export const StudentDashboardPanel: React.FC = () => {
                           setStudyDurationMin(mins);
                           setStudySecondsRemaining(mins * 60);
                         }}
-                        className={`flex-1 py-1 rounded text-[10px] font-mono border transition ${
+                        className={`py-1.5 rounded-[10px] text-xs font-mono border transition cursor-pointer ${
                           studyDurationMin === mins
-                            ? "bg-purple-600 text-white border-purple-500 font-bold"
-                            : "bg-slate-900 border-slate-700 text-slate-400 hover:text-white"
+                            ? "bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] border-transparent font-semibold"
+                            : "bg-surface-3 border-line text-text-2 hover:text-text hover:border-line-strong"
                         }`}
                       >
                         {mins}m
@@ -326,291 +363,303 @@ export const StudentDashboardPanel: React.FC = () => {
                   </div>
                 </div>
               </div>
-            ) : null}
-          </div>
-
-          <div className="mt-4 flex space-x-2">
-            {!isStudying ? (
-              <button
-                onClick={handleStartStudy}
-                className="flex-1 flex items-center justify-center space-x-2 py-2 rounded bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs shadow transition"
-              >
-                <Play className="w-4 h-4" />
-                <span>Start Session ({studyDurationMin} min)</span>
-              </button>
-            ) : (
-              <button
-                onClick={() => handleStopStudy(false)}
-                className="flex-1 flex items-center justify-center space-x-2 py-2 rounded bg-red-600 hover:bg-red-500 text-white font-semibold text-xs shadow transition"
-              >
-                <Square className="w-4 h-4" />
-                <span>Stop & Record Focus</span>
-              </button>
             )}
           </div>
-        </div>
 
-        {/* Academic Overview Summary */}
-        <div className="lg:col-span-2 p-5 bg-slate-800/40 border border-slate-700/60 rounded-xl flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                Deadlines & Curriculum Overview
-              </span>
-              <span className="text-[10px] px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-mono">
-                {assignments.length} Total Tracked
-              </span>
+            {!isStudying ? (
+              <Button variant="primary" onClick={handleStartStudy} className="w-full gap-2">
+                <Play size={15} aria-hidden="true" />
+                Start session ({studyDurationMin} min)
+              </Button>
+            ) : (
+              <Button
+                variant="dangerSolid"
+                onClick={() => handleStopStudy(false)}
+                className="w-full gap-2"
+              >
+                <Square size={15} aria-hidden="true" />
+                Stop and record focus
+              </Button>
+            )}
+          </div>
+        </Card>
+
+        <Card className="lg:col-span-2 flex flex-col justify-between space-y-4">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-text">Deadlines & curriculum overview</h3>
+              <Chip>{assignments.length} tracked</Chip>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Track assignments, midterm exams, problem sets, and term projects. Reminders and morning briefings
-              automatically synthesize your upcoming deadlines and flag high-priority exams due in under 48 hours.
+            <p className="text-xs text-text-2 leading-relaxed">
+              Track assignments, midterm exams, problem sets, and term projects. Reminders and
+              daily briefings synthesize upcoming deadlines and flag items due within 48 hours.
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 mt-4 text-center">
-            <div className="p-3 bg-slate-900/60 rounded-lg border border-slate-800">
-              <span className="text-2xl font-bold text-amber-400">
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="p-3.5 bg-surface-2 rounded-[14px] border border-line">
+              <span className="font-mono text-2xl font-bold text-warning tabular-nums">
                 {assignments.filter((a) => a.status === "pending").length}
               </span>
-              <p className="text-[10px] text-slate-400 uppercase font-mono mt-0.5">Pending</p>
+              <p className="text-xs text-text-3 mt-1">Pending</p>
             </div>
-            <div className="p-3 bg-slate-900/60 rounded-lg border border-slate-800">
-              <span className="text-2xl font-bold text-emerald-400">
+            <div className="p-3.5 bg-surface-2 rounded-[14px] border border-line">
+              <span className="font-mono text-2xl font-bold text-success tabular-nums">
                 {assignments.filter((a) => a.status === "submitted").length}
               </span>
-              <p className="text-[10px] text-slate-400 uppercase font-mono mt-0.5">Submitted</p>
+              <p className="text-xs text-text-3 mt-1">Submitted</p>
             </div>
-            <div className="p-3 bg-slate-900/60 rounded-lg border border-slate-800">
-              <span className="text-2xl font-bold text-purple-400">
+            <div className="p-3.5 bg-surface-2 rounded-[14px] border border-line">
+              <span className="font-mono text-2xl font-bold text-text tabular-nums">
                 {assignments.filter((a) => a.item_type === "exam").length}
               </span>
-              <p className="text-[10px] text-slate-400 uppercase font-mono mt-0.5">Exams</p>
+              <p className="text-xs text-text-3 mt-1">Exams</p>
             </div>
           </div>
-        </div>
+        </Card>
       </div>
 
-      {/* Assignments Table */}
+      {/* Assignments list */}
       <div className="space-y-3">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-          {filterDueThisWeek ? "Deadlines Due This Week (< 7 Days)" : "All Tracked Assignments & Exams"}
+        <h3 className="text-sm font-semibold text-text">
+          {filterDueThisWeek ? "Deadlines due this week" : "All tracked assignments & exams"}
         </h3>
 
         {assignments.length === 0 ? (
-          <div className="text-center py-12 text-slate-500 border border-dashed border-slate-800 rounded-xl">
-            <BookOpen className="w-10 h-10 mx-auto mb-2 opacity-30" />
-            <p className="text-sm">No academic items recorded.</p>
-            <p className="text-xs text-slate-600 mt-1">Use "Add Item" or import your schedule via ICS.</p>
-          </div>
+          <EmptyState
+            icon={<BookOpen size={22} />}
+            title="No academic items recorded"
+            help='Use "Add item" or import your schedule via ICS.'
+          />
         ) : (
           assignments.map((item) => (
-            <div
+            <Card
               key={item.id}
-              className="p-4 bg-slate-800/40 border border-slate-700/60 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3 hover:border-slate-600 transition"
+              interactive
+              onClick={() => setSelectedItem(item)}
+              className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3"
             >
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center space-x-2 mb-1">
-                  <span className="font-bold text-xs px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/30">
-                    {item.course}
-                  </span>
-                  <span className="font-semibold text-sm text-slate-100 truncate">{item.title}</span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded uppercase font-mono bg-slate-700 text-slate-300">
-                    {item.item_type}
-                  </span>
-                  <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded uppercase font-mono ${
-                      item.priority === "high"
-                        ? "bg-red-500/10 text-red-400 border border-red-500/30"
-                        : "bg-slate-700 text-slate-400"
-                    }`}
-                  >
-                    {item.priority}
-                  </span>
-                  <span
-                    className={`text-[10px] px-2 py-0.5 rounded font-mono ${
-                      item.status === "submitted"
-                        ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
-                        : "bg-amber-500/10 text-amber-400 border border-amber-500/30"
-                    }`}
-                  >
-                    {item.status}
-                  </span>
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Chip tone="accent">{item.course}</Chip>
+                  <span className="font-semibold text-sm text-text truncate">{item.title}</span>
+                  <Chip>{formatSentenceCaseTag(item.item_type)}</Chip>
+                  <Chip tone={item.priority === "high" ? "danger" : "neutral"}>
+                    {formatSentenceCaseTag(item.priority)}
+                  </Chip>
+                  <Chip tone={item.status === "submitted" ? "success" : "warning"}>
+                    {formatSentenceCaseTag(item.status)}
+                  </Chip>
                 </div>
-                <div className="text-xs text-slate-400 flex items-center space-x-4">
-                  <span className="flex items-center space-x-1">
-                    <Clock className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Due: {new Date(item.due_at).toLocaleString()}</span>
+                <div className="text-xs text-text-2 flex flex-wrap items-center gap-4">
+                  <span className="inline-flex items-center gap-1">
+                    <Clock size={13} className="text-text-3" aria-hidden="true" />
+                    <span>Due: {formatKolkataAbsolute(item.due_at)}</span>
                   </span>
                   {item.weight_pct > 0 && <span>Weight: {item.weight_pct}%</span>}
-                  {item.grade && <span className="text-emerald-300 font-bold">Grade: {item.grade}</span>}
+                  {item.grade && <span className="text-success font-medium">Grade: {item.grade}</span>}
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex items-center space-x-2 shrink-0">
-                <button
+              <div
+                className="flex items-center gap-2 shrink-0"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Button
+                  variant={item.status === "submitted" ? "secondary" : "primary"}
+                  size="sm"
                   onClick={() => handleToggleStatus(item)}
-                  className={`flex items-center space-x-1 px-2.5 py-1 rounded text-xs font-medium transition ${
-                    item.status === "submitted"
-                      ? "bg-slate-700 text-slate-300 hover:bg-slate-600"
-                      : "bg-emerald-600 hover:bg-emerald-500 text-white"
-                  }`}
+                  className="gap-1.5"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>{item.status === "submitted" ? "Mark Pending" : "Mark Done"}</span>
-                </button>
-                <button
-                  onClick={() => handleDeleteAssignment(item.id)}
-                  className="p-1.5 rounded bg-red-950/40 hover:bg-red-900/60 text-red-400 border border-red-500/20 transition"
-                  title="Delete"
+                  <CheckCircle2 size={14} aria-hidden="true" />
+                  {item.status === "submitted" ? "Mark pending" : "Mark done"}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSelectedItem(item)}
+                  aria-label={`Details for ${item.title}`}
+                  title="Inspect & manage"
                 >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                  <MoreHorizontal size={15} />
+                </Button>
               </div>
-            </div>
+            </Card>
           ))
         )}
       </div>
 
-      {/* Add Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-slate-800 border border-slate-700 rounded-xl w-full max-w-lg p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-slate-100 mb-4">Add Academic Item</h3>
-            <form onSubmit={handleCreateAssignment} className="space-y-4 text-xs">
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-slate-300 font-medium mb-1">Course Code</label>
-                  <input
-                    type="text"
-                    value={newCourse}
-                    onChange={(e) => setNewCourse(e.target.value)}
-                    placeholder="e.g. CS301"
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-slate-100 focus:outline-none focus:border-purple-500"
-                    required
-                  />
-                </div>
-                <div className="col-span-2">
-                  <label className="block text-slate-300 font-medium mb-1">Title</label>
-                  <input
-                    type="text"
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    placeholder="e.g. Operating Systems Lab 4"
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-slate-100 focus:outline-none focus:border-purple-500"
-                    required
-                  />
-                </div>
+      {/* Item Detail Drawer */}
+      <Drawer
+        open={!!selectedItem}
+        onClose={() => setSelectedItem(null)}
+        title={selectedItem?.title || "Academic item"}
+      >
+        {selectedItem && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              <Chip tone="accent">{selectedItem.course}</Chip>
+              <Chip>{formatSentenceCaseTag(selectedItem.item_type)}</Chip>
+              <Chip tone={selectedItem.status === "submitted" ? "success" : "warning"}>
+                {formatSentenceCaseTag(selectedItem.status)}
+              </Chip>
+            </div>
+            <Card className="space-y-2 text-xs">
+              <div className="flex justify-between gap-2">
+                <span className="text-text-3">Due date</span>
+                <span className="text-text font-medium">{formatKolkataAbsolute(selectedItem.due_at)}</span>
               </div>
-
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Due Date & Time (ISO format)</label>
-                <input
-                  type="datetime-local"
-                  value={newDueAt}
-                  onChange={(e) => setNewDueAt(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-slate-100 focus:outline-none focus:border-purple-500"
-                  required
-                />
+              <div className="flex justify-between gap-2">
+                <span className="text-text-3">Priority</span>
+                <span className="text-text">{formatSentenceCaseTag(selectedItem.priority)}</span>
               </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-slate-300 font-medium mb-1">Type</label>
-                  <select
-                    value={newItemType}
-                    onChange={(e: any) => setNewItemType(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-slate-100 focus:outline-none focus:border-purple-500"
-                  >
-                    <option value="assignment">Assignment</option>
-                    <option value="exam">Exam</option>
-                    <option value="project">Project</option>
-                    <option value="quiz">Quiz</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-slate-300 font-medium mb-1">Priority</label>
-                  <select
-                    value={newPriority}
-                    onChange={(e: any) => setNewPriority(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-slate-100 focus:outline-none focus:border-purple-500"
-                  >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-slate-300 font-medium mb-1">Weight (%)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={newWeight}
-                    onChange={(e) => setNewWeight(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-slate-100 focus:outline-none focus:border-purple-500"
-                  />
-                </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-text-3">Weight</span>
+                <span className="text-text">{selectedItem.weight_pct}%</span>
               </div>
-
-              <div className="flex justify-end space-x-2 pt-4 border-t border-slate-700">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded bg-slate-700 hover:bg-slate-600 text-slate-300 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded bg-purple-600 hover:bg-purple-500 text-white font-medium transition"
-                >
-                  Save Item
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ICS Import Modal */}
-      {showIcsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-slate-800 border border-slate-700 rounded-xl w-full max-w-lg p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-slate-100 mb-2">Import iCalendar (.ics)</h3>
-            <p className="text-xs text-slate-400 mb-4">
-              Paste the contents of an RFC 5545 <code>.ics</code> file from your university portal or calendar app.
-            </p>
-            <textarea
-              rows={8}
-              value={icsInput}
-              onChange={(e) => setIcsInput(e.target.value)}
-              placeholder="BEGIN:VCALENDAR&#10;VERSION:2.0&#10;BEGIN:VEVENT&#10;SUMMARY:CS301 Midterm&#10;...&#10;END:VCALENDAR"
-              className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-slate-100 font-mono text-xs focus:outline-none focus:border-purple-500 mb-3"
-            />
-            {importStatus && <p className="text-xs font-semibold text-purple-300 mb-3">{importStatus}</p>}
-            <div className="flex justify-end space-x-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowIcsModal(false);
-                  setImportStatus(null);
-                }}
-                className="px-4 py-2 rounded bg-slate-700 hover:bg-slate-600 text-slate-300 text-xs transition"
+              {selectedItem.grade && (
+                <div className="flex justify-between gap-2">
+                  <span className="text-text-3">Grade</span>
+                  <span className="text-success font-medium">{selectedItem.grade}</span>
+                </div>
+              )}
+            </Card>
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-line">
+              <Button variant="primary" size="sm" onClick={() => handleToggleStatus(selectedItem)}>
+                {selectedItem.status === "submitted" ? "Mark pending" : "Mark done"}
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => setDeleteTarget(selectedItem)}
+                className="gap-1.5 ml-auto"
               >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleImportIcs}
-                className="px-4 py-2 rounded bg-purple-600 hover:bg-purple-500 text-white font-medium text-xs transition"
-              >
-                Import Events
-              </button>
+                <Trash2 size={14} aria-hidden="true" />
+                Delete item
+              </Button>
             </div>
           </div>
+        )}
+      </Drawer>
+
+      {/* Delete Confirmation */}
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        title="Delete academic item"
+        description="This removes the assignment or exam from your local student schedule."
+        targetName={deleteTarget ? `${deleteTarget.course}: ${deleteTarget.title}` : undefined}
+        confirmLabel="Delete item"
+      />
+
+      {/* Add Assignment Modal */}
+      <Modal open={showAddModal} onClose={() => setShowAddModal(false)} title="Add academic item" size="md">
+        <form onSubmit={handleCreateAssignment} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Input
+              label="Course code"
+              value={newCourse}
+              onChange={(e) => setNewCourse(e.target.value)}
+              placeholder="e.g. CS301"
+              required
+            />
+            <div className="sm:col-span-2">
+              <Input
+                label="Title"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="e.g. Operating Systems Lab 4"
+                required
+              />
+            </div>
+          </div>
+
+          <Input
+            label="Due date & time"
+            type="datetime-local"
+            value={newDueAt}
+            onChange={(e) => setNewDueAt(e.target.value)}
+            required
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Select
+              label="Type"
+              ariaLabel="Academic item type"
+              value={newItemType}
+              onChange={(val) => setNewItemType(val as any)}
+              options={ITEM_TYPE_OPTIONS}
+            />
+            <Select
+              label="Priority"
+              ariaLabel="Academic item priority"
+              value={newPriority}
+              onChange={(val) => setNewPriority(val as any)}
+              options={PRIORITY_OPTIONS}
+            />
+            <NumberInput
+              label="Weight (%)"
+              ariaLabel="Grade weight percentage"
+              value={newWeight}
+              onChange={setNewWeight}
+              min={0}
+              max={100}
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-line">
+            <Button type="button" variant="secondary" onClick={() => setShowAddModal(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary">
+              Save item
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* ICS Import Modal */}
+      <Modal
+        open={showIcsModal}
+        onClose={() => {
+          setShowIcsModal(false);
+          setImportStatus(null);
+        }}
+        title="Import iCalendar (.ics)"
+        size="md"
+      >
+        <div className="space-y-4">
+          <p className="text-xs text-text-2">
+            Paste the contents of an RFC 5545 <code className="font-mono">.ics</code> file from your
+            university portal or calendar app.
+          </p>
+          <Textarea
+            rows={8}
+            value={icsInput}
+            onChange={(e) => setIcsInput(e.target.value)}
+            placeholder={"BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nSUMMARY:CS301 Midterm\n...\nEND:VCALENDAR"}
+            className="font-mono text-xs"
+          />
+          {importStatus && <Banner tone="neutral">{importStatus}</Banner>}
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setShowIcsModal(false);
+                setImportStatus(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="button" variant="primary" onClick={handleImportIcs}>
+              Import events
+            </Button>
+          </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 };

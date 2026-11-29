@@ -1,21 +1,34 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
-  Shield,
-  Clock,
-  UserCheck,
-  FileText,
-  Play,
-  RotateCcw,
-  Trash2,
-  Plus,
   AlertTriangle,
   CheckCircle2,
-  XCircle,
+  Clock,
+  FileText,
   MessageSquare,
+  Play,
+  Plus,
+  RotateCcw,
+  Shield,
   Sparkles,
+  Trash2,
+  UserCheck,
+  XCircle,
 } from "lucide-react";
-import { getSessionToken, getBaseUrl } from "../api/client";
+import { getBaseUrl, getSessionToken } from "../api/client";
 import { ApplicationsPanel } from "./ApplicationsPanel";
+import {
+  Banner,
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  Input,
+  Modal,
+  NumberInput,
+  Select,
+  Tabs,
+} from "./ui";
+import { formatKolkataAbsolute, formatSentenceCaseTag } from "../utils/format";
 
 interface OperatorContact {
   id: string;
@@ -81,27 +94,31 @@ interface Props {
   onSelectApprovalTab?: () => void;
 }
 
+const SCOPE_OPTIONS = [
+  { value: "folder", label: "Folder (Desktop, Documents, Downloads)" },
+  { value: "app", label: "Application (executable)" },
+];
+
 export const DesktopOperatorPanel: React.FC<Props> = ({ token, onSelectApprovalTab }) => {
-  const [activeTab, setActiveTab] = useState<"command" | "grants" | "contacts" | "artifacts">("command");
+  const [activeTab, setActiveTab] = useState<"command" | "grants" | "contacts" | "artifacts">(
+    "command"
+  );
   const [commandPrompt, setCommandPrompt] = useState("");
   const [isExecuting, setIsExecuting] = useState(false);
   const [clarificationQuestion, setClarificationQuestion] = useState<string | null>(null);
   const [executionResult, setExecutionResult] = useState<any | null>(null);
 
-  // Data states
   const [contacts, setContacts] = useState<OperatorContact[]>([]);
   const [grants, setGrants] = useState<TrustGrant[]>([]);
   const [artifacts, setArtifacts] = useState<OperatorArtifact[]>([]);
   const [workflows, setWorkflows] = useState<WorkflowRunState[]>([]);
   const [waLimits, setWaLimits] = useState<WhatsAppLimits | null>(null);
 
-  // New grant form state
   const [showGrantModal, setShowGrantModal] = useState(false);
   const [newGrantType, setNewGrantType] = useState<"folder" | "app">("folder");
   const [newGrantTarget, setNewGrantTarget] = useState("");
-  const [newGrantHours, setNewGrantHours] = useState(2.0);
+  const [newGrantHours, setNewGrantHours] = useState("2");
 
-  // New contact form state
   const [showContactModal, setShowContactModal] = useState(false);
   const [newContactName, setNewContactName] = useState("");
   const [newContactPhone, setNewContactPhone] = useState("");
@@ -139,7 +156,7 @@ export const DesktopOperatorPanel: React.FC<Props> = ({ token, onSelectApprovalT
       if (aRes.ok) setArtifacts(await aRes.json());
       if (wRes.ok) setWorkflows(await wRes.json());
       if (lRes.ok) setWaLimits(await lRes.json());
-    } catch (e) {
+    } catch {
       // Ignored in test / offline
     }
   }, [authHeaders]);
@@ -209,7 +226,7 @@ export const DesktopOperatorPanel: React.FC<Props> = ({ token, onSelectApprovalT
         body: JSON.stringify({
           scope_type: newGrantType,
           scope_target: newGrantTarget.trim(),
-          duration_hours: Number(newGrantHours),
+          duration_hours: Number(newGrantHours) || 2,
           max_tier: "T2",
         }),
       });
@@ -277,279 +294,253 @@ export const DesktopOperatorPanel: React.FC<Props> = ({ token, onSelectApprovalT
   };
 
   return (
-    <div className="flex-1 flex flex-col space-y-4 overflow-hidden font-mono">
+    <div className="flex-1 flex flex-col space-y-4 overflow-hidden min-h-0">
       {/* Top Telemetry & Controls Bar */}
-      <div className="flex items-center justify-between p-3 rounded bg-panelDark/80 border border-cyanGlow/25 text-xs">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-cyanGlow">
-            <Shield size={16} />
-            <span className="font-bold tracking-wider uppercase">Desktop Operator Engine</span>
+      <Card className="p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 text-text">
+            <Shield size={16} className="text-text-2" aria-hidden="true" />
+            <span className="font-semibold text-sm">Desktop Operator Engine</span>
           </div>
-          <span className="text-white/20">|</span>
-          <div className="flex items-center gap-1.5 text-steelMuted">
-            <Clock size={14} className="text-amber-400" />
-            <span>Active Trust Grants: {grants.length}</span>
+          <span className="text-line-strong" aria-hidden="true">
+            |
+          </span>
+          <div className="flex items-center gap-1.5 text-text-2">
+            <Clock size={14} className="text-warning" aria-hidden="true" />
+            <span>Active trust grants: {grants.length}</span>
           </div>
         </div>
 
-        {/* WhatsApp Limits Widget */}
-        <div className="flex items-center gap-2 px-2.5 py-1 rounded bg-black/40 border border-white/5 text-[11px]">
-          <MessageSquare size={13} className="text-emerald-400" />
-          <span className="text-steelMuted">WhatsApp:</span>
+        <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-surface-2 border border-line text-xs">
+          <MessageSquare size={13} className="text-success" aria-hidden="true" />
+          <span className="text-text-3">WhatsApp:</span>
           {waLimits ? (
-            <span className={waLimits.can_send ? "text-emerald-400 font-semibold" : "text-amber-400 font-semibold"}>
-              {waLimits.hourly_count}/{waLimits.hourly_limit} hr | {waLimits.daily_count}/{waLimits.daily_limit} day
+            <span
+              className={
+                waLimits.can_send ? "text-success font-medium" : "text-warning font-medium"
+              }
+            >
+              {waLimits.hourly_count}/{waLimits.hourly_limit} hr · {waLimits.daily_count}/
+              {waLimits.daily_limit} day
             </span>
           ) : (
-            <span className="text-steelMuted">—</span>
+            <span className="text-text-3">—</span>
           )}
         </div>
-      </div>
+      </Card>
 
-      {/* Sub-tabs Navigation */}
       <ApplicationsPanel />
-      <div className="flex items-center gap-2 border-b border-cyanGlow/20 pb-2 text-xs">
-        <button
-          onClick={() => setActiveTab("command")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-            activeTab === "command"
-              ? "bg-cyanGlow/20 border border-cyanGlow/50 text-cyanGlow font-bold"
-              : "text-steelMuted hover:text-white hover:bg-white/5 border border-transparent"
-          }`}
-        >
-          <Play size={14} />
-          <span>DIRECTIVE / WORKFLOWS</span>
-        </button>
-        <button
-          onClick={() => setActiveTab("grants")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-            activeTab === "grants"
-              ? "bg-cyanGlow/20 border border-cyanGlow/50 text-cyanGlow font-bold"
-              : "text-steelMuted hover:text-white hover:bg-white/5 border border-transparent"
-          }`}
-        >
-          <Shield size={14} />
-          <span>TURBO+ TRUST GRANTS ({grants.length})</span>
-        </button>
-        <button
-          onClick={() => setActiveTab("contacts")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-            activeTab === "contacts"
-              ? "bg-cyanGlow/20 border border-cyanGlow/50 text-cyanGlow font-bold"
-              : "text-steelMuted hover:text-white hover:bg-white/5 border border-transparent"
-          }`}
-        >
-          <UserCheck size={14} />
-          <span>CONTACTS ALLOWLIST ({contacts.length})</span>
-        </button>
-        <button
-          onClick={() => setActiveTab("artifacts")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition cursor-pointer ${
-            activeTab === "artifacts"
-              ? "bg-cyanGlow/20 border border-cyanGlow/50 text-cyanGlow font-bold"
-              : "text-steelMuted hover:text-white hover:bg-white/5 border border-transparent"
-          }`}
-        >
-          <FileText size={14} />
-          <span>ARTIFACT REGISTRY ({artifacts.length})</span>
-        </button>
-      </div>
 
-      {/* Tab 1: Directive & Execution History */}
+      <Tabs
+        activeId={activeTab}
+        onChange={(id) => setActiveTab(id as any)}
+        ariaLabel="Desktop operator sections"
+        items={[
+          { id: "command", label: "Directive / Workflows", icon: <Play size={14} /> },
+          {
+            id: "grants",
+            label: "Turbo+ Trust Grants",
+            badge: grants.length,
+            icon: <Shield size={14} />,
+          },
+          {
+            id: "contacts",
+            label: "Contacts Allowlist",
+            badge: contacts.length,
+            icon: <UserCheck size={14} />,
+          },
+          {
+            id: "artifacts",
+            label: "Artifact Registry",
+            badge: artifacts.length,
+            icon: <FileText size={14} />,
+          },
+        ]}
+      />
+
+      {/* Tab 1: Directive & Workflows */}
       {activeTab === "command" && (
-        <div className="flex-1 flex flex-col space-y-4 overflow-y-auto pr-1">
-          {/* Prompt Entry Card */}
-          <div className="p-4 rounded bg-panelDark/80 border border-cyanGlow/25 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-cyanGlow uppercase">
-              <Sparkles size={14} />
-              <span>Natural-Language Operator Command (English / Hinglish)</span>
+        <div className="flex-1 flex flex-col space-y-4 overflow-y-auto pr-1 min-h-0">
+          <Card className="space-y-3 shrink-0">
+            <div className="flex items-center gap-2 text-xs font-semibold text-text">
+              <Sparkles size={14} className="text-warning" aria-hidden="true" />
+              <span>Natural-language operator command (English / Hinglish)</span>
             </div>
-            <form onSubmit={handleSendCommand} className="flex gap-2">
-              <input
-                type="text"
-                value={commandPrompt}
-                onChange={(e) => setCommandPrompt(e.target.value)}
-                placeholder='e.g., "Open Notepad and write Kal lab test hai, save as notes.txt on Desktop and remind me to check it"'
-                className="flex-1 px-3 py-2 rounded bg-black/60 border border-cyanGlow/30 text-white text-xs placeholder:text-steelMuted/60 focus:outline-none focus:border-cyanGlow"
-                disabled={isExecuting}
-              />
-              <button
+            <form onSubmit={handleSendCommand} className="flex flex-wrap sm:flex-nowrap gap-2">
+              <div className="flex-1 min-w-0">
+                <Input
+                  value={commandPrompt}
+                  onChange={(e) => setCommandPrompt(e.target.value)}
+                  placeholder='e.g. "Open Notepad and write Kal lab test hai, save as notes.txt on Desktop"'
+                  disabled={isExecuting}
+                />
+              </div>
+              <Button
                 type="submit"
+                variant="primary"
                 disabled={isExecuting || !commandPrompt.trim()}
-                className="px-4 py-2 rounded bg-cyanGlow/20 border border-cyanGlow/50 text-cyanGlow hover:bg-cyanGlow/30 font-bold text-xs transition cursor-pointer disabled:opacity-50"
               >
-                {isExecuting ? "EXECUTING..." : "DISPATCH"}
-              </button>
+                {isExecuting ? "Executing..." : "Dispatch"}
+              </Button>
             </form>
 
-            {/* Clarification prompt */}
             {clarificationQuestion && (
-              <div className="p-3 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <AlertTriangle size={15} />
-                  <span>{clarificationQuestion}</span>
+              <Banner tone="warning">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle size={14} />
+                    <span>{clarificationQuestion}</span>
+                  </div>
+                  <span className="text-text-3">Slot missing — please refine directive</span>
                 </div>
-                <span className="text-[10px] text-amber-400/80">Slot missing — please refine directive</span>
-              </div>
+              </Banner>
             )}
 
-            {/* Immediate Result Card */}
             {executionResult && (
-              <div
-                className={`p-3 rounded text-xs border ${
+              <Banner
+                tone={
                   executionResult.status === "failed"
-                    ? "bg-crimsonCore/10 border-crimsonCore/40 text-crimsonCore"
+                    ? "danger"
                     : executionResult.status === "waiting_approval"
-                    ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
-                    : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                }`}
+                    ? "warning"
+                    : "success"
+                }
+                title={`Status: ${formatSentenceCaseTag(executionResult.status)}`}
               >
-                <div className="font-bold uppercase tracking-wider mb-1">
-                  Status: {executionResult.status}
-                </div>
                 {executionResult.preview && (
-                  <pre className="whitespace-pre-wrap font-sans text-xs opacity-90 mt-1">
-                    {executionResult.preview}
-                  </pre>
+                  <pre className="whitespace-pre-wrap text-xs mt-1">{executionResult.preview}</pre>
                 )}
-                {executionResult.error && <div>Error: {executionResult.error}</div>}
-              </div>
+                {executionResult.error && <div className="text-xs">Error: {executionResult.error}</div>}
+              </Banner>
             )}
-          </div>
+          </Card>
 
-          {/* Workflow Runs History */}
-          <div className="flex-1 p-4 rounded bg-panelDark/80 border border-cyanGlow/25 space-y-3 overflow-y-auto">
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-              Recent Workflow Executions ({workflows.length})
+          <Card className="flex-1 space-y-3 overflow-y-auto min-h-0">
+            <h4 className="text-xs font-semibold text-text">
+              Recent workflow executions ({workflows.length})
             </h4>
 
             {workflows.length === 0 ? (
-              <div className="text-center py-8 text-steelMuted text-xs">
-                No recent operator workflows recorded.
-              </div>
+              <EmptyState
+                icon={<Play size={20} />}
+                title="No recent operator workflows recorded"
+                help="Submitted natural-language operator commands and step verifications appear here."
+              />
             ) : (
               <div className="space-y-3">
                 {workflows.map((wf) => (
                   <div
                     key={wf.id}
-                    className="p-3 rounded bg-black/50 border border-white/10 space-y-2 text-xs"
+                    className="p-3.5 rounded-[14px] bg-surface-2 border border-line space-y-2 text-xs"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-cyanGlow">{wf.recipe_name}</span>
-                        <span className="text-[10px] text-steelMuted">[{wf.id}]</span>
+                        <span className="font-semibold text-text">{wf.recipe_name}</span>
+                        <code className="text-xs text-text-3 font-mono">{wf.id}</code>
                       </div>
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                      <Chip
+                        tone={
                           wf.status === "completed"
-                            ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                            ? "success"
                             : wf.status === "waiting_user"
-                            ? "bg-amber-500/20 text-amber-400 border border-amber-500/30 animate-pulse"
+                            ? "warning"
                             : wf.status === "failed"
-                            ? "bg-crimsonCore/20 text-crimsonCore border border-crimsonCore/30"
-                            : "bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/30"
-                        }`}
+                            ? "danger"
+                            : "neutral"
+                        }
                       >
-                        {wf.status}
-                      </span>
+                        {formatSentenceCaseTag(wf.status)}
+                      </Chip>
                     </div>
 
-                    {/* Step-by-step progress badges */}
                     {wf.step_results && wf.step_results.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-1">
                         {wf.step_results.map((step, idx) => (
-                          <div
+                          <Chip
                             key={idx}
-                            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] border ${
-                              step.verification?.verified
-                                ? "bg-emerald-950/40 border-emerald-500/30 text-emerald-300"
-                                : "bg-crimsonCore/10 border-crimsonCore/30 text-crimsonCore"
-                            }`}
+                            tone={step.verification?.verified ? "success" : "danger"}
+                            icon={
+                              step.verification?.verified ? (
+                                <CheckCircle2 size={12} />
+                              ) : (
+                                <XCircle size={12} />
+                              )
+                            }
                           >
-                            {step.verification?.verified ? (
-                              <CheckCircle2 size={11} className="text-emerald-400" />
-                            ) : (
-                              <XCircle size={11} className="text-crimsonCore" />
-                            )}
-                            <span>{step.step_id}</span>
-                          </div>
+                            {step.step_id}
+                          </Chip>
                         ))}
                       </div>
                     )}
 
-                    {/* Action button if waiting for user review */}
                     {wf.status === "waiting_user" && (
-                      <div className="flex items-center justify-between pt-2 border-t border-white/5">
-                        <span className="text-[11px] text-amber-300">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
+                        <span className="text-xs text-warning">
                           File created and reminder set. Click when review is finished:
                         </span>
-                        <button
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => handleFollowUpDone(wf.id)}
-                          className="px-3 py-1 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 hover:bg-amber-500/30 text-xs font-bold transition cursor-pointer"
                         >
-                          I'M DONE CHECKING (REQUEST DELETE)
-                        </button>
+                          Done checking (request delete)
+                        </Button>
                       </div>
                     )}
                   </div>
                 ))}
               </div>
             )}
-          </div>
+          </Card>
         </div>
       )}
 
       {/* Tab 2: Turbo+ Trust Grants */}
       {activeTab === "grants" && (
-        <div className="flex-1 flex flex-col space-y-4 overflow-y-auto">
-          <div className="flex items-center justify-between p-3 rounded bg-panelDark/80 border border-cyanGlow/25 text-xs">
+        <div className="flex-1 flex flex-col space-y-3 overflow-y-auto min-h-0">
+          <Card className="p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
             <div>
-              <div className="font-bold text-white uppercase">Active Scoped Trust Grants</div>
-              <div className="text-[11px] text-steelMuted">
-                T1 & T2 actions run automatically without prompt inside scoped grants. T3 & T4 ALWAYS require approval.
+              <div className="font-semibold text-sm text-text">Active scoped trust grants</div>
+              <div className="text-xs text-text-3">
+                T1 & T2 actions run automatically within scoped grants. T3 & T4 always require approval.
               </div>
             </div>
-            <button
-              onClick={() => setShowGrantModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-cyanGlow/20 border border-cyanGlow/50 text-cyanGlow hover:bg-cyanGlow/30 font-bold transition cursor-pointer text-xs"
-            >
-              <Plus size={14} />
-              <span>GRANT NEW SCOPE</span>
-            </button>
-          </div>
+            <Button variant="primary" size="sm" onClick={() => setShowGrantModal(true)} className="gap-1.5">
+              <Plus size={14} aria-hidden="true" />
+              Grant new scope
+            </Button>
+          </Card>
 
-          {/* Grants List */}
           <div className="space-y-2">
             {grants.length === 0 ? (
-              <div className="text-center py-10 rounded bg-panelDark/80 border border-white/5 text-steelMuted text-xs">
-                No active trust grants. JARVIS will request preview & confirmation for all T2+ actions.
-              </div>
+              <EmptyState
+                icon={<Shield size={20} />}
+                title="No active trust grants"
+                help="JARVIS will request preview and confirmation for all T2+ actions."
+              />
             ) : (
               grants.map((g) => (
-                <div
-                  key={g.id}
-                  className="flex items-center justify-between p-3 rounded bg-panelDark/80 border border-cyanGlow/25 text-xs"
-                >
+                <Card key={g.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-cyanGlow/10 text-cyanGlow font-bold text-[10px] uppercase">
-                        {g.scope_type}
-                      </span>
-                      <span className="font-semibold text-white">{g.scope_target}</span>
-                      <span className="text-[10px] text-steelMuted">Max: {g.max_tier}</span>
+                      <Chip>{formatSentenceCaseTag(g.scope_type)}</Chip>
+                      <span className="font-semibold text-text">{g.scope_target}</span>
+                      <span className="text-text-3">Max tier: {g.max_tier}</span>
                     </div>
-                    <div className="text-[10px] text-steelMuted">
-                      Expires at: {new Date(g.expires_at).toLocaleTimeString()} ({g.expires_at})
+                    <div className="text-text-3">
+                      Expires: {formatKolkataAbsolute(g.expires_at)}
                     </div>
                   </div>
-                  <button
+                  <Button
+                    variant="danger"
+                    size="sm"
                     onClick={() => handleRevokeGrant(g.id)}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-crimsonCore/20 border border-crimsonCore/40 text-crimsonCore hover:bg-crimsonCore/30 text-xs font-bold transition cursor-pointer"
+                    className="gap-1.5"
                   >
-                    <RotateCcw size={12} />
-                    <span>REVOKE</span>
-                  </button>
-                </div>
+                    <RotateCcw size={12} aria-hidden="true" />
+                    Revoke
+                  </Button>
+                </Card>
               ))
             )}
           </div>
@@ -558,53 +549,52 @@ export const DesktopOperatorPanel: React.FC<Props> = ({ token, onSelectApprovalT
 
       {/* Tab 3: Contacts Allowlist */}
       {activeTab === "contacts" && (
-        <div className="flex-1 flex flex-col space-y-4 overflow-y-auto">
-          <div className="flex items-center justify-between p-3 rounded bg-panelDark/80 border border-cyanGlow/25 text-xs">
+        <div className="flex-1 flex flex-col space-y-3 overflow-y-auto min-h-0">
+          <Card className="p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
             <div>
-              <div className="font-bold text-white uppercase">WhatsApp & Communications Allowlist</div>
-              <div className="text-[11px] text-steelMuted">
-                JARVIS only dispatches WhatsApp messages to explicitly approved contacts. Never scrapes your address book.
+              <div className="font-semibold text-sm text-text">
+                WhatsApp & communications allowlist
+              </div>
+              <div className="text-xs text-text-3">
+                JARVIS only dispatches WhatsApp messages to explicitly approved contacts.
               </div>
             </div>
-            <button
-              onClick={() => setShowContactModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-cyanGlow/20 border border-cyanGlow/50 text-cyanGlow hover:bg-cyanGlow/30 font-bold transition cursor-pointer text-xs"
-            >
-              <Plus size={14} />
-              <span>ADD CONTACT</span>
-            </button>
-          </div>
+            <Button variant="primary" size="sm" onClick={() => setShowContactModal(true)} className="gap-1.5">
+              <Plus size={14} aria-hidden="true" />
+              Add contact
+            </Button>
+          </Card>
 
           <div className="space-y-2">
             {contacts.length === 0 ? (
-              <div className="text-center py-10 rounded bg-panelDark/80 border border-white/5 text-steelMuted text-xs">
-                No contacts in allowlist. Add your trusted contacts above.
-              </div>
+              <EmptyState
+                icon={<UserCheck size={20} />}
+                title="No contacts in allowlist"
+                help="Add trusted contacts above before using WhatsApp dispatch workflows."
+              />
             ) : (
               contacts.map((c) => (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between p-3 rounded bg-panelDark/80 border border-cyanGlow/25 text-xs"
-                >
+                <Card key={c.id} className="p-3.5 flex items-center justify-between gap-3 text-xs">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-white">{c.name}</span>
-                      <span className="text-emerald-400 font-mono text-[11px]">{c.phone_e164}</span>
+                      <span className="font-semibold text-sm text-text">{c.name}</span>
+                      <span className="text-success font-mono text-xs">{c.phone_e164}</span>
                     </div>
                     {c.aliases && c.aliases.length > 0 && (
-                      <div className="text-[10px] text-steelMuted">
-                        Aliases: {c.aliases.join(", ")}
-                      </div>
+                      <div className="text-text-3">Aliases: {c.aliases.join(", ")}</div>
                     )}
                   </div>
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => handleDeleteContact(c.id)}
-                    className="p-1.5 rounded text-steelMuted hover:text-crimsonCore hover:bg-crimsonCore/10 transition cursor-pointer"
-                    title="Delete Contact"
+                    title="Delete contact"
+                    aria-label={`Delete contact ${c.name}`}
+                    className="text-danger"
                   >
                     <Trash2 size={14} />
-                  </button>
-                </div>
+                  </Button>
+                </Card>
               ))
             )}
           </div>
@@ -613,48 +603,49 @@ export const DesktopOperatorPanel: React.FC<Props> = ({ token, onSelectApprovalT
 
       {/* Tab 4: Artifact Registry */}
       {activeTab === "artifacts" && (
-        <div className="flex-1 flex flex-col space-y-4 overflow-y-auto">
-          <div className="p-3 rounded bg-panelDark/80 border border-cyanGlow/25 text-xs">
-            <div className="font-bold text-white uppercase">Artifact Registry ("Files Made by JARVIS")</div>
-            <div className="text-[11px] text-steelMuted">
-              Every file created by JARVIS is tracked with SHA-256 hash. Enables reliable "delete that file" resolution.
+        <div className="flex-1 flex flex-col space-y-3 overflow-y-auto min-h-0">
+          <Card className="p-3.5 text-xs shrink-0">
+            <div className="font-semibold text-sm text-text">
+              Artifact registry (Files made by JARVIS)
             </div>
-          </div>
+            <div className="text-text-3">
+              Every file created by JARVIS is tracked with SHA-256 hash verification.
+            </div>
+          </Card>
 
           <div className="space-y-2">
             {artifacts.length === 0 ? (
-              <div className="text-center py-10 rounded bg-panelDark/80 border border-white/5 text-steelMuted text-xs">
-                No artifacts recorded yet.
-              </div>
+              <EmptyState
+                icon={<FileText size={20} />}
+                title="No artifacts recorded yet"
+                help="Files created through operator workflows appear here with SHA-256 checksums."
+              />
             ) : (
               artifacts.map((art) => (
-                <div
-                  key={art.id}
-                  className="p-3 rounded bg-panelDark/80 border border-cyanGlow/25 space-y-1 text-xs"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-white truncate max-w-lg" title={art.canonical_path}>
+                <Card key={art.id} className="p-3.5 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-text truncate max-w-lg" title={art.canonical_path}>
                       {art.canonical_path}
                     </span>
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                    <Chip
+                      tone={
                         art.status === "active"
-                          ? "bg-emerald-500/20 text-emerald-400"
+                          ? "success"
                           : art.status === "deleted"
-                          ? "bg-crimsonCore/20 text-crimsonCore"
-                          : "bg-amber-500/20 text-amber-400"
-                      }`}
+                          ? "danger"
+                          : "warning"
+                      }
                     >
-                      {art.status}
-                    </span>
+                      {formatSentenceCaseTag(art.status)}
+                    </Chip>
                   </div>
-                  <div className="flex items-center gap-4 text-[10px] text-steelMuted">
+                  <div className="flex flex-wrap items-center gap-4 text-xs text-text-3 font-mono">
                     <span>Size: {art.size_bytes} B</span>
                     <span>Workflow: {art.recipe_name || "manual"}</span>
-                    <span>Hash: {art.sha256_hash.substring(0, 12)}...</span>
-                    <span>Created: {new Date(art.created_at).toLocaleTimeString()}</span>
+                    <span>Hash: {art.sha256_hash.substring(0, 12)}…</span>
+                    <span>Created: {formatKolkataAbsolute(art.created_at)}</span>
                   </div>
-                </div>
+                </Card>
               ))
             )}
           </div>
@@ -662,139 +653,85 @@ export const DesktopOperatorPanel: React.FC<Props> = ({ token, onSelectApprovalT
       )}
 
       {/* Modal: New Trust Grant */}
-      {showGrantModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="w-full max-w-md p-5 rounded-lg bg-panelDark border border-cyanGlow/40 space-y-4 font-mono text-xs shadow-2xl">
-            <div className="flex items-center justify-between border-b border-cyanGlow/20 pb-2">
-              <span className="font-bold text-cyanGlow uppercase">Create Turbo+ Trust Grant</span>
-              <button
-                onClick={() => setShowGrantModal(false)}
-                className="text-steelMuted hover:text-white"
-              >
-                ✕
-              </button>
-            </div>
-            <form onSubmit={handleCreateGrant} className="space-y-3">
-              <div>
-                <label className="block text-steelMuted mb-1">Scope Type</label>
-                <select
-                  value={newGrantType}
-                  onChange={(e: any) => setNewGrantType(e.target.value)}
-                  className="w-full px-3 py-2 rounded bg-black/60 border border-cyanGlow/30 text-white focus:outline-none"
-                >
-                  <option value="folder">Folder (Desktop, Documents, Downloads)</option>
-                  <option value="app">Application (Executable)</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-steelMuted mb-1">Target Path / Name</label>
-                <input
-                  type="text"
-                  value={newGrantTarget}
-                  onChange={(e) => setNewGrantTarget(e.target.value)}
-                  placeholder="e.g. Desktop or C:\Users\pc\Desktop"
-                  className="w-full px-3 py-2 rounded bg-black/60 border border-cyanGlow/30 text-white focus:outline-none"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-steelMuted mb-1">Duration (Hours, Max 8.0)</label>
-                <input
-                  type="number"
-                  min="0.5"
-                  max="8.0"
-                  step="0.5"
-                  value={newGrantHours}
-                  onChange={(e) => setNewGrantHours(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded bg-black/60 border border-cyanGlow/30 text-white focus:outline-none"
-                  required
-                />
-              </div>
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowGrantModal(false)}
-                  className="px-3 py-1.5 rounded border border-white/20 text-steelMuted hover:text-white"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 rounded bg-cyanGlow/20 border border-cyanGlow/50 text-cyanGlow hover:bg-cyanGlow/30 font-bold"
-                >
-                  Create Grant
-                </button>
-              </div>
-            </form>
+      <Modal
+        open={showGrantModal}
+        onClose={() => setShowGrantModal(false)}
+        title="Create Turbo+ trust grant"
+        size="sm"
+      >
+        <form onSubmit={handleCreateGrant} className="space-y-3.5">
+          <Select
+            label="Scope type"
+            ariaLabel="Trust grant scope type"
+            value={newGrantType}
+            onChange={(val) => setNewGrantType(val as "folder" | "app")}
+            options={SCOPE_OPTIONS}
+          />
+          <Input
+            label="Target path or application name"
+            value={newGrantTarget}
+            onChange={(e) => setNewGrantTarget(e.target.value)}
+            placeholder="e.g. Desktop or C:\Users\pc\Desktop"
+            required
+          />
+          <NumberInput
+            label="Duration (hours, max 8)"
+            ariaLabel="Grant duration hours"
+            value={newGrantHours}
+            onChange={setNewGrantHours}
+            min={0.5}
+            max={8}
+            step={0.5}
+          />
+          <div className="pt-2 flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setShowGrantModal(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary">
+              Create grant
+            </Button>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
 
       {/* Modal: Add Contact */}
-      {showContactModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="w-full max-w-md p-5 rounded-lg bg-panelDark border border-cyanGlow/40 space-y-4 font-mono text-xs shadow-2xl">
-            <div className="flex items-center justify-between border-b border-cyanGlow/20 pb-2">
-              <span className="font-bold text-cyanGlow uppercase">Add WhatsApp Contact</span>
-              <button
-                onClick={() => setShowContactModal(false)}
-                className="text-steelMuted hover:text-white"
-              >
-                ✕
-              </button>
-            </div>
-            <form onSubmit={handleAddContact} className="space-y-3">
-              <div>
-                <label className="block text-steelMuted mb-1">Full Name</label>
-                <input
-                  type="text"
-                  value={newContactName}
-                  onChange={(e) => setNewContactName(e.target.value)}
-                  placeholder="e.g. Rahul Sharma"
-                  className="w-full px-3 py-2 rounded bg-black/60 border border-cyanGlow/30 text-white focus:outline-none"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-steelMuted mb-1">Phone (E.164 with country code)</label>
-                <input
-                  type="text"
-                  value={newContactPhone}
-                  onChange={(e) => setNewContactPhone(e.target.value)}
-                  placeholder="e.g. +919876543210"
-                  className="w-full px-3 py-2 rounded bg-black/60 border border-cyanGlow/30 text-white focus:outline-none"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-steelMuted mb-1">Aliases (Comma-separated nicknames)</label>
-                <input
-                  type="text"
-                  value={newContactAliases}
-                  onChange={(e) => setNewContactAliases(e.target.value)}
-                  placeholder="e.g. rahul, bhai, champ"
-                  className="w-full px-3 py-2 rounded bg-black/60 border border-cyanGlow/30 text-white focus:outline-none"
-                />
-              </div>
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowContactModal(false)}
-                  className="px-3 py-1.5 rounded border border-white/20 text-steelMuted hover:text-white"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 rounded bg-cyanGlow/20 border border-cyanGlow/50 text-cyanGlow hover:bg-cyanGlow/30 font-bold"
-                >
-                  Save Contact
-                </button>
-              </div>
-            </form>
+      <Modal
+        open={showContactModal}
+        onClose={() => setShowContactModal(false)}
+        title="Add WhatsApp contact"
+        size="sm"
+      >
+        <form onSubmit={handleAddContact} className="space-y-3.5">
+          <Input
+            label="Full name"
+            value={newContactName}
+            onChange={(e) => setNewContactName(e.target.value)}
+            placeholder="e.g. Rahul Sharma"
+            required
+          />
+          <Input
+            label="Phone (E.164 with country code)"
+            value={newContactPhone}
+            onChange={(e) => setNewContactPhone(e.target.value)}
+            placeholder="e.g. +919876543210"
+            required
+          />
+          <Input
+            label="Aliases (comma-separated nicknames)"
+            value={newContactAliases}
+            onChange={(e) => setNewContactAliases(e.target.value)}
+            placeholder="e.g. rahul, bhai"
+          />
+          <div className="pt-2 flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setShowContactModal(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary">
+              Save contact
+            </Button>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
     </div>
   );
 };

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { RefreshCw, Search } from "lucide-react";
 import { getBaseUrl, getSessionToken } from "../api/client";
+import { Banner, Button, Card, Chip, Input } from "./ui";
 
 interface Application {
   id: string;
@@ -14,6 +16,7 @@ export function ApplicationsPanel() {
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
   const load = useCallback(async (refresh = false) => {
     setBusy(true);
     try {
@@ -24,27 +27,69 @@ export function ApplicationsPanel() {
       const data = await response.json();
       setApps(data.applications);
       setError((data.errors || []).join("; "));
-    } catch (err) { setError(String(err)); }
-    finally { setBusy(false); }
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
   }, []);
-  useEffect(() => { void load(); }, [load]);
-  return <section aria-label="Application index" className="rounded-lg border border-white/10 p-3 space-y-2">
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-sm">Windows applications · {apps.length} discovered</span>
-      <button type="button" disabled={busy} onClick={() => void load(true)} className="text-xs text-amber-300 disabled:opacity-50">
-        {busy ? "Discovering…" : "Refresh applications"}
-      </button>
-    </div>
-    <input aria-label="Search applications" value={query} onChange={e => setQuery(e.target.value)}
-      placeholder="Search installed applications" className="w-full rounded bg-black/30 p-2 text-xs" />
-    {error && <p role="alert" className="text-xs text-amber-300">{error}</p>}
-    <ul className="max-h-36 overflow-y-auto text-xs space-y-1">
-      {apps.filter(app => app.display_name.toLowerCase().includes(query.toLowerCase())).map(app =>
-        <li key={app.id} className="flex justify-between gap-3">
-          <span>{app.display_name} <span className="text-steelMuted">· {app.application_type}</span></span>
-          <span>{app.enabled ? "Enabled" : "Not enabled"}</span>
-        </li>)}
-    </ul>
-    <p className="text-xs text-steelMuted">Discovery does not enable apps. Launches verify a window and reuse an existing instance. Emergency stop cancels desktop work.</p>
-  </section>;
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <Card className="p-3.5 space-y-2.5" aria-label="Application index">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-sm font-medium text-text">
+          Windows applications · {apps.length} discovered
+        </span>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={busy}
+          onClick={() => void load(true)}
+          className="gap-1.5"
+        >
+          <RefreshCw size={13} className={busy ? "animate-spin" : ""} aria-hidden="true" />
+          {busy ? "Discovering…" : "Refresh applications"}
+        </Button>
+      </div>
+
+      <Input
+        aria-label="Search applications"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search installed applications"
+        leadingIcon={<Search size={14} />}
+      />
+
+      {error && (
+        <Banner tone="warning" role="alert">
+          {error}
+        </Banner>
+      )}
+
+      <ul className="max-h-36 overflow-y-auto text-xs divide-y divide-line">
+        {apps
+          .filter((app) => app.display_name.toLowerCase().includes(query.toLowerCase()))
+          .map((app) => (
+            <li key={app.id} className="flex items-center justify-between gap-3 py-1.5">
+              <span className="text-text">
+                {app.display_name}{" "}
+                <span className="text-text-3">· {app.application_type}</span>
+              </span>
+              <Chip tone={app.enabled ? "success" : "neutral"}>
+                {app.enabled ? "Enabled" : "Not enabled"}
+              </Chip>
+            </li>
+          ))}
+      </ul>
+
+      <p className="text-xs text-text-3">
+        Discovery does not enable apps. Launches verify a window and reuse an existing instance.
+        Emergency stop cancels desktop work.
+      </p>
+    </Card>
+  );
 }

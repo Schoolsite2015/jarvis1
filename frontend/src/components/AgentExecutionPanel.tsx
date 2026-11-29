@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { AlertCircle, Bot, CheckCircle2, Cpu, Pause, Play, RefreshCw, XCircle, Zap } from "lucide-react";
 import { AgentExecution } from "../types/hud";
+import { Banner, Button, Card, Chip, EmptyState, Input } from "./ui";
+import { formatKolkataRelative, formatSentenceCaseTag } from "../utils/format";
 
 interface AgentExecutionPanelProps {
   executions: AgentExecution[];
@@ -22,6 +24,7 @@ export const AgentExecutionPanel: React.FC<AgentExecutionPanelProps> = ({
   onRetry,
 }) => {
   const [goalInput, setGoalInput] = useState("");
+  const [dispatchError, setDispatchError] = useState("");
   const [selectedExecutionId, setSelectedExecutionId] = useState<string | null>(
     propActiveExecution?.id || executions[0]?.id || null
   );
@@ -32,11 +35,12 @@ export const AgentExecutionPanel: React.FC<AgentExecutionPanelProps> = ({
   const handleGoalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!goalInput.trim()) return;
+    setDispatchError("");
     try {
       await onExecuteGoal(goalInput.trim());
       setGoalInput("");
     } catch (err: any) {
-      alert(`Agent dispatch failed: ${err.message}`);
+      setDispatchError(`Agent dispatch failed: ${err.message}`);
     }
   };
 
@@ -44,195 +48,185 @@ export const AgentExecutionPanel: React.FC<AgentExecutionPanelProps> = ({
     switch (status) {
       case "verified":
       case "completed":
-        return <CheckCircle2 className="w-4 h-4 text-emerald-400" />;
+        return <CheckCircle2 className="w-4 h-4 text-success shrink-0" />;
       case "running":
       case "executing":
-        return <RefreshCw className="w-4 h-4 text-cyanGlow animate-spin" />;
+        return <RefreshCw className="w-4 h-4 text-text animate-spin shrink-0" />;
       case "awaiting_approval":
-        return <AlertCircle className="w-4 h-4 text-amber-400 animate-pulse" />;
+        return <AlertCircle className="w-4 h-4 text-warning animate-pulse shrink-0" />;
       case "failed":
       case "denied":
-        return <XCircle className="w-4 h-4 text-crimsonCore" />;
+        return <XCircle className="w-4 h-4 text-danger shrink-0" />;
       default:
-        return <div className="w-3.5 h-3.5 rounded-full border border-steelMuted/60" />;
+        return <div className="w-3.5 h-3.5 rounded-full border border-line-strong shrink-0" />;
     }
   };
 
   return (
-    <div className="flex flex-col h-full bg-panelDark/80 border border-cyanGlow/30 rounded p-4 font-mono space-y-4">
+    <div className="flex flex-col h-full overflow-hidden space-y-4">
       {/* Header & Controls */}
-      <div className="flex items-center justify-between border-b border-cyanGlow/20 pb-3">
-        <div className="flex items-center gap-2">
-          <Bot className="w-5 h-5 text-cyanGlow" />
-          <h2 className="text-sm font-bold tracking-widest text-white uppercase">
-            Autonomous Agent Core // Multi-Step Execution Loop
-          </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3 shrink-0">
+        <div className="flex items-center gap-2.5">
+          <Bot className="w-5 h-5 text-text-2" aria-hidden="true" />
+          <div>
+            <h2 className="text-sm font-semibold text-text">Autonomous agent runs</h2>
+            <p className="text-xs text-text-3">Multi-step planning and independent verification</p>
+          </div>
         </div>
         {activeExecution && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {activeExecution.status === "executing" ? (
-              <button
-                onClick={() => onPause(activeExecution.id)}
-                className="flex items-center gap-1 px-3 py-1 bg-amber-500/20 border border-amber-500/40 text-amber-400 rounded text-xs transition cursor-pointer"
-              >
-                <Pause className="w-3 h-3" /> PAUSE
-              </button>
+              <Button variant="secondary" size="sm" onClick={() => onPause(activeExecution.id)} className="gap-1.5">
+                <Pause size={13} /> Pause
+              </Button>
             ) : (
-              <button
-                onClick={() => onResume(activeExecution.id)}
-                className="flex items-center gap-1 px-3 py-1 bg-cyanGlow/20 border border-cyanGlow/40 text-cyanGlow rounded text-xs transition cursor-pointer"
-              >
-                <Play className="w-3 h-3" /> RESUME
-              </button>
+              <Button variant="secondary" size="sm" onClick={() => onResume(activeExecution.id)} className="gap-1.5">
+                <Play size={13} /> Resume
+              </Button>
             )}
-            <button
-              onClick={() => onRetry(activeExecution.id)}
-              className="flex items-center gap-1 px-3 py-1 bg-black/60 border border-cyanGlow/40 text-cyanGlow rounded text-xs transition cursor-pointer"
-            >
-              <RefreshCw className="w-3 h-3" /> RETRY
-            </button>
-            <button
-              onClick={() => onCancel(activeExecution.id)}
-              className="flex items-center gap-1 px-3 py-1 bg-crimsonCore/20 border border-crimsonCore/40 text-crimsonCore rounded text-xs transition cursor-pointer"
-            >
-              <XCircle className="w-3 h-3" /> ABORT
-            </button>
+            <Button variant="secondary" size="sm" onClick={() => onRetry(activeExecution.id)} className="gap-1.5">
+              <RefreshCw size={13} /> Retry
+            </Button>
+            <Button variant="danger" size="sm" onClick={() => onCancel(activeExecution.id)} className="gap-1.5">
+              <XCircle size={13} /> Abort
+            </Button>
           </div>
         )}
       </div>
 
+      {dispatchError && (
+        <Banner tone="danger" role="alert">
+          {dispatchError}
+        </Banner>
+      )}
+
       {/* Goal Dispatch Form */}
-      <form onSubmit={handleGoalSubmit} className="flex gap-2">
-        <input
-          type="text"
-          placeholder="Dispatch autonomous goal (e.g. 'Organize Desktop downloads, summarize recent files, and draft report')..."
-          value={goalInput}
-          onChange={(e) => setGoalInput(e.target.value)}
-          className="flex-1 bg-black/60 border border-cyanGlow/30 rounded px-3 py-1.5 text-xs text-white"
-          required
-        />
-        <button
-          type="submit"
-          className="px-4 py-1.5 bg-cyanGlow/20 hover:bg-cyanGlow/30 border border-cyanGlow text-cyanGlow rounded text-xs font-bold transition cursor-pointer flex items-center gap-1"
-        >
-          <Zap className="w-3.5 h-3.5" /> DISPATCH GOAL
-        </button>
+      <form onSubmit={handleGoalSubmit} className="flex flex-wrap sm:flex-nowrap gap-2 shrink-0">
+        <div className="flex-1 min-w-0">
+          <Input
+            placeholder="Dispatch autonomous goal (e.g. 'Summarize recent files and draft report')..."
+            value={goalInput}
+            onChange={(e) => setGoalInput(e.target.value)}
+            required
+          />
+        </div>
+        <Button type="submit" variant="primary" className="gap-1.5 shrink-0">
+          <Zap size={14} aria-hidden="true" />
+          Dispatch goal
+        </Button>
       </form>
 
       {/* Main Execution View */}
-      <div className="flex-1 grid grid-cols-12 gap-3 overflow-hidden">
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-hidden min-h-0">
         {/* Left Executions Sidebar */}
-        <div className="col-span-4 flex flex-col space-y-2 overflow-y-auto pr-1">
-          <span className="text-[10px] text-steelMuted uppercase tracking-widest">Executions History:</span>
+        <div className="lg:col-span-4 flex flex-col space-y-2 overflow-y-auto pr-1 min-h-0">
+          <span className="text-xs font-medium text-text-3">Executions history</span>
           {executions.length === 0 ? (
-            <div className="p-4 text-center text-steelMuted text-xs bg-black/30 rounded border border-cyanGlow/10">
-              No executions yet dispatched.
-            </div>
+            <EmptyState
+              icon={<Bot size={20} />}
+              title="No executions dispatched yet"
+              help="Submit a goal above to inspect step plans and verification results."
+            />
           ) : (
-            executions.map((ex) => (
-              <div
-                key={ex.id}
-                onClick={() => setSelectedExecutionId(ex.id)}
-                className={`p-2.5 rounded border cursor-pointer transition ${
-                  activeExecution?.id === ex.id
-                    ? "bg-cyanGlow/10 border-cyanGlow"
-                    : "bg-black/40 border-cyanGlow/20 hover:border-cyanGlow/40"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase text-cyanGlow">{ex.status}</span>
-                  <span className="text-[10px] text-steelMuted">
-                    {new Date(ex.created_at).toLocaleTimeString()}
-                  </span>
-                </div>
-                <div className="text-xs text-white font-semibold truncate mt-1">{ex.goal}</div>
-                <div className="text-[10px] text-steelMuted mt-0.5">
-                  {ex.steps.length} steps • {ex.planner_source}
-                </div>
-              </div>
-            ))
+            executions.map((ex) => {
+              const selected = activeExecution?.id === ex.id;
+              return (
+                <button
+                  key={ex.id}
+                  type="button"
+                  onClick={() => setSelectedExecutionId(ex.id)}
+                  className={`text-left p-3.5 rounded-[14px] border transition-colors cursor-pointer space-y-1.5 ${
+                    selected
+                      ? "bg-surface-2 border-line-strong"
+                      : "bg-surface-1 border-line hover:bg-surface-2"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <Chip>{formatSentenceCaseTag(ex.status)}</Chip>
+                    <span className="text-xs text-text-3 font-mono">
+                      {formatKolkataRelative(ex.created_at)}
+                    </span>
+                  </div>
+                  <div className="text-xs font-semibold text-text truncate">{ex.goal}</div>
+                  <div className="text-xs text-text-3">
+                    {ex.steps.length} steps · {ex.planner_source}
+                  </div>
+                </button>
+              );
+            })
           )}
         </div>
 
         {/* Right Active Plan Details */}
-        <div className="col-span-8 flex flex-col bg-black/50 border border-cyanGlow/25 rounded p-3 overflow-y-auto space-y-3">
-          {activeExecution ? (
-            <>
-              {/* Header Info */}
-              <div className="flex items-center justify-between border-b border-cyanGlow/20 pb-2">
+        {activeExecution ? (
+          <Card className="lg:col-span-8 flex flex-col overflow-y-auto space-y-4 min-h-0">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
                 <div>
-                  <span className="text-[10px] text-steelMuted uppercase">Active Directive</span>
-                  <h3 className="text-sm font-bold text-white mt-0.5">{activeExecution.goal}</h3>
+                  <span className="text-xs text-text-3">Active directive</span>
+                  <h3 className="text-sm font-semibold text-text mt-0.5">{activeExecution.goal}</h3>
                 </div>
 
-                {/* Honest Planner Source Indicator */}
-                <div className="text-right">
-                  <span className="text-[10px] text-steelMuted uppercase">Planner Engine</span>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    {activeExecution.planner_source === "model" ? (
-                      <span className="px-2 py-0.5 rounded bg-heroBlue/20 border border-heroBlue/50 text-cyanGlow text-[10px] font-bold flex items-center gap-1">
-                        <Cpu className="w-3 h-3" />
-                        Planned by reasoning model
-                      </span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/50 text-amber-300 text-[10px] font-bold flex items-center gap-1">
-                        <Zap className="w-3 h-3" />
-                        Planned by heuristic fallback, not by the model.
-                      </span>
-                    )}
-                  </div>
+                <div className="space-y-1 text-right">
+                  <span className="text-xs text-text-3 block">Planner engine</span>
+                  {activeExecution.planner_source === "model" ? (
+                    <Chip tone="success" icon={<Cpu size={12} />}>
+                      Planned by reasoning model
+                    </Chip>
+                  ) : (
+                    <Chip tone="warning" icon={<Zap size={12} />}>
+                      Planned by heuristic fallback, not by the model.
+                    </Chip>
+                  )}
                 </div>
               </div>
 
-              {/* Steps Progress Checklist */}
-              <div className="space-y-2">
-                <span className="text-[10px] text-steelMuted uppercase tracking-wider">
-                  Plan Steps ({activeExecution.steps.length}):
+              <div className="space-y-2.5">
+                <span className="text-xs font-medium text-text-3 block">
+                  Plan steps ({activeExecution.steps.length})
                 </span>
                 {activeExecution.steps.map((st) => (
                   <div
                     key={st.id}
-                    className={`p-2.5 rounded border text-xs space-y-1.5 ${
+                    className={`p-3 rounded-[12px] border text-xs space-y-1.5 ${
                       st.status === "running"
-                        ? "bg-cyanGlow/10 border-cyanGlow shadow-[0_0_8px_rgba(0,229,255,0.2)]"
+                        ? "bg-surface-2 border-line-strong"
                         : st.status === "awaiting_approval"
-                        ? "bg-amber-500/10 border-amber-500/60"
-                        : "bg-black/60 border-cyanGlow/20"
+                        ? "bg-warning-soft border-warning/30"
+                        : "bg-surface-2 border-line"
                     }`}
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         {getStepStatusIcon(st.status)}
-                        <span className="font-bold text-white">
+                        <span className="font-semibold text-text">
                           Step {st.step_number}: {st.tool_name}
                         </span>
-                        <span className="px-1.5 py-0.2 rounded bg-black/60 border border-cyanGlow/30 text-[9px] text-cyanGlow">
-                          {st.tier}
-                        </span>
+                        <Chip>{st.tier}</Chip>
                       </div>
-                      <span className="text-[10px] uppercase font-bold tracking-wider text-steelMuted">
-                        {st.status}
+                      <span className="text-xs font-medium text-text-3">
+                        {formatSentenceCaseTag(st.status)}
                       </span>
                     </div>
 
-                    <div className="text-[11px] text-hudText pl-6 font-mono">{st.description}</div>
+                    <div className="text-xs text-text-2 pl-6 font-mono">{st.description}</div>
 
-                    {/* Independent Verification Feedback */}
                     {st.verification_result && (
-                      <div className="ml-6 p-2 rounded bg-panelDark border border-cyanGlow/15 text-[10px] font-mono text-emerald-300">
+                      <div className="ml-6 p-2.5 rounded-[10px] bg-success-soft border border-success/30 text-xs font-mono text-success">
                         <strong>Verification:</strong> {st.verification_result}
                       </div>
                     )}
                   </div>
                 ))}
               </div>
-            </>
-          ) : (
-            <div className="flex-1 flex items-center justify-center text-steelMuted text-xs">
-              Select an execution from the sidebar or dispatch a new goal above.
-            </div>
-          )}
-        </div>
+          </Card>
+        ) : (
+          <EmptyState
+            icon={<Bot size={20} />}
+            title="Select an execution"
+            help="Choose a run from the list or dispatch a new goal above."
+            className="lg:col-span-8 flex flex-col justify-center"
+          />
+        )}
       </div>
     </div>
   );

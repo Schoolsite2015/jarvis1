@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { AppWindow, Camera, Eye, Layers, Monitor, Octagon, Terminal } from "lucide-react";
 import { ComputerUseAction, ComputerUseStatus } from "../types/hud";
+import { Button, Card, Chip, EmptyState } from "./ui";
+import { formatKolkataRelative, formatSentenceCaseTag } from "../utils/format";
 
 interface ComputerUsePanelProps {
   status: ComputerUseStatus;
@@ -21,20 +23,20 @@ export const ComputerUsePanel: React.FC<ComputerUsePanelProps> = ({
     switch (strat) {
       case "api":
         return {
-          label: "TIER 1: DIRECT API / CLI (HIGHEST DETERMINISM)",
-          color: "bg-emerald-500/20 text-emerald-400 border-emerald-500/50",
+          label: "Tier 1: Direct API / CLI (highest determinism)",
+          tone: "success" as const,
           icon: <Terminal className="w-3.5 h-3.5" />,
         };
       case "uia":
         return {
-          label: "TIER 2: ACCESSIBILITY TREE / UI AUTOMATION",
-          color: "bg-cyanGlow/20 text-cyanGlow border-cyanGlow/50",
+          label: "Tier 2: Accessibility tree / UI automation",
+          tone: "accent" as const,
           icon: <Layers className="w-3.5 h-3.5" />,
         };
       default:
         return {
-          label: "TIER 3: VISUAL OCR / DIRECT INPUT (FALLBACK)",
-          color: "bg-amber-500/20 text-amber-400 border-amber-500/50",
+          label: "Tier 3: Visual OCR / direct input (fallback)",
+          tone: "warning" as const,
           icon: <Eye className="w-3.5 h-3.5" />,
         };
     }
@@ -43,157 +45,156 @@ export const ComputerUsePanel: React.FC<ComputerUsePanelProps> = ({
   const badge = getStrategyBadge(status.active_strategy);
 
   return (
-    <div className="flex flex-col h-full bg-panelDark/80 border border-cyanGlow/30 rounded p-4 font-mono space-y-4">
+    <div className="flex flex-col h-full overflow-hidden space-y-4">
       {/* Header & Emergency Stop */}
-      <div className="flex items-center justify-between border-b border-cyanGlow/20 pb-3">
-        <div className="flex items-center gap-2">
-          <Monitor className="w-5 h-5 text-cyanGlow" />
-          <h2 className="text-sm font-bold tracking-widest text-white uppercase">
-            Computer-Use Subsystem // OS Desktop & Browser Automation
-          </h2>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onTriggerScreenshot}
-            className="flex items-center gap-1.5 px-3 py-1 bg-black/60 border border-cyanGlow/40 rounded text-cyanGlow hover:bg-cyanGlow/20 text-xs transition cursor-pointer"
-          >
-            <Camera className="w-3.5 h-3.5" /> CAPTURE SCREEN
-          </button>
-          <button
-            onClick={onEmergencyStop}
-            className="flex items-center gap-1.5 px-4 py-1.5 bg-crimsonCore hover:bg-crimsonCore/80 text-white rounded text-xs font-bold shadow-[0_0_12px_rgba(255,48,72,0.6)] transition cursor-pointer"
-          >
-            <Octagon className="w-4 h-4" /> EMERGENCY STOP
-          </button>
-        </div>
-      </div>
-
-      {/* Active Strategy Hierarchy Strip */}
-      <div className="p-3 bg-black/50 border border-cyanGlow/25 rounded flex items-center justify-between">
-        <div className="space-y-1">
-          <span className="text-[10px] text-steelMuted uppercase tracking-widest">
-            Hierarchy Strategy Selector:
-          </span>
-          <div className={`px-2.5 py-1 rounded border text-xs font-bold inline-flex items-center gap-1.5 ${badge.color}`}>
-            {badge.icon}
-            <span>{badge.label}</span>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3 shrink-0">
+        <div className="flex items-center gap-2.5">
+          <Monitor className="w-5 h-5 text-text-2" aria-hidden="true" />
+          <div>
+            <h2 className="text-sm font-semibold text-text">Computer use & desktop automation</h2>
+            <p className="text-xs text-text-3">OS window and browser automation audit trail</p>
           </div>
         </div>
-        <div className="text-right text-[11px] text-steelMuted">
-          1. Direct API &gt; 2. UI Automation &gt; 3. Vision Coordinates
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={onTriggerScreenshot} className="gap-1.5">
+            <Camera size={14} aria-hidden="true" /> Capture screen
+          </Button>
+          <Button variant="dangerSolid" size="sm" onClick={onEmergencyStop} className="gap-1.5">
+            <Octagon size={14} aria-hidden="true" /> Emergency stop
+          </Button>
         </div>
       </div>
 
-      {/* Main Grid: Actions Timeline & Screenshots Inspector */}
-      <div className="flex-1 grid grid-cols-12 gap-3 overflow-hidden">
-        {/* Actions Timeline */}
-        <div className="col-span-5 flex flex-col space-y-2 overflow-y-auto pr-1">
-          <span className="text-[10px] text-steelMuted uppercase tracking-widest">
-            Recent Actions ({status.recent_actions.length}):
+      {/* Strategy Selector Strip */}
+      <Card className="p-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="space-y-1">
+          <span className="text-xs text-text-3 block">Active strategy tier</span>
+          <Chip tone={badge.tone} icon={badge.icon}>
+            {badge.label}
+          </Chip>
+        </div>
+        <div className="text-xs text-text-3">
+          1. Direct API &gt; 2. UI Automation &gt; 3. Vision Coordinates
+        </div>
+      </Card>
+
+      {/* Main Grid: Timeline + Snapshots Inspector */}
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-hidden min-h-0">
+        <div className="lg:col-span-5 flex flex-col space-y-3 overflow-y-auto pr-1 min-h-0">
+          <span className="text-xs font-medium text-text-3">
+            Recent actions ({status.recent_actions.length})
           </span>
           {status.recent_actions.length === 0 ? (
-            <div className="p-4 text-center text-steelMuted text-xs bg-black/30 rounded border border-cyanGlow/10">
-              Zero desktop actions recorded in this session.
-            </div>
+            <EmptyState
+              icon={<Monitor size={20} />}
+              title="Zero desktop actions recorded"
+              help="OS window and input actions will log here during automation runs."
+            />
           ) : (
-            status.recent_actions.map((act) => (
-              <div
-                key={act.id}
-                onClick={() => setSelectedAction(act)}
-                className={`p-2.5 rounded border cursor-pointer transition ${
-                  selectedAction?.id === act.id
-                    ? "bg-cyanGlow/10 border-cyanGlow"
-                    : "bg-black/40 border-cyanGlow/20 hover:border-cyanGlow/40"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white uppercase">{act.action_type}</span>
-                  <span className="text-[10px] text-steelMuted">
-                    {new Date(act.timestamp).toLocaleTimeString()}
-                  </span>
-                </div>
-                <div className="text-[11px] text-cyanGlow truncate mt-0.5">{act.target}</div>
-                <div className="text-[10px] text-steelMuted truncate mt-0.5">{act.intent}</div>
-              </div>
-            ))
+            <div className="space-y-2">
+              {status.recent_actions.map((act) => {
+                const selected = selectedAction?.id === act.id;
+                return (
+                  <button
+                    key={act.id}
+                    type="button"
+                    onClick={() => setSelectedAction(act)}
+                    className={`w-full text-left p-3 rounded-[14px] border transition-colors cursor-pointer space-y-1 ${
+                      selected
+                        ? "bg-surface-2 border-line-strong"
+                        : "bg-surface-1 border-line hover:bg-surface-2"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-text">
+                        {formatSentenceCaseTag(act.action_type)}
+                      </span>
+                      <span className="text-xs text-text-3 font-mono">
+                        {formatKolkataRelative(act.timestamp)}
+                      </span>
+                    </div>
+                    <div className="text-xs text-text font-medium truncate">{act.target}</div>
+                    <div className="text-xs text-text-3 truncate">{act.intent}</div>
+                  </button>
+                );
+              })}
+            </div>
           )}
 
           {/* Open Windows List */}
-          <div className="pt-2 border-t border-cyanGlow/20 space-y-1">
-            <span className="text-[10px] text-steelMuted uppercase tracking-widest">
-              Visible OS Windows ({status.open_windows.length}):
+          <div className="pt-3 border-t border-line space-y-2">
+            <span className="text-xs font-medium text-text-3 block">
+              Visible OS windows ({status.open_windows.length})
             </span>
-            <div className="space-y-1 max-h-36 overflow-y-auto">
+            <div className="space-y-1 max-h-40 overflow-y-auto">
               {status.open_windows.map((w, idx) => (
                 <div
                   key={idx}
-                  className="p-1.5 rounded bg-black/60 border border-cyanGlow/15 text-[11px] text-hudText truncate flex items-center gap-1.5"
+                  className="px-2.5 py-1.5 rounded-[10px] bg-surface-2 border border-line text-xs text-text-2 truncate flex items-center gap-2"
                 >
-                  <AppWindow className="w-3 h-3 text-cyanGlow/60 shrink-0" />
-                  <span className="truncate">{w.title || "Untitled Window"}</span>
+                  <AppWindow size={13} className="text-text-3 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{w.title || "Untitled window"}</span>
                 </div>
               ))}
             </div>
           </div>
         </div>
 
-        {/* Before / After Audit Thumbnails Inspector */}
-        <div className="col-span-7 flex flex-col bg-black/50 border border-cyanGlow/25 rounded p-3 overflow-y-auto space-y-3">
-          {selectedAction ? (
-            <>
-              <div className="border-b border-cyanGlow/20 pb-2">
-                <span className="text-[10px] text-steelMuted uppercase">Inspected Action</span>
-                <div className="text-xs font-bold text-white mt-0.5">
-                  {selectedAction.action_type}: {selectedAction.target}
+        {/* Before / After Snapshots Inspector */}
+        {selectedAction ? (
+          <Card className="lg:col-span-7 flex flex-col overflow-y-auto space-y-4 min-h-0">
+              <div className="border-b border-line pb-3">
+                <span className="text-xs text-text-3">Inspected action</span>
+                <div className="text-sm font-semibold text-text mt-0.5">
+                  {formatSentenceCaseTag(selectedAction.action_type)}: {selectedAction.target}
                 </div>
-                <div className="text-[11px] text-steelMuted font-mono mt-0.5">{selectedAction.intent}</div>
+                <div className="text-xs text-text-2 font-mono mt-1">{selectedAction.intent}</div>
               </div>
 
-              {/* Before/After Screenshot Panels */}
-              <div className="grid grid-cols-2 gap-3 flex-1">
-                {/* Before Screenshot */}
-                <div className="flex flex-col space-y-1">
-                  <span className="text-[10px] text-steelMuted uppercase tracking-wider">Before Execution:</span>
-                  <div className="flex-1 bg-black/70 border border-cyanGlow/20 rounded flex items-center justify-center p-2 min-h-[160px]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                <div className="flex flex-col space-y-1.5">
+                  <span className="text-xs text-text-3">Before execution</span>
+                  <div className="flex-1 bg-surface-2 border border-line rounded-[12px] flex items-center justify-center p-4 min-h-[160px]">
                     {selectedAction.before_screenshot_path ? (
-                      <div className="text-center text-[10px] text-cyanGlow font-mono">
-                        <Camera className="w-6 h-6 mx-auto mb-1 text-cyanGlow/60" />
-                        <span>Audit Snapshot</span>
-                        <div className="text-[9px] text-steelMuted truncate max-w-[150px]">
+                      <div className="text-center text-xs text-text font-mono space-y-1">
+                        <Camera size={22} className="mx-auto text-text-2" aria-hidden="true" />
+                        <span>Audit snapshot</span>
+                        <div className="text-xs text-text-3 truncate max-w-[160px]">
                           {selectedAction.before_screenshot_path.split(/[\\/]/).pop()}
                         </div>
                       </div>
                     ) : (
-                      <span className="text-steelMuted text-xs">No Before Snapshot</span>
+                      <span className="text-text-3 text-xs">No before snapshot</span>
                     )}
                   </div>
                 </div>
 
-                {/* After Screenshot */}
-                <div className="flex flex-col space-y-1">
-                  <span className="text-[10px] text-steelMuted uppercase tracking-wider">After Execution:</span>
-                  <div className="flex-1 bg-black/70 border border-cyanGlow/20 rounded flex items-center justify-center p-2 min-h-[160px]">
+                <div className="flex flex-col space-y-1.5">
+                  <span className="text-xs text-text-3">After execution</span>
+                  <div className="flex-1 bg-surface-2 border border-line rounded-[12px] flex items-center justify-center p-4 min-h-[160px]">
                     {selectedAction.after_screenshot_path ? (
-                      <div className="text-center text-[10px] text-cyanGlow font-mono">
-                        <Camera className="w-6 h-6 mx-auto mb-1 text-cyanGlow/60" />
-                        <span>Audit Snapshot</span>
-                        <div className="text-[9px] text-steelMuted truncate max-w-[150px]">
+                      <div className="text-center text-xs text-text font-mono space-y-1">
+                        <Camera size={22} className="mx-auto text-text-2" aria-hidden="true" />
+                        <span>Audit snapshot</span>
+                        <div className="text-xs text-text-3 truncate max-w-[160px]">
                           {selectedAction.after_screenshot_path.split(/[\\/]/).pop()}
                         </div>
                       </div>
                     ) : (
-                      <span className="text-steelMuted text-xs">No After Snapshot</span>
+                      <span className="text-text-3 text-xs">No after snapshot</span>
                     )}
                   </div>
                 </div>
               </div>
-            </>
-          ) : (
-            <div className="flex-1 flex items-center justify-center text-steelMuted text-xs">
-              Select an action from the timeline to view before/after audit captures.
-            </div>
-          )}
-        </div>
+          </Card>
+        ) : (
+          <EmptyState
+            icon={<Camera size={20} />}
+            title="Select an action from the timeline"
+            help="View before and after audit captures for desktop actions."
+            className="lg:col-span-7 flex flex-col justify-center"
+          />
+        )}
       </div>
     </div>
   );

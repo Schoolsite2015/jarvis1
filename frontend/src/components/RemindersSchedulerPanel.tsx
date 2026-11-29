@@ -1,25 +1,76 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle,
   Bell,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Clock,
   CornerDownRight,
   Lightbulb,
+  MoreHorizontal,
   Pause,
   Play,
   Plus,
   RefreshCw,
+  Search,
   Trash2,
 } from "lucide-react";
 import { api } from "../api/client";
-import { ScheduledJobItem, ProactiveSuggestionItem } from "../types/hud";
+import { ProactiveSuggestionItem, ScheduledJobItem } from "../types/hud";
+import {
+  Banner,
+  Button,
+  Card,
+  Checkbox,
+  Chip,
+  ConfirmDialog,
+  Drawer,
+  EmptyState,
+  Input,
+  Modal,
+  Select,
+} from "./ui";
+import {
+  formatKolkataAbsolute,
+  formatKolkataRelative,
+  formatRunCount,
+  formatScheduleType,
+  formatSentenceCaseTag,
+} from "../utils/format";
+
+const JOB_TYPE_OPTIONS = [
+  { value: "reminder", label: "Reminder" },
+  { value: "timer", label: "Timer" },
+  { value: "alarm", label: "Alarm" },
+  { value: "routine", label: "Routine" },
+];
+
+const SCHEDULE_TYPE_OPTIONS = [
+  { value: "once", label: "One-time (ISO timestamp)" },
+  { value: "interval", label: "Interval (seconds)" },
+  { value: "cron", label: "Cron (5-field expression)" },
+];
+
+const FILTER_OPTIONS = [
+  { value: "all", label: "All schedules" },
+  { value: "active", label: "Active" },
+  { value: "waiting", label: "Waiting for you" },
+  { value: "paused", label: "Paused" },
+];
+
+const FINISHED_STATES = new Set(["completed", "expired", "cancelled", "done"]);
 
 export const RemindersSchedulerPanel: React.FC = () => {
   const [jobs, setJobs] = useState<ScheduledJobItem[]>([]);
   const [suggestions, setSuggestions] = useState<ProactiveSuggestionItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [stateFilter, setStateFilter] = useState("all");
+  const [completedOpen, setCompletedOpen] = useState(false);
+  const [selectedJob, setSelectedJob] = useState<ScheduledJobItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ScheduledJobItem | null>(null);
 
   // New Job Form State
   const [showAddModal, setShowAddModal] = useState(false);
@@ -92,9 +143,12 @@ export const RemindersSchedulerPanel: React.FC = () => {
     }
   };
 
-  const handleDelete = async (jobId: string) => {
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      await api.deleteSchedulerJob(jobId);
+      await api.deleteSchedulerJob(deleteTarget.id);
+      if (selectedJob?.id === deleteTarget.id) setSelectedJob(null);
+      setDeleteTarget(null);
       loadData();
     } catch (err: any) {
       setError(err.message || "Failed to delete job.");
@@ -128,306 +182,451 @@ export const RemindersSchedulerPanel: React.FC = () => {
     }
   };
 
+  const filteredJobs = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return jobs.filter((job) => {
+      if (stateFilter === "active" && job.state !== "active") return false;
+      if (stateFilter === "paused" && job.state !== "paused") return false;
+      if (
+        stateFilter === "waiting" &&
+        job.follow_up_state !== "waiting_user_done" &&
+        job.follow_up_state !== "snoozed"
+      ) {
+        return false;
+      }
+      if (q) {
+        const hay = `${job.name} ${job.job_type} ${job.payload?.message || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [jobs, searchQuery, stateFilter]);
+
+  const activeJobs = filteredJobs.filter((j) => !FINISHED_STATES.has(j.state));
+  const completedJobs = filteredJobs.filter((j) => FINISHED_STATES.has(j.state));
+
+  const totalActive = jobs.filter((j) => j.state === "active").length;
+  const totalWaiting = jobs.filter(
+    (j) => j.follow_up_state === "waiting_user_done" || j.follow_up_state === "snoozed"
+  ).length;
+  const totalCompleted = jobs.filter((j) => FINISHED_STATES.has(j.state)).length;
+
+  const renderJobRow = (job: ScheduledJobItem) => (
+    <Card
+      key={job.id}
+      interactive
+      onClick={() => setSelectedJob(job)}
+      className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+    >
+      <div className="flex-1 min-w-0 space-y-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold text-sm text-text truncate">{job.name}</span>
+          <Chip>{formatSentenceCaseTag(job.job_type)}</Chip>
+          <Chip
+            tone={
+              job.state === "active"
+                ? "success"
+                : job.state === "paused"
+                ? "warning"
+                : "neutral"
+            }
+          >
+            {formatSentenceCaseTag(job.state)}
+          </Chip>
+          {job.follow_up_state === "waiting_user_done" && (
+            <Chip tone="warning">Waiting for you</Chip>
+          )}
+          {job.follow_up_state === "snoozed" && <Chip tone="neutral">Snoozed</Chip>}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-2">
+          <span>
+            {formatScheduleType(job.schedule_type)}:{" "}
+            <code className="font-mono text-text">{job.schedule_expr}</code>
+          </span>
+          <span title={job.next_run_at ? formatKolkataAbsolute(job.next_run_at) : undefined}>
+            Next run:{" "}
+            <span className="text-text font-medium">
+              {job.next_run_at ? formatKolkataAbsolute(job.next_run_at) : "No next run"}
+            </span>
+          </span>
+          <span className="text-text-3">{formatRunCount(job.fire_count)}</span>
+        </div>
+
+        {job.payload?.message && (
+          <p className="text-text-2 text-xs italic">“{job.payload.message}”</p>
+        )}
+        {job.linked_workflow_id && (
+          <Chip>Workflow: {job.linked_workflow_id}</Chip>
+        )}
+      </div>
+
+      <div
+        className="flex items-center gap-2 shrink-0"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {job.follow_up_state === "waiting_user_done" || job.follow_up_state === "snoozed" ? (
+          <>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => handleAcknowledge(job.id)}
+              className="gap-1.5"
+            >
+              <CheckCircle2 size={14} aria-hidden="true" />
+              Mark done
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => handleSnooze(job.id, 15)}>
+              Snooze 15m
+            </Button>
+          </>
+        ) : (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => handlePauseResume(job)}
+            title={job.state === "active" ? "Pause" : "Resume"}
+            aria-label={job.state === "active" ? `Pause ${job.name}` : `Resume ${job.name}`}
+            className="gap-1.5"
+          >
+            {job.state === "active" ? <Pause size={14} /> : <Play size={14} />}
+            {job.state === "active" ? "Pause" : "Resume"}
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setSelectedJob(job)}
+          aria-label={`Details for ${job.name}`}
+          title="Inspect & manage"
+        >
+          <MoreHorizontal size={15} />
+        </Button>
+      </div>
+    </Card>
+  );
+
   return (
-    <div className="flex flex-col h-full bg-slate-900 text-slate-100 p-6 overflow-y-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-6">
-        <div className="flex items-center space-x-3">
-          <div className="p-2 bg-indigo-500/10 rounded-lg border border-indigo-500/20 text-indigo-400">
-            <Clock className="w-6 h-6" />
+    <div className="flex flex-col h-full overflow-y-auto space-y-5 p-1">
+      {/* Header strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-[12px] bg-surface-2 border border-line text-text">
+            <Clock className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-xl font-bold tracking-wider text-slate-100 uppercase">
-              Autonomous Scheduler & Routines
+            <h2 className="font-display text-lg font-bold text-text">
+              Scheduled reminders & routines
             </h2>
-            <p className="text-xs text-slate-400">
-              Persistent cron, timers & reminders (Asia/Kolkata timezone)
+            <p className="text-xs text-text-3">
+              Persistent cron, timers, and reminders (Asia/Kolkata timezone)
             </p>
           </div>
         </div>
-        <div className="flex items-center space-x-2">
-          <button
-            onClick={handleTriggerSweep}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 text-xs font-medium transition"
-          >
-            <Lightbulb className="w-3.5 h-3.5" />
-            <span>Proactive Sweep</span>
-          </button>
-          <button
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={handleTriggerSweep} className="gap-1.5">
+            <Lightbulb size={14} aria-hidden="true" />
+            Proactive sweep
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={loadData}
             disabled={loading}
             aria-label="Refresh schedules"
             title="Refresh schedules"
-            className="p-1.5 rounded bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition cursor-pointer"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-          </button>
-          <button
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
             onClick={() => setShowAddModal(true)}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/20 transition"
+            className="gap-1.5"
           >
-            <Plus className="w-4 h-4" />
-            <span>New Schedule</span>
-          </button>
+            <Plus size={14} aria-hidden="true" />
+            New schedule
+          </Button>
         </div>
       </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-950/50 border border-red-500/30 rounded text-red-200 text-xs flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <AlertTriangle className="w-4 h-4 text-red-400" />
-            <span>{error}</span>
-          </div>
-          <button onClick={() => setError(null)} className="text-red-400 hover:text-white">✕</button>
-        </div>
+        <Banner
+          tone="danger"
+          action={
+            <Button variant="ghost" size="sm" onClick={() => setError(null)}>
+              Dismiss
+            </Button>
+          }
+        >
+          {error}
+        </Banner>
       )}
 
-      {/* Proactive Suggestions Section */}
-      {suggestions.length > 0 && (
-        <div className="mb-6 p-4 bg-amber-950/20 border border-amber-500/30 rounded-xl">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center space-x-2 text-amber-400 font-semibold text-xs uppercase tracking-wider">
-              <Lightbulb className="w-4 h-4" />
-              <span>Proactive Intelligence ({suggestions.length} suggestions)</span>
-            </div>
-            <span className="text-[10px] text-amber-500/70">Read-Only Advisory</span>
+      {/* Summary strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <Card className="p-3.5 space-y-1">
+          <span className="text-xs text-text-3">Active schedules</span>
+          <div className="font-mono text-2xl font-semibold text-text tabular-nums">
+            {totalActive}
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
+        </Card>
+        <Card className="p-3.5 space-y-1">
+          <span className="text-xs text-text-3">Waiting for follow-up</span>
+          <div className="font-mono text-2xl font-semibold text-warning tabular-nums">
+            {totalWaiting}
+          </div>
+        </Card>
+        <Card className="p-3.5 space-y-1">
+          <span className="text-xs text-text-3">Completed or archived</span>
+          <div className="font-mono text-2xl font-semibold text-text-2 tabular-nums">
+            {totalCompleted}
+          </div>
+        </Card>
+      </div>
+
+      {/* Filter bar */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+        <div className="md:col-span-8">
+          <Input
+            aria-label="Search schedules"
+            placeholder="Filter reminders, routines, or messages..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            leadingIcon={<Search size={15} />}
+          />
+        </div>
+        <div className="md:col-span-4">
+          <Select
+            ariaLabel="Filter schedules by status"
+            value={stateFilter}
+            onChange={setStateFilter}
+            options={FILTER_OPTIONS}
+          />
+        </div>
+      </div>
+
+      {/* Proactive Suggestions */}
+      {suggestions.length > 0 && (
+        <Banner tone="warning" title={`Proactive intelligence (${suggestions.length} suggestions)`}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 mt-2">
             {suggestions.map((sug) => (
               <div
                 key={sug.id}
-                className="p-2.5 bg-slate-800/80 border border-amber-500/20 rounded-lg text-xs"
+                className="p-3 rounded-[12px] bg-surface-1 border border-line text-xs space-y-1"
               >
-                <div className="flex items-center justify-between mb-1">
-                  <span className="font-semibold text-amber-300">{sug.title}</span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded uppercase tracking-wider bg-slate-700 text-slate-300">
-                    {sug.category}
-                  </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-text">{sug.title}</span>
+                  <Chip>{formatSentenceCaseTag(sug.category)}</Chip>
                 </div>
-                <p className="text-slate-300 text-[11px] mb-1.5">{sug.message}</p>
-                <div className="flex items-center space-x-1 text-[10px] text-slate-400 italic">
-                  <CornerDownRight className="w-3 h-3 text-amber-400" />
+                <p className="text-text-2">{sug.message}</p>
+                <div className="flex items-center gap-1 text-text-3">
+                  <CornerDownRight size={12} className="text-warning shrink-0" />
                   <span>Recommendation: {sug.suggested_action}</span>
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </Banner>
       )}
 
-      {/* Jobs List */}
+      {/* Jobs list */}
       <div className="space-y-3">
-        {jobs.length === 0 ? (
-          <div className="text-center py-12 text-slate-300 border border-dashed border-slate-700 rounded-xl">
-            <Bell className="w-10 h-10 mx-auto mb-2 opacity-50" />
-            <p className="text-sm font-medium">No scheduled routines or reminders active.</p>
-            <p className="text-xs text-slate-400 mt-1">Create one using the button above.</p>
-          </div>
+        {filteredJobs.length === 0 ? (
+          <EmptyState
+            icon={<Bell size={22} />}
+            title="No scheduled routines or reminders active"
+            help="Create a one-time reminder, interval timer, or cron routine using New schedule above."
+          />
         ) : (
-          jobs.map((job) => (
-            <div
-              key={job.id}
-              className="p-4 bg-slate-800/40 border border-slate-700/60 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-slate-600 transition"
-            >
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center space-x-2 mb-1">
-                  <span className="font-semibold text-sm text-slate-100 truncate">{job.name}</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded uppercase font-mono tracking-wider bg-slate-700 text-slate-300">
-                    {job.job_type}
-                  </span>
-                  <span
-                    className={`text-[10px] px-2 py-0.5 rounded uppercase font-mono tracking-wider ${
-                      job.state === "active"
-                        ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
-                        : job.state === "paused"
-                        ? "bg-amber-500/10 text-amber-400 border border-amber-500/30"
-                        : "bg-slate-700 text-slate-400"
-                    }`}
-                  >
-                    {job.state}
-                  </span>
-                  {job.follow_up_state === "waiting_user_done" && (
-                    <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse">
-                      Waiting for you
-                    </span>
-                  )}
-                  {job.follow_up_state === "snoozed" && (
-                    <span className="text-[10px] px-2 py-0.5 rounded uppercase bg-blue-500/20 text-blue-300 border border-blue-500/40">
-                      Snoozed
-                    </span>
-                  )}
-                </div>
+          <>
+            {activeJobs.map(renderJobRow)}
 
-                <div className="text-xs text-slate-400 space-y-0.5">
-                  <div className="flex items-center space-x-4">
-                    <span>
-                      Schedule: <code className="text-indigo-300 font-mono">{job.schedule_type} ({job.schedule_expr})</code>
-                    </span>
-                    <span>
-                      Next Run: <span className="text-slate-200 font-mono">{job.next_run_at ? new Date(job.next_run_at).toLocaleString() : "None"}</span>
-                    </span>
-                    <span>Fired: {job.fire_count} times</span>
-                  </div>
-                  {job.payload?.message && (
-                    <p className="text-slate-300 text-xs italic mt-1">"{job.payload.message}"</p>
-                  )}
-                  {job.linked_workflow_id && (
-                    <span className="inline-block mt-1 text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-700/50">
-                      Workflow: {job.linked_workflow_id}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center space-x-2 shrink-0">
-                {job.follow_up_state === "waiting_user_done" || job.follow_up_state === "snoozed" ? (
-                  <>
-                    <button
-                      onClick={() => handleAcknowledge(job.id)}
-                      className="flex items-center space-x-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Mark Done</span>
-                    </button>
-                    <button
-                      onClick={() => handleSnooze(job.id, 15)}
-                      className="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition"
-                    >
-                      Snooze 15m
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    onClick={() => handlePauseResume(job)}
-                    className="p-1.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition"
-                    title={job.state === "active" ? "Pause" : "Resume"}
-                  >
-                    {job.state === "active" ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                  </button>
-                )}
+            {completedJobs.length > 0 && (
+              <div className="pt-2 space-y-2">
                 <button
-                  onClick={() => handleDelete(job.id)}
-                  className="p-1.5 rounded bg-red-950/40 hover:bg-red-900/60 text-red-400 border border-red-500/20 transition"
-                  title="Delete Job"
+                  type="button"
+                  aria-expanded={completedOpen}
+                  onClick={() => setCompletedOpen(!completedOpen)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-text-2 hover:text-text cursor-pointer"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  {completedOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                  <span>Completed ({completedJobs.length})</span>
                 </button>
+                {completedOpen && <div className="space-y-2.5">{completedJobs.map(renderJobRow)}</div>}
               </div>
-            </div>
-          ))
+            )}
+          </>
         )}
       </div>
 
-      {/* Create Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-slate-800 border border-slate-700 rounded-xl w-full max-w-lg p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-slate-100 mb-4">Create New Schedule</h3>
-            <form onSubmit={handleCreateJob} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Name</label>
-                <input
-                  type="text"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g. Study Break or Morning Review"
-                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-slate-100 focus:outline-none focus:border-indigo-500"
-                  required
-                />
-              </div>
+      {/* Detail Drawer */}
+      <Drawer
+        open={!!selectedJob}
+        onClose={() => setSelectedJob(null)}
+        title={selectedJob?.name || "Schedule details"}
+      >
+        {selectedJob && (
+          <div className="space-y-4 text-sm">
+            <div className="flex flex-wrap gap-2">
+              <Chip>{formatSentenceCaseTag(selectedJob.job_type)}</Chip>
+              <Chip tone={selectedJob.state === "active" ? "success" : "neutral"}>
+                {formatSentenceCaseTag(selectedJob.state)}
+              </Chip>
+              {selectedJob.follow_up_state && (
+                <Chip tone="warning">{formatSentenceCaseTag(selectedJob.follow_up_state)}</Chip>
+              )}
+            </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-300 font-medium mb-1">Type</label>
-                  <select
-                    value={newJobType}
-                    onChange={(e: any) => setNewJobType(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-slate-100 focus:outline-none focus:border-indigo-500"
-                  >
-                    <option value="reminder">Reminder</option>
-                    <option value="timer">Timer</option>
-                    <option value="alarm">Alarm</option>
-                    <option value="routine">Routine</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-slate-300 font-medium mb-1">Schedule Recurrence</label>
-                  <select
-                    value={newScheduleType}
-                    onChange={(e: any) => setNewScheduleType(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-slate-100 focus:outline-none focus:border-indigo-500"
-                  >
-                    <option value="once">Once (ISO Timestamp)</option>
-                    <option value="interval">Interval (Seconds)</option>
-                    <option value="cron">Cron (5-field expression)</option>
-                  </select>
-                </div>
+            <Card className="space-y-2.5 text-xs">
+              <div className="flex justify-between gap-2">
+                <span className="text-text-3">Recurrence</span>
+                <span className="text-text font-medium">
+                  {formatScheduleType(selectedJob.schedule_type)} ({selectedJob.schedule_expr})
+                </span>
               </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-text-3">Next run</span>
+                <span className="text-text">
+                  {selectedJob.next_run_at
+                    ? `${formatKolkataAbsolute(selectedJob.next_run_at)} (${formatKolkataRelative(selectedJob.next_run_at)})`
+                    : "No next run"}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-text-3">History</span>
+                <span className="text-text">{formatRunCount(selectedJob.fire_count)}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-text-3">Timezone</span>
+                <span className="text-text">{selectedJob.timezone || "Asia/Kolkata"}</span>
+              </div>
+            </Card>
 
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">
-                  Expression ({newScheduleType === "once" ? "YYYY-MM-DDTHH:MM:SS" : newScheduleType === "interval" ? "seconds" : "*/15 * * * *"})
-                </label>
-                <input
-                  type="text"
-                  value={newScheduleExpr}
-                  onChange={(e) => setNewScheduleExpr(e.target.value)}
-                  placeholder={
-                    newScheduleType === "once"
-                      ? new Date(Date.now() + 3600000).toISOString().slice(0, 19)
-                      : newScheduleType === "interval"
-                      ? "1800"
-                      : "0 8 * * 1-5"
-                  }
-                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-slate-100 font-mono focus:outline-none focus:border-indigo-500"
-                  required
-                />
+            {selectedJob.payload?.message && (
+              <div className="space-y-1">
+                <span className="text-xs font-medium text-text-3">Reminder message</span>
+                <p className="rounded-[12px] bg-surface-2 border border-line p-3 text-xs text-text">
+                  {selectedJob.payload.message}
+                </p>
               </div>
+            )}
 
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Alert Message</label>
-                <input
-                  type="text"
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  placeholder="Notification text displayed to user"
-                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-slate-100 focus:outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div className="flex items-center space-x-2 pt-2">
-                <input
-                  type="checkbox"
-                  id="followUp"
-                  checked={newFollowUp}
-                  onChange={(e) => setNewFollowUp(e.target.checked)}
-                  className="rounded border-slate-700 bg-slate-900 text-indigo-600"
-                />
-                <label htmlFor="followUp" className="text-slate-300 select-none">
-                  Require follow-up state machine (wait until user marks done)
-                </label>
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-4 border-t border-slate-700">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded bg-slate-700 hover:bg-slate-600 text-slate-300 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition"
-                >
-                  Create Schedule
-                </button>
-              </div>
-            </form>
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-line">
+              {selectedJob.follow_up_state === "waiting_user_done" ||
+              selectedJob.follow_up_state === "snoozed" ? (
+                <>
+                  <Button variant="primary" size="sm" onClick={() => handleAcknowledge(selectedJob.id)}>
+                    Mark done
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => handleSnooze(selectedJob.id, 15)}>
+                    Snooze 15m
+                  </Button>
+                </>
+              ) : (
+                <Button variant="secondary" size="sm" onClick={() => handlePauseResume(selectedJob)}>
+                  {selectedJob.state === "active" ? "Pause schedule" : "Resume schedule"}
+                </Button>
+              )}
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => setDeleteTarget(selectedJob)}
+                className="gap-1.5 ml-auto"
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                Delete schedule
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </Drawer>
+
+      {/* Delete Confirmation */}
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        title="Delete scheduled item"
+        description="This permanently removes the schedule from the Asia/Kolkata job queue."
+        targetName={deleteTarget?.name}
+        confirmLabel="Delete schedule"
+      />
+
+      {/* Create Schedule Modal */}
+      <Modal open={showAddModal} onClose={() => setShowAddModal(false)} title="Create new schedule" size="md">
+        <form onSubmit={handleCreateJob} className="space-y-4">
+          <Input
+            label="Name"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder="e.g. Study break or morning review"
+            required
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Select
+              label="Type"
+              ariaLabel="Schedule item type"
+              value={newJobType}
+              onChange={(val) => setNewJobType(val as any)}
+              options={JOB_TYPE_OPTIONS}
+            />
+            <Select
+              label="Schedule recurrence"
+              ariaLabel="Schedule recurrence"
+              value={newScheduleType}
+              onChange={(val) => setNewScheduleType(val as any)}
+              options={SCHEDULE_TYPE_OPTIONS}
+            />
+          </div>
+
+          <Input
+            label={`Expression (${
+              newScheduleType === "once"
+                ? "YYYY-MM-DDTHH:MM:SS"
+                : newScheduleType === "interval"
+                ? "seconds"
+                : "*/15 * * * *"
+            })`}
+            value={newScheduleExpr}
+            onChange={(e) => setNewScheduleExpr(e.target.value)}
+            placeholder={
+              newScheduleType === "once"
+                ? new Date(Date.now() + 3600000).toISOString().slice(0, 19)
+                : newScheduleType === "interval"
+                ? "1800"
+                : "0 8 * * 1-5"
+            }
+            className="font-mono"
+            required
+          />
+
+          <Input
+            label="Alert message"
+            value={newMessage}
+            onChange={(e) => setNewMessage(e.target.value)}
+            placeholder="Notification text displayed when due"
+          />
+
+          <Checkbox
+            id="followUp"
+            checked={newFollowUp}
+            onChange={setNewFollowUp}
+            label="Require follow-up until you mark it done"
+          />
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-line">
+            <Button type="button" variant="secondary" onClick={() => setShowAddModal(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary">
+              Create schedule
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

@@ -1,18 +1,20 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
-  Sun,
-  Moon,
-  CloudSun,
-  ListTodo,
   Calendar,
-  GraduationCap,
+  CloudSun,
   Cpu,
+  GraduationCap,
+  Info,
+  ListTodo,
+  Moon,
   RefreshCw,
   Sparkles,
-  Info,
+  Sun,
 } from "lucide-react";
 import { api } from "../api/client";
 import { BriefingReport } from "../types/hud";
+import { Banner, Button, Card, Chip, EmptyState, Tabs } from "./ui";
+import { formatKolkataAbsolute } from "../utils/format";
 
 export const BriefingPanel: React.FC = () => {
   const [activeType, setActiveType] = useState<"morning" | "evening">("morning");
@@ -59,144 +61,138 @@ export const BriefingPanel: React.FC = () => {
 
   const currentReport = activeType === "morning" ? morningReport : eveningReport;
 
+  const getSectionIcon = (key: string) => {
+    switch (key) {
+      case "weather":
+        return <CloudSun className="w-4 h-4 text-warning" aria-hidden="true" />;
+      case "tasks":
+        return <ListTodo className="w-4 h-4 text-success" aria-hidden="true" />;
+      case "schedule":
+        return <Calendar className="w-4 h-4 text-text-2" aria-hidden="true" />;
+      case "academics":
+      case "study":
+        return <GraduationCap className="w-4 h-4 text-text" aria-hidden="true" />;
+      case "telemetry":
+        return <Cpu className="w-4 h-4 text-danger" aria-hidden="true" />;
+      default:
+        return <Cpu className="w-4 h-4 text-text-3" aria-hidden="true" />;
+    }
+  };
+
   return (
-    <div className="flex flex-col h-full bg-slate-900 text-slate-100 p-6 overflow-y-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-6">
-        <div className="flex items-center space-x-3">
-          <div className="p-2 bg-amber-500/10 rounded-lg border border-amber-500/20 text-amber-400">
-            {activeType === "morning" ? <Sun className="w-6 h-6" /> : <Moon className="w-6 h-6" />}
+    <div className="flex flex-col h-full overflow-y-auto space-y-5 p-1">
+      {/* Header & Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-[12px] bg-surface-2 border border-line text-warning">
+            {activeType === "morning" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
           </div>
           <div>
-            <h2 className="text-xl font-bold tracking-wider text-slate-100 uppercase">
-              Operational Briefing & Summary
+            <h2 className="font-display text-lg font-bold text-text">
+              Daily briefings & situational summary
             </h2>
-            <p className="text-xs text-slate-400">
-              Aggregated situational telemetry with transparent source citations
+            <p className="text-xs text-text-3">
+              Aggregated local status with explicit source citations
             </p>
           </div>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex items-center space-x-2">
-          {/* Tab switch */}
-          <div className="flex bg-slate-800 rounded-lg p-1 border border-slate-700">
-            <button
-              onClick={() => setActiveType("morning")}
-              className={`flex items-center space-x-1.5 px-3 py-1 rounded text-xs font-medium transition ${
-                activeType === "morning"
-                  ? "bg-amber-500 text-slate-950 font-bold shadow"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              <Sun className="w-3.5 h-3.5" />
-              <span>Morning</span>
-            </button>
-            <button
-              onClick={() => setActiveType("evening")}
-              className={`flex items-center space-x-1.5 px-3 py-1 rounded text-xs font-medium transition ${
-                activeType === "evening"
-                  ? "bg-indigo-600 text-white font-bold shadow"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              <Moon className="w-3.5 h-3.5" />
-              <span>Evening</span>
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Tabs
+            activeId={activeType}
+            onChange={(id) => setActiveType(id as "morning" | "evening")}
+            ariaLabel="Briefing time of day"
+            items={[
+              { id: "morning", label: "Morning", icon: <Sun size={14} /> },
+              { id: "evening", label: "Evening", icon: <Moon size={14} /> },
+            ]}
+          />
 
-          <button
+          <Button
+            variant="primary"
+            size="sm"
             onClick={() => handleGenerateOnDemand(activeType)}
             disabled={generating}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded bg-slate-800 border border-slate-700 hover:border-slate-600 text-slate-200 text-xs font-medium transition"
+            className="gap-1.5"
           >
-            <Sparkles className={`w-3.5 h-3.5 text-amber-400 ${generating ? "animate-spin" : ""}`} />
-            <span>Generate Now</span>
-          </button>
+            <Sparkles size={14} className={generating ? "animate-spin" : ""} aria-hidden="true" />
+            Generate now
+          </Button>
 
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={loadBriefings}
             disabled={loading}
-            className="p-1.5 rounded bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition"
+            aria-label="Refresh briefings"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-          </button>
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+          </Button>
         </div>
       </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-950/50 border border-red-500/30 rounded text-red-200 text-xs flex items-center justify-between">
-          <span>{error}</span>
-          <button onClick={() => setError(null)} className="text-red-400 hover:text-white">✕</button>
-        </div>
+        <Banner
+          tone="danger"
+          action={
+            <Button variant="ghost" size="sm" onClick={() => setError(null)}>
+              Dismiss
+            </Button>
+          }
+        >
+          {error}
+        </Banner>
       )}
 
-      {/* Main Content */}
       {currentReport ? (
-        <div className="space-y-6">
-          {/* Metadata Card */}
-          <div className="p-4 bg-slate-800/40 border border-slate-700/60 rounded-xl flex items-center justify-between text-xs">
+        <div className="space-y-5">
+          <Card className="p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div>
-              <span className="text-slate-400 uppercase font-mono tracking-wider">Date & Time: </span>
-              <span className="font-semibold text-slate-200 ml-1">{currentReport.date}</span>
+              <span className="text-text-3">Date & time: </span>
+              <span className="font-medium text-text">
+                {formatKolkataAbsolute(currentReport.date)}
+              </span>
             </div>
             <div>
-              <span className="text-slate-400 uppercase font-mono tracking-wider">Report ID: </span>
-              <span className="font-mono text-indigo-300 ml-1">{currentReport.id}</span>
+              <span className="text-text-3">Report ID: </span>
+              <code className="font-mono text-text-2">{currentReport.id}</code>
             </div>
-          </div>
+          </Card>
 
-          {/* Section Breakdown Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {Object.entries(currentReport.sections || {}).map(([key, sec]) => (
-              <div
-                key={key}
-                className="p-4 bg-slate-800/50 border border-slate-700/70 rounded-xl flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center space-x-2 mb-2 text-indigo-400 font-semibold text-sm">
-                    {key === "weather" && <CloudSun className="w-4 h-4 text-amber-400" />}
-                    {key === "tasks" && <ListTodo className="w-4 h-4 text-emerald-400" />}
-                    {key === "schedule" && <Calendar className="w-4 h-4 text-blue-400" />}
-                    {key === "academics" && <GraduationCap className="w-4 h-4 text-purple-400" />}
-                    {key === "telemetry" && <Cpu className="w-4 h-4 text-rose-400" />}
-                    {key === "study" && <GraduationCap className="w-4 h-4 text-cyan-400" />}
-                    {key === "system" && <Cpu className="w-4 h-4 text-slate-400" />}
+              <Card key={key} className="flex flex-col justify-between space-y-3">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-text">
+                    {getSectionIcon(key)}
                     <span>{sec.title}</span>
                   </div>
-                  <p className="text-xs text-slate-300 mb-3 leading-relaxed">{sec.content}</p>
+                  <p className="text-xs text-text-2 leading-relaxed">{sec.content}</p>
                 </div>
-                <div className="pt-2 border-t border-slate-700/50 flex items-center justify-between text-[10px]">
-                  <span className="font-mono text-amber-400/90 font-medium">{sec.source}</span>
-                  {sec.count !== undefined && (
-                    <span className="px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 font-mono">
-                      {sec.count} items
-                    </span>
-                  )}
+                <div className="pt-2.5 border-t border-line flex items-center justify-between gap-2 text-xs">
+                  <span className="font-mono text-text-3 truncate">{sec.source}</span>
+                  {sec.count !== undefined && <Chip>{sec.count} items</Chip>}
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
 
-          {/* Raw Markdown Output */}
-          <div className="p-5 bg-slate-950 border border-slate-800 rounded-xl">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-3">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                Synthesized Tactical Markdown Briefing
-              </span>
-              <span className="text-[10px] text-slate-500 font-mono">Real-time LLM Synthesis Ready</span>
+          <Card className="space-y-3">
+            <div className="flex items-center justify-between border-b border-line pb-2.5">
+              <span className="text-xs font-semibold text-text">Synthesized markdown briefing</span>
+              <span className="text-xs text-text-3 font-mono">Generated from local state</span>
             </div>
-            <pre className="text-xs font-mono text-slate-300 whitespace-pre-wrap leading-relaxed">
+            <pre className="text-xs font-mono text-text-2 whitespace-pre-wrap leading-relaxed">
               {currentReport.markdown}
             </pre>
-          </div>
+          </Card>
         </div>
       ) : (
-        <div className="text-center py-16 text-slate-500 border border-dashed border-slate-800 rounded-xl">
-          <Info className="w-10 h-10 mx-auto mb-2 opacity-30" />
-          <p className="text-sm">No {activeType} briefing recorded yet for today.</p>
-          <p className="text-xs text-slate-600 mt-1">Click "Generate Now" above to aggregate real data.</p>
-        </div>
+        <EmptyState
+          icon={<Info size={22} />}
+          title={`No ${activeType} briefing recorded yet for today`}
+          help='Click "Generate now" above to aggregate real local data.'
+        />
       )}
     </div>
   );

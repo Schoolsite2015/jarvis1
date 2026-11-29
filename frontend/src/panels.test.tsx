@@ -32,18 +32,18 @@ describe("Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite", ()
 
     render(<ApprovalQueuePanel approvals={mockApprovals} onDecide={onDecide} />);
 
-    expect(screen.getByText(/Human Confirmation Broker \/\/ Pending Queue/i)).toBeInTheDocument();
+    expect(screen.getByText(/Pending confirmations/i)).toBeInTheDocument();
     expect(screen.getAllByText("delete_file").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("T4 RISK CLASSIFICATION")).toBeInTheDocument();
+    expect(screen.getByText("T4 risk classification")).toBeInTheDocument();
     expect(screen.getByText(/Permanently delete C:\\test\\secret.txt/i)).toBeInTheDocument();
 
     // Click Approve
-    const approveBtn = screen.getByText(/APPROVE EXECUTION/i);
+    const approveBtn = screen.getByRole("button", { name: /Approve execution/i });
     fireEvent.click(approveBtn);
     expect(onDecide).toHaveBeenCalledWith("appr-1", "approve");
 
     // Click Deny
-    const denyBtn = screen.getByText(/DENY ACTION/i);
+    const denyBtn = screen.getByRole("button", { name: /Deny action/i });
     fireEvent.click(denyBtn);
     expect(onDecide).toHaveBeenCalledWith("appr-1", "deny", expect.any(String));
   });
@@ -62,11 +62,11 @@ describe("Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite", ()
 
     render(<AuditViewerPanel entries={mockEntries} />);
 
-    expect(screen.getByText(/Append-Only Audit Ledger/i)).toBeInTheDocument();
+    expect(screen.getByText(/Audit log & security ledger/i)).toBeInTheDocument();
     expect(screen.getByText("JSON")).toBeInTheDocument();
     expect(screen.getByText("CSV")).toBeInTheDocument();
     expect(screen.getByText("create_file")).toBeInTheDocument();
-    expect(screen.getByText("TAINTED")).toBeInTheDocument();
+    expect(screen.getByText("Tainted")).toBeInTheDocument();
   });
 
   it("renders AllowlistEditorPanel with tabs for apps, folders, and domains", () => {
@@ -240,7 +240,7 @@ describe("Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite", ()
       />
     );
 
-    expect(screen.getByText(/Autonomous Agent Core/i)).toBeInTheDocument();
+    expect(screen.getByText(/Autonomous agent runs/i)).toBeInTheDocument();
     expect(screen.getByText("Planned by heuristic fallback, not by the model.")).toBeInTheDocument();
     expect(screen.getByText("Step 1: get_system_info")).toBeInTheDocument();
     expect(screen.getByText(/Metrics successfully read from OS psutil/i)).toBeInTheDocument();
@@ -271,9 +271,9 @@ describe("Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite", ()
       />
     );
 
-    expect(screen.getByText(/Computer-Use Subsystem/i)).toBeInTheDocument();
+    expect(screen.getByText(/Computer use & desktop automation/i)).toBeInTheDocument();
     expect(screen.getByText(/TIER 2: ACCESSIBILITY TREE \/ UI AUTOMATION/i)).toBeInTheDocument();
-    expect(screen.getByText("EMERGENCY STOP")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Emergency stop/i })).toBeInTheDocument();
     expect(screen.getByText("Save Button")).toBeInTheDocument();
   });
 
@@ -309,22 +309,22 @@ describe("Phase 9.5 Subsystem HUD Panels & Confirmation Broker Vitest Suite", ()
 
   it("renders RemindersSchedulerPanel and interacts with controls", async () => {
     render(<RemindersSchedulerPanel />);
-    expect(screen.getByText(/Autonomous Scheduler & Routines/i)).toBeInTheDocument();
-    expect(screen.getByText(/Proactive Sweep/i)).toBeInTheDocument();
-    expect(screen.getByText(/New Schedule/i)).toBeInTheDocument();
+    expect(screen.getByText(/Scheduled reminders & routines/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Proactive Sweep/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /New Schedule/i })).toBeInTheDocument();
   });
 
   it("renders BriefingPanel with Morning and Evening toggles", async () => {
     render(<BriefingPanel />);
-    expect(screen.getByText(/Operational Briefing & Summary/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Morning/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Evening/i })).toBeInTheDocument();
+    expect(screen.getByText(/Daily briefings & situational summary/i)).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Morning/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Evening/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Generate Now/i })).toBeInTheDocument();
   });
 
   it("renders StudentDashboardPanel with Pomodoro timer and assignment tracker", async () => {
     render(<StudentDashboardPanel />);
-    expect(screen.getByText(/Student Life & Academic Tracker/i)).toBeInTheDocument();
+    expect(screen.getByText(/Student schedule & assignments/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Pomodoro Focus Timer/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole("button", { name: /Due This Week/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Export ICS/i })).toBeInTheDocument();
