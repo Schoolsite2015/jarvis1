@@ -13,7 +13,9 @@ from backend.security.confirmation import confirmation_broker
 from backend.security.permissions import PermissionTier
 from backend.storage.audit import audit_manager
 from backend.vault.crypto import VaultError
+from backend.vault.documents import PrivateDocuments
 from backend.vault.handoff import VaultHandoff
+from backend.vault.profile import PrivateProfile
 from backend.vault.service import vault as vault
 
 
@@ -39,12 +41,12 @@ def headers(response: Response) -> None:
     response.headers.update({"Cache-Control": "no-store", "Pragma": "no-cache", "X-Content-Type-Options": "nosniff"})
 
 
-async def body(request: Request, allowed: set[str]) -> dict[str, Any]:
+async def body(request: Request, allowed: set[str], maximum: int = 16_384) -> dict[str, Any]:
     # Avoid FastAPI/Pydantic's input-echoing validation errors on private bodies.
     data = bytearray()
     async for chunk in request.stream():
         data.extend(chunk)
-        if len(data) > 16_384:
+        if len(data) > maximum:
             raise HTTPException(400, "Vault request exceeds the size limit")
     try:
         parsed = json.loads(data)
@@ -353,3 +355,222 @@ async def deliver_handoff(request: Request, response: Response) -> dict[str, Any
         return result
     except (VaultError, OSError) as exc:
         raise HTTPException(409, "Private handoff unavailable, consumed, stale or locked; no replay is available") from exc
+
+
+@router.get("/handoff/receipts")
+async def handoff_receipts(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    try:
+        result = await asyncio.to_thread(VaultHandoff(vault).list_receipts, client, capability)
+        vault.active(client, capability)
+        return result
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, "Private handoff receipts unavailable or locked") from exc
+
+
+@router.post("/renew")
+async def renew(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    data = await body(request, {"lease_id", "approval_id"})
+    lease_id = data.get("lease_id", "")
+    if not 1 <= len(lease_id) <= 128:
+        raise HTTPException(400, "Invalid vault lease")
+    try:
+        vault.active(client, capability)
+        args = {"client_id": client, "lease_id": lease_id}
+        pending = await consent(
+            "vault_renew",
+            args,
+            data.get("approval_id"),
+            {
+                "description": "Extend the current Private Vault HUD lease by 120 seconds without closing open form sessions.",
+                "client_id": client,
+                "seconds": 120,
+            },
+        )
+        if pending:
+            return pending
+        return await asyncio.to_thread(vault.renew, client, capability, lease_id)
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, str(exc) if isinstance(exc, VaultError) else "Vault lease renewal unavailable") from exc
+
+
+@router.get("/profile/schema")
+async def profile_schema(response: Response) -> dict[str, Any]:
+    headers(response)
+    return PrivateProfile.schema()
+
+
+@router.get("/profile")
+async def profile_fields(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    try:
+        fields = await asyncio.to_thread(PrivateProfile(vault).list_fields, client, capability)
+        vault.active(client, capability)
+        return {"fields": fields}
+    except (VaultError, OSError) as exc:
+        raise HTTPException(403, "Personal Vault profile unavailable or locked") from exc
+
+
+@router.post("/profile/stage")
+async def profile_stage(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    data = await body(request, {"fields"}, maximum=131_072)
+    try:
+        raw_fields = json.loads(data.get("fields", "[]"))
+        await audit_manager.log_audit("T2", "vault_profile_stage", "draft_attempt", "Explicit profile intake; values omitted", "vault_hud")
+        return await asyncio.to_thread(PrivateProfile(vault).stage_batch, client, capability, raw_fields)
+    except (VaultError, ValueError, TypeError, OSError) as exc:
+        raise HTTPException(409, str(exc) if isinstance(exc, VaultError) else "Invalid personal profile intake batch") from exc
+
+
+@router.post("/profile/commit")
+async def profile_commit(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    keys = {"draft_id", "draft_hash", "lease_id"}
+    data = await body(request, keys | {"approval_id"})
+    if not keys <= data.keys() or any(not 1 <= len(data[k]) <= 128 for k in keys):
+        raise HTTPException(400, "Invalid profile draft")
+    arguments = {k: data[k] for k in sorted(keys)}
+    arguments["client_id"] = client
+    profile = PrivateProfile(vault)
+    try:
+        preview = await asyncio.to_thread(profile.commit_batch, client, capability, arguments)
+        pending = await consent("vault_profile_commit", arguments, data.get("approval_id"), preview)
+        if pending:
+            return pending
+        result = await asyncio.to_thread(profile.commit_batch, client, capability, arguments, data["approval_id"])
+        vault.active(client, capability)
+        return result
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, str(exc) if isinstance(exc, VaultError) else "Profile intake commit unavailable or expired") from exc
+
+
+@router.post("/profile/reveal")
+async def profile_reveal(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    keys = {"field_key", "record_hash", "lease_id"}
+    data = await body(request, keys | {"approval_id"})
+    if not keys <= data.keys() or any(not 1 <= len(data[k]) <= 128 for k in keys):
+        raise HTTPException(400, "Select one profile field")
+    arguments = {k: data[k] for k in sorted(keys)}
+    arguments["client_id"] = client
+    profile = PrivateProfile(vault)
+    try:
+        preview = await asyncio.to_thread(profile.reveal_field, client, capability, arguments)
+        pending = await consent("vault_profile_reveal", arguments, data.get("approval_id"), preview)
+        if pending:
+            return pending
+        result = await asyncio.to_thread(profile.reveal_field, client, capability, arguments, data["approval_id"])
+        vault.active(client, capability)
+        return result
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, "Profile reveal unavailable or locked") from exc
+
+
+@router.post("/profile/delete")
+async def profile_delete(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    keys = {"field_key", "record_hash", "lease_id"}
+    data = await body(request, keys | {"approval_id"})
+    if not keys <= data.keys() or any(not 1 <= len(data[k]) <= 128 for k in keys):
+        raise HTTPException(400, "Select one profile field to delete")
+    arguments = {k: data[k] for k in sorted(keys)}
+    arguments["client_id"] = client
+    profile = PrivateProfile(vault)
+    try:
+        preview = await asyncio.to_thread(profile.delete_field, client, capability, arguments)
+        pending = await consent("vault_profile_delete", arguments, data.get("approval_id"), preview, PermissionTier.T4)
+        if pending:
+            return pending
+        result = await asyncio.to_thread(profile.delete_field, client, capability, arguments, data["approval_id"])
+        vault.active(client, capability)
+        return result
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, "Profile deletion unavailable or locked") from exc
+
+
+@router.get("/profile/audit")
+async def profile_audit(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    try:
+        events = await asyncio.to_thread(PrivateProfile(vault).audit_history, client, capability)
+        vault.active(client, capability)
+        return {"events": events}
+    except (VaultError, OSError) as exc:
+        raise HTTPException(403, "Profile audit history unavailable or locked") from exc
+
+
+@router.post("/documents/metadata")
+async def update_document_metadata(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    keys = {"document_id", "doc_type", "lease_id"}
+    data = await body(request, keys | {"source_label", "verification_status", "approval_id"})
+    if not keys <= data.keys() or any(not 1 <= len(data[k]) <= 128 for k in keys):
+        raise HTTPException(400, "Select one private document and category")
+    arguments = {
+        "document_id": data["document_id"],
+        "doc_type": data["doc_type"],
+        "lease_id": data["lease_id"],
+        "source_label": data.get("source_label", "manual_upload"),
+        "verification_status": data.get("verification_status", "verified"),
+        "client_id": client,
+    }
+    try:
+        lease = vault.active(client, capability)
+        if lease["id"] != data["lease_id"]:
+            raise VaultError("Vault lease changed")
+        preview = {
+            "description": "Update encrypted document classification and verification status in the Private Vault.",
+            "document_id": data["document_id"],
+            "doc_type": data["doc_type"],
+            "verification_status": arguments["verification_status"],
+        }
+        pending = await consent("vault_document_metadata", arguments, data.get("approval_id"), preview)
+        if pending:
+            return pending
+        meta = await asyncio.to_thread(
+            PrivateDocuments(vault).update_metadata,
+            client,
+            capability,
+            data["document_id"],
+            data["doc_type"],
+            arguments["source_label"],
+            arguments["verification_status"],
+        )
+        vault.active(client, capability)
+        return {"metadata": meta}
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, str(exc) if isinstance(exc, VaultError) else "Document metadata update unavailable") from exc
+
+
+@router.post("/documents/delete")
+async def delete_private_document(request: Request, response: Response) -> dict[str, Any]:
+    headers(response)
+    client, capability = access(request)
+    keys = {"document_id", "sha256", "lease_id"}
+    data = await body(request, keys | {"approval_id"})
+    if not keys <= data.keys() or any(not 1 <= len(data[k]) <= 128 for k in keys):
+        raise HTTPException(400, "Select one private document to delete")
+    arguments = {k: data[k] for k in sorted(keys)}
+    arguments["client_id"] = client
+    docs = PrivateDocuments(vault)
+    try:
+        preview = await asyncio.to_thread(docs.delete, client, capability, arguments)
+        pending = await consent("vault_document_delete", arguments, data.get("approval_id"), preview, PermissionTier.T4)
+        if pending:
+            return pending
+        result = await asyncio.to_thread(docs.delete, client, capability, arguments, data["approval_id"])
+        vault.active(client, capability)
+        return result
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, "Private document deletion unavailable or locked") from exc

@@ -1,6 +1,5 @@
 """Explicit local read commands. Values always come from real tool execution."""
 
-import contextlib
 import re
 from typing import Any
 
@@ -11,22 +10,10 @@ from backend.tools.executor import tool_executor
 
 
 async def run_local_command(text: str, turn_id: str) -> tuple[str, dict[str, Any]] | None:
-    if re.search(r"\b(?:fill|complete)\b.{0,120}\b(?:form|application|registration)\b", text, re.IGNORECASE):
-        from backend.forms.live_schema import target_url
-        from backend.vault.crypto import VaultError
+    from backend.forms.commands import form_command
 
-        match = re.search(r"https://[^\s<>\"']+", text)
-        url = ""
-        if match:
-            with contextlib.suppress(ValueError, VaultError):
-                url, _ = target_url(match[0].rstrip(".,"))
-        return ("I’ll inspect the actual website and ask only for the documents and details its fields need. "
-                "Open the Form Review workspace, unlock the existing private vault, and provide the form URL. "
-                "Upload relevant documents there; review extracted values and any conflicts before the exact data-batch approval. "
-                "I stop for CAPTCHA, OTP, payments and final submission."), {
-                    "tool_name": "live_form_workflow", "success": True, "private_form_input": True,
-                    "output": {"navigate_to": "live_form", "url": url},
-                }
+    if form := form_command(text, turn_id):
+        return form
     command = re.sub(r"[?!.,'’]", "", text.lower()).strip()
     command = re.sub(r"^(?:hey |please )?jarvis\s+", "", command)
     arguments: dict[str, Any] = {}

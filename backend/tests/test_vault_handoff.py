@@ -37,12 +37,15 @@ def prepare(client, credential, mappings=None) -> dict[str, Any]:
     return dict(response.json())
 
 
-@pytest.mark.parametrize("path", ["/vault/handoff/prepare", "/vault/handoff/deliver"])
-def test_auth_matrix_and_private_error_headers(client, path):
+@pytest.mark.parametrize(
+    "method,path",
+    [("POST", "/vault/handoff/prepare"), ("POST", "/vault/handoff/deliver"), ("GET", "/vault/handoff/receipts")],
+)
+def test_auth_matrix_and_private_error_headers(client, method, path):
     matrix = (Path(__file__).resolve().parents[2] / "docs/API_AUTH_MATRIX.md").read_text(encoding="utf-8")
-    assert "POST " + path in matrix
+    assert f"{method} {path}" in matrix
     client.headers.pop("Authorization")
-    assert client.post(path, json={}).status_code == 401
+    assert client.request(method, path, json={} if method == "POST" else None).status_code == 401
 
 
 def test_preview_denial_does_not_decrypt_values_or_create_receipts(client, vault_env, monkeypatch):
@@ -273,3 +276,107 @@ def test_snapshot_rollback_on_stop_before_commit(client, vault_env, monkeypatch)
     assert not vault_env.handoffs[plan["plan_id"]]["used"]
     with vault_env.store.connect() as connection:
         assert not connection.execute("SELECT 1 FROM sqlite_master WHERE name='private_handoffs'").fetchone()
+
+
+def test_receipt_review_empty_without_migration_persists_across_restart_and_archive(client, vault_env):
+    credential, _ = unlock(client)
+    saved, _, label, value = save(client)
+    before = vault_env.store.path.read_bytes()
+    empty = client.get("/vault/handoff/receipts")
+    assert empty.status_code == 200 and empty.headers["Cache-Control"] == "no-store"
+    assert empty.json()["receipts"] == [] and empty.json()["count"] == 0 and empty.json()["limit"] == 500
+    assert vault_env.store.path.read_bytes() == before
+    with vault_env.store.connect() as connection:
+        assert not connection.execute("SELECT 1 FROM sqlite_master WHERE name='private_handoffs'").fetchone()
+
+    plan_one = prepare(client, credential)
+    delivered_one, _ = approved(client, "/vault/handoff/deliver", plan_one)
+    assert delivered_one.status_code == 200
+    op_one = delivered_one.json()["operation_id"]
+
+    # Lock, restart VaultService, unlock with a fresh client/lease, archive entry, then deliver a second receipt.
+    assert client.post("/vault/lock", json={}).status_code == 200
+    restarted = VaultService(VaultStore(vault_env.store.path))
+    from backend.api import vault as api
+    from backend.vault import service as service_module
+
+    service_module.vault = restarted
+    api.vault = restarted
+    client.headers.pop("X-Jarvis-Vault", None)
+    second_cred, _ = unlock(client)
+
+    archived_head = item(client)
+    apply(client, arguments(archived_head, second_cred, "archive"))
+
+    reviewed = client.get("/vault/handoff/receipts")
+    assert reviewed.status_code == 200 and reviewed.headers["Cache-Control"] == "no-store"
+    body = reviewed.json()
+    assert body["count"] == 1 and len(body["receipts"]) == 1
+    first = body["receipts"][0]
+    assert first["operation_id"] == op_one
+    assert first["plan_id"] == plan_one["plan_id"]
+    assert first["plan_hash"] == plan_one["plan_hash"]
+    assert first["status"] == "claimed_before_delivery"
+    assert first["destination"] == DESTINATION
+    assert first["snapshot_blank"] is True
+    assert first["current_lease"] is False and first["current_client"] is False
+    assert first["mappings"] == [{
+        "slot": "note",
+        "entry_id": saved["id"],
+        "record_hash": saved["record_hash"],
+        "lifecycle_hash": archived_head["lifecycle"]["state_hash"],
+        "snapshot_blank": True,
+    }]
+    assert label not in reviewed.text and value not in reviewed.text
+
+    # Add a fresh entry in the restarted session and check ordering & current_lease flags.
+    _, _, label_two, value_two = save(client)
+    second_head = item(client)
+    plan_two = prepare(client, second_cred, [{"slot": second_head["kind"], "entry_id": second_head["id"],
+        "record_hash": second_head["record_hash"], "lifecycle_hash": second_head["lifecycle"]["state_hash"]}])
+    delivered_two, _ = approved(client, "/vault/handoff/deliver", plan_two)
+    assert delivered_two.status_code == 200
+    all_receipts = client.get("/vault/handoff/receipts").json()["receipts"]
+    assert [r["operation_id"] for r in all_receipts] == [delivered_two.json()["operation_id"], op_one]
+    assert all_receipts[0]["current_lease"] is True and all_receipts[0]["current_client"] is True
+    assert all_receipts[1]["current_lease"] is False and all_receipts[1]["current_client"] is False
+    assert label_two not in json.dumps(all_receipts) and value_two not in json.dumps(all_receipts)
+
+
+def test_receipt_review_rejects_tamper_wrong_access_lock_and_kill_switch(client, vault_env):
+    credential, _ = unlock(client)
+    save(client)
+    plan = prepare(client, credential)
+    delivered, _ = approved(client, "/vault/handoff/deliver", plan)
+    assert delivered.status_code == 200
+
+    # Wrong capability / wrong client / emergency halt / locked all fail closed.
+    bad_cap_headers = client.headers.copy()
+    bad_cap_headers["X-Jarvis-Vault"] = "wrong-cap"
+    bad_cap = client.get("/vault/handoff/receipts", headers=bad_cap_headers)
+    assert bad_cap.status_code == 409 and bad_cap.headers["Cache-Control"] == "no-store"
+    bad_client_headers = client.headers.copy()
+    bad_client_headers["X-Jarvis-Vault-Client"] = "1" * 32
+    bad_client = client.get("/vault/handoff/receipts", headers=bad_client_headers)
+    assert bad_client.status_code == 409
+
+    kill_switch.halt("test")
+    try:
+        assert client.get("/vault/handoff/receipts").status_code == 409
+    finally:
+        kill_switch.reset()
+        vault_env.revoke()
+        get_settings().security.kill_switch_active = False
+
+    client.headers.pop("X-Jarvis-Vault", None)
+    assert client.get("/vault/handoff/receipts").status_code == 409
+    unlock(client)
+    assert client.get("/vault/handoff/receipts").status_code == 200
+
+    # Tamper with ciphertext -> fail closed without leaking payload.
+    with vault_env.store.connect() as connection:
+        row = connection.execute("SELECT operation_id, cipher FROM private_handoffs").fetchone()
+        tampered = bytearray(row["cipher"])
+        tampered[-1] ^= 0xFF
+        connection.execute("UPDATE private_handoffs SET cipher=? WHERE operation_id=?", (bytes(tampered), row["operation_id"]))
+    assert client.get("/vault/handoff/receipts").status_code == 409

@@ -575,8 +575,46 @@ async def dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: 
     await execute_once("turn:" + user_msg_id, user_text, dispatch)
 
 
+async def _deliver_local_result(websocket: WebSocket, user_text: str, user_msg_id: str, result: tuple[str, dict[str, Any]]) -> None:
+    reply_text, tool_result = result
+    if tool_result.get("requires_confirmation"):
+        await ws_manager.broadcast({"type": "approval_requested", "approval": {
+            "id": tool_result.get("approval_id"), "tool_name": tool_result["tool_name"],
+            "tier": tool_result["tier"], "preview": tool_result.get("preview") or {},
+        }})
+    reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
+    if tool_result.get("tool_name") == "live_form_workflow":
+        websocket.scope["jarvis_form_waiting_url"] = tool_result["output"]["state"] == "awaiting_url"
+        await ws_manager.send_json(websocket, {"type": "tool_result", "result": tool_result})
+    else:
+        await ws_manager.broadcast({"type": "tool_result", "result": tool_result})
+    await ws_manager.broadcast({"type": "chat_message", "id": reply_id,
+                               "sender": "assistant", "text": reply_text,
+                               "timestamp": datetime.now(UTC).isoformat()})
+    conversation = await conversation_manager.get_or_create_default_conversation()
+    stored_user_text = "[Live form request; private details omitted]" if tool_result.get("private_form_input") else "[Sensitive personal-memory input refused; value not retained]" if tool_result.get("sensitive_input_refused") else user_text
+    await conversation_manager.add_message(conversation["id"], "user", stored_user_text)
+    await conversation_manager.add_message(conversation["id"], "assistant", reply_text)
+    conversation_history.extend([{"role": "user", "content": stored_user_text}, {"role": "assistant", "content": reply_text}])
+    del conversation_history[:-40]
+    session = tts_manager.new_session()
+    asyncio.create_task(synthesize_and_broadcast_sentence(reply_text, session, 0, reply_id))
+    await ws_manager.broadcast({"type": "state_change", "state": "idle"})
+    if tool_result.get("untrusted_output"):
+        from backend.security.taint import taint_tracker
+
+        taint_tracker.clear_turn(user_msg_id)
+    return
+
+
 async def _dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id: str) -> None:
     """Route user input (from chat text or voice transcript) to Operator or Brain streaming."""
+    from backend.forms.commands import form_command
+
+    if form_result := form_command(user_text, user_msg_id, websocket.scope.get("jarvis_form_waiting_url") is True):
+        await _deliver_local_result(websocket, user_text, user_msg_id, form_result)
+        return
+
     from backend.operator.engine import operator_engine
     from backend.operator.models import OperatorAction
     from backend.operator.slots import extract_slots, extract_slots_hybrid
@@ -588,30 +626,7 @@ async def _dispatch_user_turn(websocket: WebSocket, user_text: str, user_msg_id:
 
     local_result = await run_local_command(user_text, user_msg_id)
     if local_result is not None:
-        reply_text, tool_result = local_result
-        if tool_result.get("requires_confirmation"):
-            await ws_manager.broadcast({"type": "approval_requested", "approval": {
-                "id": tool_result.get("approval_id"), "tool_name": tool_result["tool_name"],
-                "tier": tool_result["tier"], "preview": tool_result.get("preview") or {},
-            }})
-        reply_id = f"jarvis-{int(datetime.now(UTC).timestamp() * 1000)}"
-        await ws_manager.broadcast({"type": "tool_result", "result": tool_result})
-        await ws_manager.broadcast({"type": "chat_message", "id": reply_id,
-                                   "sender": "assistant", "text": reply_text,
-                                   "timestamp": datetime.now(UTC).isoformat()})
-        conversation = await conversation_manager.get_or_create_default_conversation()
-        stored_user_text = "[Live form request; private details omitted]" if tool_result.get("private_form_input") else "[Sensitive personal-memory input refused; value not retained]" if tool_result.get("sensitive_input_refused") else user_text
-        await conversation_manager.add_message(conversation["id"], "user", stored_user_text)
-        await conversation_manager.add_message(conversation["id"], "assistant", reply_text)
-        conversation_history.extend([{"role": "user", "content": stored_user_text}, {"role": "assistant", "content": reply_text}])
-        del conversation_history[:-40]
-        session = tts_manager.new_session()
-        asyncio.create_task(synthesize_and_broadcast_sentence(reply_text, session, 0, reply_id))
-        await ws_manager.broadcast({"type": "state_change", "state": "idle"})
-        if tool_result.get("untrusted_output"):
-            from backend.security.taint import taint_tracker
-
-            taint_tracker.clear_turn(user_msg_id)
+        await _deliver_local_result(websocket, user_text, user_msg_id, local_result)
         return
 
     # 0a. Check for standalone wake word / greeting

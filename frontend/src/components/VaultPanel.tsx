@@ -219,6 +219,13 @@ export function VaultPanel({
     };
   }, [clear, request]);
 
+  const handleKeepalive = useCallback((expiresIn?: number) => {
+    if (typeof expiresIn === "number" && expiresIn > 0 && access.current) {
+      deadline.current = Date.now() + expiresIn * 1000;
+      setSeconds(expiresIn);
+    }
+  }, []);
+
   useEffect(() => {
     if (halted) void clear();
   }, [halted, clear]);
@@ -707,6 +714,7 @@ export function VaultPanel({
           leaseId={access.current?.lease_id || ""}
           halted={halted}
           command={command}
+          onKeepalive={handleKeepalive}
         />
       )}
 

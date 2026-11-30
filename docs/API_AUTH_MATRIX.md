@@ -219,6 +219,8 @@ Existing reveal, correction and historical restore approvals also bind the curre
 | --- | --- | --- |
 | POST /vault/handoff/prepare | Desktop bearer + current timed vault capability + client + lease | Fixed field/source metadata only; current active matching noncredential kinds; no value decryption, write or delivery. |
 | POST /vault/handoff/deliver | Desktop bearer + current timed vault capability + client + lease | Exact single-use T2 broker ticket binds opaque plan/hash, client and lease; plan binds source versions, lifecycle states and fixed HUD fields. Snapshot and durable claim precede plaintext delivery. No replay/cache. No-store; no tool/model endpoint. |
+| GET /vault/handoff/receipts | Desktop bearer + current timed vault capability + client + active lease | Verifies authenticated AEAD receipts and blank-snapshot metadata from `private_handoffs` without creating or migrating tables, decrypting secret values, or claiming live DOM verification. No-store; no tool/model endpoint. |
+
 
 ## Private live website forms
 
@@ -230,8 +232,26 @@ All routes below are POST under the existing `/vault` private channel. They requ
 - POST /vault/live/documents/extract: current capability; bounded local parser/OCR, no ordinary indexing or model input.
 - POST /vault/live/open: current capability and lease; exact T2 task authorization for the real HTTPS URL/origin; independent durable browser-display claim.
 - POST /vault/live/inspect: current capability plus owning session access; live metadata to private HUD only.
-- POST /vault/live/prepare: current capability plus owning session access; encrypted mappings bound to actual DOM/version, files, URL, action and lease.
+- POST /vault/live/map: current capability plus owning session access; decrypts vault profile/doc metadata in memory to compute field-level mappings and validation (sensitive IDs masked).
+- POST /vault/live/validate: current capability plus owning session access; validates planned field mappings, formats, cross-page consistency and duplicate-submission status.
+- POST /vault/live/pause: current capability plus owning session access; pauses automated live-form actions while keeping browser shielded.
+- POST /vault/live/resume: current capability plus owning session access; resumes paused live-form workflow.
+- POST /vault/live/state: current capability plus owning session access; returns live form dashboard progress counters and workflow step.
+- POST /vault/live/prepare: current capability plus owning session access; encrypted mappings bound to actual DOM/version, files, URL, action and lease; enforces guardian review gate on consequential submissions.
 - POST /vault/live/execute: current capability/lease plus owning session access; exact single-use T3 for each complete data/action batch, including uploads and declarations. Final submission is a separate bound action. Private previews are returned directly to the HUD and omitted from the generic broker. Durable encrypted snapshot/claim precedes browser writes; replay refused.
 - POST /vault/live/close: desktop bearer, owning client and separate session access; allowed after key expiry to close the owned browser. Capture stays shielded until closure is confirmed. Emergency stop and backend shutdown close this owned browser.
 
-Existing `tool_result` WebSocket delivery adds a safe navigation hint for natural form requests; no new inbound message type and no private extraction/mapping values enter chat, speech or model history.
+## Personal Vault profile intake & document lifecycle
+
+- `POST /vault/renew`: desktop bearer + current timed vault capability/client + exact single-use T2 approval; extends active HUD lease by 120s without closing live sessions.
+- `GET /vault/profile/schema`: desktop bearer required; T0 metadata-only intake schema for the five organized sections (no private values).
+- `GET /vault/profile`: desktop bearer + active timed vault capability/client; returns non-sensitive fields and masked sensitive identifiers only; no-store.
+- `POST /vault/profile/stage`: desktop bearer + active timed vault capability/client; encrypts staged profile intake draft in RAM; rejects health persistence and invalid IDs.
+- `POST /vault/profile/commit`: desktop bearer + active timed vault capability/client + exact single-use T2 approval; atomically writes encrypted fields and encrypted audit metadata in `vault.db`.
+- `POST /vault/profile/reveal`: desktop bearer + active timed vault capability/client + exact single-use T2 approval; reveals one sensitive profile field in the HUD for 10s.
+- `POST /vault/profile/delete`: desktop bearer + active timed vault capability/client + exact single-use T4 approval; securely deletes one field under `PRAGMA secure_delete=ON` with encrypted audit tombstone.
+- `GET /vault/profile/audit`: desktop bearer + active timed vault capability/client; returns metadata-only encrypted profile audit events.
+- `POST /vault/documents/metadata`: desktop bearer + active timed vault capability/client + exact single-use T2 approval; updates encrypted document classification and verification metadata.
+- `POST /vault/documents/delete`: desktop bearer + active timed vault capability/client + exact single-use T4 approval; securely deletes one stored private document and its metadata.
+
+Existing authenticated `user_message` and `voice_audio_complete` messages enter the same local form-command dispatcher before model or general device routing. `live_form_workflow` tool results go only to the requesting socket and contain an opaque request ID, validated public URL and task state. URL follow-up is scoped to that socket; unrelated explicit PC/Android commands and global stop remain available. No new inbound message type or route was added. Private extracted/mapped values never enter chat, speech, generic approvals or model history. The command opens one secure task beside chat and prepares existing vault/opening consents; it does not bypass T2/T3 tickets. Cancel closes that task’s owned browser through the existing authenticated close route.

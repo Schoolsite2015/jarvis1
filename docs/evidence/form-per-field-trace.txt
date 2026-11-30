@@ -1,0 +1,250 @@
+{
+  "synthetic_dataset": true,
+  "traces": [
+    {
+      "case": "otp_handoff",
+      "trace": [
+        {
+          "field_id": "f0",
+          "label": "Candidate Full Name",
+          "input_type": "text",
+          "mapped_vault_field": "personal.legal_name",
+          "masked_preview": "*******erma",
+          "action_tried": "fill_input",
+          "result": "filled",
+          "reason": "Filled and verified in DOM"
+        }
+      ]
+    },
+    {
+      "case": "react_select_custom_dropdowns",
+      "trace": [
+        {
+          "field_id": "f0",
+          "label": "Gender",
+          "input_type": "combobox",
+          "mapped_vault_field": "personal.gender",
+          "masked_preview": "****",
+          "action_tried": "select_combobox_option",
+          "result": "filled",
+          "reason": "Filled and verified in DOM"
+        },
+        {
+          "field_id": "f1",
+          "label": "Category",
+          "input_type": "combobox",
+          "mapped_vault_field": "personal.category",
+          "masked_preview": "****eral",
+          "action_tried": "select_combobox_option",
+          "result": "filled",
+          "reason": "Filled and verified in DOM"
+        }
+      ]
+    },
+    {
+      "case": "iframes_mixed",
+      "trace": [
+        {
+          "field_id": "iframe-1",
+          "label": "External Identity Widget",
+          "input_type": "cross-origin iframe",
+          "mapped_vault_field": "no match",
+          "masked_preview": "",
+          "action_tried": "blocked",
+          "result": "blocked",
+          "reason": "Cross-origin iframe at http://127.0.0.1:35746 cannot be read or filled automatically due to browser same-origin isolation."
+        },
+        {
+          "field_id": "f0",
+          "label": "Candidate Full Name",
+          "input_type": "text",
+          "mapped_vault_field": "personal.legal_name",
+          "masked_preview": "*******erma",
+          "action_tried": "fill_input",
+          "result": "filled",
+          "reason": "Filled and verified in DOM"
+        },
+        {
+          "field_id": "f1",
+          "label": "Mother's Name",
+          "input_type": "text",
+          "mapped_vault_field": "family.mother_name",
+          "masked_preview": "********arma",
+          "action_tried": "fill_input",
+          "result": "filled",
+          "reason": "Filled and verified in DOM"
+        }
+      ]
+    },
+    {
+      "case": "cross_origin_only_blocker",
+      "trace": [
+        {
+          "field_id": "iframe-0",
+          "label": "Third Party Form",
+          "input_type": "cross-origin iframe",
+          "mapped_vault_field": "no match",
+          "masked_preview": "",
+          "action_tried": "blocked",
+          "result": "blocked",
+          "reason": "Cross-origin iframe at http://127.0.0.1:35746 cannot be read or filled automatically due to browser same-origin isolation."
+        }
+      ]
+    },
+    {
+      "case": "aspnet_postback",
+      "trace": [
+        {
+          "field_id": "f0",
+          "label": "State",
+          "input_type": "hidden",
+          "mapped_vault_field": "no match",
+          "masked_preview": "",
+          "action_tried": "skipped",
+          "result": "skipped",
+          "reason": "Hidden, disabled, read-only or action control"
+        },
+        {
+          "field_id": "f1",
+          "label": "State",
+          "input_type": "select",
+          "mapped_vault_field": "no match",
+          "masked_preview": "****",
+          "action_tried": "none",
+          "result": "filled",
+          "reason": "Already filled and verified in current session"
+        },
+        {
+          "field_id": "f2",
+          "label": "District",
+          "input_type": "select",
+          "mapped_vault_field": "personal.present_district",
+          "masked_preview": "****nasi",
+          "action_tried": "select_option",
+          "result": "filled",
+          "reason": "Filled and verified in DOM"
+        },
+        {
+          "field_id": "f3",
+          "label": "Candidate Full Name",
+          "input_type": "text",
+          "mapped_vault_field": "personal.legal_name",
+          "masked_preview": "*******erma",
+          "action_tried": "fill_input",
+          "result": "filled",
+          "reason": "Filled and verified in DOM"
+        }
+      ]
+    },
+    {
+      "case": "date_pickers",
+      "trace": [
+        {
+          "field_id": "f0",
+          "label": "Date of Birth",
+          "input_type": "date",
+          "mapped_vault_field": "personal.dob",
+          "masked_preview": "XXXX0815",
+          "action_tried": "fill_input",
+          "result": "filled",
+          "reason": "Filled and verified in DOM"
+        },
+        {
+          "field_id": "f1",
+          "label": "Birth Date",
+          "input_type": "text",
+          "mapped_vault_field": "personal.dob",
+          "masked_preview": "******2007",
+          "action_tried": "type_date_text",
+          "result": "filled",
+          "reason": "Filled and verified in DOM"
+        },
+        {
+          "field_id": "f2",
+          "label": "Birthdate",
+          "input_type": "text",
+          "mapped_vault_field": "personal.dob",
+          "masked_preview": "XXXX2007",
+          "action_tried": "datepicker_set_value",
+          "result": "filled",
+          "reason": "Filled and verified in DOM"
+        }
+      ]
+    },
+    {
+      "case": "hidden_file_upload_button",
+      "trace": [
+        {
+          "field_id": "f0",
+          "label": "Upload Passport Photograph",
+          "input_type": "file",
+          "mapped_vault_field": "document:photograph",
+          "masked_preview": "passport_photo.png",
+          "action_tried": "set_input_files",
+          "result": "filled",
+          "reason": "Filled and verified in DOM"
+        },
+        {
+          "field_id": "f1",
+          "label": "Hidden Inactive Step Upload",
+          "input_type": "file",
+          "mapped_vault_field": "no match",
+          "masked_preview": "",
+          "action_tried": "skipped",
+          "result": "skipped",
+          "reason": "Hidden, disabled, read-only or action control"
+        }
+      ]
+    },
+    {
+      "case": "multi_step_reload_page2",
+      "trace": [
+        {
+          "field_id": "f0",
+          "label": "Student Mobile Number",
+          "input_type": "text",
+          "mapped_vault_field": "personal.student_mobile",
+          "masked_preview": "XXXXXX2345",
+          "action_tried": "fill_input",
+          "result": "filled",
+          "reason": "Filled and verified in DOM"
+        },
+        {
+          "field_id": "f1",
+          "label": "10th Board Name",
+          "input_type": "text",
+          "mapped_vault_field": "education.class10.board",
+          "masked_preview": "****",
+          "action_tried": "fill_input",
+          "result": "filled",
+          "reason": "Filled and verified in DOM"
+        }
+      ]
+    },
+    {
+      "case": "delayed_spa_fields",
+      "trace": [
+        {
+          "field_id": "f0",
+          "label": "Candidate Full Name",
+          "input_type": "text",
+          "mapped_vault_field": "personal.legal_name",
+          "masked_preview": "*******erma",
+          "action_tried": "fill_input",
+          "result": "filled",
+          "reason": "Filled and verified in DOM"
+        },
+        {
+          "field_id": "f1",
+          "label": "Email Address",
+          "input_type": "email",
+          "mapped_vault_field": "personal.email",
+          "masked_preview": "********************test",
+          "action_tried": "fill_input",
+          "result": "filled",
+          "reason": "Filled and verified in DOM"
+        }
+      ]
+    }
+  ]
+}

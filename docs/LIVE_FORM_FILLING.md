@@ -2,7 +2,7 @@
 
 ## 1. Summary
 
-The Form Review workspace now connects the existing encrypted Private Vault to an owned, visible Chromium browser. This is a real website executor. It inspects live controls, receives selected documents, extracts local text/OCR, lets the user resolve conflicting candidates, fills approved fields and files, reads them back, and offers separate page-navigation and final-submission actions.
+Ordinary JARVIS text and voice commands now start a secure application task beside the conversation. The same encrypted Private Vault and owned visible browser executor inspect live controls, receive selected documents, extract local text/OCR, ask for missing required information, propose unambiguous sourced values, require conflict resolution, fill approved fields and files, and read them back. No technical menu navigation is required.
 
 The authorized public acceptance target is Selenium's actual HTTPS web form, using only the user's approved disposable values and `jarvis-practice.txt`. Submit must remain untouched. The acceptance verifier uses the production React build, real local HTTP backend, and a visible browser fetching Selenium itself; it never supplies replacement form HTML.
 
@@ -16,7 +16,9 @@ The authorized public acceptance target is Selenium's actual HTTPS web form, usi
 
 ## 3. How to run and verify
 
-Start JARVIS through its existing launcher. Say/type “JARVIS, fill my application form,” or open **Memory & Files → Form Review**. Unlock the existing vault, provide a public HTTPS form URL, and approve its exact opening. Inspect the actual field list before supplying relevant documents or missing information. Document saving is local; selecting a file for a website is a separate external action.
+Start JARVIS through its existing launcher. Say/type **“JARVIS, open this website and fill my application form”**, including a public HTTPS URL if available. Otherwise JARVIS asks for the URL in chat; paste it there as the next message. A single secure task opens beside the conversation, automatically preparing existing vault access and website-opening approvals. Approve those scopes, then answer the task’s actual missing-field questions or supply relevant documents there. No settings, memory menu or Form Review navigation is needed. Existing manual Form Review remains available.
+
+Only unambiguous labelled document values are proposed. Missing facts, conflicting sources, file selection and declarations remain user decisions. Native field presence is returned as booleans without exposing values or reading protected controls; presence is excluded from the schema fingerprint. Proposed dropdown options must match the actual site and are offered once per source/page, avoiding re-filling on Next. No website change occurs until the exact data-batch approval. Private values and documents belong in the secure task, never ordinary conversation or spoken replies. “Cancel form filling” or **Close form task** clears that task and closes its owned browser.
 
 Review extracted spelling, dates and identifiers. Conflicting candidate values remain unselected until the user chooses a source or enters a correction. Approve one exact batch to fill the real website. Review the actual browser and returned native validity/read-back results. Inspect again if the page changes, correct invalid fields, and use the visible page actions. Final submission requires its own current-content approval, independently of fill/Next approvals. Confirm the website's actual result yourself; a click never means the application was accepted.
 
@@ -30,6 +32,9 @@ npm run build
 Pop-Location
 # Only with the recorded exact Selenium test authorization:
 .\.venv\Scripts\python.exe -u scripts/verify_live_form.py
+# Drive the actual normal conversation UI, without menu clicks or direct workflow calls:
+.\.venv\Scripts\python.exe -u scripts/verify_live_form.py --command text
+.\.venv\Scripts\python.exe -u scripts/verify_live_form.py --command voice
 & .\scripts\test.ps1
 ```
 
@@ -42,12 +47,19 @@ Keep these evidence categories distinct:
 - Owned Chromium fixtures: actual browser validity errors and recovery, unmapped required-field detection, multi-page schema changes, fresh submission snapshots, refusal of destructive/payment/authentication controls, and browser shielding. These are explicitly local fixtures.
 - Real external acceptance: `scripts/verify_live_form.py` fills seven actual Selenium controls, verifies exact uploaded bytes, follows the authorized index link and returns, rejects replay, and stops before submission. Its screenshot contains only approved disposable sample data.
 - Real local OCR: Windows OCR was separately exercised on an actual in-memory sample image; OCR accuracy on identity documents or marksheets is not guaranteed.
+- Command entry: text starts through the real conversation composer and WebSocket. Voice uses a clearly labelled generated spoken fixture through the normal HUD mic button, MediaRecorder and actual local Whisper; it is not a human-microphone accuracy claim. Both use the same ordinary dispatcher and URL follow-up, real site, private document intake, exact external batch and independent read-back. The script is only a UI test driver, not a separate form executor or synthetic transcript source.
 
 Raw command output is captured using `*>&1 | Tee-Object -FilePath docs/evidence/<run>.txt`. Runtime databases, selected sample files and the actual-site screenshot are under `%LOCALAPPDATA%\JARVIS\test-runs`, outside OneDrive. Final verification results and any unrelated full-pipeline failures are recorded in the accompanying evidence.
 
 ## 5. Evidence
 
-Final verification on 2026-10-30 used an isolated export of the exact staged sources. `scripts/test.ps1` reported **702 backend tests passed**, **104 HUD tests passed**, **54 robotics unit tests passed**, clean Ruff, and no Mypy issues in **190 source files**. The production build and token-hygiene check passed. The runner exited **1** because both unrelated robotics browser acceptance scripts received `ERR_CONNECTION_REFUSED` for `http://127.0.0.1:5173/?view=robotics_studio`; no viewer service was started and no robotics phase was advanced. This is not an all-green full pipeline.
+**Command workflow verification:** both `--command text` and `--command voice` completed against the actual public Selenium site using the normal conversation UI and the existing approved disposable content. Text sends a command and URL follow-up; voice sends generated speech through the ordinary mic controls and actual local Whisper, then the same URL follow-up. Both verify seven real controls/file bytes, navigate the authorized link/history, reject replay, confirm private cleanup and stop before submission. No separate executor, replacement form or mocked transcript is used. The test script drives the same user interface and approvals.
+
+The final required `scripts/test.ps1` run reported **712 backend tests passed and one robotics stress timeout**, **107 HUD tests passed**, **54 robotics unit tests passed**, clean Ruff, and no Mypy issues in **192 source files**. The timed-out `test_client_abort_mid_request` passed separately (**1 passed in 3.46s**). Both robotics browser acceptance checks still received `ERR_CONNECTION_REFUSED` at port 5173. The full runner exited **1**, not an all-green result. No robotics source or phase was changed. All **58 focused command/browser/affected legacy checks** passed. Two initially discovered legacy dispatch regressions were fixed by requiring an explicit boolean URL-pending flag; the final full run passes those tests.
+
+Filtered actual output: [text command acceptance](evidence/form-commands-text-summary.txt), [voice command acceptance](evidence/form-commands-voice-summary.txt), [full pipeline](evidence/form-commands-pipeline-summary.txt), [stress recheck](evidence/form-commands-stress-recheck.txt), [runtime privacy](evidence/form-commands-runtime-privacy-final.txt), and [staged secret hook](evidence/form-commands-secret-hook-final.txt). The unchanged raw captures remain locally in `docs/evidence/form-commands-text-final.txt`, `form-commands-voice-final.txt`, `form-commands-pipeline-final.txt` and `form-commands-regression-fix.txt`. Actual UI/site screenshots remain in the LocalAppData runtime directories printed by those raw acceptance logs. The final working-tree frontend also built successfully; unrelated Android/PC changes were excluded from the staged export.
+
+**Executor baseline at commit 48a5ad8 (2026-10-30):** verification used an isolated export of the exact staged sources. `scripts/test.ps1` reported **702 backend tests passed**, **104 HUD tests passed**, **54 robotics unit tests passed**, clean Ruff, and no Mypy issues in **190 source files**. The production build and token-hygiene check passed. The runner exited **1** because both unrelated robotics browser acceptance scripts received `ERR_CONNECTION_REFUSED` for `http://127.0.0.1:5173/?view=robotics_studio`; no viewer service was started and no robotics phase was advanced. This was not an all-green full pipeline.
 
 The actual public-site verifier exited **0** with all five PASS results, including seven independently verified controls, exact selected file bytes, authorized link/history navigation, replay refusal and confirmed cleanup. All **38 focused live-form backend checks** passed; the six new HUD cases are mocked HTTP checks included in the 104 total. Real local Windows OCR recognized the approved sample image. The current working-tree frontend also rebuilt successfully.
 
@@ -80,3 +92,39 @@ The shortest missing connection was implemented directly in the existing Form Re
 ## 9. Proposed next phase ("Approved to continue?")
 
 The next step is the user's actual application URL and only the documents its live fields require. The existing development authorization remains in force; website transmissions, document uploads, declarations and final submission still need their exact scoped approvals. There is no proposed infrastructure-only milestone.
+
+---
+
+## 10. Personal Form-Filling Intelligence Expansion
+
+### Added / Upgraded Capabilities
+
+- **Structured Encrypted Personal Vault Profile (`backend/vault/profile.py`, `backend/api/vault.py`)**:
+  - Added 5 organized onboarding sections (`personal`, `family`, `education` [with strictly separated `class10`, `class12`, `interests`, and `explored_exams`], `identity`, and `additional`) stored in additive encrypted tables (`private_profile_fields`, `private_profile_audit`) using the existing Windows DPAPI + AES-256-GCM vault key, preserving store format compatibility (`1`, `2`, `3`).
+  - Tracks per-field metadata (`source`, `source_document_id`, `source_location`, `verification_status`, `extraction_confidence`, `date_last_confirmed`, `auto_reuse`, `requires_confirmation`, `discrepancy`) and enforces masking on sensitive government IDs, Class 10 arithmetic consistency checks, non-persistence of transient health answers, T2 commit/reveal approvals, T4 secure deletions (`PRAGMA secure_delete=ON`), and 120s lease renewal (`/vault/renew`).
+- **Structured Local Document Parsing & Document Cataloging (`backend/documents/structured_extract.py`, `private_worker.py`, `backend/vault/documents.py`)**:
+  - Extracts labelled personal, family, present/permanent address, and separated Class 10 vs. Class 12 academic fields locally inside the isolated worker without guessing incomplete/masked Aadhaar/APAAR digits.
+  - Adds encrypted typed document metadata (`doc_type`, `verification_status`, image dimensions via Pillow) and T4 deletion while keeping legacy `catalog()` compatibility.
+- **Intelligent Field Mapping, Validation, and Rich Live Browser Controls (`backend/forms/mapper.py`, `validator.py`, `live_schema.py`, `live.py`, `commands.py`, `backend/api/vault_live.py`)**:
+  - `map_form_fields` distinguishes student vs. parent/guardian mobile numbers, official legal vs. informal preferred names, Class 10 vs. Class 12 records, and never claims explored exams/interests as completed qualifications.
+  - Adapts DOB/date values across `<input type="date">`, `DD-MM-YYYY`, and `MM/DD/YYYY`, supports ARIA comboboxes, radio groups, multi-selects, visually-hidden interactive controls, same-origin iframes, open shadow roots, conditional fields (`conditional_fields_detected`), duplicate-submission detection, benign query/SPA URL fragments, and a mandatory parent/guardian approval gate (`guardian_confirmed=true`) on consequential applications.
+- **Dedicated `FORM FILLING` HUD Workspace (`frontend/src/components/VaultIntakePanel.tsx`, `LiveFormAssistant.tsx`, `VaultPanel.tsx`, `NavigationSidebar.tsx`, `App.tsx`)**:
+  - Adds a dedicated sidebar **FORM FILLING** section with **Live Form Filling** and **Personal Vault Intake** sub-tabs, progress dashboard (`Pause` / `Resume` / `Stop` / `Review` / `Edit`), "Save to Personal Vault" for missing profile fields, masked display of sensitive IDs, and the consequential submission review checkbox.
+
+### Observed Verification Results (Post-Final-Edit)
+
+Raw command outputs saved directly via `Tee-Object`:
+
+1. `docs/evidence/form-intelligence-backend.txt` — Ruff (`All checks passed!` across `backend` and `scripts/verify_form_intelligence.py`), Mypy (`Success: no issues found in 220 source files`), Pytest targeted suite across vault/form/personal/ingestion/auth/tools/websocket/wipe (**370 passed, 1 warning in 137.74s**).
+2. `docs/evidence/form-intelligence-e2e.txt` — Production `frontend/dist` + real FastAPI + DPAPI SQLite `vault.db` + Playwright browser E2E (`scripts/verify_form_intelligence.py`, synthetic multi-page University Admissions portal): exited **0** (**PASS Steps A–D**: 5-section onboarding, structured extraction, masked Aadhaar `XXXX-XXXX-5510`, PNG metadata `120x150px`, ISO date adaptation, student/guardian mobile distinction, combobox, Pause/Resume, conditional field halt, Step 1 → Step 2 navigation, Review summary, guardian confirmation gate, real POST submit, and 0 plaintext leaks across `vault.db`).
+3. `docs/evidence/form-intelligence-selenium-live.txt` & `docs/evidence/form-intelligence-selenium-command.txt` — Real external public HTTPS acceptance (`https://www.selenium.dev/selenium/web/web-form.html`, direct HUD and `--command text` conversational flow): both exited **0**.
+4. `docs/evidence/form-intelligence-pipeline.txt` — Full `scripts/test.ps1` pipeline:
+   - `[1/7]` `detect-secrets`: PASS
+   - `[2/7]` Ruff (`backend`): PASS
+   - `[3/7]` Mypy (`220 source files`): PASS
+   - `[4/7]` Full Pytest (`backend/tests`): **890 passed, 1 warning in 274.35s**
+   - `[5/8]` Frontend `tsc -b && vite build` + token hygiene (`0 session tokens`): PASS
+   - `[6/8]` Frontend Vitest (`25` test files): **138 passed in 48.65s**
+   - `[7/8]` Robotics isolated `unittest`: **54 tests passed in 16.785s**
+   - `[8/9]` Unrelated Robotics Fix3 step-count assertion (`Expected step count 845, got 905` in `scripts/test_robotics_fix3_mesh_accuracy.py:245`, robotics untouched): FAIL
+   - `[9/9]` Robotics Cluster R3.1 Viewer v2 acceptance: PASS

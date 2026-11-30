@@ -19,11 +19,83 @@ if TYPE_CHECKING:
 SLOTS = {"identity": "Identity", "contact": "Contact", "note": "Note"}
 DESTINATION = "Inert form in this private Vault HUD only"
 MAX_RECEIPTS = 500
+RECEIPT_COLUMNS = {"operation_id", "plan_id", "created", "nonce", "cipher"}
+MAPPING_KEYS = {"slot", "entry_id", "record_hash", "lifecycle_hash"}
+CLAIM_SEMANTICS = (
+    "Server claims record an encrypted blank pre-write snapshot created before plaintext delivery. "
+    "They never prove HUD DOM rendering, current DOM values, persistence, or external submission."
+)
 
 
 class VaultHandoff:
     def __init__(self, service: "VaultService") -> None:
         self.service = service
+
+    @staticmethod
+    def _receipt_aad(identity: str, operation_id: str, plan_id: str, created: str) -> bytes:
+        return json.dumps(["jarvis-private-handoff-1", identity, operation_id, plan_id, created]).encode()
+
+    @staticmethod
+    def _valid_mapping(mapping: Any) -> bool:
+        return (
+            isinstance(mapping, dict)
+            and set(mapping) == MAPPING_KEYS
+            and all(isinstance(value, str) and 1 <= len(value) <= 128 for value in mapping.values())
+            and mapping["slot"] in SLOTS
+        )
+
+    @classmethod
+    def _decode_receipt(cls, row: Any, lease: dict[str, Any], client: str) -> dict[str, Any]:
+        try:
+            aad = cls._receipt_aad(lease["identity"], row["operation_id"], row["plan_id"], row["created"])
+            payload = json.loads(AESGCM(bytes(lease["key"])).decrypt(row["nonce"], row["cipher"], aad))
+            if not isinstance(payload, dict) or payload.get("status") != "claimed_before_delivery":
+                raise ValueError
+            plan = payload.get("plan")
+            if (
+                not isinstance(plan, dict)
+                or plan.get("plan_id") != row["plan_id"]
+                or fingerprint(plan) != payload.get("plan_hash")
+                or plan.get("destination") != DESTINATION
+            ):
+                raise ValueError
+            mappings = plan.get("mappings")
+            snapshot = plan.get("snapshot")
+            if (
+                not isinstance(mappings, list)
+                or not 1 <= len(mappings) <= 3
+                or not isinstance(snapshot, dict)
+                or any(not cls._valid_mapping(item) or snapshot.get(item["slot"]) != "" for item in mappings)
+                or len({item["slot"] for item in mappings}) != len(mappings)
+                or len({item["entry_id"] for item in mappings}) != len(mappings)
+            ):
+                raise ValueError
+        except Exception as exc:
+            raise VaultError("Private handoff receipt verification failed") from exc
+        verified_mappings = [
+            {
+                "slot": item["slot"],
+                "entry_id": item["entry_id"],
+                "record_hash": item["record_hash"],
+                "lifecycle_hash": item["lifecycle_hash"],
+                "snapshot_blank": True,
+            }
+            for item in mappings
+        ]
+        return {
+            "operation_id": row["operation_id"],
+            "plan_id": row["plan_id"],
+            "created": row["created"],
+            "plan_hash": payload["plan_hash"],
+            "destination": plan["destination"],
+            "status": "claimed_before_delivery",
+            "status_note": "Claimed before delivery; historical server snapshot only, not live DOM verification",
+            "display_seconds": plan.get("display_seconds", 10),
+            "current_lease": plan.get("lease_id") == lease["id"],
+            "current_client": plan.get("client_id") == client,
+            "snapshot_blank": True,
+            "mappings": verified_mappings,
+        }
 
     def current(self, lease: dict[str, Any], mappings: list[dict[str, str]]) -> list[dict[str, Any]]:
         rows = []
@@ -47,12 +119,8 @@ class VaultHandoff:
                 raise VaultError("Handoff session changed or plan capacity reached; lock to clear")
             if not isinstance(mappings, list) or not 1 <= len(mappings) <= 3:
                 raise VaultError("Select one to three private fields")
-            keys = {"slot", "entry_id", "record_hash", "lifecycle_hash"}
-            for mapping in mappings:
-                if (not isinstance(mapping, dict) or set(mapping) != keys
-                        or any(not isinstance(value, str) or not 1 <= len(value) <= 128 for value in mapping.values())
-                        or mapping["slot"] not in SLOTS):
-                    raise VaultError("Invalid private field selection")
+            if any(not self._valid_mapping(mapping) for mapping in mappings):
+                raise VaultError("Invalid private field selection")
             if len({m["slot"] for m in mappings}) != len(mappings) or len({m["entry_id"] for m in mappings}) != len(mappings):
                 raise VaultError("Each source and destination must be selected once")
             mappings = sorted((dict(mapping) for mapping in mappings), key=lambda mapping: mapping["slot"])
@@ -63,6 +131,39 @@ class VaultHandoff:
             plan_hash = fingerprint(plan)
             self.service.handoffs[plan["plan_id"]] = {"plan": plan, "plan_hash": plan_hash, "used": False}
             return {"plan_id": plan["plan_id"], "plan_hash": plan_hash, "lease_id": lease_id}
+
+    def list_receipts(self, client: str, capability: str) -> dict[str, Any]:
+        with private_mode.mutex:
+            lease = self.service.active(client, capability)
+            with self.service.store.connect() as connection:
+                exists = connection.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_handoffs'"
+                ).fetchone()
+                if not exists:
+                    self.service.active(client, capability)
+                    return {
+                        "receipts": [],
+                        "count": 0,
+                        "limit": MAX_RECEIPTS,
+                        "claim_semantics": CLAIM_SEMANTICS,
+                    }
+                columns = {row[1] for row in connection.execute("PRAGMA table_info(private_handoffs)")}
+                if not columns >= RECEIPT_COLUMNS:
+                    raise VaultError("Private handoff receipt schema unavailable; existing evidence preserved")
+                rows = connection.execute(
+                    "SELECT operation_id, plan_id, created, nonce, cipher FROM private_handoffs ORDER BY created DESC, operation_id DESC LIMIT ?",
+                    (MAX_RECEIPTS + 1,),
+                ).fetchall()
+            if len(rows) > MAX_RECEIPTS:
+                raise VaultError("Private handoff receipt capacity exceeded; existing evidence preserved")
+            receipts = [self._decode_receipt(row, lease, client) for row in rows]
+            self.service.active(client, capability)
+            return {
+                "receipts": receipts,
+                "count": len(receipts),
+                "limit": MAX_RECEIPTS,
+                "claim_semantics": CLAIM_SEMANTICS,
+            }
 
     def deliver(self, client: str, capability: str, arguments: dict[str, str], operation: str | None = None) -> dict[str, Any]:
         with private_mode.mutex:
@@ -86,7 +187,7 @@ class VaultHandoff:
                     raise VaultError("Private handoff was already claimed; delivery cannot be replayed")
                 created = datetime.now(UTC).isoformat()
                 nonce = secrets.token_bytes(12)
-                aad = json.dumps(["jarvis-private-handoff-1", lease["identity"], operation, plan["plan_id"], created]).encode()
+                aad = self._receipt_aad(lease["identity"], operation, plan["plan_id"], created)
                 cipher = AESGCM(bytes(lease["key"])).encrypt(nonce, json.dumps({"plan": plan, "plan_hash": draft["plan_hash"], "status": "claimed_before_delivery"}, sort_keys=True).encode(), aad)
                 connection.execute("INSERT INTO private_handoffs VALUES(?,?,?,?,?)", (operation, plan["plan_id"], created, nonce, cipher))
                 stored = connection.execute("SELECT nonce,cipher FROM private_handoffs WHERE operation_id=?", (operation,)).fetchone()

@@ -1,0 +1,9 @@
+REAL authorized website: https://www.selenium.dev/selenium/web/web-form.html
+PASS real generated-speech input: normal HUD microphone control, MediaRecorder, authenticated voice message and actual local Whisper transcription; not a human microphone claim
+PASS normal command entry: real conversation command and URL follow-up opened one secure task beside chat; no technical menu navigation or direct executor invocation
+PASS actual public website: visible Chromium navigated to Selenium over HTTPS; real DOM inspected; protected password excluded; no fixture HTML served
+PASS actual document intake: supplied approved sample encrypted in the existing vault, parsed locally, exact candidates selected for live fields; no missing facts invented
+PASS actual form filling: seven real controls independently read back, including select/date/checkbox/radio and exact selected file bytes; password untouched; duplicate execution refused; stopped before submission
+PASS actual navigation: authorized Return to index and browser-history return executed on the public site; no Submit activated
+PASS private handling: encrypted document/action snapshots contain no sample plaintext, shield retained until real browser and HUD closed, all helpers cleaned up
+LIMIT: Selenium practice form has no required/invalid constraints or application wizard; validation recovery and true multi-step applications require separate acceptance. No actual application submitted.

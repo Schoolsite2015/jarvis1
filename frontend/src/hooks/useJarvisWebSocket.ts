@@ -310,8 +310,7 @@ export function useJarvisWebSocket() {
 
           case "tool_result":
             if (data.result?.tool_name === "live_form_workflow" && data.result?.success) {
-              const detail = { url: data.result.output?.url || "" };
-              (window as any).__jarvisLiveFormUrl = detail.url;
+              const detail = data.result.output;
               window.dispatchEvent(new CustomEvent("jarvis-live-form-request", { detail }));
             }
             break;

@@ -29,6 +29,7 @@ class VaultService:
         self.drafts: dict[str, dict[str, Any]] = {}
         self.handoffs: dict[str, dict[str, Any]] = {}
         self.document_drafts: dict[str, dict[str, Any]] = {}
+        self.profile_drafts: dict[str, dict[str, Any]] = {}
         self.displays: dict[str, str] = {}
         self.timer: threading.Timer | None = None
         self.restored = False
@@ -61,6 +62,7 @@ class VaultService:
             self.drafts.clear()
             self.handoffs.clear()
             self.document_drafts.clear()
+            self.profile_drafts.clear()
             # Do not unshield a paused/crashed browser which may still display a value.
 
     def expire(self, lease_id: str) -> None:
@@ -119,6 +121,29 @@ class VaultService:
             self.timer.daemon = True
             self.timer.start()
             return {"capability": capability, "lease_id": lease_id, "expires_in": 120}
+
+    def renew(self, client: str, capability: str, lease_id: str) -> dict[str, Any]:
+        """Extend an active HUD lease by 120 seconds without losing in-memory session state."""
+        return self.keepalive(client, capability, lease_id)
+
+    def keepalive(self, client: str, capability: str, lease_id: str | None = None) -> dict[str, Any]:
+        """Extend an active HUD lease by 120 seconds while a live authorized workflow is active."""
+        with private_mode.mutex:
+            lease = self.active(client, capability)
+            if lease_id and lease["id"] != lease_id:
+                raise VaultError("Vault lease changed; unlock again")
+            if self.timer:
+                self.timer.cancel()
+            lease["deadline"] = time.monotonic() + 120
+            self.timer = threading.Timer(120, self.expire, args=(lease["id"],))
+            self.timer.daemon = True
+            self.timer.start()
+            return {"lease_id": lease["id"], "expires_in": 120}
+
+    def remaining_seconds(self, client: str, capability: str) -> int:
+        with private_mode.mutex:
+            lease = self.active(client, capability)
+            return max(0, int(round(lease["deadline"] - time.monotonic())))
 
     def lock(self, client: str, capability: str) -> None:
         with private_mode.mutex:

@@ -76,7 +76,8 @@ async def main() -> None:
             await ready()
             for path in ("/vault/handoff/prepare", "/vault/handoff/deliver"):
                 assert (await client.post(api + path, json={})).status_code == 401
-            print("PASS real HTTP: both private handoff routes reject missing desktop authentication", flush=True)
+            assert (await client.get(api + "/vault/handoff/receipts")).status_code == 401
+            print("PASS real HTTP: all private handoff routes reject missing desktop authentication", flush=True)
             async with async_playwright() as playwright:
                 browser = await playwright.chromium.launch()
                 context = await browser.new_context(viewport={"width": 1500, "height": 1100})
@@ -147,6 +148,14 @@ async def main() -> None:
                 assert query("SELECT * FROM entries") == original and query("SELECT * FROM vault_meta") == master
                 assert len(query("SELECT * FROM private_handoffs")) == 1
                 assert {row["tier"] for row in query("SELECT tier FROM audit_logs WHERE action='vault_private_handoff'", runtime / "data/jarvis.db")} == {"T2"}
+                await page.get_by_role("button", name="Review handoff receipts", exact=True).click()
+                claims_section = page.get_by_label("Historical handoff claims", exact=True)
+                await claims_section.wait_for()
+                await expect(page.get_by_label("Current sandbox DOM status", exact=True)).to_contain_text("verified")
+                await expect(claims_section).to_contain_text("claimed_before_delivery")
+                await expect(claims_section).to_contain_text("Verified in currently open HUD sandbox (live session only)")
+                claims_text = await claims_section.inner_text()
+                assert all(value not in claims_text for value in values.values())
                 print("PASS real T2 HUD + Chromium: exact selected current fields delivered once, native values verified; unselected field blank; denial wrote nothing; source ciphertext unchanged", flush=True)
                 print("PASS real containment: fixed readonly text fields, script/form-disabled iframe, CSP network probe denied, private display shield retained", flush=True)
                 await frame.locator("#note").evaluate("input => input.value = 'Disposable changed fixture'")
@@ -155,6 +164,8 @@ async def main() -> None:
                 for kind in labels:
                     await expect(frame.locator("#" + kind)).to_have_value("")
                 await page.get_by_role("button", name="Clear private sandbox now", exact=True).click()
+                await expect(page.get_by_label("Current sandbox DOM status", exact=True)).to_contain_text("cleared")
+                await expect(claims_section).not_to_contain_text("Verified in currently open HUD sandbox")
                 # A fresh exact-approved delivery exercises the actual ten-second clear.
                 await page.get_by_role("button", name="Preview selected private handoff · T2", exact=True).click()
                 await page.get_by_role("button", name="Approve this exact action", exact=True).click()
@@ -181,6 +192,42 @@ async def main() -> None:
             await ready()
             assert len(query("SELECT * FROM private_handoffs")) == 3
             assert (await client.post(api + "/vault/handoff/deliver", headers=auth, json=used)).status_code == 409
+            # Unlock after restart cleanly via Chromium and verify prior receipts stay clearly separate from DOM verification.
+            async with async_playwright() as playwright:
+                browser = await playwright.chromium.launch()
+                context = await browser.new_context(viewport={"width": 1500, "height": 1100})
+                await context.add_cookies([{"name": "jarvis_ui", "value": assets.ui_capability,
+                    "url": f"http://127.0.0.1:{assets.server_port}", "httpOnly": True, "sameSite": "Strict"}])
+                await context.add_init_script("window.pywebview={api:{get_bootstrap:async()=> (" + json.dumps({"api_url": api, "session_token": token}) + ")}};")
+                page = await context.new_page()
+                errors = []
+                page.on("pageerror", lambda err: errors.append(str(err)))
+                await page.goto(f"http://127.0.0.1:{assets.server_port}/index.html?desktop=1")
+                await page.get_by_text("CORE CONNECTED", exact=True).wait_for(timeout=30_000)
+                await page.get_by_role("button", name="MEMORY & FILES", exact=True).click()
+                await page.get_by_role("button", name="Private Vault", exact=True).click()
+                await page.get_by_role("button", name="Unlock · preview", exact=True).click()
+                await page.get_by_role("button", name="Approve this exact action", exact=True).click()
+                await page.get_by_role("button", name="Review handoff receipts", exact=True).wait_for()
+                await page.get_by_role("button", name="Review handoff receipts", exact=True).click()
+                restarted_claims = page.get_by_label("Historical handoff claims", exact=True)
+                await restarted_claims.wait_for()
+                await expect(page.get_by_label("Current sandbox DOM status", exact=True)).to_contain_text("inactive")
+                await expect(restarted_claims).to_contain_text("Recorded server claims: 3 / 500")
+                await expect(restarted_claims).to_contain_text("Prior session or after restart")
+                await expect(restarted_claims).to_contain_text("Not verified by historical server claim")
+                await expect(restarted_claims).not_to_contain_text("Verified in currently open HUD sandbox")
+                restarted_text = await restarted_claims.inner_text()
+                assert all(value not in restarted_text for value in values.values())
+                await page.get_by_role("button", name="Lock and clear display", exact=True).click()
+                for _ in range(50):
+                    if not (await client.get(api + "/vault/status", headers=headers)).json()["display_shield"]:
+                        break
+                    await asyncio.sleep(0.1)
+                else:
+                    raise AssertionError("Private display acknowledgement failed after restart")
+                assert not errors, "Production HUD raised a JavaScript error after restart"
+                await browser.close()
             stop(backend)
             for path in [*runtime.rglob("*.db*"), runtime / "backend.log"]:
                 raw = path.read_bytes()

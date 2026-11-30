@@ -41,10 +41,18 @@ async def data(request: Request, keys: set[str], maximum: int = 64_000) -> dict[
 @router.post("/documents/stage")
 async def stage_document(request: Request) -> dict[str, Any]:
     client, capability = api.access(request)
-    body = await data(request, {"name", "bytes"}, 15 * 1024 * 1024)
+    body = await data(request, {"name", "bytes", "doc_type", "source_label"}, 15 * 1024 * 1024)
     try:
         raw = base64.b64decode(body.get("bytes", ""), validate=True)
-        return await asyncio.to_thread(PrivateDocuments(api.vault).stage, client, capability, body.get("name", ""), raw)
+        return await asyncio.to_thread(
+            PrivateDocuments(api.vault).stage,
+            client,
+            capability,
+            body.get("name", ""),
+            raw,
+            body.get("doc_type", "other"),
+            body.get("source_label", "manual_upload"),
+        )
     except (VaultError, OSError, ValueError) as exc:
         raise HTTPException(409, "Private document intake unavailable; no content was logged or indexed") from exc
 
@@ -84,7 +92,11 @@ async def document_catalog(request: Request) -> dict[str, Any]:
     client, capability = api.access(request)
     await data(request, set())
     try:
-        return {"documents": await asyncio.to_thread(PrivateDocuments(api.vault).catalog, client, capability)}
+        docs_svc = PrivateDocuments(api.vault)
+        return {
+            "documents": await asyncio.to_thread(docs_svc.catalog, client, capability),
+            "metadata": await asyncio.to_thread(docs_svc.catalog_detailed, client, capability),
+        }
     except (VaultError, OSError) as exc:
         raise HTTPException(409, "Private document catalog unavailable or locked") from exc
 
@@ -105,7 +117,7 @@ async def open_form(request: Request) -> dict[str, Any]:
             return pending
         return await live_forms.open(api.vault, client, capability, url, body["approval_id"])
     except (VaultError, OSError, ValueError) as exc:
-        raise HTTPException(409, "Live website could not be opened; existing data preserved") from exc
+        raise HTTPException(409, str(exc) if isinstance(exc, VaultError) else "Live website could not be opened; existing data preserved") from exc
 
 
 SESSION_KEYS = {"session_id", "session_access"}
@@ -116,20 +128,75 @@ async def inspect_form(request: Request) -> dict[str, Any]:
     client, capability = api.access(request)
     body = await data(request, SESSION_KEYS)
     try:
-        api.vault.active(client, capability)
-        return await live_forms.inspect(live_forms.owned(client, body))
+        lease = api.vault.active(client, capability)
+        expires_in = api.vault.keepalive(client, capability, lease["id"])["expires_in"]
+        res = await live_forms.inspect(live_forms.owned(client, body))
+        return {**res, "expires_in": expires_in}
     except (VaultError, OSError) as exc:
-        raise HTTPException(409, "Live form inspection unavailable, closed or locked") from exc
+        raise HTTPException(409, str(exc) if isinstance(exc, VaultError) else "Live form inspection unavailable, closed or locked") from exc
+
+
+@router.post("/map")
+async def map_form(request: Request) -> dict[str, Any]:
+    client, capability = api.access(request)
+    body = await data(request, SESSION_KEYS)
+    try:
+        return await live_forms.map_current(api.vault, client, capability, body)
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, str(exc) if isinstance(exc, VaultError) else "Live form mapping unavailable, closed or locked") from exc
+
+
+@router.post("/validate")
+async def validate_form(request: Request) -> dict[str, Any]:
+    client, capability = api.access(request)
+    body = await data(request, SESSION_KEYS | {"mappings"})
+    try:
+        return await live_forms.validate_current(api.vault, client, capability, body)
+    except (VaultError, OSError, ValueError) as exc:
+        raise HTTPException(409, str(exc) if isinstance(exc, VaultError) else "Live form validation unavailable") from exc
+
+
+@router.post("/pause")
+async def pause_form(request: Request) -> dict[str, Any]:
+    client, capability = api.access(request)
+    body = await data(request, SESSION_KEYS)
+    try:
+        api.vault.active(client, capability)
+        return live_forms.pause(client, body)
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, str(exc) if isinstance(exc, VaultError) else "Live form pause unavailable") from exc
+
+
+@router.post("/resume")
+async def resume_form(request: Request) -> dict[str, Any]:
+    client, capability = api.access(request)
+    body = await data(request, SESSION_KEYS)
+    try:
+        api.vault.active(client, capability)
+        return live_forms.resume(client, body)
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, str(exc) if isinstance(exc, VaultError) else "Live form resume unavailable") from exc
+
+
+@router.post("/state")
+async def form_state(request: Request) -> dict[str, Any]:
+    client, capability = api.access(request)
+    body = await data(request, SESSION_KEYS)
+    try:
+        api.vault.active(client, capability)
+        return live_forms.dashboard_status(client, body, capability=capability)
+    except (VaultError, OSError) as exc:
+        raise HTTPException(409, str(exc) if isinstance(exc, VaultError) else "Live form state unavailable") from exc
 
 
 @router.post("/prepare")
 async def prepare_action(request: Request) -> dict[str, Any]:
     client, capability = api.access(request)
-    body = await data(request, SESSION_KEYS | {"mode", "action_id", "mappings"})
+    body = await data(request, SESSION_KEYS | {"mode", "action_id", "mappings", "guardian_confirmed"})
     try:
         return await live_forms.prepare(api.vault, client, capability, body)
     except (VaultError, OSError, ValueError, TypeError, KeyError) as exc:
-        raise HTTPException(409, "Live mapping or page action unavailable; inspect and correct the selection") from exc
+        raise HTTPException(409, str(exc) if isinstance(exc, VaultError) else "Live mapping or page action unavailable; inspect and correct the selection") from exc
 
 
 @router.post("/execute")
@@ -143,12 +210,13 @@ async def execute_action(request: Request) -> dict[str, Any]:
         args["origin"] = preview["origin"]
         private_preview = preview.pop("private_preview")
         action_label = preview.pop("action_label")
+        expires_in = preview.pop("expires_in", None)
         pending = await api.consent("live_form_" + preview["mode"], args, body.get("approval_id"), preview, PermissionTier.T3)
         if pending:
-            return {**pending, "private_preview": private_preview, "action_label": action_label}
+            return {**pending, "private_preview": private_preview, "action_label": action_label, "expires_in": expires_in}
         return await live_forms.plan(api.vault, client, capability, body, body["approval_id"])
     except (VaultError, OSError, ValueError, KeyError) as exc:
-        raise HTTPException(409, "Live action unavailable, consumed or changed; inspect before preparing another batch") from exc
+        raise HTTPException(409, str(exc) if isinstance(exc, VaultError) else "Live action unavailable, consumed or changed; inspect before preparing another batch") from exc
 
 
 @router.post("/close")

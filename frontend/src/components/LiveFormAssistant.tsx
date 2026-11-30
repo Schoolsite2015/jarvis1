@@ -19,6 +19,17 @@ type Field = {
   options: { value: string; label: string; disabled: boolean }[];
 };
 
+type FieldTraceRow = {
+  field_id: string;
+  label: string;
+  input_type: string;
+  mapped_vault_field: string;
+  masked_preview?: string;
+  action_tried: string;
+  result: string;
+  reason: string;
+};
+
 type Inspection = {
   url: string;
   schema_hash?: string;
@@ -29,7 +40,12 @@ type Inspection = {
   fields: Field[];
   actions: { action_id: string; label: string; href: string }[];
   handoff_required: boolean;
+  handoff_reason?: string;
   blocked_requests: number;
+  blocker_code?: string;
+  blocker_message?: string;
+  field_trace?: FieldTraceRow[];
+  cross_origin_iframes?: { src_origin: string; title?: string }[];
 };
 
 type Doc = {
@@ -88,6 +104,11 @@ type Dashboard = {
   validation_errors: number;
   progress_percent: number;
   consequential: boolean;
+  total_fields?: number;
+  blocker_code?: string;
+  blocker_message?: string;
+  field_trace?: FieldTraceRow[];
+  expires_in?: number | null;
 };
 
 type Session = { session_id: string; session_access: string };
@@ -132,12 +153,14 @@ export function LiveFormAssistant({
   leaseId,
   halted,
   command,
+  onKeepalive,
 }: {
   request: (path: string, body?: Record<string, string>) => Promise<any>;
   unlocked: boolean;
   leaseId: string;
   halted: boolean;
   command?: FormRequest;
+  onKeepalive?: (expiresIn?: number) => void;
 }) {
   const [url, setUrl] = useState("");
   const [session, setSession] = useState<Session | null>(null);
@@ -148,6 +171,8 @@ export function LiveFormAssistant({
   const [mappings, setMappings] = useState<Record<string, Mapping>>({});
   const [vaultProposals, setVaultProposals] = useState<Record<string, VaultProposal>>({});
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
+  const [fieldTrace, setFieldTrace] = useState<FieldTraceRow[]>([]);
+  const [blocker, setBlocker] = useState<{ code: string; message: string }>({ code: "", message: "" });
   const [validation, setValidation] = useState<{
     valid: boolean;
     errors: { field_id: string; message: string }[];
@@ -180,6 +205,8 @@ export function LiveFormAssistant({
     setDocMetaMap({});
     setMappings({});
     setVaultProposals({});
+    setFieldTrace([]);
+    setBlocker({ code: "", message: "" });
     setValidation(null);
     setPending(null);
     setInspection(null);
@@ -267,6 +294,7 @@ export function LiveFormAssistant({
   const preview = async (path: string, body: Record<string, string>, generation: number) => {
     const data = await request(path, body);
     if (!mounted.current || generation !== epoch.current) return;
+    if (typeof data?.expires_in === "number") onKeepalive?.(data.expires_in);
     if (!data.requires_confirmation) throw Error();
     setPending({
       path,
@@ -279,13 +307,34 @@ export function LiveFormAssistant({
   };
 
   const applyVaultMapping = useCallback(
-    async (generation: number, activeSession: Session) => {
+    async (
+      generation: number,
+      activeSession: Session,
+      options?: { autoPrepare?: boolean; preserveTrace?: boolean }
+    ) => {
       try {
         const mappedRes = await request("/vault/live/map", activeSession);
         if (!mounted.current || generation !== epoch.current) return;
+        if (typeof mappedRes.expires_in === "number") onKeepalive?.(mappedRes.expires_in);
         if (mappedRes.inspection) setInspection(mappedRes.inspection);
-        if (mappedRes.dashboard && typeof mappedRes.dashboard.total_fields === "number")
+        if (
+          mappedRes.dashboard &&
+          (typeof mappedRes.dashboard.fields_detected === "number" ||
+            typeof mappedRes.dashboard.total_fields === "number")
+        ) {
           setDashboard(mappedRes.dashboard);
+        }
+        if (!options?.preserveTrace) {
+          if (Array.isArray(mappedRes.field_trace)) setFieldTrace(mappedRes.field_trace);
+          else if (Array.isArray(mappedRes.inspection?.field_trace))
+            setFieldTrace(mappedRes.inspection.field_trace);
+        }
+        if (typeof mappedRes.blocker_code === "string") {
+          setBlocker({
+            code: mappedRes.blocker_code,
+            message: String(mappedRes.blocker_message || ""),
+          });
+        }
         if (mappedRes.validation && Array.isArray(mappedRes.validation.errors)) {
           setValidation({
             valid: Boolean(mappedRes.validation.valid),
@@ -315,12 +364,131 @@ export function LiveFormAssistant({
         }
         setVaultProposals(propMap);
         setMappings((prev) => ({ ...autoAdditions, ...prev }));
-      } catch {
-        // Legacy/mocked environments without /vault/live/map gracefully retain document-candidate flow
+
+        const autoList = Object.values(autoAdditions).map((m) => ({
+          field_id: m.field_id,
+          value: m.value,
+          ...(m.document_id ? { document_id: m.document_id } : {}),
+          ...(m.source_quote ? { source_quote: m.source_quote } : {}),
+          ...(m.vault_field_key ? { vault_field_key: m.vault_field_key } : {}),
+        }));
+        if (
+          options?.autoPrepare &&
+          autoList.length > 0 &&
+          !mappedRes.inspection?.handoff_required &&
+          !mappedRes.dashboard?.paused
+        ) {
+          try {
+            const plan = await request("/vault/live/prepare", {
+              ...activeSession,
+              mode: "fill",
+              action_id: "",
+              mappings: JSON.stringify(autoList),
+            });
+            if (typeof plan?.expires_in === "number") onKeepalive?.(plan.expires_in);
+            if (
+              mounted.current &&
+              generation === epoch.current &&
+              plan?.plan_id &&
+              plan?.plan_hash &&
+              plan?.lease_id
+            ) {
+              const execBody = {
+                ...activeSession,
+                plan_id: String(plan.plan_id),
+                plan_hash: String(plan.plan_hash),
+                lease_id: String(plan.lease_id),
+              };
+              const execPreview = await request("/vault/live/execute", execBody);
+              if (typeof execPreview?.expires_in === "number")
+                onKeepalive?.(execPreview.expires_in);
+              if (
+                mounted.current &&
+                generation === epoch.current &&
+                execPreview?.requires_confirmation &&
+                execPreview?.approval_id
+              ) {
+                setPending({
+                  path: "/vault/live/execute",
+                  body: execBody,
+                  approval_id: execPreview.approval_id,
+                  description: execPreview.preview.description,
+                  private_preview: execPreview.private_preview,
+                  action_label: execPreview.action_label,
+                });
+                setBlocker({
+                  code: "approval_pending",
+                  message:
+                    "Approval pending: review the planned fields in the confirmation dialog below and click 'Approve this real form action' to start filling.",
+                });
+                setNotice(
+                  "Form fields mapped from Personal Vault. Review and approve the fill batch to populate the website."
+                );
+              }
+            }
+          } catch (prepErr) {
+            if (prepErr instanceof Error && prepErr.message && !prepErr.message.includes("Unexpected")) {
+              setError(prepErr.message);
+            }
+          }
+        }
+      } catch (err) {
+        if (err instanceof Error && err.message && !err.message.includes("Unexpected")) {
+          setError(err.message);
+        }
       }
     },
-    [request]
+    [request, onKeepalive]
   );
+
+  // Keep Personal Vault unlocked lease alive every 30s while an active form session is open
+  useEffect(() => {
+    if (!unlocked || !session || halted) return;
+    const timer = window.setInterval(() => {
+      if (!sessionRef.current || !mounted.current) return;
+      void request("/vault/live/state", sessionRef.current)
+        .then((stateRes) => {
+          if (!mounted.current) return;
+          if (typeof stateRes?.expires_in === "number") onKeepalive?.(stateRes.expires_in);
+          if (stateRes && (typeof stateRes.fields_detected === "number" || typeof stateRes.total_fields === "number")) {
+            setDashboard(stateRes);
+          }
+        })
+        .catch(() => {});
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [unlocked, session, halted, request, onKeepalive]);
+
+  // Poll /vault/live/inspect while paused on login, OTP, or CAPTCHA handoff and auto-resume once cleared
+  useEffect(() => {
+    if (!unlocked || !session || !inspection?.handoff_required || halted || pending) return;
+    let active = true;
+    const timer = window.setInterval(() => {
+      if (!sessionRef.current || !mounted.current || !active || busyRef.current) return;
+      const generation = epoch.current;
+      void request("/vault/live/inspect", sessionRef.current)
+        .then(async (fresh) => {
+          if (!mounted.current || !active || generation !== epoch.current) return;
+          if (typeof fresh?.expires_in === "number") onKeepalive?.(fresh.expires_in);
+          if (!fresh.handoff_required) {
+            setInspection(fresh);
+            setNotice("Login / verification completed. Mapping form fields and preparing fill batch...");
+            if (Array.isArray(fresh.field_trace)) setFieldTrace(fresh.field_trace);
+            if (typeof fresh.blocker_code === "string") {
+              setBlocker({ code: fresh.blocker_code, message: String(fresh.blocker_message || "") });
+            }
+            if (sessionRef.current) {
+              await applyVaultMapping(generation, sessionRef.current, { autoPrepare: true });
+            }
+          }
+        })
+        .catch(() => {});
+    }, 1500);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [unlocked, session, inspection?.handoff_required, halted, pending, request, applyVaultMapping, onKeepalive]);
 
   useEffect(() => {
     if (unlocked && sessionRef.current && !inspection && !busyRef.current) {
@@ -365,14 +533,19 @@ export function LiveFormAssistant({
       if (!sessionRef.current) return;
       const data = await request("/vault/live/inspect", sessionRef.current);
       if (generation === epoch.current && mounted.current) {
+        if (typeof data?.expires_in === "number") onKeepalive?.(data.expires_in);
         setInspection(data);
+        if (Array.isArray(data?.field_trace)) setFieldTrace(data.field_trace);
+        if (typeof data?.blocker_code === "string") {
+          setBlocker({ code: data.blocker_code, message: String(data.blocker_message || "") });
+        }
         setMappings({});
         setResults([]);
         setSelectedAction("");
         setNotice(
           "I inspected the actual website. Required or missing fields are listed below. Supply only documents relevant to them, then review extracted values."
         );
-        await applyVaultMapping(generation, sessionRef.current);
+        await applyVaultMapping(generation, sessionRef.current, { autoPrepare: false });
       }
     });
 
@@ -492,7 +665,17 @@ export function LiveFormAssistant({
         mappings: JSON.stringify(list),
         ...(mode === "submit" && guardianConfirmed ? { guardian_confirmed: "true" } : {}),
       });
-      await preview("/vault/live/execute", { ...sessionRef.current, ...plan }, generation);
+      if (typeof plan?.expires_in === "number") onKeepalive?.(plan.expires_in);
+      await preview(
+        "/vault/live/execute",
+        {
+          ...sessionRef.current,
+          plan_id: String(plan.plan_id),
+          plan_hash: String(plan.plan_hash),
+          lease_id: String(plan.lease_id),
+        },
+        generation
+      );
     });
 
   const decide = (approve: boolean) =>
@@ -505,6 +688,7 @@ export function LiveFormAssistant({
       setPending(null);
       if (!approve || generation !== epoch.current) return;
       const result = await request(chosen.path, { ...chosen.body, approval_id: chosen.approval_id });
+      if (typeof result?.expires_in === "number") onKeepalive?.(result.expires_in);
       if (chosen.path === "/vault/live/open") {
         const opened = { session_id: result.session_id, session_access: result.session_access };
         if (!mounted.current || generation !== epoch.current) {
@@ -514,10 +698,16 @@ export function LiveFormAssistant({
         sessionRef.current = opened;
         setSession(opened);
         setInspection(result);
+        if (Array.isArray(result.field_trace)) setFieldTrace(result.field_trace);
+        if (typeof result.blocker_code === "string") {
+          setBlocker({ code: result.blocker_code, message: String(result.blocker_message || "") });
+        }
         setNotice(
-          "The actual website is open in the visible JARVIS browser. I need values or documents only for the fields shown below."
+          result.handoff_required && result.blocker_message
+            ? result.blocker_message
+            : "The actual website is open in the visible JARVIS browser. Mapping Personal Vault fields..."
         );
-        await applyVaultMapping(generation, opened);
+        await applyVaultMapping(generation, opened, { autoPrepare: true });
       } else if (
         mounted.current &&
         generation === epoch.current &&
@@ -558,7 +748,11 @@ export function LiveFormAssistant({
             "This step stopped. Review the actual website; completed actions will not be repeated automatically.",
         };
         setResults(result.fields || []);
-        setNotice(messages[result.status] || "Review the actual website before continuing.");
+        if (Array.isArray(result.field_trace)) setFieldTrace(result.field_trace);
+        if (result.status === "filled_verify_application_state") {
+          setBlocker({ code: "", message: "" });
+        }
+        setNotice(result.message || messages[result.status] || "Review the actual website before continuing.");
 
         const verifiedIds = new Set<string>(
           (result.fields || []).filter((f: any) => f.verified).map((f: any) => String(f.field_id))
@@ -606,7 +800,10 @@ export function LiveFormAssistant({
             const fresh = await request("/vault/live/inspect", sessionRef.current);
             if (mounted.current && generation === epoch.current) {
               setInspection(fresh);
-              await applyVaultMapping(generation, sessionRef.current);
+              await applyVaultMapping(generation, sessionRef.current, {
+                autoPrepare: result.status === "conditional_fields_detected",
+                preserveTrace: result.status === "filled_verify_application_state",
+              });
             }
           }
         }
@@ -617,7 +814,7 @@ export function LiveFormAssistant({
             setMappings({});
             setFilledSummary({});
             setSelectedAction("");
-            await applyVaultMapping(generation, sessionRef.current);
+            await applyVaultMapping(generation, sessionRef.current, { autoPrepare: true });
           }
         }
       }
@@ -771,11 +968,69 @@ export function LiveFormAssistant({
         </div>
       </div>
 
+      {!unlocked && !session && (
+        <Banner tone="warning" role="alert">
+          Vault locked: unlock your Personal Vault above before JARVIS can open or fill this website.
+        </Banner>
+      )}
+
       {!unlocked && session && (
-        <Banner tone="warning">
+        <Banner tone="warning" role="alert">
           The vault is locked; the real browser remains shielded for your review. Unlock again to
           continue, or close the browser. Closing this workspace closes its owned browser.
         </Banner>
+      )}
+
+      {blocker.message && blocker.code !== "none" && (!pending || blocker.code === "approval_pending") && (
+        <Banner tone="warning" role="alert">
+          {blocker.message}
+        </Banner>
+      )}
+
+      {pending && (
+        <div
+          role="dialog"
+          aria-label="Approve real form action"
+          className="rounded-[18px] border border-warning/50 bg-warning-soft p-4 space-y-2.5 text-xs"
+        >
+          <p className="text-sm font-semibold text-text">{pending.description}</p>
+          <p className="text-text-2">
+            Website: {url} · Action:{" "}
+            {pending.action_label ||
+              (pending.path.endsWith("/open")
+                ? "Open website"
+                : pending.path.endsWith("/commit")
+                ? "Save selected data securely"
+                : "Fill approved fields")}
+          </p>
+          {pending.private_preview?.map((field, index) => (
+            <p key={index} className="break-all text-text font-mono">
+              {field.label}:{" "}
+              {typeof field.value === "object" ? JSON.stringify(field.value) : String(field.value)}
+              {field.document_id ? ` · selected encrypted document ${field.document_id}` : ""}
+              {field.file_hash ? ` · file SHA-256 ${field.file_hash}` : ""}
+              {field.declaration ? " · Declaration / consent" : ""}
+            </p>
+          ))}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button
+              type="button"
+              variant="primary"
+              disabled={busy || halted}
+              onClick={() => void decide(true)}
+            >
+              Approve this real form action
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void decide(false)}
+            >
+              Deny real form action
+            </Button>
+          </div>
+        </div>
       )}
 
       {inspection && (
@@ -896,8 +1151,48 @@ export function LiveFormAssistant({
           )}
           {inspection.handoff_required && (
             <Banner tone="warning" role="alert">
-              Complete CAPTCHA or OTP yourself in the real browser, then inspect again.
+              {inspection.handoff_reason === "login_required"
+                ? "Login required: sign in inside the visible JARVIS browser window. Waiting automatically to inspect and fill once the form loads."
+                : "Complete CAPTCHA or OTP yourself in the real browser; JARVIS is waiting to continue."}
             </Banner>
+          )}
+
+          {fieldTrace.length > 0 && (
+            <section
+              aria-label="Per-field execution trace"
+              className="rounded-[16px] border border-line bg-surface-1 p-3.5 space-y-2 text-xs"
+            >
+              <div className="flex items-center justify-between">
+                <p className="font-semibold text-text">Per-field trace (masked · no raw PII)</p>
+                <span className="text-text-3">{fieldTrace.length} entries</span>
+              </div>
+              <div className="overflow-x-auto">
+                <table aria-label="Per-field trace table" className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-line text-text-3">
+                      <th className="py-1.5 pr-3">Label</th>
+                      <th className="py-1.5 pr-3">Input type</th>
+                      <th className="py-1.5 pr-3">Vault field</th>
+                      <th className="py-1.5 pr-3">Action tried</th>
+                      <th className="py-1.5 pr-3">Result</th>
+                      <th className="py-1.5">Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {fieldTrace.map((row) => (
+                      <tr key={row.field_id} className="border-b border-line/50 align-top">
+                        <td className="py-1.5 pr-3 font-medium text-text">{row.label}</td>
+                        <td className="py-1.5 pr-3 font-mono text-text-3">{row.input_type}</td>
+                        <td className="py-1.5 pr-3 font-mono text-text-2">{row.mapped_vault_field}</td>
+                        <td className="py-1.5 pr-3 font-mono text-text-2">{row.action_tried}</td>
+                        <td className="py-1.5 pr-3 font-semibold text-text">{row.result}</td>
+                        <td className="py-1.5 text-text-2">{row.reason}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
           )}
 
           {inspection.fields.some((field) => !field.blocked_reason) && (
@@ -1424,52 +1719,6 @@ export function LiveFormAssistant({
               separate action after reviewing the actual website. No field match, validation or
               server acceptance is invented.
             </p>
-          </div>
-        </div>
-      )}
-
-      {pending && (
-        <div
-          role="dialog"
-          aria-label="Approve real form action"
-          className="rounded-[18px] border border-warning/50 bg-warning-soft p-4 space-y-2.5 text-xs"
-        >
-          <p className="text-sm font-semibold text-text">{pending.description}</p>
-          <p className="text-text-2">
-            Website: {url} · Action:{" "}
-            {pending.action_label ||
-              (pending.path.endsWith("/open")
-                ? "Open website"
-                : pending.path.endsWith("/commit")
-                ? "Save selected data securely"
-                : "Fill approved fields")}
-          </p>
-          {pending.private_preview?.map((field, index) => (
-            <p key={index} className="break-all text-text font-mono">
-              {field.label}:{" "}
-              {typeof field.value === "object" ? JSON.stringify(field.value) : String(field.value)}
-              {field.document_id ? ` · selected encrypted document ${field.document_id}` : ""}
-              {field.file_hash ? ` · file SHA-256 ${field.file_hash}` : ""}
-              {field.declaration ? " · Declaration / consent" : ""}
-            </p>
-          ))}
-          <div className="flex flex-wrap gap-2 pt-1">
-            <Button
-              type="button"
-              variant="primary"
-              disabled={busy || halted}
-              onClick={() => void decide(true)}
-            >
-              Approve this real form action
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy}
-              onClick={() => void decide(false)}
-            >
-              Deny real form action
-            </Button>
           </div>
         </div>
       )}
