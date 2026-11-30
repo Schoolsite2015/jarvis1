@@ -27,7 +27,6 @@ from backend.vault.crypto import VaultError
 from backend.vault.documents import PrivateDocuments
 from backend.vault.profile import PrivateProfile, mask_value
 from backend.vault.service import VaultService, digest
-from backend.vault.store import fingerprint
 
 
 def _same_site_host(candidate_host: str, authorized_host: str) -> bool:
@@ -1153,9 +1152,6 @@ class LiveForms:
                 best_idx = await self.step(target_eval.evaluate(pick_script, [target_label, target_val]), 3)
             if isinstance(best_idx, int) and best_idx >= 0:
                 if frame_idx >= 0:
-                    opt_loc = page.frame_locator("iframe").nth(frame_idx).locator(
-                        '[role="option"], [role="listbox"] [data-value], ul[role="listbox"] > li'
-                    ).filter(has_text=re.compile(r".+")).nth(best_idx)
                     # Click via DOM index matching visible options safely
                     await self.step(
                         target_eval.evaluate(
