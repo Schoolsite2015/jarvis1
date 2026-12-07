@@ -294,3 +294,12 @@ export interface ProactiveSuggestionItem {
   suggested_action: string;
   created_at: string;
 }
+export interface DeviceTaskStatus {
+  task_id: string;
+  device: "pc" | "android" | "all" | null;
+  status: string;
+  message?: string;
+  run_id?: string;
+  duplicate?: boolean;
+}
+

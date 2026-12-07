@@ -23,12 +23,14 @@ class FasterWhisperSTT:
         compute_type: str = "int8",
         cpu_threads: int = 4,
         default_language: str = "auto",
+        local_files_only: bool = False,
     ) -> None:
         self.model_size = model_size
         self.device = device
         self.compute_type = compute_type
         self.cpu_threads = cpu_threads
         self.default_language = default_language
+        self.local_files_only = local_files_only
         self._model: Any = None
         self._load_lock = asyncio.Lock()
 
@@ -68,6 +70,7 @@ class FasterWhisperSTT:
             compute_type=self.compute_type,
             cpu_threads=self.cpu_threads,
             download_root=str(get_settings().paths.models_dir / "whisper"),
+            local_files_only=self.local_files_only,
         )
         elapsed = round(time.perf_counter() - t0, 3)
         logger.info("Whisper model '%s' loaded in %s seconds.", self.model_size, elapsed)
@@ -83,6 +86,9 @@ class FasterWhisperSTT:
         self,
         audio_path: str | Path,
         language: str | None = None,
+        initial_prompt: str | None = None,
+        beam_size: int = 5,
+        fast: bool = False,
     ) -> dict[str, Any]:
         """Transcribe an audio file and record real latency metrics."""
         await self.ensure_loaded()
@@ -94,12 +100,23 @@ class FasterWhisperSTT:
                 None if (not lang_target or lang_target.lower() == "auto") else lang_target.lower()
             )
 
+            extra_options: dict[str, Any] = {}
+            if initial_prompt:
+                extra_options["initial_prompt"] = initial_prompt
+            if fast:
+                extra_options.update(
+                    best_of=1,
+                    temperature=0.0,
+                    condition_on_previous_text=False,
+                    max_new_tokens=96,
+                )
             segments, info = self._model.transcribe(
                 str(audio_path),
                 language=lang_param,
-                beam_size=5,
+                beam_size=beam_size,
                 vad_filter=True,
-                vad_parameters=dict(min_silence_duration_ms=500),
+                vad_parameters=dict(min_silence_duration_ms=400),
+                **extra_options,
             )
 
             text_parts: list[str] = []
@@ -128,6 +145,9 @@ class FasterWhisperSTT:
         audio_bytes: bytes,
         suffix: str = ".wav",
         language: str | None = None,
+        initial_prompt: str | None = None,
+        beam_size: int = 5,
+        fast: bool = False,
     ) -> dict[str, Any]:
         """Transcribe in-memory audio bytes."""
         with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
@@ -135,7 +155,13 @@ class FasterWhisperSTT:
             tmp.write(audio_bytes)
 
         try:
-            return await self.transcribe_file(tmp_path, language=language)
+            return await self.transcribe_file(
+                tmp_path,
+                language=language,
+                initial_prompt=initial_prompt,
+                beam_size=beam_size,
+                fast=fast,
+            )
         finally:
             if tmp_path.exists():
                 with contextlib.suppress(Exception):

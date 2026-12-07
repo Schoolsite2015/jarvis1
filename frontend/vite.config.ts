@@ -30,10 +30,16 @@ export default defineConfig(({ command }) => ({
     "import.meta.env.VITE_JARVIS_SESSION_TOKEN": JSON.stringify(
       command === "serve" ? resolveSessionToken() : ""
     ),
+    "import.meta.env.VITE_API_BASE_URL": JSON.stringify(
+      process.env.VITE_API_BASE_URL || ""
+    ),
+    "import.meta.env.VITE_WS_URL": JSON.stringify(
+      process.env.VITE_WS_URL || ""
+    ),
   },
   server: {
     host: "127.0.0.1",
-    port: 5173,
+    port: process.env.VITE_PORT ? parseInt(process.env.VITE_PORT, 10) : 5173,
     strictPort: true,
     allowedHosts: ["127.0.0.1", "localhost"],
   },

@@ -9,6 +9,7 @@ import {
   SystemMetrics,
   TaskItem,
   VoiceStackStatus,
+  DeviceTaskStatus,
 } from "../types/hud";
 import { getSessionToken, clearSessionToken, isPortOverrideAllowed, getDesktopApiUrl } from "../api/client";
 
@@ -56,12 +57,14 @@ export function useJarvisWebSocket() {
   const [notifications, setNotifications] = useState<HudNotification[]>([]);
   const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
   const [activeOperatorRun, setActiveOperatorRun] = useState<any | null>(null);
+  const [deviceTask, setDeviceTask] = useState<DeviceTaskStatus | null>(null);
   const [roboticsTelemetry, setRoboticsTelemetry] = useState<any>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const pingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const backoffRef = useRef<number>(1000);
+  const roboticsStreamActiveRef = useRef<{ rateHz: number; autoStep: boolean } | null>(null);
 
   // Audio Playback & Recording Refs
   const audioQueueRef = useRef<{ id: string; audio: HTMLAudioElement }[]>([]);
@@ -241,6 +244,13 @@ export function useJarvisWebSocket() {
             if (Array.isArray(data.tasks)) setTasks(data.tasks);
             if (Array.isArray(data.audit_logs)) setAuditLogs(data.audit_logs);
             if (data.voice_stack) setVoiceStackStatus((prev) => ({ ...prev, ...data.voice_stack }));
+            if (roboticsStreamActiveRef.current && ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({
+                type: "robotics_stream_start",
+                rate_hz: roboticsStreamActiveRef.current.rateHz,
+                auto_step: roboticsStreamActiveRef.current.autoStep,
+              }));
+            }
             break;
 
           case "ollama_status":
@@ -380,6 +390,12 @@ export function useJarvisWebSocket() {
 
           case "operator_command_result":
           case "operator_follow_up_result":
+            if (data.result?.task_id) {
+              setDeviceTask(data.result);
+            } else if (data.result?.run_id) {
+              setDeviceTask((prev) => prev && prev.run_id === data.result.run_id
+                ? { ...prev, status: data.result.status } : prev);
+            }
             if (data.result && data.result.run_id) {
               setActiveOperatorRun({
                 id: data.result.run_id,
@@ -769,12 +785,14 @@ export function useJarvisWebSocket() {
   }, []);
 
   const startRoboticsStream = useCallback((rateHz: number = 20, autoStep: boolean = true) => {
+    roboticsStreamActiveRef.current = { rateHz, autoStep };
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ type: "robotics_stream_start", rate_hz: rateHz, auto_step: autoStep }));
     }
   }, []);
 
   const stopRoboticsStream = useCallback(() => {
+    roboticsStreamActiveRef.current = null;
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ type: "robotics_stream_stop" }));
     }
@@ -823,6 +841,7 @@ export function useJarvisWebSocket() {
     pendingApprovals,
     decideApproval,
     activeOperatorRun,
+    deviceTask,
     setActiveOperatorRun,
     roboticsTelemetry,
     startRoboticsStream,

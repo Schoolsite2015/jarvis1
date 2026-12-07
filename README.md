@@ -136,3 +136,12 @@ Natural-language control over local Windows applications and tasks using English
 - **Temporary File Lifecycle**: "Check later, then ask before deleting" lifecycle with T4 confirmation and safe Recycle Bin deletion via `send2trash`.
 - **Security Blocklist**: Hardcoded refusal to interact with password managers, UAC dialogs, or secret/PIN inputs.
 
+---
+
+## 7. Contributing, Security & License
+
+- **Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for development setup, verification checks, and architectural guidelines.
+- **Security**: See [SECURITY.md](SECURITY.md) for the security model and vulnerability reporting instructions.
+- **License**: Released under the [MIT License](LICENSE).
+
+

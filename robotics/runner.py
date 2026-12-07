@@ -165,7 +165,10 @@ def main() -> None:
                 force = req.get("force_vector", [0.0, 0.0, 0.0])
                 duration = int(req.get("duration_steps", 10))
                 body_id = req.get("body_id")
-                sim.apply_perturbation(force, duration_steps=duration, body_id=body_id)
+                if isinstance(body_id, str):
+                    sim.apply_perturbation(force, duration_steps=duration, body_name=body_id)
+                else:
+                    sim.apply_perturbation(force, duration_steps=duration, body_id=body_id)
                 res = {"status": "ok", "message": "perturbation applied"}
 
             elif cmd == "quit":

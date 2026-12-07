@@ -14,16 +14,37 @@ async def run_local_command(text: str, turn_id: str) -> tuple[str, dict[str, Any
 
     if form := form_command(text, turn_id):
         return form
+    from backend.receptionist.brief import brief_command
+    from backend.receptionist.storage import reception_store
+
+    if parsed_brief := brief_command(text):
+        saved_brief = await reception_store.set_brief(parsed_brief)
+        return (
+            f"Call brief updated immediately (status: {saved_brief.availability_status}"
+            + (f", until {saved_brief.until_when}" if saved_brief.until_when else "")
+            + "). The receptionist will use it right away.",
+            {
+                "tool_name": "set_receptionist_call_brief",
+                "success": True,
+                "output": saved_brief.model_dump(),
+            },
+        )
     command = re.sub(r"[?!.,'’]", "", text.lower()).strip()
     command = re.sub(r"^(?:hey |please )?jarvis\s+", "", command)
     arguments: dict[str, Any] = {}
+    from backend.tools.builtin.receptionist import availability_command
+
+    availability = availability_command(text)
     memory_text = re.sub(r"^(?:(?:hey|please)\s+)?jarvis[,\s:]+", "", text.strip(), flags=re.IGNORECASE)
     remember = re.fullmatch(r"(?:please\s+)?remember(?: that)?\s+(.{1,1000})", memory_text, re.IGNORECASE)
     recall = re.fullmatch(r"(?:what do you remember about|what is my|recall my|recall)\s+(.{1,200})[?]?", memory_text, re.IGNORECASE)
     document = re.fullmatch(r"(?:find|show) my\s+(.{1,200})", memory_text, re.IGNORECASE)
     document_search = re.fullmatch(r"search (?:my |indexed )?documents for\s+(.{1,200})", memory_text, re.IGNORECASE)
     reminder = re.fullmatch(r"(?:please\s+)?remind me in (\d+)\s+(seconds?|minutes?|hours?)\s+to\s+(.{1,200})", text.strip(), re.IGNORECASE)
-    if command in {"what time is it", "whats the time", "what is the time", "time", "what is todays date", "what day is it", "todays date"}:
+    if availability:
+        tool = "set_receptionist_availability"
+        arguments = availability
+    elif command in {"what time is it", "whats the time", "what is the time", "time", "what is todays date", "what day is it", "todays date"}:
         tool = "get_current_time"
     elif command in {"system status", "system overview", "check my computer", "whats happening on my computer", "what is happening on my computer", "how is my computer doing", "computer status"}:
         tool = "get_system_info"
@@ -62,7 +83,9 @@ async def run_local_command(text: str, turn_id: str) -> tuple[str, dict[str, Any
     if not result.success:
         return f"That action is unavailable: {result.error or 'permission denied'}.", result.model_dump(mode="json")
     data = result.output
-    if tool == "get_current_time":
+    if tool == "set_receptionist_availability":
+        reply = f"Receptionist availability saved: {data['state']}. Only the public available/unavailable/unknown state is shared with callers."
+    elif tool == "get_current_time":
         reply = f"It is {data['formatted']} ({data['timezone']})."
     elif tool == "schedule_reminder":
         reply = f"Reminder saved: {data['message']}. Due in {data['delay_seconds']} seconds. It will notify you while JARVIS is running; missed reminders recover on the next launch."
@@ -81,8 +104,14 @@ async def run_local_command(text: str, turn_id: str) -> tuple[str, dict[str, Any
         if data["excluded_sources"]:
             reply += "\nChanged or unavailable sources were excluded. Verify or reindex them in Memory Center."
     else:
+        disk_percent = data["disk"].get("percent")
+        disk_text = (
+            f"Your system drive is {disk_percent}% full."
+            if disk_percent is not None
+            else "Disk capacity is unavailable."
+        )
         reply = (f"Your CPU is at {data['cpu']['usage_percent']}%. "
                  f"Memory usage is {data['memory']['used_gb']} of {data['memory']['total_gb']} GB "
                  f"({data['memory']['percent']}%). "
-                 f"Your system drive is {data['disk']['percent']}% full.")
+                 f"{disk_text}")
     return reply, result.model_dump(mode="json")

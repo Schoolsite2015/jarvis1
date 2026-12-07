@@ -41,7 +41,8 @@ class RoboticsBridge:
         self.robotics_root = Path(r"C:\Users\pc\JARVIS\robotics")
         self.repo_root = Path(__file__).resolve().parent.parent.parent
         self._proc: subprocess.Popen[str] | None = None
-        self._write_lock = asyncio.Lock()
+        self._write_lock: asyncio.Lock | None = None
+        self._write_lock_loop: asyncio.AbstractEventLoop | None = None
         self._pending_futures: dict[str, asyncio.Future[dict[str, Any]]] = {}
         self._stderr_buffer: collections.deque[str] = collections.deque(maxlen=200)
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -112,8 +113,12 @@ class RoboticsBridge:
                     continue
 
                 req_id = msg.get("id")
-                if req_id and self._loop and not self._loop.is_closed():
-                    self._loop.call_soon_threadsafe(self._resolve_pending, req_id, msg)
+                if req_id:
+                    fut = self._pending_futures.get(req_id)
+                    if fut and not fut.done():
+                        fut_loop = fut.get_loop()
+                        if not fut_loop.is_closed():
+                            fut_loop.call_soon_threadsafe(self._resolve_pending, req_id, msg)
         except Exception as exc:
             logger.debug("Robotics stdout reader stopped: %s", exc)
         finally:
@@ -175,6 +180,10 @@ class RoboticsBridge:
         self._pending_futures[req_id] = fut
 
         line_out = json.dumps(payload_with_id) + "\n"
+
+        if self._write_lock is None or self._write_lock_loop is not loop:
+            self._write_lock = asyncio.Lock()
+            self._write_lock_loop = loop
 
         async with self._write_lock:
             try:
@@ -260,7 +269,7 @@ class RoboticsBridge:
         return SimulationStateResponse(**state)
 
     async def apply_perturbation(
-        self, force_vector: list[float], duration_steps: int = 10, body_id: int | None = None
+        self, force_vector: list[float], duration_steps: int = 10, body_id: int | str | None = None
     ) -> dict[str, Any]:
         """Apply a physical force/torque perturbation impulse to the robot body."""
         return await self._send_command(
@@ -275,7 +284,7 @@ class RoboticsBridge:
 
     async def get_state(self) -> SimulationStateResponse:
         """Get latest physical simulation telemetry."""
-        res = await self._send_command({"cmd": "state"}, timeout=5.0)
+        res = await self._send_command({"cmd": "state"}, timeout=15.0)
         state = res.get("state", {})
         return SimulationStateResponse(**state)
 

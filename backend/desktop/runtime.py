@@ -114,6 +114,7 @@ class DesktopRuntime:
         self._ollama: subprocess.Popen[bytes] | None = None
         self._lock_socket: socket.socket | None = None
         self._stopping = threading.Event()
+        self._wifi: Any = None
 
     def start_ollama(self) -> None:
         try:
@@ -167,6 +168,8 @@ class DesktopRuntime:
 
     def stop(self) -> None:
         self._stopping.set()
+        if self._wifi:
+            self._wifi.stop()
         if self._tray:
             self._tray.stop()
         if self._assets:
@@ -235,7 +238,21 @@ class DesktopRuntime:
                 existing.sendall(json.dumps({"token": token, "action": "show"}).encode())
             return
         self.start_ollama()
+        # Initialize numerical extension modules before the GUI owns the main thread.
+        # Model weights remain lazy; this avoids a first-speech native-import stall.
+        try:
+            import importlib
+            importlib.import_module("faster_whisper")
+        except (ImportError, OSError):
+            logger.warning("Local speech libraries unavailable; desktop tools remain available")
         self.start_backend(api_url, token, settings.server.port)
+        from backend.companion_gateway import DesktopWifiGateway
+
+        self._wifi = DesktopWifiGateway()
+        try:
+            self._wifi.start(settings.server.port)
+        except (ValueError, OSError, RuntimeError):
+            logger.exception("Wi-Fi gateway unavailable; desktop tools remain available")
         if self._backend is not None:
             threading.Thread(target=self.supervise_backend, args=(api_url, token, settings.server.port),
                              daemon=True, name="jarvis-recovery").start()
@@ -305,6 +322,12 @@ class DesktopRuntime:
 
 
 def main() -> None:
+    from backend.desktop.standard_user import is_administrator, launch_standard_user
+
+    if is_administrator():
+        # The user's desktop session can itself be elevated. The actual app need not be.
+        launch_standard_user(Path(sys.executable).with_name("pythonw.exe"), ["-m", "backend.desktop"], ROOT)
+        return
     log_dir = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "JARVIS/data/logs"
     log_dir.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(level=logging.INFO, handlers=[logging.FileHandler(log_dir / "desktop.log", encoding="utf-8")])

@@ -23,6 +23,17 @@ from backend.tools.executor import ToolExecutor
 from backend.tools.registry import ToolRegistry
 
 
+def test_elevated_launcher_hands_app_to_standard_user(monkeypatch):
+    import sys
+
+    from backend.desktop import runtime, standard_user
+    launch=Mock(return_value=123)
+    monkeypatch.setattr(standard_user,"is_administrator",lambda:True)
+    monkeypatch.setattr(standard_user,"launch_standard_user",launch)
+    runtime.main()
+    launch.assert_called_once_with(Path(sys.executable).with_name("pythonw.exe"),["-m","backend.desktop"],runtime.ROOT)
+
+
 def test_desktop_bootstrap_rejects_external_and_non_dashboard_documents():
     bridge = DesktopBridge("http://127.0.0.1:53100", "http://127.0.0.1:8000", "test-value")
     bridge._window = Mock()

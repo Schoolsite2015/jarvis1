@@ -14,6 +14,7 @@ import javax.crypto.spec.GCMParameterSpec;
 final class CredentialVault {
     private final Context context;
     CredentialVault(Context context) { this.context = context; }
+    boolean hasStoredCredential(){return !context.getSharedPreferences("companion_credentials",Context.MODE_PRIVATE).getString("encrypted","").isEmpty();}
     private SecretKey key() throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore"); store.load(null);
         if (!store.containsAlias("jarvis_companion_v1")) {

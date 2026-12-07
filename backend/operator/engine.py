@@ -238,9 +238,31 @@ class OperatorEngine:
             }
         return await self.start_workflow(recipe, slots)
 
-    async def handle_user_command(self, raw_prompt: str, task_id: str | None = None) -> dict[str, Any]:
-        return await execute_once(task_id or str(uuid.uuid4()), raw_prompt,
-                                  lambda: self._handle_user_command(raw_prompt))
+    async def handle_user_command(
+        self, raw_prompt: str, task_id: str | None = None, *, device_context: str = "operator_api"
+    ) -> dict[str, Any]:
+        from backend.operator.device_routing import device_router
+
+        command_id = task_id or str(uuid.uuid4())
+
+        async def routed() -> dict[str, Any]:
+            plan = device_router.plan(raw_prompt, device_context)
+            if plan.question:
+                return {"status": "clarification_needed", "question": plan.question, "device": None}
+            if plan.device == "android":
+                from backend.phone_control import route_phone_prompt
+
+                return await route_phone_prompt(plan.prompt, plan.action, command_id)
+            if plan.unavailable_reason:
+                return {"status": "unsupported", "device": plan.device, "message": plan.unavailable_reason}
+            if plan.action == "stop":
+                from backend.api.websocket import halt_all_actions
+
+                await halt_all_actions("operator_api")
+                return {"status": "cancelled", "device": "all", "message": "Operator actions stopped."}
+            return {**await self._handle_user_command(plan.prompt), "device": "pc"}
+
+        return await execute_once(command_id, raw_prompt, routed)
 
     async def _handle_user_command(self, raw_prompt: str) -> dict[str, Any]:
         """Entry point for natural-language desktop operator commands with hybrid extraction."""
@@ -319,6 +341,26 @@ class OperatorEngine:
         run_id = f"run-{uuid.uuid4().hex[:10]}"
         now_iso = datetime.now(UTC).isoformat()
         slot_dict = slots.model_dump()
+
+        # Pre-resolve WhatsApp recipients before queuing a T3 confirmation ticket so
+        # the preview displays the verified recipient + phone number (or fails early if unallowlisted).
+        if recipe.recipe_name == "whatsapp_send" and slots.contact:
+            resolved = await self._resolve_whatsapp_recipient(slots.contact)
+            if not resolved["exists"]:
+                err = (
+                    f"Failed: {resolved['error']} "
+                    "Add this contact in Activity -> Contacts Allowlist or provide the phone number directly"
+                )
+                return {
+                    "status": "failed",
+                    "run_id": run_id,
+                    "recipe": recipe.recipe_name,
+                    "failed_step": "resolve_contact",
+                    "error": err,
+                    "message": err,
+                }
+            slot_dict["resolved_phone"] = resolved["phone"]
+            slot_dict["resolved_name"] = resolved["name"]
 
         # Check if workflow requires confirmation
         # Rule: T3 and T4 ALWAYS require approval. T2 requires approval UNLESS covered by active TrustGrant.
@@ -523,6 +565,7 @@ class OperatorEngine:
                     return {
                         "status": "failed",
                         "run_id": run_state.id,
+                        "recipe": recipe.recipe_name,
                         "failed_step": step.step_id,
                         "error": clean_err,
                         "message": clean_err,
@@ -547,6 +590,7 @@ class OperatorEngine:
                 return {
                     "status": "failed",
                     "run_id": run_state.id,
+                    "recipe": recipe.recipe_name,
                     "failed_step": step.step_id,
                     "error": clean_err,
                     "message": clean_err,
@@ -588,6 +632,24 @@ class OperatorEngine:
             "artifact_id": run_state.linked_artifact_id,
         }
 
+    @staticmethod
+    async def _resolve_whatsapp_recipient(contact_q: str) -> dict[str, Any]:
+        """Resolve a WhatsApp recipient name/alias from the allowlist or validate a direct phone number."""
+        contact = await contact_manager.resolve_contact(contact_q)
+        if contact:
+            return {"exists": True, "phone": contact.phone_e164, "name": contact.name}
+
+        clean_q = contact_q.strip().replace(" ", "").replace("-", "")
+        if clean_q.startswith("+") or clean_q.isdigit():
+            phone = clean_q if clean_q.startswith("+") else f"+{clean_q}"
+            return {"exists": True, "phone": phone, "name": phone}
+
+        return {
+            "exists": False,
+            "contact": contact_q,
+            "error": f"Contact '{contact_q}' not found in contacts allowlist.",
+        }
+
     async def _run_step_tool(
         self,
         tool_name: str,
@@ -598,25 +660,11 @@ class OperatorEngine:
         # A. WhatsApp Tools
         if tool_name == "operator_resolve_contact":
             contact_q = slots.get("contact", "")
-            contact = await contact_manager.resolve_contact(contact_q)
-            if contact:
-                slots["resolved_phone"] = contact.phone_e164
-                slots["resolved_name"] = contact.name
-                return {"exists": True, "phone": contact.phone_e164, "name": contact.name}
-
-            # Check if contact is a direct phone number (digits with optional +, spaces, dashes)
-            clean_q = contact_q.strip().replace(" ", "").replace("-", "")
-            if clean_q.startswith("+") or clean_q.isdigit():
-                phone = clean_q if clean_q.startswith("+") else f"+{clean_q}"
-                slots["resolved_phone"] = phone
-                slots["resolved_name"] = phone
-                return {"exists": True, "phone": phone, "name": phone}
-
-            return {
-                "exists": False,
-                "contact": contact_q,
-                "error": f"Contact '{contact_q}' not found in contacts allowlist.",
-            }
+            resolved = await self._resolve_whatsapp_recipient(contact_q)
+            if resolved["exists"]:
+                slots["resolved_phone"] = resolved["phone"]
+                slots["resolved_name"] = resolved["name"]
+            return resolved
 
         elif tool_name == "operator_check_rate_limit":
             rate_info = await whatsapp_tracker.get_rate_limit_info()

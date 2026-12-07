@@ -68,6 +68,19 @@ class OllamaProvider:
         except Exception as err:
             raise OllamaProviderError(f"Failed to list local models: {err}") from err
 
+    async def warm_model(self, model: str, keep_alive: str | int = "15m") -> bool:
+        """Best-effort model preload/pinning so CPU turns avoid cold reload delays."""
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                res = await client.post(
+                    f"{self.base_url}/api/chat",
+                    json={"model": model, "messages": [], "keep_alive": keep_alive},
+                )
+                return res.status_code == 200
+        except Exception as err:
+            logger.debug("Ollama warm_model skipped for %s: %s", model, err)
+            return False
+
     async def chat_stream(
         self,
         model: str,
@@ -75,7 +88,8 @@ class OllamaProvider:
         temperature: float = 0.7,
         num_ctx: int = 4096,
         max_tokens: int | None = None,
-        format: str | None = None,
+        format: str | dict[str, Any] | None = None,
+        keep_alive: str | int | None = None,
     ) -> AsyncGenerator[str, None]:
         """Stream chat tokens asynchronously from Ollama /api/chat."""
         url = f"{self.base_url}/api/chat"
@@ -92,6 +106,8 @@ class OllamaProvider:
             "stream": True,
             "options": options,
         }
+        if keep_alive is not None:
+            payload["keep_alive"] = keep_alive
         if model.startswith("qwen3"):
             payload["think"] = False
         if format is not None:
@@ -141,7 +157,8 @@ class OllamaProvider:
         temperature: float = 0.7,
         num_ctx: int = 4096,
         max_tokens: int | None = None,
-        format: str | None = None,
+        format: str | dict[str, Any] | None = None,
+        keep_alive: str | int | None = None,
     ) -> "OllamaChatResponse":
         """Non-streaming chat request aggregating tokens."""
         target_model: str = (
@@ -157,6 +174,7 @@ class OllamaProvider:
             num_ctx=num_ctx,
             max_tokens=max_tokens,
             format=format,
+            keep_alive=keep_alive,
         ):
             tokens.append(chunk)
         return OllamaChatResponse(

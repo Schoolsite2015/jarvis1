@@ -590,151 +590,189 @@ def _extract_time_expr(text: str) -> str | None:
     return None
 
 
+_WHATSAPP_LAUNCH_PREFIX_RE = re.compile(
+    r"^(?:(?:hey|hi|hello|please|pls|just)\s+)*"
+    r"(?:(?:open|launch|start)\s+(?:the\s+)?(?:whatsapp|wa)"
+    r"|(?:whatsapp|wa)\s+(?:kholo|khol\s+do|open\s+karo|chalu\s+karo))"
+    r"(?:\s*(?:,|and|aur|then|phir|&)\s*|\s+)+",
+    re.IGNORECASE,
+)
+
+# Separates a (possibly multi-word) recipient name from the message body.
+# Allows hyphenated names/phones like Jean-Luc or +1-202-555-0192 while treating
+# spaced or trailing-word hyphens ('papa badmosh- kya', 'papa badmosh - kya') as delimiters.
+_WHATSAPP_MSG_DELIM = r"(?:\s*:\s*|\s+-\s*|-\s+|\s+(?:saying|that|ki)\s+)"
+
+_NON_CONTACT_TOKENS = frozenset(
+    {
+        "a",
+        "an",
+        "and",
+        "aur",
+        "bhejo",
+        "bolo",
+        "in",
+        "just",
+        "kaho",
+        "karo",
+        "kholo",
+        "launch",
+        "likho",
+        "me",
+        "mein",
+        "message",
+        "msg",
+        "on",
+        "open",
+        "par",
+        "pe",
+        "phir",
+        "please",
+        "pls",
+        "se",
+        "send",
+        "start",
+        "text",
+        "the",
+        "then",
+        "to",
+        "wa",
+        "whatsapp",
+    }
+)
+
+
+def _clean_whatsapp_contact(candidate: str | None) -> str | None:
+    """Normalize a candidate WhatsApp contact and reject grammatical connector words."""
+    if not candidate:
+        return None
+    cleaned = re.sub(r"\s+ko$", "", candidate.strip(), flags=re.IGNORECASE).strip("\"' ,.-")
+    if not cleaned:
+        return None
+    words = [w.lower() for w in cleaned.split()]
+    if cleaned.lower() in _NON_CONTACT_TOKENS or all(w in _NON_CONTACT_TOKENS for w in words):
+        return None
+    return cleaned
+
+
 def _extract_whatsapp_slots(raw: str, norm: str) -> tuple[str | None, str | None]:
     """Parse WhatsApp contact and message from English or Hinglish phrasing."""
     contact: str | None = None
     message: str | None = None
 
-    # Colon format 1: "send [whatsapp] message to <contact>: <message>" or saying <message>
+    # Strip leading "open whatsapp and ..." / "whatsapp kholo aur ..." when followed by command clauses.
+    body = raw.strip()
+    stripped = _WHATSAPP_LAUNCH_PREFIX_RE.sub("", body, count=1).strip()
+    if stripped:
+        body = stripped
+
+    # 1. Explicit recipient with delimiter: "send [whatsapp] [a] message/text to <contact> (:|-|saying|that|ki) <msg>"
     m_col = re.search(
-        r"send\s+(?:whatsapp\s+)?(?:a\s+)?(?:message|text)\s+to\s+([a-zA-Z0-9_\-\+\s]+?)\s*(?::|saying|that)\s*(.*)",
-        raw,
+        rf"(?:write|send|type)\s+(?:(?:whatsapp|wa)\s+)?(?:a\s+)?(?:message|msg|text)\s+to\s+([a-zA-Z0-9_\-\+\s]+?){_WHATSAPP_MSG_DELIM}(.+)$",
+        body,
         re.IGNORECASE,
     )
     if m_col:
-        c = m_col.group(1).strip()
+        c = _clean_whatsapp_contact(m_col.group(1))
         m = m_col.group(2).strip()
         if c and m:
             return c, m
 
-    # Colon format 2: "message to <contact>: <message>"
-    m_col2 = re.search(
-        r"(?:message|text)\s+to\s+([a-zA-Z0-9_\-\+\s]+?)\s*(?::|saying|that)\s*(.*)", raw, re.IGNORECASE
+    # 2. "send <contact> [a] [whatsapp] message/text [saying|that|:|-] <msg>"
+    m_eng2 = re.search(
+        r"send\s+([a-zA-Z0-9_\-\+\s]+?)\s+(?:a\s+)?(?:(?:whatsapp|wa)\s+)?(?:message|msg|text)(?:\s*:\s*|\s+-\s*|-\s+|\s+(?:saying|that|ki)\s+|\s+)(.+)$",
+        body,
+        re.IGNORECASE,
     )
-    if m_col2:
-        c = m_col2.group(1).strip()
-        m = m_col2.group(2).strip()
+    if m_eng2:
+        c = _clean_whatsapp_contact(m_eng2.group(1))
+        m = m_eng2.group(2).strip()
         if c and m:
             return c, m
 
-    # Hinglish Pattern 0: direct contact followed by "ko whatsapp ... bhejo/karo/bolo"
-    m_hin0 = re.search(
-        r"([a-zA-Z0-9_\-\+]+)\s+ko\s+(?:whatsapp\s+(?:par\s+)?(?:sandesh\s+)?(?:message\s+)?(?:bhejo|karo|likho)|bhejo|bolo|kaho|whatsapp karo|message karo)(?:\s+ki)?\s+(.*)",
-        raw,
+    # 3. Direct verb with delimiter: "[whatsapp] (text|message|msg) [to] <contact> (:|-|saying|that|ki) <msg>"
+    m_delim = re.search(
+        rf"^(?:(?:write|send|type)\s+(?:a\s+)?)?(?:(?:whatsapp|wa)\s+)?(?:message|msg|text)(?:\s+to)?\s+([a-zA-Z0-9_\-\+\s]+?){_WHATSAPP_MSG_DELIM}(.+)$",
+        body,
         re.IGNORECASE,
     )
-    if m_hin0:
-        c = m_hin0.group(1).strip()
-        if c.lower() not in ("whatsapp", "wa"):
-            contact = c
-            message = m_hin0.group(2).strip()
+    if m_delim:
+        c = _clean_whatsapp_contact(m_delim.group(1))
+        m = m_delim.group(2).strip()
+        if c and m:
+            return c, m
 
-    # WhatsApp prefix formats
-    if not contact:
-        m_wa_txt = re.search(r"whatsapp\s+([a-zA-Z0-9_\-\+]+)\s+text\s+(.*)", raw, re.IGNORECASE)
-        if m_wa_txt:
-            contact = m_wa_txt.group(1).strip()
-            message = m_wa_txt.group(2).strip()
-
+    # 4. Hinglish Pattern 0: "whatsapp pe/par <contact> ko [message|text] <verb> [ki] <msg>"
     if not contact:
         m_wa_ko = re.search(
-            r"whatsapp\s+(?:pe\s+|par\s+)?([a-zA-Z0-9_\-\+]+)\s+ko\s+(?:likho|bolo|kaho|bhejo|message bhejo)(?:\s+ki)?\s+(.*)",
-            raw,
+            r"(?:whatsapp|wa)\s+(?:pe|par|me|mein)\s+([a-zA-Z0-9_\-\+\s]+?)\s+ko\s+(?:(?:sandesh|message|msg|text)\s+)?(?:likho|bolo|kaho|bhejo|karo)(?:\s+ki)?\s+(.*)",
+            body,
             re.IGNORECASE,
         )
         if m_wa_ko:
-            contact = m_wa_ko.group(1).strip()
-            message = m_wa_ko.group(2).strip()
-
-    # Hinglish Pattern 1: "<person> ko bolo ki <message>" or "<person> ko bolo <message>"
-    if not contact:
-        m_hin1 = re.search(
-            r"([a-zA-Z0-9_\-\+]+)\s+ko\s+(?:bolo|kaho|message karo|whatsapp karo)(?:\s+ki)?\s+(.*)",
-            raw,
-            re.IGNORECASE,
-        )
-        if m_hin1:
-            c = m_hin1.group(1).strip()
-            if c.lower() not in ("whatsapp", "wa"):
+            c = _clean_whatsapp_contact(m_wa_ko.group(1))
+            if c:
                 contact = c
-                message = m_hin1.group(2).strip()
+                message = m_wa_ko.group(2).strip()
 
-    # Hinglish Pattern 2: "Whatsapp kholo aur <person> ko bolo ki <message>"
+    # 5. Hinglish Pattern 1: "[whatsapp] <contact> ko [whatsapp [par|pe]] [sandesh|message|msg|text] (bhejo|karo|likho|bolo|kaho) [ki] <msg>"
     if not contact:
-        m_hin2 = re.search(
-            r"(?:whatsapp|wa).*?([a-zA-Z0-9_\-\+]+)\s+ko\s+(?:bolo|bhejo|message bhejo)(?:\s+ki)?\s+(.*)",
-            raw,
+        m_hin0 = re.search(
+            r"^(?:(?:whatsapp|wa)\s+)?([a-zA-Z0-9_\-\+\s]+?)\s+ko\s+(?:(?:whatsapp|wa)\s+(?:(?:pe|par|me|mein)\s+)?)?(?:(?:sandesh|message|msg|text)\s+)?(?:bhejo|karo|likho|bolo|kaho)(?:\s+ki)?\s+(.*)",
+            body,
             re.IGNORECASE,
         )
-        if m_hin2:
-            contact = m_hin2.group(1).strip()
-            message = m_hin2.group(2).strip()
-
-    # English Pattern 2: "send <person> a message saying <message>"
-    if not contact:
-        m_eng2 = re.search(
-            r"send\s+([a-zA-Z0-9_\-\+]+)\s+(?:a\s+)?(?:whatsapp\s+)?message(?:\s+saying|\s*:)?\s+(.*)",
-            raw,
-            re.IGNORECASE,
-        )
-        if m_eng2:
-            c = m_eng2.group(1).strip()
-            if c.lower() not in ("whatsapp", "wa"):
+        if m_hin0:
+            c = _clean_whatsapp_contact(m_hin0.group(1))
+            if c:
                 contact = c
-                message = m_eng2.group(2).strip()
+                message = m_hin0.group(2).strip()
 
-    # English Pattern 1: "send <message> to <person>"
+    # 6. WhatsApp <contact> text <msg> (skip connector words like "and"/"aur"/"pe")
+    if not contact:
+        m_wa_txt = re.search(
+            r"(?:whatsapp|wa)\s+([a-zA-Z0-9_\-\+]+)\s+text\s+(.*)",
+            raw,
+            re.IGNORECASE,
+        )
+        if m_wa_txt:
+            c = _clean_whatsapp_contact(m_wa_txt.group(1))
+            if c:
+                contact = c
+                message = m_wa_txt.group(2).strip()
+
+    # 7. English Pattern 1: "send <message> to <person>"
     if not contact:
         m_eng1 = re.search(
-            r"send\s+(.*?)\s+to\s+([a-zA-Z0-9_\-\+\s]+)(?:$|on whatsapp)", raw, re.IGNORECASE
+            r"send\s+(.*?)\s+to\s+([a-zA-Z0-9_\-\+\s]+?)(?:\s+on\s+whatsapp)?$",
+            body,
+            re.IGNORECASE,
         )
         if m_eng1:
-            message = m_eng1.group(1).strip()
-            contact = m_eng1.group(2).strip()
-            # Clean "whatsapp message" prefix from message
-            if message.lower().startswith("whatsapp message"):
-                message = message[16:].strip()
-            if message.lower() in ("whatsapp message", "a message", "message", "whatsapp"):
-                message = ""
+            msg_part = m_eng1.group(1).strip()
+            c = _clean_whatsapp_contact(m_eng1.group(2))
+            if c:
+                contact = c
+                if msg_part.lower().startswith("whatsapp message"):
+                    msg_part = msg_part[16:].strip()
+                if msg_part.lower() in ("whatsapp message", "a message", "message", "whatsapp", "msg", "text", "a text"):
+                    msg_part = ""
+                message = msg_part
 
-    # English Pattern 3: "message to <person>: <message>"
+    # 8. Delimiter-less fallback: "(text|message|msg) [to] <single_token_contact> [<msg>]"
     if not contact:
         m_eng3 = re.search(
-            r"(?:message|text)\s+(?:to\s+)?([a-zA-Z0-9_\-\+]+)(?:\s*:|\s+saying|\s+that)?\s+(.*)",
-            raw,
+            r"^(?:message|msg|text)(?:\s+to)?\s+([a-zA-Z0-9_\-\+]+)(?:\s+(.*))?$",
+            body,
             re.IGNORECASE,
         )
         if m_eng3:
-            contact = m_eng3.group(1).strip()
-            message = m_eng3.group(2).strip()
+            c = _clean_whatsapp_contact(m_eng3.group(1))
+            if c:
+                contact = c
+                message = (m_eng3.group(2) or "").strip()
 
-    # English Pattern 4: "write a msg to <person/phone> that <message>" / "send msg to <person> that <message>"
-    if not contact:
-        m_msg_that = re.search(
-            r"(?:write|send|type)?\s*(?:a\s+)?(?:msg|message|text)\s+to\s+([a-zA-Z0-9_\-\+]+)\s+(?:that|saying|ki|:)\s+(.*)",
-            raw,
-            re.IGNORECASE,
-        )
-        if m_msg_that:
-            contact = m_msg_that.group(1).strip()
-            message = m_msg_that.group(2).strip()
-
-    # English Pattern 5: "message <person/phone> that <message>"
-    if not contact:
-        m_msg5 = re.search(
-            r"(?:msg|message|text|whatsapp)\s+([a-zA-Z0-9_\-\+]+)\s+(?:that|saying|ki|:)\s+(.*)",
-            raw,
-            re.IGNORECASE,
-        )
-        if m_msg5:
-            contact = m_msg5.group(1).strip()
-            message = m_msg5.group(2).strip()
-
-    if contact:
-        contact = re.sub(r"\s+ko$", "", contact.strip(), flags=re.IGNORECASE)
-        contact = contact.strip("\"' ")
-
-    # Clean punctuation, quotes, and compound connectors
+    # Clean trailing compound clauses and quotes on message
     if message:
         message = re.sub(
             r"\s+and\s+(?:also\s+)?in\s+(?:notepad|hotepad|calc|chrome).*$",

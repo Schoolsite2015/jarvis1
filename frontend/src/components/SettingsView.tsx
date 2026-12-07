@@ -19,6 +19,7 @@ import {
   Monitor,
   Check,
   Smartphone,
+  PhoneCall,
 } from "lucide-react";
 import { AutonomyLevel, BenchmarkData, SystemMetrics, VoiceStackStatus } from "../types/hud";
 import { AllowlistEditorPanel } from "./AllowlistEditorPanel";
@@ -144,7 +145,43 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [deleteBackups, setDeleteBackups] = useState(true);
   const [wipeError, setWipeError] = useState<string | null>(null);
 
+  // Call Center realtime voice provider settings
+  const [callProvider, setCallProvider] = useState("gemini_live");
+  const [callModel, setCallModel] = useState("gemini-3.8-live");
+  const [callVoiceName, setCallVoiceName] = useState("Kore");
+  const [callApiVersion, setCallApiVersion] = useState("v1beta");
+  const [callApiKeyInput, setCallApiKeyInput] = useState("");
+  const [callKeyConfigured, setCallKeyConfigured] = useState(false);
+  const [callKeyHint, setCallKeyHint] = useState<string | null>(null);
+  const [callSuggestedModels, setCallSuggestedModels] = useState<string[]>([
+    "gemini-3.8-live",
+    "gemini-3.1-flash-live-preview",
+    "gemini-2.5-flash-native-audio-preview-12-2025",
+  ]);
+  const [callProviderSaving, setCallProviderSaving] = useState(false);
+  const [callProviderMsg, setCallProviderMsg] = useState<string | null>(null);
+  const [callProviderErr, setCallProviderErr] = useState<string | null>(null);
+
+  const loadCallProviderSettings = () => {
+    api
+      .receptionistSettings?.()
+      .then((cfg) => {
+        if (!cfg) return;
+        if (cfg.provider) setCallProvider(cfg.provider);
+        if (cfg.model) setCallModel(cfg.model);
+        if (cfg.voice_name) setCallVoiceName(cfg.voice_name);
+        if (cfg.api_version) setCallApiVersion(cfg.api_version);
+        setCallKeyConfigured(Boolean(cfg.api_key_configured));
+        setCallKeyHint(cfg.api_key_hint || null);
+        if (Array.isArray(cfg.suggested_models) && cfg.suggested_models.length) {
+          setCallSuggestedModels(cfg.suggested_models);
+        }
+      })
+      .catch(() => {});
+  };
+
   useEffect(() => {
+    loadCallProviderSettings();
     api
       .getLatestBenchmark()
       .then((results) => {
@@ -184,6 +221,39 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setAppearanceSaved(true);
     onToast?.("success", "Saved", COPY.toasts.appearanceUpdated);
     window.setTimeout(() => setAppearanceSaved(false), 2200);
+  };
+
+  const handleSaveCallProvider = async (e: React.FormEvent, clearKey = false) => {
+    e.preventDefault();
+    setCallProviderSaving(true);
+    setCallProviderErr(null);
+    setCallProviderMsg(null);
+    try {
+      const updated = await api.updateReceptionistSettings({
+        provider: callProvider,
+        model: callModel.trim() || "gemini-3.8-live",
+        voice_name: callVoiceName.trim() || "Kore",
+        api_version: callApiVersion.trim() || "v1beta",
+        ...(clearKey
+          ? { clear_api_key: true }
+          : callApiKeyInput.trim()
+          ? { api_key: callApiKeyInput.trim() }
+          : {}),
+      });
+      setCallKeyConfigured(Boolean(updated.api_key_configured));
+      setCallKeyHint(updated.api_key_hint || null);
+      setCallApiKeyInput("");
+      setCallProviderMsg(
+        clearKey
+          ? "Gemini API key cleared from secure storage."
+          : "Call Center voice provider settings saved."
+      );
+      onToast?.("success", "Saved", COPY.toasts.saved);
+    } catch (err: any) {
+      setCallProviderErr(err?.message || "Failed to save Call Center voice provider settings");
+    } finally {
+      setCallProviderSaving(false);
+    }
   };
 
   const handleSaveWeather = async (e: React.FormEvent) => {
@@ -621,6 +691,136 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       {voiceStackStatus.wake_word_enabled ? "On" : "Off"}
                     </Button>
                   </div>
+                </Card>
+
+                <Card className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-semibold text-text flex items-center gap-2">
+                        <PhoneCall size={15} className="text-text-2" aria-hidden="true" />
+                        Call Center realtime voice provider
+                      </h3>
+                      <p className="text-xs text-text-2 mt-0.5">
+                        Used only for Call Center conversations. Local Ollama remains active for everything else.
+                      </p>
+                    </div>
+                    <Chip tone={callKeyConfigured ? "success" : "warning"}>
+                      {callKeyConfigured
+                        ? `API key saved (${callKeyHint || "configured"})`
+                        : "API key not set"}
+                    </Chip>
+                  </div>
+
+                  <form onSubmit={(e) => void handleSaveCallProvider(e, false)} className="space-y-4">
+                    <Select
+                      label="Call Center Voice Provider"
+                      ariaLabel="Call Center Voice Provider"
+                      value={callProvider}
+                      onChange={setCallProvider}
+                      options={[
+                        {
+                          value: "gemini_live",
+                          label: "Gemini Live API (Cloud native audio — Hindi/English/Hinglish)",
+                        },
+                        {
+                          value: "local_offline",
+                          label: "Offline fallback (Local CPU: Whisper + Ollama)",
+                        },
+                      ]}
+                    />
+
+                    <div className="space-y-2">
+                      <Input
+                        type="text"
+                        label="Realtime live model name"
+                        aria-label="Realtime live model name"
+                        value={callModel}
+                        onChange={(e) => setCallModel(e.target.value)}
+                        placeholder="gemini-3.8-live"
+                        helperText="Editable because Gemini Live preview model names change."
+                      />
+                      <div className="flex flex-wrap gap-1.5">
+                        {callSuggestedModels.map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setCallModel(preset)}
+                            className={`px-2.5 py-1 rounded-full text-xs border transition-colors cursor-pointer font-mono ${
+                              callModel === preset
+                                ? "bg-surface-3 border-line-strong text-text"
+                                : "bg-surface-1 border-line text-text-2 hover:text-text"
+                            }`}
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Input
+                        type="text"
+                        label="Voice preset"
+                        aria-label="Voice preset"
+                        value={callVoiceName}
+                        onChange={(e) => setCallVoiceName(e.target.value)}
+                        placeholder="Kore"
+                      />
+                      <Input
+                        type="text"
+                        label="Live API version"
+                        aria-label="Live API version"
+                        value={callApiVersion}
+                        onChange={(e) => setCallApiVersion(e.target.value)}
+                        placeholder="v1beta"
+                      />
+                    </div>
+
+                    <Input
+                      type="password"
+                      label="Gemini API Key (secure Windows DPAPI storage)"
+                      aria-label="Gemini API Key"
+                      value={callApiKeyInput}
+                      onChange={(e) => setCallApiKeyInput(e.target.value)}
+                      placeholder={
+                        callKeyConfigured
+                          ? "Enter a new key to replace saved key"
+                          : "Paste your Gemini API key (stored encrypted)"
+                      }
+                      autoComplete="off"
+                      helperText="Encrypted with CurrentUser Windows DPAPI outside Git and OneDrive. Never logged or exposed in responses."
+                    />
+
+                    {callProviderErr && (
+                      <Banner tone="danger" role="alert">
+                        {callProviderErr}
+                      </Banner>
+                    )}
+                    {callProviderMsg && (
+                      <Banner tone="success" role="status">
+                        {callProviderMsg}
+                      </Banner>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      {callKeyConfigured ? (
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="sm"
+                          disabled={callProviderSaving}
+                          onClick={(e) => void handleSaveCallProvider(e as any, true)}
+                        >
+                          Clear API Key
+                        </Button>
+                      ) : (
+                        <span />
+                      )}
+                      <Button type="submit" variant="primary" disabled={callProviderSaving}>
+                        {callProviderSaving ? "Saving..." : "Save Call Voice Settings"}
+                      </Button>
+                    </div>
+                  </form>
                 </Card>
               </div>
             )}

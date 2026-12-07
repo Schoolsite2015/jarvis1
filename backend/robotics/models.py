@@ -46,7 +46,7 @@ class SimulationPerturbRequest(BaseModel):
         default_factory=lambda: [0.0, 0.0, 0.0], description="3D Force vector in Newtons"
     )
     duration_steps: int = Field(default=10, ge=1, le=500, description="Duration in physics steps")
-    body_id: int | None = Field(default=None, description="Target body ID, defaults to torso")
+    body_id: int | str | None = Field(default=None, description="Target body ID or name, defaults to torso")
 
 
 class SimulationStateResponse(BaseModel):

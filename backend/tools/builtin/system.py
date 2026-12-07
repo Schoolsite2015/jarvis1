@@ -51,6 +51,18 @@ class CurrentTimeTool(BaseTool):
         }
 
 
+def _primary_disk_usage() -> tuple[Any | None, str | None]:
+    """Return usage and mountpoint for the first accessible partition, preferring fixed drives."""
+    partitions = list(psutil.disk_partitions())
+    ordered = sorted(partitions, key=lambda part: "fixed" not in (part.opts or "").lower())
+    for partition in ordered:
+        try:
+            return psutil.disk_usage(partition.mountpoint), partition.mountpoint
+        except OSError:
+            continue
+    return None, None
+
+
 class SystemInfoTool(BaseTool):
     """Returns system hardware resource utilization (CPU, RAM, disk, battery)."""
 
@@ -71,7 +83,7 @@ class SystemInfoTool(BaseTool):
         cpu_physical = psutil.cpu_count(logical=False)
         vm = psutil.virtual_memory()
 
-        disk = psutil.disk_usage(psutil.disk_partitions()[0].mountpoint)
+        disk, disk_mount = _primary_disk_usage()
         battery = psutil.sensors_battery()
 
         return {
@@ -86,9 +98,10 @@ class SystemInfoTool(BaseTool):
                 "percent": vm.percent,
             },
             "disk": {
-                "used_gb": round(disk.used / (1024**3), 2),
-                "total_gb": round(disk.total / (1024**3), 2),
-                "percent": disk.percent,
+                "mount": disk_mount,
+                "used_gb": round(disk.used / (1024**3), 2) if disk else None,
+                "total_gb": round(disk.total / (1024**3), 2) if disk else None,
+                "percent": disk.percent if disk else None,
             },
             "battery": {
                 "percent": battery.percent if battery else None,

@@ -48,9 +48,9 @@ async def devices() -> list[dict[str, Any]]:
 
 @router.post("/pairings")
 async def pairing(req: PairingRequest) -> dict[str, Any]:
-    args = {"name": req.name, "scope": "chat_only", "transport": "adb_loopback"}
+    args = {"name": req.name, "scope": "chat_only", "transport": "paired_local"}
     result = authorize("pair_companion", args, req.approval_id,
-                       f"Pair {req.name} for text chat and connection status over the ADB tunnel. No phone or computer automation permission. Code expires in 120 seconds.")
+                       f"Pair {req.name} for text chat and connection status over the encrypted Wi-Fi gateway or authorized USB tunnel. No phone or computer automation permission. Code expires in 120 seconds.")
     if result:
         return result
     code = companion_service.issue_code(req.name)

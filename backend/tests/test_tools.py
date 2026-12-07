@@ -127,6 +127,29 @@ async def test_system_info_tool():
 
 
 @pytest.mark.asyncio
+async def test_system_info_tool_skips_inaccessible_virtual_mounts(monkeypatch):
+    """SystemInfoTool skips unavailable non-fixed mounts such as virtual drives."""
+    from types import SimpleNamespace
+
+    partitions = [
+        SimpleNamespace(mountpoint="C:\\Users\\pc\\AppData\\Roaming\\pcsuite\\VDFS\\", opts="rw"),
+        SimpleNamespace(mountpoint="C:\\", opts="rw,fixed"),
+    ]
+    usage_c = SimpleNamespace(used=50 * (1024**3), total=200 * (1024**3), percent=25.0)
+
+    def fake_disk_usage(mountpoint: str):
+        if mountpoint != "C:\\":
+            raise FileNotFoundError(mountpoint)
+        return usage_c
+
+    monkeypatch.setattr("backend.tools.builtin.system.psutil.disk_partitions", lambda: partitions)
+    monkeypatch.setattr("backend.tools.builtin.system.psutil.disk_usage", fake_disk_usage)
+
+    info = await SystemInfoTool().execute()
+    assert info["disk"] == {"mount": "C:\\", "used_gb": 50.0, "total_gb": 200.0, "percent": 25.0}
+
+
+@pytest.mark.asyncio
 async def test_list_processes_tool():
     """ListProcessesTool returns real running processes sorted by resource."""
     tool = ListProcessesTool()

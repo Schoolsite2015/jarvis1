@@ -361,8 +361,40 @@ async def test_operator_launch_spotify_song(monkeypatch: pytest.MonkeyPatch):
     engine = OperatorEngine()
     slots = {"app": "Spotify", "message": "husn"}
     run_state = MagicMock()
-    res = await engine._run_step_tool("operator_launch_app", slots, run_state)
-    assert res["launched"] is True
-    assert res["app"] == "Spotify"
-    assert res["uri"] == "spotify:search:husn"
+    step_res = await engine._run_step_tool(
+        "operator_launch_app",
+        slots,
+        run_state,
+    )
+    assert step_res["launched"] is True
+    assert step_res["app"] == "Spotify"
+    assert step_res["uri"] == "spotify:search:husn"
     mock_startfile.assert_called_once_with("spotify:search:husn")
+
+
+@pytest.mark.asyncio
+async def test_whatsapp_multitoken_contact_pre_resolves_and_rejects_missing_allowlist():
+    """Verify 'open whatsapp and text <multi-word contact>- <msg>' resolves contact & validates allowlist before T3 card."""
+    from backend.storage.operator import contact_manager
+
+    engine = OperatorEngine()
+    await contact_manager.add_contact(
+        name="Papa Badmosh",
+        phone_e164="+919999000111",
+        aliases=["papa badmosh"],
+    )
+
+    ok_res = await engine.handle_user_command("open whatsapp and text papa badmosh- kya ho rha?")
+    assert ok_res["status"] == "waiting_approval"
+    assert ok_res["tier"] == "T3"
+    assert ok_res["recipe"] == "whatsapp_send"
+    assert "Papa Badmosh" in ok_res["preview"]
+    assert "+919999000111" in ok_res["preview"]
+    assert "kya ho rha?" in ok_res["preview"]
+
+    miss_res = await engine.handle_user_command("open whatsapp and text unknown friend- hello there")
+    assert miss_res["status"] == "failed"
+    assert miss_res["recipe"] == "whatsapp_send"
+    assert "unknown friend" in miss_res["error"]
+    assert "not found in contacts allowlist" in miss_res["error"]
+    assert "approval_id" not in miss_res

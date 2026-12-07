@@ -62,6 +62,36 @@ PHRASE_TEST_CASES = [
         OperatorAction.WHATSAPP_SEND,
         {"contact": "Vicky", "message": "see you tomorrow"},
     ),
+    (
+        "open whatsapp and text papa badmosh- kya ho rha?",
+        OperatorAction.WHATSAPP_SEND,
+        {"contact": "papa badmosh", "message": "kya ho rha?"},
+    ),
+    (
+        "open whatsapp and text papa badmosh - kya ho rha?",
+        OperatorAction.WHATSAPP_SEND,
+        {"contact": "papa badmosh", "message": "kya ho rha?"},
+    ),
+    (
+        "open whatsapp and text papa badmosh: kya ho rha?",
+        OperatorAction.WHATSAPP_SEND,
+        {"contact": "papa badmosh", "message": "kya ho rha?"},
+    ),
+    (
+        "open whatsapp and message papa badmosh- kya ho rha?",
+        OperatorAction.WHATSAPP_SEND,
+        {"contact": "papa badmosh", "message": "kya ho rha?"},
+    ),
+    (
+        "Whatsapp kholo aur papa badmosh ko text karo kya ho rha?",
+        OperatorAction.WHATSAPP_SEND,
+        {"contact": "papa badmosh", "message": "kya ho rha?"},
+    ),
+    (
+        "open whatsapp and text Rahul hello there",
+        OperatorAction.WHATSAPP_SEND,
+        {"contact": "Rahul", "message": "hello there"},
+    ),
     # --- Group B: Notepad Write and Save (5 cases) ---
     (
         "Open Notepad, write Meeting notes for today, save it as notes.txt on the Desktop",
@@ -232,3 +262,9 @@ def test_ambiguity_and_missing_slots() -> None:
     assert res3.action == OperatorAction.CREATE_FILE
     assert "file_name" in res3.missing_slots
     assert res3.clarification_question is not None and "What name" in res3.clarification_question
+
+    # 4. Connector words after 'whatsapp' must never become the contact
+    res4 = extract_slots("open whatsapp and text")
+    assert res4.action == OperatorAction.WHATSAPP_SEND
+    assert "contact" in res4.missing_slots
+    assert res4.contact is None

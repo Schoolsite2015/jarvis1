@@ -106,7 +106,65 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  receptionistStatus: () => request<any>("/receptionist/status"),
+  receptionistSettings: () => request<any>("/receptionist/settings"),
+  updateReceptionistSettings: (body: {
+    provider: string;
+    model: string;
+    voice_name?: string;
+    api_version?: string;
+    api_key?: string;
+    clear_api_key?: boolean;
+  }) => request<any>("/receptionist/settings", { method: "POST", body: JSON.stringify(body) }),
+  receptionistBrief: () => request<any>("/receptionist/brief"),
+  updateReceptionistBrief: (body: any) =>
+    request<any>("/receptionist/brief", { method: "POST", body: JSON.stringify(body) }),
+  parseReceptionistBrief: (text: string, source: "text" | "voice" = "text", save = true) =>
+    request<any>("/receptionist/brief/parse", {
+      method: "POST",
+      body: JSON.stringify({ text, source, save }),
+    }),
+  transcribeAudioBlob: async (blob: Blob, language = "auto") => {
+    const formData = new FormData();
+    formData.append("file", blob, "brief.webm");
+    const token = getSessionToken();
+    const headers: Record<string, string> = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const qs = language ? `?language=${encodeURIComponent(language)}` : "";
+    const res = await fetch(`${getBaseUrl()}/voice/stt/transcribe${qs}`, {
+      method: "POST",
+      headers,
+      body: formData,
+    });
+    if (!res.ok) {
+      let detail = `HTTP ${res.status}: ${res.statusText}`;
+      try {
+        const j = await res.json();
+        if (j.detail) detail = j.detail;
+      } catch {
+        // ignore
+      }
+      throw new Error(detail);
+    }
+    return await res.json();
+  },
+  receptionistAvailability: (body: any) => request<any>("/receptionist/availability", {method: "POST", body: JSON.stringify(body)}),
+  receptionistGrant: (body: any) => request<any>("/receptionist/devices/grant", {method: "POST", body: JSON.stringify(body)}),
+  receptionistLab: (language: string, consent: boolean, provider?: string, model?: string) =>
+    request<any>("/receptionist/lab", {
+      method: "POST",
+      body: JSON.stringify({ language, consent, ...(provider ? { provider } : {}), ...(model ? { model } : {}) }),
+    }),
+  receptionistStop: () => request<any>("/receptionist/stop", {method: "POST", body: "{}"}),
   companionDevices: () => request<any[]>("/companion/devices"),
+  phoneControlStatus: (signal?: AbortSignal) => request<any[]>("/companion/control", {signal}),
+  phoneUiTask: (device_id: string, instruction: string, task_id = crypto.randomUUID()) =>
+    request<any>("/companion/control/task", {method: "POST", body: JSON.stringify({device_id, instruction, task_id})}),
+  phoneControlGrant: (device_id: string, enabled: boolean, approval_id?: string, actions?: string[]) => request<any>("/companion/control/grant", {method: "POST", body: JSON.stringify({device_id, enabled, approval_id, actions})}),
+  phoneControlCommand: (device_id: string, task_id: string, action: string, query = "", approval_id?: string) => request<any>("/companion/control/command", {method: "POST", body: JSON.stringify({device_id, task_id, action, query, approval_id})}),
+  phoneControlStop: (device_id: string) => request<any>("/companion/control/stop", {method: "POST", body: JSON.stringify({device_id})}),
+  companionNetwork: () => request<any>("/companion/network"),
+  companionGatewayStartup: (enabled: boolean, approval_id?: string) => request<any>("/companion/network/startup", {method: "POST", body: JSON.stringify({enabled, approval_id})}),
   companionPair: (name: string, approval_id?: string) => request<any>("/companion/pairings", {method: "POST", body: JSON.stringify({name, approval_id})}),
   companionRevoke: (device_id: string, approval_id?: string) => request<any>("/companion/revoke", {method: "POST", body: JSON.stringify({device_id, approval_id})}),
   companionDecision: (id: string, approved: boolean) => request<any>(`/approvals/${encodeURIComponent(id)}/decision`, {method: "POST", body: JSON.stringify({decision: approved ? "approve" : "deny"})}),

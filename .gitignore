@@ -48,7 +48,13 @@ pnpm-debug.log*
 .env
 .env.*
 !.env.example
-secrets.*
+/secrets.*
+secrets.json
+secrets.yaml
+secrets.yml
+secrets.toml
+secrets.txt
+!backend/receptionist/secrets.py
 *.pem
 *.key
 *.pfx
